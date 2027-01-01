@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestAmbiguousBareNameImplCall_Rejected@cfd56982
+C impl_manifest_001@cfd56982
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T    |
 T 27 |   io.print(greet(Person{name: "Ada"}))
 T    |            ^^^^^
 T
-C TestBareNameDefaultMethodCall_Rejected@6bfcfcf9
+C impl_manifest_002@6bfcfcf9
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T    |
 T 21 |   io.print(describe(Robot{model: "T-800"}))
 T    |            ^^^^^^^^
 T
-C TestBareNameImplCall_Rejected@62a441c2
+C impl_manifest_003@62a441c2
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T    |
 T 18 |   io.print(speak(Dog{name: "Rex"}))
 T    |            ^^^^^
 T
-C TestBareNameImplCall_ShadowedByLocalFn_NotRecorded@62a63ff2
+C impl_manifest_004@62a63ff2
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDeriveSynthRecordsDeriveCtx@cc5bfffb
+C impl_manifest_005@cc5bfffb
 A check main.nomi
 E 0
 N 0
@@ -169,7 +169,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericInstantiationAttribution@a4c4fc08
+C impl_manifest_006@a4c4fc08
 A check main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplManifestVisibleViaBuildProject@17d4d850
+C impl_manifest_007@17d4d850
 A check main.nomi
 E 0
 N 0
@@ -222,7 +222,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestRecordedAtGenericInstantiation@aee34b01
+C impl_manifest_008@aee34b01
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ T 3 | pub fn show<T>(x: T) -> String where T: Display
 T   |             ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestManifestRecordedAtTypedLiteralSlot@00a63e74
+C impl_manifest_009@00a63e74
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T   |
 T 3 |   std::iter.Iter
 T   |             ^^^^
 T
-C TestManifestRecordedForDestructuredImport@a65e23ba
+C impl_manifest_010@a65e23ba
 A check main.nomi
 E 0
 N 0
@@ -313,7 +313,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestRecordsDerivePayloadConformance@93da1e0c
+C impl_manifest_011@93da1e0c
 A check main.nomi
 E 0
 N 0
@@ -338,7 +338,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestRecordsInterfaceBoundsThroughPipe@5ce329c9
+C impl_manifest_012@5ce329c9
 A check main.nomi
 E 0
 N 0
@@ -355,7 +355,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestRecordsSiblingModuleBodyConformance@0d573176
+C impl_manifest_013@0d573176
 A check main.nomi
 E 0
 N 0
@@ -376,7 +376,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestRecursesIntoGenericContainerTypeArgs@c9528737
+C impl_manifest_014@c9528737
 A check main.nomi
 E 0
 N 0
@@ -393,7 +393,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestSelfBindingOnly@28bba969
+C impl_manifest_015@28bba969
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S end
 S
 T ok main.nomi
 T
-C TestManifestSelfBindingOnly_MultipleNonSelfTypeParams@6134d951
+C impl_manifest_016@6134d951
 A check main.nomi
 E 0
 N 0
@@ -448,7 +448,7 @@ S end
 S
 T ok main.nomi
 T
-C TestMultiReceiverSameInterfaceImplCall_NotAmbiguous@cd127af7
+C impl_manifest_017@cd127af7
 A check main.nomi
 E 0
 N 0

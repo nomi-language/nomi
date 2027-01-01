@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@001ceaae
+C repeated_keys_001@001ceaae
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@09af07ff
+C repeated_keys_002@09af07ff
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@11bd3a62
+C repeated_keys_003@11bd3a62
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@741408d8
+C repeated_keys_004@741408d8
 A check main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@856adc00
+C repeated_keys_005@856adc00
 A check main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@8de4e2a0
+C repeated_keys_006@8de4e2a0
 A check main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@a4eaf2e6
+C repeated_keys_007@a4eaf2e6
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@aa6f8a1f
+C repeated_keys_008@aa6f8a1f
 A check main.nomi
 E 0
 N 0
@@ -318,7 +318,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@c2e73e74
+C repeated_keys_009@c2e73e74
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@c311b1ac
+C repeated_keys_010@c311b1ac
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@d6edcb91
+C repeated_keys_011@d6edcb91
 A check main.nomi
 E 0
 N 0
@@ -438,7 +438,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@e4f2a601
+C repeated_keys_012@e4f2a601
 A check main.nomi
 E 0
 N 0
@@ -481,7 +481,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@f08e3a92
+C repeated_keys_013@f08e3a92
 A check main.nomi
 E 0
 N 0
@@ -520,7 +520,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown@fc71e64b
+C repeated_keys_014@fc71e64b
 A check main.nomi
 E 0
 N 0
@@ -559,7 +559,7 @@ S
 S
 T ok main.nomi
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@080828b9
+C repeated_keys_015@080828b9
 A check main.nomi
 E 1
 N 0
@@ -604,7 +604,7 @@ T 27 |     _m = {255 => "a", 0xFF => "b"}
 T    |                       ^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@09a17d4c
+C repeated_keys_016@09a17d4c
 A check main.nomi
 E 1
 N 0
@@ -649,7 +649,7 @@ T 27 |     _s = Set[Direction.North, Direction.North]
 T    |                               ^^^^^^^^^^^^^^^
 T    = note: first given here: main.nomi:27:14
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@18fea012
+C repeated_keys_017@18fea012
 A check main.nomi
 E 1
 N 0
@@ -694,7 +694,7 @@ T 27 |     _m = {Direction.Move(1) => 1, Direction.Move(1) => 2}
 T    |                                   ^^^^^^^^^^^^^^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@270521f6
+C repeated_keys_018@270521f6
 A check main.nomi
 E 1
 N 0
@@ -739,7 +739,7 @@ T 27 |     _m = {'a' => 1, 'a' => 2}
 T    |                     ^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@276a18ce
+C repeated_keys_019@276a18ce
 A check main.nomi
 E 1
 N 0
@@ -784,7 +784,7 @@ T 27 |     _s = Set[1, 2, 1]
 T    |                    ^
 T    = note: first given here: main.nomi:27:14
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@30b9c948
+C repeated_keys_020@30b9c948
 A check main.nomi
 E 1
 N 0
@@ -829,7 +829,7 @@ T 27 |     _m = {-1 => "a", -1 => "b"}
 T    |                      ^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@3602f8d2
+C repeated_keys_021@3602f8d2
 A check main.nomi
 E 1
 N 0
@@ -874,7 +874,7 @@ T 27 |     _m = {0.0 => 1, -0.0 => 2}
 T    |                     ^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@3c9ad0c7
+C repeated_keys_022@3c9ad0c7
 A check main.nomi
 E 1
 N 0
@@ -919,7 +919,7 @@ T 27 |     _m = {Direction.North => 1, Direction.North => 2}
 T    |                                 ^^^^^^^^^^^^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@4c3e0dc3
+C repeated_keys_023@4c3e0dc3
 A check main.nomi
 E 1
 N 0
@@ -964,7 +964,7 @@ T 27 |     _m = {"k" => 1, `k` => 2}
 T    |                     ^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@4fd47911
+C repeated_keys_024@4fd47911
 A check main.nomi
 E 1
 N 0
@@ -1009,7 +1009,7 @@ T 27 |     _m = {True => 1, True => 2}
 T    |                      ^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@604bba81
+C repeated_keys_025@604bba81
 A check main.nomi
 E 1
 N 0
@@ -1061,7 +1061,7 @@ T 27 |     {"k" => _a, "k" => _b} = {"k" => 1}
 T    |                 ^^^
 T    = note: first given here: main.nomi:27:6
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@65c24dd0
+C repeated_keys_026@65c24dd0
 A check main.nomi
 E 1
 N 0
@@ -1106,7 +1106,7 @@ T 27 |     _m = {Some(1) => 1, Some(1) => 2}
 T    |                         ^^^^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@75345f12
+C repeated_keys_027@75345f12
 A check main.nomi
 E 1
 N 0
@@ -1151,7 +1151,7 @@ T 27 |     _m: Map<Direction, Int> = {.North => 1, .North => 2}
 T    |                                             ^^^^^^
 T    = note: first given here: main.nomi:27:32
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@80c5cb8f
+C repeated_keys_028@80c5cb8f
 A check main.nomi
 E 1
 N 0
@@ -1196,7 +1196,7 @@ T 27 |     _m: Map<Direction, Int> = {Direction.North => 1, .North => 2}
 T    |                                                      ^^^^^^
 T    = note: first given here: main.nomi:27:32
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@9194587f
+C repeated_keys_029@9194587f
 A check main.nomi
 E 1
 N 0
@@ -1241,7 +1241,7 @@ T 27 |     _m = {1 => "a", 1 => "b"}
 T    |                     ^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@9923f5f2
+C repeated_keys_030@9923f5f2
 A check main.nomi
 E 1
 N 0
@@ -1286,7 +1286,7 @@ T 27 |     _k = Kvs{"a" => 1, "a" => 2}
 T    |                        ^^^
 T    = note: first given here: main.nomi:27:14
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@a62357ac
+C repeated_keys_031@a62357ac
 A check main.nomi
 E 1
 N 0
@@ -1331,7 +1331,7 @@ T 27 |     _m = {1.0d => 1, 1.00d => 2}
 T    |                      ^^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@a86de50c
+C repeated_keys_032@a86de50c
 A check main.nomi
 E 1
 N 0
@@ -1380,7 +1380,7 @@ T 29 |         {"k" => 1, "k" => 2} -> 1
 T    |                    ^^^
 T    = note: first given here: main.nomi:29:10
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@a8783228
+C repeated_keys_033@a8783228
 A check main.nomi
 E 1
 N 0
@@ -1425,7 +1425,7 @@ T 27 |     _m: Map<Option<Int>, Int> = {None => 1, None => 2}
 T    |                                             ^^^^
 T    = note: first given here: main.nomi:27:34
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@ad73dc63
+C repeated_keys_034@ad73dc63
 A check main.nomi
 E 1
 N 0
@@ -1470,7 +1470,7 @@ T 27 |     _m = {1.0 => 1, 1.00 => 2}
 T    |                     ^^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@b91d2b34
+C repeated_keys_035@b91d2b34
 A check main.nomi
 E 1
 N 0
@@ -1515,7 +1515,7 @@ T 27 |     _m = {1 => 1, (1) => 2}
 T    |                   ^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@bdb2ad16
+C repeated_keys_036@bdb2ad16
 A check main.nomi
 E 1
 N 0
@@ -1560,7 +1560,7 @@ T 27 |     _m = {"k" => 1, "k" => 2}
 T    |                     ^^^
 T    = note: first given here: main.nomi:27:11
 T
-C TestRepeatedKeys_RejectedAtTheSecondKey@c6349f27
+C repeated_keys_037@c6349f27
 A check main.nomi
 E 1
 N 0

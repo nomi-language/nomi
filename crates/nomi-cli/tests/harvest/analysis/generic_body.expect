@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestCheck_GenericBodyApply@247d074e
+C generic_body_001@247d074e
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyArithOnParam@857deece
+C generic_body_002@857deece
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 3 |     x + x
 T   |       ^
 T
-C TestCheck_GenericBodyCallsGeneric@d8b010ca
+C generic_body_003@d8b010ca
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyIfExpr@c8505998
+C generic_body_004@c8505998
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyMapOption@cc18ec3f
+C generic_body_005@cc18ec3f
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 2 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestCheck_GenericBodyPassthrough@73fee210
+C generic_body_006@73fee210
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyTupleReturn@ffe75f1b
+C generic_body_007@ffe75f1b
 A check main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyWrapList@435ac530
+C generic_body_008@435ac530
 A check main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericBodyWrongContainer@aae62ca0
+C generic_body_009@aae62ca0
 A check main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T 3 |     x
 T   |     ^
 T   = note: the return type is declared here: main.nomi:2:21
 T
-C TestCheck_GenericBodyWrongType@66e8dcac
+C generic_body_010@66e8dcac
 A check main.nomi
 E 1
 N 0

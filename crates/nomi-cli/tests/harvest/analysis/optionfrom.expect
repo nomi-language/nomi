@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestOptionFrom_Accepted@08788a0a
+C optionfrom_001@08788a0a
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Accepted@0e612481
+C optionfrom_002@0e612481
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Accepted@2c13089d
+C optionfrom_003@2c13089d
 A check main.nomi
 E 0
 N 0
@@ -210,7 +210,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Accepted@3b2f2c84
+C optionfrom_004@3b2f2c84
 A check main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Accepted@68d0442f
+C optionfrom_005@68d0442f
 A check main.nomi
 E 0
 N 0
@@ -354,7 +354,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Accepted@9766c413
+C optionfrom_006@9766c413
 A check main.nomi
 E 0
 N 0
@@ -428,7 +428,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_Rejected@1a308cab
+C optionfrom_007@1a308cab
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T 63 |     take(Ordering.Less)
 T    |     ^^^^
 T    = help: write an `impl OptionFrom<Ordering> for Ord2` block with `fn option_from(value: Ordering) -> Option<Ord2>`
 T
-C TestOptionFrom_Rejected@3d7fa83e
+C optionfrom_008@3d7fa83e
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T    |
 T 59 |     Ord2.option_from(Ordering.Less)
 T    |          ^^^^^^^^^^^
 T
-C TestOptionFrom_Rejected@af370975
+C optionfrom_009@af370975
 A check main.nomi
 E 1
 N 0
@@ -665,7 +665,7 @@ T    |
 T 56 | impl OptionFrom<Int> for Percent
 T    | ^^^^
 T
-C TestOptionFrom_Rejected@da671a96
+C optionfrom_010@da671a96
 A check main.nomi
 E 1
 N 0

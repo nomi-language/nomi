@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 30
 declared-cases 0
 failing 0
-C TestTryBoundary_AssertionInABlockOfAnAssertingFunction@68686117
+C checker_try_boundary_001@68686117
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T 4 |   n = concurrent scope
 T   |                  ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTryBoundary_AssertionInABlockOfAnAssertingFunction@987b07a0
+C checker_try_boundary_002@987b07a0
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |
 T 3 |     assert 1 == 1
 T   |     ^^^^^^
 T
-C TestTryBoundary_AssertionInAConcurrentBlockIsTheFunctions@9e3bbbf4
+C checker_try_boundary_003@9e3bbbf4
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T   |
 T 3 |     assert 1 == 1
 T   |     ^^^^^^
 T
-C TestTryBoundary_BreakOnlyLambdaBodyHasTheBreakValuesResult@90aeca74
+C checker_try_boundary_004@90aeca74
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |
 T 6 |     v = try parse(acc)
 T   |         ^^^
 T
-C TestTryBoundary_BreakOnlyLambdaBodyWithAResultHoldsTheTry@18ab2c24
+C checker_try_boundary_005@18ab2c24
 A check main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_ConcurrentBlockInALambda@635d2c40
+C checker_try_boundary_006@635d2c40
 A check main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_ConcurrentBlockInALambda@b3d21e78
+C checker_try_boundary_007@b3d21e78
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T    |
 T 10 |       n = try Task.await(x)
 T    |           ^^^
 T
-C TestTryBoundary_ConcurrentBlockIsNoBoundary@43370b9a
+C checker_try_boundary_008@43370b9a
 A check main.nomi
 E 0
 N 0
@@ -200,7 +200,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_ConcurrentBlockIsNoBoundary@472afe19
+C checker_try_boundary_009@472afe19
 A check main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T   |
 T 9 |     try Task.await(x)
 T   |     ^^^
 T
-C TestTryBoundary_ConcurrentBlockIsNoBoundary@5554808a
+C checker_try_boundary_010@5554808a
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 9 |     try Task.await(x)
 T   |     ^^^
 T
-C TestTryBoundary_ContinueOnlyLambdaBodyHasTheCallbacksResult@8817e017
+C checker_try_boundary_011@8817e017
 A check main.nomi
 E 1
 N 0
@@ -275,7 +275,7 @@ T   |
 T 6 |     _ = try parse(x)
 T   |         ^^^
 T
-C TestTryBoundary_ContinueOnlyLambdaBodyWithAResultHoldsTheTry@2eb87d26
+C checker_try_boundary_012@2eb87d26
 A check main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_ErrorTypeMustMatch@2de8713a
+C checker_try_boundary_013@2de8713a
 A check main.nomi
 E 1
 N 0
@@ -315,7 +315,7 @@ T 5 |   v = try r()
 T   |       ^^^
 T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestTryBoundary_GenericBoundaryIsNotSatisfiedByAConcreteError@b311e287
+C checker_try_boundary_014@b311e287
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T   |
 T 5 |   v = try r()
 T   |       ^^^
 T
-C TestTryBoundary_GenericBoundaryMatchingItsOwnErrorTypeIsClean@a6f1770a
+C checker_try_boundary_015@a6f1770a
 A check main.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_InterfaceTypedErrorSideAcceptsAnImplementer@bd2e4bdb
+C checker_try_boundary_016@bd2e4bdb
 A check main.nomi
 E 0
 N 0
@@ -373,7 +373,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_LambdaFlavorDisagreement@ed8ec310
+C checker_try_boundary_017@ed8ec310
 A check main.nomi
 E 1
 N 0
@@ -400,7 +400,7 @@ T    |
 T 10 |     b = try find(x)
 T    |         ^^^
 T
-C TestTryBoundary_LambdaResultCannotHoldAPropagatedOption@dd25e01f
+C checker_try_boundary_018@dd25e01f
 A check main.nomi
 E 1
 N 0
@@ -423,7 +423,7 @@ T   |
 T 6 |     v = try find(x)
 T   |         ^^^
 T
-C TestTryBoundary_LambdaResultCannotHoldAPropagatedResult@faaf3224
+C checker_try_boundary_019@faaf3224
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T   |
 T 6 |     v = try parse(x)
 T   |         ^^^
 T
-C TestTryBoundary_LambdaWithAResultTailIsClean@a6f4d9c1
+C checker_try_boundary_020@a6f4d9c1
 A check main.nomi
 E 0
 N 0
@@ -464,7 +464,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_MapErrAtTheSiteIsClean@e491dc09
+C checker_try_boundary_021@e491dc09
 A check main.nomi
 E 0
 N 0
@@ -480,7 +480,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_MatchingErrorTypeIsClean@e3b3d1f8
+C checker_try_boundary_022@e3b3d1f8
 A check main.nomi
 E 0
 N 0
@@ -496,7 +496,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_NonResultBoundaryIsRejected@8e263187
+C checker_try_boundary_023@8e263187
 A check main.nomi
 E 1
 N 0
@@ -517,7 +517,7 @@ T   |
 T 5 |   v = try r()
 T   |       ^^^
 T
-C TestTryBoundary_OptionCannotPropagateIntoAResult@9a032421
+C checker_try_boundary_024@9a032421
 A check main.nomi
 E 1
 N 0
@@ -538,7 +538,7 @@ T   |
 T 5 |   v = try find()
 T   |       ^^^
 T
-C TestTryBoundary_OptionIntoOptionIsClean@63c42c50
+C checker_try_boundary_025@63c42c50
 A check main.nomi
 E 0
 N 0
@@ -554,7 +554,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_PipeStageIsChecked@176ffb8a
+C checker_try_boundary_026@176ffb8a
 A check main.nomi
 E 1
 N 0
@@ -573,7 +573,7 @@ T   |
 T 3 |     try Some(1)
 T   |     ^^^
 T
-C TestTryBoundary_ResultCannotPropagateIntoAOption@810dca5a
+C checker_try_boundary_027@810dca5a
 A check main.nomi
 E 1
 N 0
@@ -594,7 +594,7 @@ T   |
 T 5 |   v = try r()
 T   |       ^^^
 T
-C TestTryBoundary_TestBodyIsExempt@a8d40830
+C checker_try_boundary_028@a8d40830
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTryBoundary_UndeclaredReturnTypeIsRejected@0c5c8cd0
+C checker_try_boundary_029@0c5c8cd0
 A check main.nomi
 E 1
 N 0
@@ -630,7 +630,7 @@ T   |
 T 5 |   _ = try r()
 T   |       ^^^
 T
-C TestTryBoundary_UnresolvedReturnTypeIsNotUnit@d0eb3a82
+C checker_try_boundary_030@d0eb3a82
 A check main.nomi
 E 1
 N 0

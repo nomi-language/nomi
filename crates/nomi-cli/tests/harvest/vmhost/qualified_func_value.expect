@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestQualifiedOwnerFuncValue_Runs@00201c45
+C qualified_func_value_001@00201c45
 A run main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T 10
 T
-C TestQualifiedOwnerFuncValue_Runs@08ce3f3d
+C qualified_func_value_002@08ce3f3d
 A run main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T True
 T
-C TestQualifiedOwnerFuncValue_Runs@2631f6c0
+C qualified_func_value_003@2631f6c0
 A run main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T 4
 T
-C TestQualifiedOwnerFuncValue_Runs@4874c89d
+C qualified_func_value_004@4874c89d
 A run main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T 6
 T
-C TestQualifiedOwnerFuncValue_Runs@a0767821
+C qualified_func_value_005@a0767821
 A run main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T True
 T
-C TestQualifiedOwnerFuncValue_Runs@a16459ce
+C qualified_func_value_006@a16459ce
 A run main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T True
 T
-C TestQualifiedOwnerFuncValue_Runs@c8b96fa5
+C qualified_func_value_007@c8b96fa5
 A run main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S
 S
 T box 5
 T
-C TestQualifiedOwnerFuncValue_Runs@e5e7a9e0
+C qualified_func_value_008@e5e7a9e0
 A run main.nomi
 E 0
 N 0
@@ -406,7 +406,7 @@ S
 S
 T True
 T
-C TestQualifiedOwnerFuncValue_Runs@f7a0fd26
+C qualified_func_value_009@f7a0fd26
 A run main.nomi
 E 0
 N 0

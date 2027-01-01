@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRBlockBinding_AnInterfaceTypedValue@0041ac0b
+C irblockbinding_001@0041ac0b
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ T 5
 T 4
 T big
 T
-C TestIRBlockBinding_BranchingTail@4a0a308b
+C irblockbinding_002@4a0a308b
 A run main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ T big
 T [1, 2, 3]
 T []
 T
-C TestIRBlockBinding_CompletePrograms@78d16b4f
+C irblockbinding_003@78d16b4f
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ T 14
 T 100
 T 17
 T
-C TestIRBlockBinding_EscapingCallable@5e1e2566
+C irblockbinding_004@5e1e2566
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 72
 declared-cases 0
 failing 0
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@074e96e9
+C pattern_narrowing_001@074e96e9
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@08a9d40c
+C pattern_narrowing_002@08a9d40c
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@14ce5089
+C pattern_narrowing_003@14ce5089
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@1808c79f
+C pattern_narrowing_004@1808c79f
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@4567e146
+C pattern_narrowing_005@4567e146
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@643416ef
+C pattern_narrowing_006@643416ef
 A check main.nomi
 E 1
 N 0
@@ -701,7 +701,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@6f8930ea
+C pattern_narrowing_007@6f8930ea
 A check main.nomi
 E 1
 N 0
@@ -815,7 +815,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@6fba40a3
+C pattern_narrowing_008@6fba40a3
 A check main.nomi
 E 1
 N 0
@@ -933,7 +933,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@7cba137b
+C pattern_narrowing_009@7cba137b
 A check main.nomi
 E 1
 N 0
@@ -1050,7 +1050,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@7e51d6f5
+C pattern_narrowing_010@7e51d6f5
 A check main.nomi
 E 1
 N 0
@@ -1168,7 +1168,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@c3dab8a9
+C pattern_narrowing_011@c3dab8a9
 A check main.nomi
 E 1
 N 0
@@ -1282,7 +1282,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@c4491b95
+C pattern_narrowing_012@c4491b95
 A check main.nomi
 E 1
 N 0
@@ -1396,7 +1396,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@d39709bc
+C pattern_narrowing_013@d39709bc
 A check main.nomi
 E 1
 N 0
@@ -1513,7 +1513,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@dc4c26fc
+C pattern_narrowing_014@dc4c26fc
 A check main.nomi
 E 1
 N 0
@@ -1627,7 +1627,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@dcf0d1df
+C pattern_narrowing_015@dcf0d1df
 A check main.nomi
 E 1
 N 0
@@ -1741,7 +1741,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@ea7d552d
+C pattern_narrowing_016@ea7d552d
 A check main.nomi
 E 1
 N 0
@@ -1855,7 +1855,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseNarrowsItsSubject@f96c6e38
+C pattern_narrowing_017@f96c6e38
 A check main.nomi
 E 1
 N 0
@@ -1969,7 +1969,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@0f749f81
+C pattern_narrowing_018@0f749f81
 A check main.nomi
 E 1
 N 0
@@ -2090,7 +2090,7 @@ T 55 |     ne_list(xs)
 T    |             ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@3237e158
+C pattern_narrowing_019@3237e158
 A check main.nomi
 E 1
 N 0
@@ -2211,7 +2211,7 @@ T 55 |     nz(k)
 T    |        ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@3a4a51c1
+C pattern_narrowing_020@3a4a51c1
 A check main.nomi
 E 1
 N 0
@@ -2335,7 +2335,7 @@ T 55 |         return ne_list(xs)
 T    |                        ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@3f9995c4
+C pattern_narrowing_021@3f9995c4
 A check main.nomi
 E 1
 N 0
@@ -2453,7 +2453,7 @@ T 56 |         _             -> return ne_list(xs)
 T    |                                         ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@433e08bc
+C pattern_narrowing_022@433e08bc
 A check main.nomi
 E 1
 N 0
@@ -2574,7 +2574,7 @@ T 54 |     [_, ..] = xs else return ne_list(xs)
 T    |                                      ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@77bcd11c
+C pattern_narrowing_023@77bcd11c
 A check main.nomi
 E 1
 N 0
@@ -2698,7 +2698,7 @@ T 58 |     k + ne_list(xs)
 T    |                 ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@9d5613e6
+C pattern_narrowing_024@9d5613e6
 A check main.nomi
 E 1
 N 0
@@ -2823,7 +2823,7 @@ T 56 |         _   -> return ne_list(xs)
 T    |                               ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@d57455c5
+C pattern_narrowing_025@d57455c5
 A check main.nomi
 E 1
 N 0
@@ -2944,7 +2944,7 @@ T 54 |     3 = n else return pos(n)
 T    |                           ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@f3991092
+C pattern_narrowing_026@f3991092
 A check main.nomi
 E 1
 N 0
@@ -3065,7 +3065,7 @@ T 55 |     ne_list(rest)
 T    |             ^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_ABindingWithElseProvesNoMoreThanItsCheck@f92707d1
+C pattern_narrowing_027@f92707d1
 A check main.nomi
 E 1
 N 0
@@ -3186,7 +3186,7 @@ T 55 |     ne_list(xs)
 T    |             ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@08c6652e
+C pattern_narrowing_028@08c6652e
 A check main.nomi
 E 1
 N 0
@@ -3299,7 +3299,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@13920e0d
+C pattern_narrowing_029@13920e0d
 A check main.nomi
 E 1
 N 0
@@ -3412,7 +3412,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@209165e8
+C pattern_narrowing_030@209165e8
 A check main.nomi
 E 1
 N 0
@@ -3525,7 +3525,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@32530be1
+C pattern_narrowing_031@32530be1
 A check main.nomi
 E 1
 N 0
@@ -3638,7 +3638,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@3a768069
+C pattern_narrowing_032@3a768069
 A check main.nomi
 E 1
 N 0
@@ -3751,7 +3751,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@3c00269c
+C pattern_narrowing_033@3c00269c
 A check main.nomi
 E 1
 N 0
@@ -3857,7 +3857,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@491366d4
+C pattern_narrowing_034@491366d4
 A check main.nomi
 E 1
 N 0
@@ -3970,7 +3970,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@4c66f2c3
+C pattern_narrowing_035@4c66f2c3
 A check main.nomi
 E 1
 N 0
@@ -4083,7 +4083,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@53b55c35
+C pattern_narrowing_036@53b55c35
 A check main.nomi
 E 1
 N 0
@@ -4196,7 +4196,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@61c3c241
+C pattern_narrowing_037@61c3c241
 A check main.nomi
 E 1
 N 0
@@ -4310,7 +4310,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@6351b34a
+C pattern_narrowing_038@6351b34a
 A check main.nomi
 E 1
 N 0
@@ -4423,7 +4423,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@7c69c995
+C pattern_narrowing_039@7c69c995
 A check main.nomi
 E 1
 N 0
@@ -4529,7 +4529,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@86455565
+C pattern_narrowing_040@86455565
 A check main.nomi
 E 1
 N 0
@@ -4642,7 +4642,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@95dec43c
+C pattern_narrowing_041@95dec43c
 A check main.nomi
 E 1
 N 0
@@ -4755,7 +4755,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@9bb9ff37
+C pattern_narrowing_042@9bb9ff37
 A check main.nomi
 E 1
 N 0
@@ -4861,7 +4861,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@a827838d
+C pattern_narrowing_043@a827838d
 A check main.nomi
 E 1
 N 0
@@ -4974,7 +4974,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@ec7cc540
+C pattern_narrowing_044@ec7cc540
 A check main.nomi
 E 1
 N 0
@@ -5087,7 +5087,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@ec7e667e
+C pattern_narrowing_045@ec7e667e
 A check main.nomi
 E 1
 N 0
@@ -5200,7 +5200,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfNarrowsItsSubject@f210ea81
+C pattern_narrowing_046@f210ea81
 A check main.nomi
 E 1
 N 0
@@ -5313,7 +5313,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@1b644181
+C pattern_narrowing_047@1b644181
 A check main.nomi
 E 1
 N 0
@@ -5434,7 +5434,7 @@ T 55 |     k + ne_list(xs)
 T    |                 ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@2135e6e2
+C pattern_narrowing_048@2135e6e2
 A check main.nomi
 E 1
 N 0
@@ -5555,7 +5555,7 @@ T 55 |     ne_list(xs)
 T    |             ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@36cf77dc
+C pattern_narrowing_049@36cf77dc
 A check main.nomi
 E 1
 N 0
@@ -5675,7 +5675,7 @@ T 54 |     if Some(k) = Some(n) then nz(k) else 0
 T    |                                  ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@3abbe719
+C pattern_narrowing_050@3abbe719
 A check main.nomi
 E 1
 N 0
@@ -5795,7 +5795,7 @@ T 54 |     if [_] or [_, _] = xs then ne_list(xs) else 0
 T    |                                        ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@3e03a6b0
+C pattern_narrowing_051@3e03a6b0
 A check main.nomi
 E 1
 N 0
@@ -5913,7 +5913,7 @@ T 59 |     ne_list(xs)
 T    |             ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@3e35daac
+C pattern_narrowing_052@3e35daac
 A check main.nomi
 E 1
 N 0
@@ -6026,7 +6026,7 @@ T 54 |     if ([_, ..], _) = (xs, n) then ne_list(xs) else 0
 T    |                                            ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@53244496
+C pattern_narrowing_053@53244496
 A check main.nomi
 E 1
 N 0
@@ -6146,7 +6146,7 @@ T 54 |     if [_, ..] = xs then 0 else ne_list(xs)
 T    |                                         ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@6f545670
+C pattern_narrowing_054@6f545670
 A check main.nomi
 E 1
 N 0
@@ -6266,7 +6266,7 @@ T 54 |     if [_, _] = xs then 0 else ne_list(xs)
 T    |                                        ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@7eb10160
+C pattern_narrowing_055@7eb10160
 A check main.nomi
 E 1
 N 0
@@ -6386,7 +6386,7 @@ T 54 |     if [_, ..] = Iter.to_list(xs) then ne_list(xs) else 0
 T    |                                                ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@a40cac3d
+C pattern_narrowing_056@a40cac3d
 A check main.nomi
 E 1
 N 0
@@ -6506,7 +6506,7 @@ T 54 |     if [_, ..rest] = xs then ne_list(rest) else 0
 T    |                                      ^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@ae0066d6
+C pattern_narrowing_057@ae0066d6
 A check main.nomi
 E 1
 N 0
@@ -6622,7 +6622,7 @@ T 57 |     ne_list(xs)
 T    |             ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@b2c0d26e
+C pattern_narrowing_058@b2c0d26e
 A check main.nomi
 E 1
 N 0
@@ -6742,7 +6742,7 @@ T 54 |     if 3 = n then 0 else pos(n)
 T    |                              ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_APatternIfProvesNoMoreThanItsCheck@ca96cc2b
+C pattern_narrowing_059@ca96cc2b
 A check main.nomi
 E 1
 N 0
@@ -6862,7 +6862,7 @@ T 54 |     if "a" + _rest = t then 0 else ne_string(t)
 T    |                                              ^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@11e3c47f
+C pattern_narrowing_060@11e3c47f
 A check main.nomi
 E 1
 N 0
@@ -6980,7 +6980,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@1200f40c
+C pattern_narrowing_061@1200f40c
 A check main.nomi
 E 1
 N 0
@@ -7096,7 +7096,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@26338907
+C pattern_narrowing_062@26338907
 A check main.nomi
 E 1
 N 0
@@ -7214,7 +7214,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@4eb22f39
+C pattern_narrowing_063@4eb22f39
 A check main.nomi
 E 1
 N 0
@@ -7328,7 +7328,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@c7a69216
+C pattern_narrowing_064@c7a69216
 A check main.nomi
 E 1
 N 0
@@ -7439,7 +7439,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternIfThatLeavesNarrowsTheRestOfTheBlock@f42b764b
+C pattern_narrowing_065@f42b764b
 A check main.nomi
 E 1
 N 0
@@ -7553,7 +7553,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_APatternNarrowedReadHasTheSubtype@b13232c4
+C pattern_narrowing_066@b13232c4
 A check main.nomi
 E 0
 N 0
@@ -7577,7 +7577,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_APatternOverAFieldNarrowsNothing@82dd10a7
+C pattern_narrowing_067@82dd10a7
 A check main.nomi
 E 1
 N 0
@@ -7653,7 +7653,7 @@ T 59 |     ne_list(b.items)
 T    |             ^^^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_APatternOverAFieldNarrowsNothing@8dd06f5a
+C pattern_narrowing_068@8dd06f5a
 A check main.nomi
 E 1
 N 0
@@ -7728,7 +7728,7 @@ T 58 |     if [_, ..] = b.items then ne_list(b.items) else 0
 T    |                                       ^^^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_AnAssertedPatternNarrowsItsSubject@3cc01cf7
+C pattern_narrowing_069@3cc01cf7
 A check main.nomi
 E 1
 N 0
@@ -7802,7 +7802,7 @@ T 57 |     Ok(ne_list(xs))
 T    |                ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_AnAssertedPatternNarrowsItsSubject@5b24f824
+C pattern_narrowing_070@5b24f824
 A check main.nomi
 E 0
 N 0
@@ -7871,7 +7871,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_AnAssertedPatternNarrowsItsSubject@d9a5a1a5
+C pattern_narrowing_071@d9a5a1a5
 A check main.nomi
 E 1
 N 0
@@ -7952,7 +7952,7 @@ T 57 |     Ok(ne_list(rest))
 T    |                ^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_AnAssertedPatternNarrowsItsSubject@e8352763
+C pattern_narrowing_072@e8352763
 A check main.nomi
 E 1
 N 0

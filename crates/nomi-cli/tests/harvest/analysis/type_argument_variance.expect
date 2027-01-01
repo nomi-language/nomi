@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 68
 declared-cases 0
 failing 0
-C TestTypeArgumentVariance_AStdEnumConvertsAsItsPayloads@041cce77
+C type_argument_variance_001@041cce77
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@6257f28a
+C type_argument_variance_002@6257f28a
 A check main.nomi
 E 0
 N 0
@@ -148,7 +148,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@6853f5b5
+C type_argument_variance_003@6853f5b5
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@81a3f387
+C type_argument_variance_004@81a3f387
 A check main.nomi
 E 0
 N 0
@@ -360,7 +360,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@8636a207
+C type_argument_variance_005@8636a207
 A check main.nomi
 E 1
 N 0
@@ -472,7 +472,7 @@ T 95 |   cell(c)
 T    |        ^
 T    = help: Cell<NonNegativeInt> does not convert to Cell<Int>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Int> from the value's parts
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@8d0dcf72
+C type_argument_variance_006@8d0dcf72
 A check main.nomi
 E 1
 N 0
@@ -584,7 +584,7 @@ T 95 |   takers(ts)
 T    |          ^^
 T    = help: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@928c7a48
+C type_argument_variance_007@928c7a48
 A check main.nomi
 E 0
 N 0
@@ -690,7 +690,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@b3d88444
+C type_argument_variance_008@b3d88444
 A check main.nomi
 E 0
 N 0
@@ -796,7 +796,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@b7a1e9a7
+C type_argument_variance_009@b7a1e9a7
 A check main.nomi
 E 1
 N 0
@@ -908,7 +908,7 @@ T 95 |   handlers(hs)
 T    |            ^^
 T    = help: Handlers<Circle> does not convert to Handlers<Shape>: Handlers's type parameter T is contravariant, since Handlers's inner type only takes a T, so it converts only where Shape converts to Circle
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@e29b2f59
+C type_argument_variance_010@e29b2f59
 A check main.nomi
 E 1
 N 0
@@ -1020,7 +1020,7 @@ T 95 |   sink(s)
 T    |        ^
 T    = help: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle
 T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@e90226f2
+C type_argument_variance_011@e90226f2
 A check main.nomi
 E 1
 N 0
@@ -1132,7 +1132,7 @@ T 95 |   takers(_ts: ts)
 T    |               ^^
 T    = help: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt
 T
-C TestTypeArgumentVariance_ContravariantIsRefused@2275d1ad
+C type_argument_variance_012@2275d1ad
 A check main.nomi
 E 1
 N 0
@@ -1219,7 +1219,7 @@ T 69 |   gs: List<(Display) -> String> = fs
 T    |                                   ^^
 T    = help: List<(Float) -> String> does not convert to List<(Display) -> String>: each function takes only Float, and one of type (Display) -> String may be passed any Display
 T
-C TestTypeArgumentVariance_CovariantConverts@0ab1d037
+C type_argument_variance_013@0ab1d037
 A check main.nomi
 E 0
 N 0
@@ -1312,7 +1312,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@11d9ba76
+C type_argument_variance_014@11d9ba76
 A check main.nomi
 E 1
 N 0
@@ -1401,7 +1401,7 @@ T    |   ^
 T    = help: Cell<T> does not convert to Cell<Display>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Display> from the value's parts
 T    = note: the return type is declared here: main.nomi:66:27
 T
-C TestTypeArgumentVariance_CovariantConverts@13caa058
+C type_argument_variance_015@13caa058
 A check main.nomi
 E 0
 N 0
@@ -1498,7 +1498,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@15dd70a7
+C type_argument_variance_016@15dd70a7
 A check main.nomi
 E 0
 N 0
@@ -1591,7 +1591,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@180ecee0
+C type_argument_variance_017@180ecee0
 A check main.nomi
 E 0
 N 0
@@ -1685,7 +1685,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@1ae947a5
+C type_argument_variance_018@1ae947a5
 A check main.nomi
 E 0
 N 0
@@ -1778,7 +1778,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@1eb8b2aa
+C type_argument_variance_019@1eb8b2aa
 A check main.nomi
 E 0
 N 0
@@ -1871,7 +1871,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@1f26ce0a
+C type_argument_variance_020@1f26ce0a
 A check main.nomi
 E 0
 N 0
@@ -1964,7 +1964,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@23c97522
+C type_argument_variance_021@23c97522
 A check main.nomi
 E 0
 N 0
@@ -2057,7 +2057,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@24f60760
+C type_argument_variance_022@24f60760
 A check main.nomi
 E 0
 N 0
@@ -2150,7 +2150,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@2f7012e8
+C type_argument_variance_023@2f7012e8
 A check main.nomi
 E 0
 N 0
@@ -2243,7 +2243,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@3010a955
+C type_argument_variance_024@3010a955
 A check main.nomi
 E 0
 N 0
@@ -2336,7 +2336,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@3497e972
+C type_argument_variance_025@3497e972
 A check main.nomi
 E 0
 N 0
@@ -2429,7 +2429,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@34ada067
+C type_argument_variance_026@34ada067
 A check main.nomi
 E 0
 N 0
@@ -2522,7 +2522,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@4b8fe942
+C type_argument_variance_027@4b8fe942
 A check main.nomi
 E 0
 N 0
@@ -2615,7 +2615,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@5588789c
+C type_argument_variance_028@5588789c
 A check main.nomi
 E 0
 N 0
@@ -2708,7 +2708,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@5eaf2f69
+C type_argument_variance_029@5eaf2f69
 A check main.nomi
 E 0
 N 0
@@ -2800,7 +2800,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@5ed52a5b
+C type_argument_variance_030@5ed52a5b
 A check main.nomi
 E 0
 N 0
@@ -2893,7 +2893,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@6acd0267
+C type_argument_variance_031@6acd0267
 A check main.nomi
 E 0
 N 0
@@ -2986,7 +2986,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@7b73b9a4
+C type_argument_variance_032@7b73b9a4
 A check main.nomi
 E 0
 N 0
@@ -3078,7 +3078,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@7e3eaa9f
+C type_argument_variance_033@7e3eaa9f
 A check main.nomi
 E 0
 N 0
@@ -3171,7 +3171,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@87ae427b
+C type_argument_variance_034@87ae427b
 A check main.nomi
 E 0
 N 0
@@ -3262,7 +3262,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@9358d8ff
+C type_argument_variance_035@9358d8ff
 A check main.nomi
 E 0
 N 0
@@ -3355,7 +3355,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@9e37c425
+C type_argument_variance_036@9e37c425
 A check main.nomi
 E 0
 N 0
@@ -3448,7 +3448,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@a88cb6c3
+C type_argument_variance_037@a88cb6c3
 A check main.nomi
 E 0
 N 0
@@ -3541,7 +3541,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@b6e77c4f
+C type_argument_variance_038@b6e77c4f
 A check main.nomi
 E 0
 N 0
@@ -3633,7 +3633,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@c392eab2
+C type_argument_variance_039@c392eab2
 A check main.nomi
 E 0
 N 0
@@ -3726,7 +3726,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@c3e60462
+C type_argument_variance_040@c3e60462
 A check main.nomi
 E 0
 N 0
@@ -3819,7 +3819,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@d209046e
+C type_argument_variance_041@d209046e
 A check main.nomi
 E 0
 N 0
@@ -3912,7 +3912,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@d2af89a7
+C type_argument_variance_042@d2af89a7
 A check main.nomi
 E 0
 N 0
@@ -4005,7 +4005,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@dd0fa8c9
+C type_argument_variance_043@dd0fa8c9
 A check main.nomi
 E 0
 N 0
@@ -4098,7 +4098,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@e46ba2d7
+C type_argument_variance_044@e46ba2d7
 A check main.nomi
 E 0
 N 0
@@ -4191,7 +4191,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@e863f9f2
+C type_argument_variance_045@e863f9f2
 A check main.nomi
 E 0
 N 0
@@ -4284,7 +4284,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@ed855f7d
+C type_argument_variance_046@ed855f7d
 A check main.nomi
 E 0
 N 0
@@ -4377,7 +4377,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@ee95cae2
+C type_argument_variance_047@ee95cae2
 A check main.nomi
 E 0
 N 0
@@ -4394,7 +4394,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_IterAndLiterals@28ec106c
+C type_argument_variance_048@28ec106c
 A check main.nomi
 E 0
 N 0
@@ -4412,7 +4412,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@1694ba7a
+C type_argument_variance_049@1694ba7a
 A check main.nomi
 E 0
 N 0
@@ -4462,7 +4462,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@1f978b5f
+C type_argument_variance_050@1f978b5f
 A check main.nomi
 E 0
 N 0
@@ -4512,7 +4512,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@3db79213
+C type_argument_variance_051@3db79213
 A check main.nomi
 E 0
 N 0
@@ -4562,7 +4562,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@77a95685
+C type_argument_variance_052@77a95685
 A check main.nomi
 E 0
 N 0
@@ -4613,7 +4613,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@8fc62a67
+C type_argument_variance_053@8fc62a67
 A check main.nomi
 E 0
 N 0
@@ -4663,7 +4663,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@92486ab9
+C type_argument_variance_054@92486ab9
 A check main.nomi
 E 0
 N 0
@@ -4713,7 +4713,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand@e1cbbe2f
+C type_argument_variance_055@e1cbbe2f
 A check main.nomi
 E 0
 N 0
@@ -4763,7 +4763,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@23107312
+C type_argument_variance_056@23107312
 A check main.nomi
 E 1
 N 0
@@ -4820,7 +4820,7 @@ T 39 |   r = [..mine, ..routes()]
 T    |                ^^^^^^^^^^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
-C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@5b1a019e
+C type_argument_variance_057@5b1a019e
 A check main.nomi
 E 1
 N 0
@@ -4875,7 +4875,7 @@ T    |
 T 38 |   r = [("b", other), ..routes()]
 T    |        ^^^^^^^^^^^^
 T
-C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@8ff0d597
+C type_argument_variance_058@8ff0d597
 A check main.nomi
 E 1
 N 0
@@ -4932,7 +4932,7 @@ T 39 |   r = mine + routes()
 T    |            ^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
-C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@948eaa1f
+C type_argument_variance_059@948eaa1f
 A check main.nomi
 E 1
 N 0
@@ -4987,7 +4987,7 @@ T    |
 T 38 |   r = [1] + ["a"]
 T    |           ^
 T
-C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@9906e071
+C type_argument_variance_060@9906e071
 A check main.nomi
 E 1
 N 0
@@ -5042,7 +5042,7 @@ T    |
 T 38 |   r = [("b", other)] + routes()
 T    |                      ^
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@07c7debf
+C type_argument_variance_061@07c7debf
 A check main.nomi
 E 1
 N 0
@@ -5129,7 +5129,7 @@ T 69 |   d: Cell<Shape> = c
 T    |                    ^
 T    = help: Cell<Circle> does not convert to Cell<Shape>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Shape> from the value's parts
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@1ef1a57f
+C type_argument_variance_062@1ef1a57f
 A check main.nomi
 E 1
 N 0
@@ -5216,7 +5216,7 @@ T 69 |   d: Cell<Iter<Int>> = c
 T    |                        ^
 T    = help: Cell<List<Int>> does not convert to Cell<Iter<Int>>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Iter<Int>> from the value's parts
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@339cfd63
+C type_argument_variance_063@339cfd63
 A check main.nomi
 E 1
 N 0
@@ -5303,7 +5303,7 @@ T 69 |   ys: List<Named> = xs
 T    |                     ^^
 T    = help: List<Float> does not convert to List<Named>: Float does not implement Named
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@35da9ee8
+C type_argument_variance_064@35da9ee8
 A check main.nomi
 E 1
 N 0
@@ -5390,7 +5390,7 @@ T 69 |   d: Handler<Display> = h
 T    |                         ^
 T    = help: Handler<Int> does not convert to Handler<Display>: Handler's type parameter T is invariant, since Handler's inner type both holds a T and takes one; build a new Handler<Display> from the value's parts
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@3cd66c57
+C type_argument_variance_065@3cd66c57
 A check main.nomi
 E 1
 N 0
@@ -5476,7 +5476,7 @@ T    |
 T 69 |   ds: List<Cell<Display>> = cs
 T    |                             ^^
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@713a2ac0
+C type_argument_variance_066@713a2ac0
 A check main.nomi
 E 1
 N 0
@@ -5563,7 +5563,7 @@ T 69 |   u: Sink<Shape> = s
 T    |                    ^
 T    = help: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@a255974a
+C type_argument_variance_067@a255974a
 A check main.nomi
 E 1
 N 0
@@ -5650,7 +5650,7 @@ T 69 |   u: Sink<Display> = s
 T    |                      ^
 T    = help: Sink<Float> does not convert to Sink<Display>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Display converts to Float
 T
-C TestTypeArgumentVariance_UnsoundConversionsAreRefused@c3b16a75
+C type_argument_variance_068@c3b16a75
 A check main.nomi
 E 1
 N 0

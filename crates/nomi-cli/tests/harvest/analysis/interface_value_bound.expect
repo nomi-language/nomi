@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestInterfaceValueBound_ComparableIsNotMet@506ff20b
+C interface_value_bound_001@506ff20b
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 6 |     lt?(x, y)
 T   |        ^
 T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
 T
-C TestInterfaceValueBound_ComparableIsNotMet@6dadf897
+C interface_value_bound_002@6dadf897
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 2 |     Iter.sort(xs) |> Iter.to_list()
 T   |              ^
 T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
 T
-C TestInterfaceValueBound_ComparableIsNotMet@e5ddda20
+C interface_value_bound_003@e5ddda20
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 2 |     [x] < [y]
 T   |         ^
 T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
 T
-C TestInterfaceValueBound_ComparableIsNotMet@eed1841a
+C interface_value_bound_004@eed1841a
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T 10 |     tied?(x, y)
 T    |          ^
 T    = help: take the values' own type, or a type parameter bounded by Tie, so the implementor is known
 T
-C TestInterfaceValueBound_ComparableIsNotMet@f00e4276
+C interface_value_bound_005@f00e4276
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 6 |     lt?(x, y)
 T   |        ^
 T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
 T
-C TestInterfaceValueBound_ComparableIsNotMet@f630f8ac
+C interface_value_bound_006@f630f8ac
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T 6 |     lt?<Comparable>(1, 2)
 T   |                    ^
 T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
 T
-C TestInterfaceValueBound_OtherBoundsAreMet@784566a5
+C interface_value_bound_007@784566a5
 A check main.nomi
 E 0
 N 0

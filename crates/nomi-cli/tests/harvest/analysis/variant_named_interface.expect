@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestEnumVariantNamedLikeAPreludeInterface_DoesNotShadowIt@fa4df4f5
+C variant_named_interface_001@fa4df4f5
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 19 |   d = Comparable.compare(Op.Display, Op.Debug)
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypeNamedDebug_IsOnlyTheReservedNameError@69135849
+C variant_named_interface_002@69135849
 A check main.nomi
 E 1
 N 0

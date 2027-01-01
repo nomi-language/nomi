@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRBytes_BoundariesAndImmutableViews@f2ba1017
+C irbytes_001@f2ba1017
 A run main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ T [195, 169]
 T <<99, 97, 102, 195, 169>>
 T []
 T
-C TestIRBytes_TourProgram@7e44ad94
+C irbytes_002@7e44ad94
 A run main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ T dbg line 4: Bytes.length(raw) = 5
 T dbg line 5: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C TestIRBytes_UserStructFieldDebug@71c7a358
+C irbytes_003@71c7a358
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S
 S
 T dbg line 5: Packet{data: String.to_bytes("a")} = Packet{data: <<97>>}
 T
-C TestIRBytes_UserStructFieldsCrossCallsAndCallbacks@d4ebc711
+C irbytes_004@d4ebc711
 A run main.nomi
 E 0
 N 0

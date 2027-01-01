@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 61
 declared-cases 0
 failing 0
-C TestConfusion_BraceListNamesTupleAndSet@de9c7161
+C confusion_001@de9c7161
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T 3 |     p = {1, a}
 T   |         ^
 T   = help: a list is `[a, b]`
 T
-C TestConfusion_NomisOwnFormsStillParse@2521e2bd
+C confusion_002@2521e2bd
 A check main.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T 1 | fn f(g: (Int, String) -> Int) -> Int
 T   |      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestConfusion_NomisOwnFormsStillParse@6ef9d5db
+C confusion_003@6ef9d5db
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 3 |     dbg match(2)
 T   |         ^^^^^
 T
-C TestConfusion_NomisOwnFormsStillParse@8b85c977
+C confusion_004@8b85c977
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T   |
 T 2 |     p = geo.Point{x: 1}
 T   |         ^^^
 T
-C TestConfusion_NomisOwnFormsStillParse@97e0372d
+C confusion_005@97e0372d
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_NomisOwnFormsStillParse@ac866c29
+C confusion_006@ac866c29
 A check main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_NomisOwnFormsStillParse@d2d02306
+C confusion_007@d2d02306
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T 2 |     b = begin
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_NomisOwnFormsStillParse@dd5b188c
+C confusion_008@dd5b188c
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 4 |     g = (1)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@06736ef6
+C confusion_009@06736ef6
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 2 |     p = %Point{x: 1}
 T   |         ^
 T
-C TestConfusion_ParserNamesNomisSpelling@0aa47e23
+C confusion_010@0aa47e23
 A check main.nomi
 E 1
 N 0
@@ -212,7 +212,7 @@ T 2 |     var x = 1
 T   |     ^^^
 T   = help: values are immutable; a later `x = ...` binds the name again
 T
-C TestConfusion_ParserNamesNomisSpelling@0e37dfca
+C confusion_011@0e37dfca
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T 2 |     t = #(1, 2)
 T   |         ^
 T   = help: a tuple is its parentheses alone
 T
-C TestConfusion_ParserNamesNomisSpelling@121a3782
+C confusion_012@121a3782
 A check main.nomi
 E 1
 N 0
@@ -250,7 +250,7 @@ T 1 | func main()
 T   | ^^^^
 T   = help: write `fn main(...) -> Type`
 T
-C TestConfusion_ParserNamesNomisSpelling@1e89b517
+C confusion_013@1e89b517
 A check main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@2ad60606
+C confusion_014@2ad60606
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T   |
 T 6 | end
 T   | ^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@2e7ebc89
+C confusion_015@2e7ebc89
 A check main.nomi
 E 1
 N 0
@@ -333,7 +333,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@341cb461
+C confusion_016@341cb461
 A check main.nomi
 E 1
 N 0
@@ -352,7 +352,7 @@ T 1 | fn f(p: (Int, String)) -> Int
 T   |      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestConfusion_ParserNamesNomisSpelling@428db52d
+C confusion_017@428db52d
 A check main.nomi
 E 1
 N 0
@@ -373,7 +373,7 @@ T 2 |     x = case (1, 2)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@4b4a2637
+C confusion_018@4b4a2637
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T 2 |     #(a, b) = (1, 2)
 T   |     ^
 T   = help: a tuple is its parentheses alone
 T
-C TestConfusion_ParserNamesNomisSpelling@4baed2a7
+C confusion_019@4baed2a7
 A check main.nomi
 E 1
 N 0
@@ -411,7 +411,7 @@ T 2 |     dbg t.1.0 + 1
 T   |           ^^^
 T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
 T
-C TestConfusion_ParserNamesNomisSpelling@569d9709
+C confusion_020@569d9709
 A check main.nomi
 E 0
 N 0
@@ -428,7 +428,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@6216cca2
+C confusion_021@6216cca2
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T   |
 T 2 |     p = .{x: 1}
 T   |         ^
 T
-C TestConfusion_ParserNamesNomisSpelling@657eb753
+C confusion_022@657eb753
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T   |
 T 2 |     x := 1
 T   |       ^
 T
-C TestConfusion_ParserNamesNomisSpelling@65808f70
+C confusion_023@65808f70
 A check main.nomi
 E 1
 N 0
@@ -490,7 +490,7 @@ T   |
 T 2 |     p = Point{x: 1}
 T   |         ^^^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@6e5f89d1
+C confusion_024@6e5f89d1
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T   |
 T 2 |     v = vec![1, 2]
 T   |         ^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@7097fdb7
+C confusion_025@7097fdb7
 A check main.nomi
 E 0
 N 0
@@ -523,7 +523,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@71197e17
+C confusion_026@71197e17
 A check main.nomi
 E 1
 N 0
@@ -542,7 +542,7 @@ T 2 |     v = [1, 2]
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@7991515d
+C confusion_027@7991515d
 A check main.nomi
 E 1
 N 0
@@ -562,7 +562,7 @@ T 2 |     let x = 1
 T   |     ^^^
 T   = help: values are immutable; a later `x = ...` binds the name again
 T
-C TestConfusion_ParserNamesNomisSpelling@7d88c52d
+C confusion_028@7d88c52d
 A check main.nomi
 E 1
 N 0
@@ -582,7 +582,7 @@ T 2 |     let mut x = 1
 T   |     ^^^
 T   = help: values are immutable; a later `x = ...` binds the name again
 T
-C TestConfusion_ParserNamesNomisSpelling@831ff7f1
+C confusion_029@831ff7f1
 A check main.nomi
 E 1
 N 0
@@ -607,7 +607,7 @@ T   |
 T 2 |     xs = Iter.map(ps, fn x -> x.second * 2)
 T   |                   ^^
 T
-C TestConfusion_ParserNamesNomisSpelling@86062159
+C confusion_030@86062159
 A check main.nomi
 E 1
 N 0
@@ -626,7 +626,7 @@ T 2 |     t = (1, 2)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@8cd8a2db
+C confusion_031@8cd8a2db
 A check main.nomi
 E 1
 N 0
@@ -645,7 +645,7 @@ T 2 |     p = {x: 1}
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@91c76e19
+C confusion_032@91c76e19
 A check main.nomi
 E 1
 N 0
@@ -670,7 +670,7 @@ T   |
 T 2 |     m = {"a" => 1, "b" => [2]}
 T   |                           ^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@960e9b78
+C confusion_033@960e9b78
 A check main.nomi
 E 1
 N 0
@@ -691,7 +691,7 @@ T 3 |         #(a, _) -> a
 T   |         ^
 T   = help: a tuple is its parentheses alone
 T
-C TestConfusion_ParserNamesNomisSpelling@99322a86
+C confusion_034@99322a86
 A check main.nomi
 E 1
 N 0
@@ -717,7 +717,7 @@ T 2 |     (a, b) = (1, 2)
 T   |         ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestConfusion_ParserNamesNomisSpelling@9db24842
+C confusion_035@9db24842
 A check main.nomi
 E 1
 N 0
@@ -737,7 +737,7 @@ T   |
 T 3 |     x += 2
 T   |       ^
 T
-C TestConfusion_ParserNamesNomisSpelling@a2b43b91
+C confusion_036@a2b43b91
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T 1 | def main()
 T   | ^^^
 T   = help: write `fn main(...) -> Type`
 T
-C TestConfusion_ParserNamesNomisSpelling@a69d9a3e
+C confusion_037@a69d9a3e
 A check main.nomi
 E 0
 N 0
@@ -770,7 +770,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@a7b25030
+C confusion_038@a7b25030
 A check main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T 3 |     dbg t.0
 T   |           ^
 T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
 T
-C TestConfusion_ParserNamesNomisSpelling@b3554692
+C confusion_039@b3554692
 A check main.nomi
 E 1
 N 0
@@ -809,7 +809,7 @@ T 2 |     xs = Iter.map(ps, fn x -> x.1 * 2)
 T   |                                 ^
 T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
 T
-C TestConfusion_ParserNamesNomisSpelling@b88b0d29
+C confusion_040@b88b0d29
 A check main.nomi
 E 1
 N 0
@@ -828,7 +828,7 @@ T   |
 T 2 |     # one more
 T   |     ^
 T
-C TestConfusion_ParserNamesNomisSpelling@bf8f39f5
+C confusion_041@bf8f39f5
 A check main.nomi
 E 1
 N 0
@@ -845,7 +845,7 @@ T 1 | const limit = 3
 T   | ^^^^^
 T   = help: a `once` is computed on its first read and kept
 T
-C TestConfusion_ParserNamesNomisSpelling@c1b5d172
+C confusion_042@c1b5d172
 A check main.nomi
 E 1
 N 0
@@ -863,7 +863,7 @@ T   |
 T 2 |     dbg t.second.first + 1
 T   |         ^
 T
-C TestConfusion_ParserNamesNomisSpelling@c33191c0
+C confusion_043@c33191c0
 A check main.nomi
 E 0
 N 0
@@ -874,7 +874,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@c6fd5ed2
+C confusion_044@c6fd5ed2
 A check main.nomi
 E 1
 N 0
@@ -892,7 +892,7 @@ T   |
 T 2 |     m = {"a": 1, "b": [2]}
 T   |         ^
 T
-C TestConfusion_ParserNamesNomisSpelling@cd3d0133
+C confusion_045@cd3d0133
 A check main.nomi
 E 1
 N 0
@@ -911,7 +911,7 @@ T   |
 T 2 |     xs = [1] ++ [2]
 T   |              ^
 T
-C TestConfusion_ParserNamesNomisSpelling@cfa97c50
+C confusion_046@cfa97c50
 A check main.nomi
 E 1
 N 0
@@ -932,7 +932,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestConfusion_ParserNamesNomisSpelling@d45aaef9
+C confusion_047@d45aaef9
 A check main.nomi
 E 0
 N 0
@@ -946,7 +946,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@e142adb4
+C confusion_048@e142adb4
 A check main.nomi
 E 1
 N 0
@@ -965,7 +965,7 @@ T 1 | fn f(p: #(Int, String)) -> Int
 T   |         ^
 T   = help: a tuple is its parentheses alone
 T
-C TestConfusion_ParserNamesNomisSpelling@e9d095c8
+C confusion_049@e9d095c8
 A check main.nomi
 E 0
 N 0
@@ -979,7 +979,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_ParserNamesNomisSpelling@f8942375
+C confusion_050@f8942375
 A check main.nomi
 E 1
 N 0
@@ -999,7 +999,7 @@ T   |
 T 3 |     x++
 T   |     ^
 T
-C TestConfusion_ParserNamesNomisSpelling@fceb1c78
+C confusion_051@fceb1c78
 A check main.nomi
 E 1
 N 0
@@ -1017,7 +1017,7 @@ T   |
 T 2 |     p = %{x: 1}
 T   |         ^
 T
-C TestConfusion_ParserNamesNomisSpelling@fea16fd3
+C confusion_052@fea16fd3
 A check main.nomi
 E 0
 N 0
@@ -1032,7 +1032,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeOwnerCall_LeavesComparisonsAlone@08b4c2bf
+C confusion_053@08b4c2bf
 A check main.nomi
 E 1
 N 0
@@ -1056,7 +1056,7 @@ T   |
 T 2 |     a < b and b > .First(p)
 T   |                          ^
 T
-C TestTypeOwnerCall_LeavesComparisonsAlone@0a33c83f
+C confusion_054@0a33c83f
 A check main.nomi
 E 0
 N 0
@@ -1069,7 +1069,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeOwnerCall_LeavesComparisonsAlone@133c07d3
+C confusion_055@133c07d3
 A check main.nomi
 E 1
 N 0
@@ -1100,7 +1100,7 @@ T   |
 T 2 |     a < b > .C(x)
 T   |                ^
 T
-C TestTypeOwnerCall_LeavesComparisonsAlone@4620ce78
+C confusion_056@4620ce78
 A check main.nomi
 E 1
 N 0
@@ -1133,7 +1133,7 @@ T 2 |     tags = FromJson.from_json<List<String>>(json)
 T   |            ^^^^^^^^
 T   = help: import `std::json.FromJson`
 T
-C TestTypeOwnerCall_LeavesComparisonsAlone@bdebe3e4
+C confusion_057@bdebe3e4
 A check main.nomi
 E 1
 N 0
@@ -1152,7 +1152,7 @@ T 2 |     x = Some<Int>(42)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypeOwnerCall_NamesTheTypeArgumentForm@933ca250
+C confusion_058@933ca250
 A check main.nomi
 E 1
 N 0
@@ -1171,7 +1171,7 @@ T 2 |     m = Map<String, Int>.from_json(j)
 T   |            ^
 T   = help: name the target as a type argument, `FromJson.from_json<Map<String, Int>>(j)`, or annotate the result: `value: Result<Map<String, Int>, Json.ShapeError> = FromJson.from_json(j)`
 T
-C TestTypeOwnerCall_NamesTheTypeArgumentForm@a899a5f0
+C confusion_059@a899a5f0
 A check main.nomi
 E 1
 N 0
@@ -1204,7 +1204,7 @@ T 2 |     m = FromJson.from_json<Map<String, Int>>(j)
 T   |         ^^^^^^^^
 T   = help: import `std::json.FromJson`
 T
-C TestTypeOwnerCall_NamesTheTypeArgumentForm@d9034d5f
+C confusion_060@d9034d5f
 A check main.nomi
 E 1
 N 0
@@ -1223,7 +1223,7 @@ T 2 |     tags = List<String>.from_json(json)
 T   |                ^
 T   = help: name the target as a type argument, `FromJson.from_json<List<String>>(json)`, or annotate the result: `value: Result<List<String>, Json.ShapeError> = FromJson.from_json(json)`
 T
-C TestTypeOwnerCall_NamesTheTypeArgumentForm@e2f37124
+C confusion_061@e2f37124
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestImportAlias_StdEnumAsAFieldType@73c5edb7
+C importalias_001@73c5edb7
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ T not iso BTC
 T local: Mine
 T not iso XYZ
 T
-C TestImportAlias_StdOpaqueEnumAndGenericFields@a062bf31
+C importalias_002@a062bf31
 A run main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ T 2s 2 Greater
 T timed 3s
 T bagged 3
 T
-C TestImportAlias_UserTypesFromAnotherFile@4432c79d
+C importalias_003@4432c79d
 A run main.nomi
 E 0
 N 0

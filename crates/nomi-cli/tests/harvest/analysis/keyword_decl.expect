@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestKeywordDecl_UnknownKeywordsAreRefused@0318e409
+C keyword_decl_001@0318e409
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T 1 | database main
 T   | ^^^^^^^^
 T   = help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows: `phrase`, `noun` or `embed`
 T
-C TestKeywordDecl_UnknownKeywordsAreRefused@a53fa380
+C keyword_decl_002@a53fa380
 A check main.nomi
 E 1
 N 0

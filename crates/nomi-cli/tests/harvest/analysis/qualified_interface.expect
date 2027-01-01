@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestInterfaceIdentity_AQualifiedModuleInterfaceBesideALocalOneOfItsName@76931a8c
+C qualified_interface_001@76931a8c
 A check main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceIdentity_TheBareNameIsStillTheLocalInterface@e816fbe0
+C qualified_interface_002@e816fbe0
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T 30 |     _s = local(Q{n: 1}, Q{n: 2})
 T    |          ^^^^^
 T    = help: write an `impl main.DateParts for Q` block with `fn stamp(value: Q) -> String`
 T
-C TestInterfaceIdentity_TheBareNameIsStillTheLocalInterface@f15d2e9a
+C qualified_interface_003@f15d2e9a
 A check main.nomi
 E 1
 N 0

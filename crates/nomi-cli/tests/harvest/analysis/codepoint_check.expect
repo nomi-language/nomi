@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestCodepointLiteralIsNotAString@f33f2012
+C codepoint_check_001@f33f2012
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |   "a" == 'a'
 T   |       ^^
 T
-C TestCodepointLiteralIsNotAnInt@8735fd02
+C codepoint_check_002@8735fd02
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T 2 |   'a'
 T   |   ^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestCodepointLiteralNeedsNoImport@f2a117b9
+C codepoint_check_003@f2a117b9
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestCodepointLiteralPatternNeedsACodepointScrutinee@2083c705
+C codepoint_check_004@2083c705
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T   |
 T 3 |     'a' -> 1
 T   |     ^^^
 T
-C TestCodepointLiteralPatternsCheck@4055dab9
+C codepoint_check_005@4055dab9
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T ok main.nomi
 T
-C TestCodepointLiteralPatternsNeedACatchAll@770d5f91
+C codepoint_check_006@770d5f91
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 2 |   case cp
 T   |   ^^^^^^^
 T
-C TestCodepointLiteralRangeEndpointsMustAgree@582d10a2
+C codepoint_check_007@582d10a2
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T   |
 T 2 |   'a'..=122 |> Iter.count()
 T   |      ^^^
 T
-C TestCodepointLiteralRecordsItsType@fea1cad7
+C codepoint_check_008@fea1cad7
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T ok main.nomi
 T
-C TestCodepointLiteralTypesAsCodepoint@9167e10a
+C codepoint_check_009@9167e10a
 A check main.nomi
 E 0
 N 0

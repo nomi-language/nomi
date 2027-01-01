@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestStdStructShapeCheckRejectsADriftedDeclaration@47e7de11
+C stdstruct_001@47e7de11
 A run main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@68bccbf4
+C stdstruct_002@68bccbf4
 A run main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@9514a78f
+C stdstruct_003@9514a78f
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@b702fc6c
+C stdstruct_004@b702fc6c
 A run main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@de1d63e8
+C stdstruct_005@de1d63e8
 A run main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@dfd07ebc
+C stdstruct_006@dfd07ebc
 A run main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@e5ce7061
+C stdstruct_007@e5ce7061
 A run main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@f521c70d
+C stdstruct_008@f521c70d
 A run main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ S end
 S
 S
 T
-C TestStdStructShapeCheckRejectsADriftedDeclaration@fc970d7b
+C stdstruct_009@fc970d7b
 A run main.nomi
 E 0
 N 0

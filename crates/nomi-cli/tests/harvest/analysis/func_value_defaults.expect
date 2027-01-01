@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 28
 declared-cases 0
 failing 0
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@087139cf
+C func_value_defaults_001@087139cf
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 38 |   _ = Iter.map(fs, fn f -> f("1")) |> Iter.to_list()
 T    |                            ^^^^^^
 T    = help: a function type's parameters have no defaults; pass every argument
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@147b257e
+C func_value_defaults_002@147b257e
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T    |
 T 33 |   "1" |> f()
 T    |          ^^^
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@6284eb60
+C func_value_defaults_003@6284eb60
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T 37 |   _ = "1" |> (parse)()
 T    |              ^^^^^^^^^
 T    = help: a function type's parameters have no defaults; pass every argument
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@6cf970d3
+C func_value_defaults_004@6cf970d3
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T 37 |   _ = (parse)("1")
 T    |       ^^^^^^^^^^^^
 T    = help: a function type's parameters have no defaults; pass every argument
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@947a8228
+C func_value_defaults_005@947a8228
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T 38 |   _ = g(s: "1", strict: True)
 T    |                 ^^^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@b0f62fe4
+C func_value_defaults_006@b0f62fe4
 A check main.nomi
 E 1
 N 0
@@ -368,7 +368,7 @@ T 37 |   _ = pass(parse)("1")
 T    |       ^^^^^^^^^^^^^^^^
 T    = help: a function type's parameters have no defaults; pass every argument
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@c33599bd
+C func_value_defaults_007@c33599bd
 A check main.nomi
 E 1
 N 0
@@ -428,7 +428,7 @@ T    |
 T 38 |   _ = b.f("1")
 T    |       ^^^^^^^^
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@d4a23eb5
+C func_value_defaults_008@d4a23eb5
 A check main.nomi
 E 1
 N 0
@@ -488,7 +488,7 @@ T    |
 T 38 |   _ = g("1")
 T    |       ^^^^^^
 T
-C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@e10a74ac
+C func_value_defaults_009@e10a74ac
 A check main.nomi
 E 1
 N 0
@@ -548,7 +548,7 @@ T 37 |   _ = held("1")
 T    |       ^^^^^^^^^
 T    = help: a function type's parameters have no defaults; pass every argument
 T
-C TestFuncValueDefaults_ADirectCallACopyAndALambdaKeepTheirDefaults@f0bc2960
+C func_value_defaults_010@f0bc2960
 A check main.nomi
 E 0
 N 0
@@ -602,7 +602,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_AcceptedThroughALambda@e0cd213c
+C func_value_defaults_011@e0cd213c
 A check main.nomi
 E 0
 N 0
@@ -641,7 +641,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@222d3345
+C func_value_defaults_012@222d3345
 A check main.nomi
 E 0
 N 0
@@ -676,7 +676,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@324f51a3
+C func_value_defaults_013@324f51a3
 A check main.nomi
 E 0
 N 0
@@ -710,7 +710,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@5db7afa5
+C func_value_defaults_014@5db7afa5
 A check main.nomi
 E 0
 N 0
@@ -744,7 +744,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@6bdbb59f
+C func_value_defaults_015@6bdbb59f
 A check main.nomi
 E 0
 N 0
@@ -779,7 +779,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@7f6586b1
+C func_value_defaults_016@7f6586b1
 A check main.nomi
 E 0
 N 0
@@ -813,7 +813,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@9b96686e
+C func_value_defaults_017@9b96686e
 A check main.nomi
 E 0
 N 0
@@ -847,7 +847,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@a1250ffa
+C func_value_defaults_018@a1250ffa
 A check main.nomi
 E 0
 N 0
@@ -881,7 +881,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@a4c269ad
+C func_value_defaults_019@a4c269ad
 A check main.nomi
 E 0
 N 0
@@ -915,7 +915,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@b64ac604
+C func_value_defaults_020@b64ac604
 A check main.nomi
 E 0
 N 0
@@ -949,7 +949,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@e5f7cccb
+C func_value_defaults_021@e5f7cccb
 A check main.nomi
 E 0
 N 0
@@ -984,7 +984,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@fecd5e39
+C func_value_defaults_022@fecd5e39
 A check main.nomi
 E 0
 N 0
@@ -1018,7 +1018,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@17dc6fb0
+C func_value_defaults_023@17dc6fb0
 A check main.nomi
 E 1
 N 0
@@ -1060,7 +1060,7 @@ T    |            ^^^^^
 T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn x -> g(x)
 T    = note: the piped value is (String, Bool) -> Option<Int>: main.nomi:24:7
 T
-C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@4ad56e2a
+C func_value_defaults_024@4ad56e2a
 A check main.nomi
 E 1
 N 0
@@ -1100,7 +1100,7 @@ T 23 |   _ = two |> apply("1")
 T    |              ^^^^^
 T    = note: the piped value is (String, Int) -> Int: main.nomi:23:7
 T
-C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@c7c6e47e
+C func_value_defaults_025@c7c6e47e
 A check main.nomi
 E 1
 N 0
@@ -1141,7 +1141,7 @@ T 24 |   _ = apply(g, "1")
 T    |             ^
 T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn x -> g(x)
 T
-C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@ca6c1453
+C func_value_defaults_026@ca6c1453
 A check main.nomi
 E 1
 N 0
@@ -1180,7 +1180,7 @@ T    |
 T 23 |   _ = Iter.map(["1"], two)
 T    |                       ^^^
 T
-C TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@0480e7ba
+C func_value_defaults_027@0480e7ba
 A check main.nomi
 E 1
 N 0
@@ -1225,7 +1225,7 @@ T 28 |   _ = run(g)
 T    |           ^
 T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn -> g()
 T
-C TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@cd9b2596
+C func_value_defaults_028@cd9b2596
 A check main.nomi
 E 0
 N 0

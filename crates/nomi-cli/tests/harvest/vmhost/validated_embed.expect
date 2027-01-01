@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestValidatedEmbed_AComputedValueDoesNotCompile@67089b6f
+C validated_embed_001@67089b6f
 A run main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 25 |     dbg Amount.Ordered((1, n))
 T    |                            ^
 T    = help: check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`
 T
-C TestValidatedEmbed_AComputedValueDoesNotCompile@90d88f03
+C validated_embed_002@90d88f03
 A run main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 25 |     dbg Amount.Percent(n)
 T    |                        ^
 T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_AComputedValueDoesNotCompile@958148c5
+C validated_embed_003@958148c5
 A run main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T 25 |     dbg Amount.Ordered(1, n)
 T    |                           ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestValidatedEmbed_AComputedValueDoesNotCompile@b30900a1
+C validated_embed_004@b30900a1
 A run main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 25 |     n |> Amount.Percent() |> dbg
 T    |     ^
 T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_AComputedValueDoesNotCompile@d080a9ec
+C validated_embed_005@d080a9ec
 A run main.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ T 26 |     dbg Amount.Short(xs)
 T    |                      ^^
 T    = help: check the value with `Short.option_from(xs)`, an `Option<Short>`
 T
-C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@02540a51
+C validated_embed_006@02540a51
 A run main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 24 |     dbg Amount.Ordered((2, 1))
 T    |                        ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
 T
-C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@334c7bb0
+C validated_embed_007@334c7bb0
 A run main.nomi
 E 1
 N 0
@@ -299,7 +299,7 @@ T 24 |     150 |> Amount.Percent() |> dbg
 T    |     ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@a6a658c6
+C validated_embed_008@a6a658c6
 A run main.nomi
 E 1
 N 0
@@ -340,7 +340,7 @@ T 24 |     dbg Amount.Percent(150)
 T    |                        ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@eadbe85c
+C validated_embed_009@eadbe85c
 A run main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T 24 |     dbg Amount.Short([1, 2, 3])
 T    |                      ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short>`
 T
-C TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile@f2995d85
+C validated_embed_010@f2995d85
 A run main.nomi
 E 1
 N 0
@@ -422,7 +422,7 @@ T 24 |     dbg Amount.UserId(0)
 T    |                       ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `UserId.option_from(...)`, an `Option<UserId>`
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@2fed217c
+C validated_embed_011@2fed217c
 A run main.nomi
 E 1
 N 0
@@ -461,7 +461,7 @@ T 22 |     dbg show(Held.Span({low: 9, high: 1}))
 T    |                        ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@61b67b0c
+C validated_embed_012@61b67b0c
 A run main.nomi
 E 1
 N 0
@@ -500,7 +500,7 @@ T 22 |     dbg show(Held.Span{low: 9, high: 1})
 T    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@6e3c568e
+C validated_embed_013@6e3c568e
 A run main.nomi
 E 1
 N 0
@@ -540,7 +540,7 @@ T 23 |     dbg show(Held.Span(r))
 T    |                        ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@7f01babe
+C validated_embed_014@7f01babe
 A run main.nomi
 E 0
 N 0
@@ -579,7 +579,7 @@ T dbg line 21: show(Held.Span({low: 3, high: 4})) = "3..4"
 T dbg line 23: show(h) = "5..6"
 T dbg line 25: show(s) = "7..8"
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@86372a95
+C validated_embed_015@86372a95
 A run main.nomi
 E 1
 N 0
@@ -619,7 +619,7 @@ T 22 |     h: Held = .Span{low: 9, high: 1}
 T    |               ^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@b231ed01
+C validated_embed_016@b231ed01
 A run main.nomi
 E 1
 N 0
@@ -659,7 +659,7 @@ T 23 |     dbg show(r |> Held.Span())
 T    |              ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
 T
-C TestValidatedEmbed_AStructIsCheckedThroughItsEnum@cf962105
+C validated_embed_017@cf962105
 A run main.nomi
 E 1
 N 0
@@ -698,7 +698,7 @@ T 22 |     dbg show(Held.Span{low: n, high: 1})
 T    |                             ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
 T
-C TestValidatedEmbed_LiteralsThatKeepTheRuleRun@5c8f5ca6
+C validated_embed_018@5c8f5ca6
 A run main.nomi
 E 0
 N 0
@@ -748,7 +748,7 @@ T UserId(4)
 T Ordered(1, 2)
 T Short([1, 2])
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@090a0173
+C validated_embed_019@090a0173
 A run main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T 25 |     Iter.map(ps, Amount.UserId) |> Iter.to_list() |> dbg
 T    |                         ^^^^^^
 T    = help: to check values when the program runs, pass `UserId.option_from`, a `(Int) -> Option<UserId>`
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@9c4b8d92
+C validated_embed_020@9c4b8d92
 A run main.nomi
 E 1
 N 0
@@ -831,7 +831,7 @@ T 24 |     Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg
 T    |                            ^^^^^^^
 T    = help: to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@b9fb2944
+C validated_embed_021@b9fb2944
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestMissingImpl_ADemandWithoutABoundStillReports@f01882e0
+C missing_impl_report_001@f01882e0
 A run main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 6 |     dbg Point{x: 1} < Point{x: 2}
 T   |                     ^
 T   = help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 T
-C TestMissingImpl_AFailedBoundReportsOnce@402c805c
+C missing_impl_report_002@402c805c
 A run main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T 7 |     dbg List.contains?([Point{x: 1, f: fn v -> v}], Point{x: 1, f: fn v ->
 T   |         ^^^^^^^^^^^^^^
 T   = help: `Point` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestMissingImpl_AMembershipTestNamesIn@9de69294
+C missing_impl_report_003@9de69294
 A run main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |              ^
 T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
 T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestMissingImpl_AMembershipTestNamesIn@da3aed85
+C missing_impl_report_004@da3aed85
 A run main.nomi
 E 1
 N 0

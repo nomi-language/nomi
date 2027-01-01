@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@5833fbaf
+C subtype_intersection_proof_001@5833fbaf
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@5ffe8347
+C subtype_intersection_proof_002@5ffe8347
 A check main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@a9b3e404
+C subtype_intersection_proof_003@a9b3e404
 A check main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@da3bdd5f
+C subtype_intersection_proof_004@da3bdd5f
 A check main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T    |
 T 14 |     head(s)
 T    |          ^
 T
-C TestSubtypeIntersection_AMemberAnswersAsItDoesAlone@fb42783d
+C subtype_intersection_proof_005@fb42783d
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T 14 |     short_head(s)
 T    |                ^
 T    = help: a value is NonEmptyList<Int> and Short when it is each of them, and a Short need not be a NonEmptyList<Int>: test it with a pattern for each it is not yet, as in `if value is NonEmptyList(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@0474165e
+C subtype_intersection_proof_006@0474165e
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 40 |     open(even)
 T    |          ^^^^
 T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@5ee7b8f3
+C subtype_intersection_proof_007@5ee7b8f3
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T 40 |     port: Even and Port = even
 T    |                           ^^^^
 T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@85061a11
+C subtype_intersection_proof_008@85061a11
 A check main.nomi
 E 1
 N 0
@@ -379,7 +379,7 @@ T 40 |     thirds(both)
 T    |            ^^^^
 T    = help: a value is Even and Port and Third when it is each of them, and an EvenPort need not be a Third: test it with a pattern for each it is not yet, as in `if value is Third(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@9e0f73a2
+C subtype_intersection_proof_009@9e0f73a2
 A check main.nomi
 E 1
 N 0
@@ -457,7 +457,7 @@ T 40 |     named(even)
 T    |           ^^^^
 T    = help: EvenPort is a subtype of Even and Port; check the value with `EvenPort.option_from(...)`, which is `Some` when it is each of Even and Port, and `None` when not
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@ad8ea48f
+C subtype_intersection_proof_010@ad8ea48f
 A check main.nomi
 E 1
 N 0
@@ -536,7 +536,7 @@ T 41 |     open(even)
 T    |          ^^^^
 T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@b4617f49
+C subtype_intersection_proof_011@b4617f49
 A check main.nomi
 E 1
 N 0
@@ -615,7 +615,7 @@ T 41 |     open(n)
 T    |          ^
 T    = help: a value is Even and Port when it is each of them: test it with a pattern for each it is not yet, as in `if value is Even(_) and value is Port(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt@bfa03d2f
+C subtype_intersection_proof_012@bfa03d2f
 A check main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T 40 |     Server{port: even}.port
 T    |                  ^^^^
 T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeIntersection_AResultConvertsMemberByMember@28d70328
+C subtype_intersection_proof_013@28d70328
 A check main.nomi
 E 0
 N 0
@@ -744,7 +744,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AResultConvertsMemberByMember@c667c886
+C subtype_intersection_proof_014@c667c886
 A check main.nomi
 E 0
 N 0
@@ -796,7 +796,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AResultConvertsMemberByMember@cb636ed1
+C subtype_intersection_proof_015@cb636ed1
 A check main.nomi
 E 0
 N 0
@@ -848,7 +848,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@18418625
+C subtype_intersection_proof_016@18418625
 A check main.nomi
 E 1
 N 0
@@ -920,7 +920,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@18d425cc
+C subtype_intersection_proof_017@18d425cc
 A check main.nomi
 E 1
 N 0
@@ -993,7 +993,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                    ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@1b8371ef
+C subtype_intersection_proof_018@1b8371ef
 A check main.nomi
 E 1
 N 0
@@ -1064,7 +1064,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@3f0f9ff0
+C subtype_intersection_proof_019@3f0f9ff0
 A check main.nomi
 E 1
 N 0
@@ -1136,7 +1136,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@530e5344
+C subtype_intersection_proof_020@530e5344
 A check main.nomi
 E 1
 N 0
@@ -1208,7 +1208,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@6b3d49b8
+C subtype_intersection_proof_021@6b3d49b8
 A check main.nomi
 E 1
 N 0
@@ -1279,7 +1279,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@80ba91cc
+C subtype_intersection_proof_022@80ba91cc
 A check main.nomi
 E 1
 N 0
@@ -1352,7 +1352,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@a4de7974
+C subtype_intersection_proof_023@a4de7974
 A check main.nomi
 E 1
 N 0
@@ -1424,7 +1424,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@c5d68a80
+C subtype_intersection_proof_024@c5d68a80
 A check main.nomi
 E 1
 N 0
@@ -1496,7 +1496,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@c80fbb47
+C subtype_intersection_proof_025@c80fbb47
 A check main.nomi
 E 1
 N 0
@@ -1568,7 +1568,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@ca31d8c7
+C subtype_intersection_proof_026@ca31d8c7
 A check main.nomi
 E 1
 N 0
@@ -1641,7 +1641,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@f5e2d0bb
+C subtype_intersection_proof_027@f5e2d0bb
 A check main.nomi
 E 1
 N 0
@@ -1714,7 +1714,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@f798bafa
+C subtype_intersection_proof_028@f798bafa
 A check main.nomi
 E 1
 N 0
@@ -1786,7 +1786,7 @@ T 39 | fn f(even: Even, small: SmallEven, both: EvenPort, n: Int) -> Int
 T    |                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeIntersection_AValueConvertsMemberByMember@fff37d22
+C subtype_intersection_proof_029@fff37d22
 A check main.nomi
 E 1
 N 0

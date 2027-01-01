@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestIn_Errors@25ee1b3d
+C in_001@25ee1b3d
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | y = in s
 T   |     ^^
 T
-C TestIn_Errors@324df497
+C in_002@324df497
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T 1 | y = x in s is True
 T   |            ^^
 T   = help: put the test in parentheses: `(x in xs) is ...`
 T
-C TestIn_Errors@3eaa29c5
+C in_003@3eaa29c5
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T 1 | y = x in s == b
 T   |            ^^
 T   = help: put the test in parentheses: `(x in xs) == ...`
 T
-C TestIn_Errors@3f04972c
+C in_004@3f04972c
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T 1 | y = a == b in s
 T   |            ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestIn_Errors@49418a46
+C in_005@49418a46
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 1 | y = x in a in b
 T   |            ^^
 T   = help: join two tests with `and`: `x in xs and x in ys`
 T
-C TestIn_Errors@619ef2ef
+C in_006@619ef2ef
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T 1 | y = x in a >= b
 T   |            ^^
 T   = help: put the test in parentheses: `(x in xs) >= ...`
 T
-C TestIn_Errors@878b0eae
+C in_007@878b0eae
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T 1 | y = x not in s
 T   |       ^^^
 T   = help: to test that a collection does not hold a value, write `not x in xs`
 T
-C TestIn_Errors@8dacb1ef
+C in_008@8dacb1ef
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T   |
 T 1 | y = x in
 T   |       ^^
 T
-C TestIn_Errors@932f69e1
+C in_009@932f69e1
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T 1 | y = x in a < b
 T   |            ^
 T   = help: put the test in parentheses: `(x in xs) < ...`
 T
-C TestIn_Errors@a332126d
+C in_010@a332126d
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 1 | y = x in s != b
 T   |            ^^
 T   = help: put the test in parentheses: `(x in xs) != ...`
 T
-C TestIn_Errors@a4e8f893
+C in_011@a4e8f893
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T 1 | y = x is .A in s
 T   |             ^^
 T   = help: put the test in parentheses: `(x is P) in flags`
 T
-C TestIn_Errors@e94621a0
+C in_012@e94621a0
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 1 | y = a < b in s
 T   |           ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestIn_IsAKeyword@7cfc6bbe
+C in_013@7cfc6bbe
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T   |
 T 1 | fn f(in: Int) -> Int { in }
 T   |      ^^
 T
-C TestIn_IsAKeyword@92d1b374
+C in_014@92d1b374
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T   |
 T 1 | import std::in
 T   |        ^^^^^^^
 T
-C TestIn_IsAKeyword@9f3bc331
+C in_015@9f3bc331
 A check main.nomi
 E 1
 N 0

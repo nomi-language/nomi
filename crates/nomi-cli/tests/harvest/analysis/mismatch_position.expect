@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestMismatchErrorsSpanTheOffendingPart@310565b7
+C mismatch_position_001@310565b7
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = Kvs{"a" => "b"}
 T   |                    ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@3a12ab6d
+C mismatch_position_002@3a12ab6d
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 4 |     _ = Kvs{1 => 2}
 T   |             ^
 T
-C TestMismatchErrorsSpanTheOffendingPart@4a5b5dc1
+C mismatch_position_003@4a5b5dc1
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 4 |     _ = Ids[1, "a"]
 T   |                ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@54d4ef84
+C mismatch_position_004@54d4ef84
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T   |
 T 1 | typealias Both Display and Int
 T   |                            ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@572675d5
+C mismatch_position_005@572675d5
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T   |
 T 3 |     _ = [..xs, ..["a"] |> Iter.map(fn s -> s)]
 T   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@5af82994
+C mismatch_position_006@5af82994
 A check main.nomi
 E 1
 N 0
@@ -128,7 +128,7 @@ T   |
 T 3 |     _ = [1, "a", ..xs]
 T   |             ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@71eb3f92
+C mismatch_position_007@71eb3f92
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T   |
 T 6 |     _ = P(1)
 T   |           ^
 T
-C TestMismatchErrorsSpanTheOffendingPart@7e3e06e8
+C mismatch_position_008@7e3e06e8
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T   |
 T 2 |     _ = if 1 then 2 else 3
 T   |            ^
 T
-C TestMismatchErrorsSpanTheOffendingPart@a2519d85
+C mismatch_position_009@a2519d85
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T   |
 T 2 |     _ = {1 => "a", 2 => 3}
 T   |                         ^
 T
-C TestMismatchErrorsSpanTheOffendingPart@a7543222
+C mismatch_position_010@a7543222
 A check main.nomi
 E 1
 N 0
@@ -205,7 +205,7 @@ T   |
 T 2 |     m: Map<Int, String> = {"k" => "v"}
 T   |                            ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@b24f6841
+C mismatch_position_011@b24f6841
 A check main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T   |
 T 2 |     _ = {1 => "a", "b" => "c"}
 T   |                    ^^^
 T
-C TestMismatchErrorsSpanTheOffendingPart@bf296410
+C mismatch_position_012@bf296410
 A check main.nomi
 E 1
 N 0
@@ -242,7 +242,7 @@ T   |
 T 2 |     m: Map<Int, String> = {1 => 2}
 T   |                                 ^
 T
-C TestMismatchErrorsSpanTheOffendingPart@c52747d8
+C mismatch_position_013@c52747d8
 A check main.nomi
 E 1
 N 0

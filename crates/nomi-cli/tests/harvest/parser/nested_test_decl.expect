@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestParseGroupIsANameInABody@80932dec
+C nested_test_decl_001@80932dec
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseGroupIsANameInABody@86f636a7
+C nested_test_decl_002@86f636a7
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T 3 |     g = group + 1
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestParseGroupIsANameInABody@909e5a89
+C nested_test_decl_003@909e5a89
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 2 |     x = group(1)
 T   |         ^^^^^
 T
-C TestParseSubtestsInAnAttachedPrompt@15171178
+C nested_test_decl_004@15171178
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTopLevelOnlyDeclarationsInABody@7cb5ef6a
+C nested_test_decl_005@7cb5ef6a
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 4 |             test "x"
 T   |             ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@a7c8e274
+C nested_test_decl_006@a7c8e274
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T   |
 T 3 |         test "inner"
 T   |         ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@ad6dd9cd
+C nested_test_decl_007@ad6dd9cd
 A check main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T   |
 T 2 |     group "g"
 T   |     ^^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@b7bdc670
+C nested_test_decl_008@b7bdc670
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T   |
 T 5 |         test "x"
 T   |         ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@c500fa86
+C nested_test_decl_009@c500fa86
 A check main.nomi
 E 1
 N 0
@@ -199,7 +199,7 @@ T   |
 T 3 |         test "inner"
 T   |         ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@c6ad6748
+C nested_test_decl_010@c6ad6748
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T   |
 T 2 |     test "inner"
 T   |     ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@c7f40cdb
+C nested_test_decl_011@c7f40cdb
 A check main.nomi
 E 1
 N 0
@@ -241,7 +241,7 @@ T   |
 T 2 |     test "inner"
 T   |     ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@c828a2c0
+C nested_test_decl_012@c828a2c0
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T   |
 T 3 |         test "x"
 T   |         ^^^^
 T
-C TestParseTopLevelOnlyDeclarationsInABody@eeaa4e00
+C nested_test_decl_013@eeaa4e00
 A check main.nomi
 E 1
 N 0

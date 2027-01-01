@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestParamNameMessages_NameAPatternParameterAsWritten@0a8adffe
+C param_name_message_001@0a8adffe
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T    |
 T 20 |   _ = 1 |> post()
 T    |            ^^^^^^
 T
-C TestParamNameMessages_NameAPatternParameterAsWritten@c74d8650
+C param_name_message_002@c74d8650
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T    |
 T 20 |   _ = 1 |> typed()
 T    |            ^^^^^^^
 T
-C TestParamNameMessages_NameAPatternParameterAsWritten@cf8ba8ee
+C param_name_message_003@cf8ba8ee
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T 16 |   "${x} ${y}"
 T    |      ^
 T    = help: require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`
 T
-C TestParamNameMessages_NameAPatternParameterAsWritten@f6737424
+C param_name_message_004@f6737424
 A check main.nomi
 E 1
 N 0

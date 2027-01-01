@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 81
 declared-cases 0
 failing 0
-C TestConstructorValue_OpaqueDistinctOutsideItsFile@5b0b835b
+C type_name_value_001@5b0b835b
 A check main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T   |
 T 4 |   xs = Iter.map(["a"], secret.Secret) |> Iter.to_list()
 T   |                               ^^^^^^
 T
-C TestConstructorValue_RejectedForms@e28feb73
+C type_name_value_002@e28feb73
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 7 |   x: (Float) -> Shape = .Circle
 T   |                         ^
 T   = help: a constructor as a function value is written qualified, `Shape.Circle`
 T
-C TestConstructorValue_RejectedForms@fc320ef4
+C type_name_value_003@fc320ef4
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 7 |   x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()
 T   |                                ^^^^
 T
-C TestConstructorValue_TupleTakesTheTuple@3bec22f7
+C type_name_value_004@3bec22f7
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T ok main.nomi
 T
-C TestConstructorValue_TupleTakesTheTuple@7b454570
+C type_name_value_005@7b454570
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestConstructorValue_TupleTakesTheTuple@8f8410de
+C type_name_value_006@8f8410de
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 9 |   x = f(1, "a")
 T   |         ^
 T
-C TestConstructorValue_TupleTakesTheTuple@c009ed41
+C type_name_value_007@c009ed41
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_AsATestBodysLastStatementIsRejected@bb400f18
+C type_name_value_008@bb400f18
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 22 |   Point
 T    |   ^^^^^
 T    = help: build a value with `Point{...}`
 T
-C TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6
+C type_name_value_009@cf3635c6
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T    |
 T 22 |   Map
 T    |   ^^^
 T
-C TestTypeName_AsAValueIsRejected@4d8f6b30
+C type_name_value_010@4d8f6b30
 A check main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T 21 |   x = Point
 T    |       ^^^^^
 T    = help: build a value with `Point{...}`
 T
-C TestTypeName_AsAValueIsRejected@5673e51f
+C type_name_value_011@5673e51f
 A check main.nomi
 E 1
 N 0
@@ -331,7 +331,7 @@ T    |
 T 21 |   x = Map
 T    |       ^^^
 T
-C TestTypeName_AsAValueIsRejected@7a561630
+C type_name_value_012@7a561630
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T 21 |   x: List<String> = Iter.map([1], String) |> Iter.to_list()
 T    |                                   ^^^^^^
 T    = help: to turn a value into a String, interpolate it (`fn x -> "${x}"`) or pass `Display.to_string`
 T
-C TestTypeName_AsAValueIsRejected@847555ec
+C type_name_value_013@847555ec
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T    |
 T 21 |   x = Bytes
 T    |       ^^^^^
 T
-C TestTypeName_AsAValueIsRejected@8d226ba7
+C type_name_value_014@8d226ba7
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T    |
 T 21 |   x = Option.Some
 T    |       ^^^^^^
 T
-C TestTypeName_AsAValueIsRejected@8f8ffa63
+C type_name_value_015@8f8ffa63
 A check main.nomi
 E 1
 N 0
@@ -484,7 +484,7 @@ T    |
 T 21 |   x = Some
 T    |       ^^^^
 T
-C TestTypeName_AsAValueIsRejected@a9699c46
+C type_name_value_016@a9699c46
 A check main.nomi
 E 1
 N 0
@@ -523,7 +523,7 @@ T 21 |   x: List<Int> = Iter.map([Id(1)], Int) |> Iter.to_list()
 T    |                                    ^^^
 T    = help: a type is not a function; pass a function that converts, such as a lambda
 T
-C TestTypeName_AsAValueIsRejected@b60f23a8
+C type_name_value_017@b60f23a8
 A check main.nomi
 E 1
 N 0
@@ -562,7 +562,7 @@ T 21 |   x = Iter.map([{x: 1}], Point) |> Iter.to_list()
 T    |                          ^^^^^
 T    = help: build a value with `Point{...}`
 T
-C TestTypeName_AsAValueIsRejected@bd3210f4
+C type_name_value_018@bd3210f4
 A check main.nomi
 E 1
 N 0
@@ -601,7 +601,7 @@ T 21 |   x = Iter.map([1], Named) |> Iter.to_list()
 T    |                     ^^^^^
 T    = help: call one of its functions, as in `Named.function(x)`
 T
-C TestTypeName_AsAValueIsRejected@c2a383be
+C type_name_value_019@c2a383be
 A check main.nomi
 E 1
 N 0
@@ -640,7 +640,7 @@ T 21 |   x = Int
 T    |       ^^^
 T    = help: a type is not a function; pass a function that converts, such as a lambda
 T
-C TestTypeName_AsAValueIsRejected@c6e21a7e
+C type_name_value_020@c6e21a7e
 A check main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T    |
 T 21 |   x = List
 T    |       ^^^^
 T
-C TestTypeName_AsAValueIsRejected@ca3e3de0
+C type_name_value_021@ca3e3de0
 A check main.nomi
 E 1
 N 0
@@ -717,7 +717,7 @@ T 21 |   x = Named
 T    |       ^^^^^
 T    = help: call one of its functions, as in `Named.function(x)`
 T
-C TestTypeName_AsAValueIsRejected@cc3427bc
+C type_name_value_022@cc3427bc
 A check main.nomi
 E 1
 N 0
@@ -755,7 +755,7 @@ T    |
 T 21 |   x = Vector
 T    |       ^^^^^^
 T
-C TestTypeName_AsAValueIsRejected@e0191ed0
+C type_name_value_023@e0191ed0
 A check main.nomi
 E 1
 N 0
@@ -793,7 +793,7 @@ T    |
 T 21 |   x = Iter.map([1], Ok) |> Iter.to_list()
 T    |                     ^^
 T
-C TestTypeName_AsAValueIsRejected@fa50194e
+C type_name_value_024@fa50194e
 A check main.nomi
 E 1
 N 0
@@ -832,7 +832,7 @@ T 21 |   x = Dir
 T    |       ^^^
 T    = help: a value of `Dir` is one of its variants, as in `Dir.North`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@1a77b41f
+C type_name_value_025@1a77b41f
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T 21 |   _ = Int("4")
 T    |       ^^^
 T    = help: to parse a String, call `String.to_int`, which returns an `Option<Int>`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@225621e1
+C type_name_value_026@225621e1
 A check main.nomi
 E 1
 N 0
@@ -908,7 +908,7 @@ T 21 |   _ = Bool(1)
 T    |       ^^^^
 T    = help: build a value with one of its variants, as in `Bool.False`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@44e4c3ff
+C type_name_value_027@44e4c3ff
 A check main.nomi
 E 1
 N 0
@@ -946,7 +946,7 @@ T 21 |   _ = Option(3)
 T    |       ^^^^^^
 T    = help: build a value with one of its variants, as in `Option.Some`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@5f27e0e3
+C type_name_value_028@5f27e0e3
 A check main.nomi
 E 1
 N 0
@@ -984,7 +984,7 @@ T 21 |   _ = Dir(1)
 T    |       ^^^
 T    = help: build a value with one of its variants, as in `Dir.North`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@5faf052f
+C type_name_value_029@5faf052f
 A check main.nomi
 E 1
 N 0
@@ -1022,7 +1022,7 @@ T 21 |   _ = Int(2.5)
 T    |       ^^^
 T    = help: to convert a Float, call `Float.to_int`, which returns an `Option<Int>`, or `Float.round` first
 T
-C TestTypeName_CalledAsAFunctionIsRejected@794404ef
+C type_name_value_030@794404ef
 A check main.nomi
 E 1
 N 0
@@ -1060,7 +1060,7 @@ T 21 |   _ = Named(3)
 T    |       ^^^^^
 T    = help: call one of its functions, as in `Named.function(x)`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@86b16407
+C type_name_value_031@86b16407
 A check main.nomi
 E 1
 N 0
@@ -1098,7 +1098,7 @@ T 21 |   _ = "4" |> Int()
 T    |              ^^^
 T    = help: to parse a String, call `String.to_int`, which returns an `Option<Int>`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@8bb2b500
+C type_name_value_032@8bb2b500
 A check main.nomi
 E 1
 N 0
@@ -1136,7 +1136,7 @@ T 21 |   _ = String(4)
 T    |       ^^^^^^
 T    = help: to turn a value into a String, interpolate it (`"${x}"`) or call `Display.to_string(x)`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@9204a34b
+C type_name_value_033@9204a34b
 A check main.nomi
 E 1
 N 0
@@ -1173,7 +1173,7 @@ T    |
 T 21 |   _ = Float("1.5")
 T    |       ^^^^^
 T
-C TestTypeName_CalledAsAFunctionIsRejected@99782553
+C type_name_value_034@99782553
 A check main.nomi
 E 1
 N 0
@@ -1211,7 +1211,7 @@ T 21 |   _ = String(Id(4))
 T    |       ^^^^^^
 T    = help: to get the Int inside, destructure the Id: `Id(n) = value`
 T
-C TestTypeName_CalledAsAFunctionIsRejected@9c033770
+C type_name_value_035@9c033770
 A check main.nomi
 E 1
 N 0
@@ -1249,7 +1249,7 @@ T 21 |   _ = Float(3)
 T    |       ^^^^^
 T    = help: to convert an Int, call `Int.to_float`
 T
-C TestTypeName_CalledOnADistinctIsRejected@26120745
+C type_name_value_036@26120745
 A check main.nomi
 E 1
 N 0
@@ -1289,7 +1289,7 @@ T 22 |   x = String(label)
 T    |       ^^^^^^
 T    = help: to get the String inside, destructure the Label: `Label(s) = label`
 T
-C TestTypeName_CalledOnADistinctIsRejected@8be02ca1
+C type_name_value_037@8be02ca1
 A check main.nomi
 E 1
 N 0
@@ -1329,7 +1329,7 @@ T 22 |   x = Int(id)
 T    |       ^^^
 T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
 T
-C TestTypeName_CalledOnADistinctIsRejected@94ff578d
+C type_name_value_038@94ff578d
 A check main.nomi
 E 1
 N 0
@@ -1369,7 +1369,7 @@ T 22 |   x = String(id)
 T    |       ^^^^^^
 T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
 T
-C TestTypeName_CalledOnADistinctIsRejected@a8898ab4
+C type_name_value_039@a8898ab4
 A check main.nomi
 E 1
 N 0
@@ -1409,7 +1409,7 @@ T 22 |   x = Int(n)
 T    |       ^^^
 T    = help: to get the Int inside, destructure the Id: `Id(inner) = n`
 T
-C TestTypeName_CalledOnADistinctIsRejected@eaa6d862
+C type_name_value_040@eaa6d862
 A check main.nomi
 E 1
 N 0
@@ -1449,7 +1449,7 @@ T 22 |   x = id |> Int()
 T    |             ^^^
 T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
 T
-C TestTypeName_CalledOnADistinctIsRejected@ef087972
+C type_name_value_041@ef087972
 A check main.nomi
 E 1
 N 0
@@ -1490,7 +1490,7 @@ T 23 |   x = Float(r)
 T    |       ^^^^^
 T    = help: to get the Float inside, destructure the Ratio: `Ratio(x) = r`
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@03211416
+C type_name_value_042@03211416
 A check main.nomi
 E 0
 N 0
@@ -1523,7 +1523,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@0524b1ee
+C type_name_value_043@0524b1ee
 A check main.nomi
 E 0
 N 0
@@ -1556,7 +1556,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@0e780ef5
+C type_name_value_044@0e780ef5
 A check main.nomi
 E 0
 N 0
@@ -1590,7 +1590,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@11a6d62f
+C type_name_value_045@11a6d62f
 A check main.nomi
 E 0
 N 0
@@ -1623,7 +1623,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@14a94941
+C type_name_value_046@14a94941
 A check main.nomi
 E 0
 N 0
@@ -1656,7 +1656,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@17ee973f
+C type_name_value_047@17ee973f
 A check main.nomi
 E 0
 N 0
@@ -1689,7 +1689,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@19e40063
+C type_name_value_048@19e40063
 A check main.nomi
 E 0
 N 0
@@ -1722,7 +1722,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@22eaad58
+C type_name_value_049@22eaad58
 A check main.nomi
 E 0
 N 0
@@ -1755,7 +1755,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@23e5118f
+C type_name_value_050@23e5118f
 A check main.nomi
 E 0
 N 0
@@ -1788,7 +1788,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@2ad04461
+C type_name_value_051@2ad04461
 A check main.nomi
 E 0
 N 0
@@ -1822,7 +1822,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@4cf1df6f
+C type_name_value_052@4cf1df6f
 A check main.nomi
 E 0
 N 0
@@ -1856,7 +1856,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@4d2f9227
+C type_name_value_053@4d2f9227
 A check main.nomi
 E 0
 N 0
@@ -1889,7 +1889,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@59885582
+C type_name_value_054@59885582
 A check main.nomi
 E 0
 N 0
@@ -1923,7 +1923,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@60bd9e11
+C type_name_value_055@60bd9e11
 A check main.nomi
 E 0
 N 0
@@ -1956,7 +1956,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@63725041
+C type_name_value_056@63725041
 A check main.nomi
 E 0
 N 0
@@ -1990,7 +1990,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@6b49452e
+C type_name_value_057@6b49452e
 A check main.nomi
 E 0
 N 0
@@ -2023,7 +2023,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@7b4f9526
+C type_name_value_058@7b4f9526
 A check main.nomi
 E 0
 N 0
@@ -2057,7 +2057,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@84164af1
+C type_name_value_059@84164af1
 A check main.nomi
 E 0
 N 0
@@ -2090,7 +2090,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@9ec63f70
+C type_name_value_060@9ec63f70
 A check main.nomi
 E 0
 N 0
@@ -2123,7 +2123,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@a8cf5952
+C type_name_value_061@a8cf5952
 A check main.nomi
 E 0
 N 0
@@ -2156,7 +2156,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@be62acbf
+C type_name_value_062@be62acbf
 A check main.nomi
 E 0
 N 0
@@ -2189,7 +2189,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@d3aa8336
+C type_name_value_063@d3aa8336
 A check main.nomi
 E 0
 N 0
@@ -2222,7 +2222,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@e754a508
+C type_name_value_064@e754a508
 A check main.nomi
 E 0
 N 0
@@ -2255,7 +2255,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@e7bd3341
+C type_name_value_065@e7bd3341
 A check main.nomi
 E 0
 N 0
@@ -2288,7 +2288,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@f748c6be
+C type_name_value_066@f748c6be
 A check main.nomi
 E 0
 N 0
@@ -2321,7 +2321,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@f9abcf30
+C type_name_value_067@f9abcf30
 A check main.nomi
 E 0
 N 0
@@ -2354,7 +2354,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_ConstructionAndValuesAreAccepted@fa6c856b
+C type_name_value_068@fa6c856b
 A check main.nomi
 E 0
 N 0
@@ -2387,7 +2387,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@0a6c82a8
+C type_name_value_069@0a6c82a8
 A check main.nomi
 E 0
 N 0
@@ -2421,7 +2421,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@1d09dec8
+C type_name_value_070@1d09dec8
 A check main.nomi
 E 0
 N 0
@@ -2454,7 +2454,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@2ff39ee4
+C type_name_value_071@2ff39ee4
 A check main.nomi
 E 0
 N 0
@@ -2487,7 +2487,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@ce76a457
+C type_name_value_072@ce76a457
 A check main.nomi
 E 0
 N 0
@@ -2522,7 +2522,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@dfe4ef6d
+C type_name_value_073@dfe4ef6d
 A check main.nomi
 E 0
 N 0
@@ -2557,7 +2557,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_DistinctDestructuringIsAccepted@e25168bc
+C type_name_value_074@e25168bc
 A check main.nomi
 E 0
 N 0
@@ -2590,7 +2590,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@93197963
+C type_name_value_075@93197963
 A check main.nomi
 E 1
 N 0
@@ -2627,7 +2627,7 @@ T    |
 T 21 |   _ = {x: 1} |> Point(2)
 T    |                       ^
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@9b432fe2
+C type_name_value_076@9b432fe2
 A check main.nomi
 E 0
 N 0
@@ -2660,7 +2660,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@bff4ad40
+C type_name_value_077@bff4ad40
 A check main.nomi
 E 0
 N 0
@@ -2694,7 +2694,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@cffe56ab
+C type_name_value_078@cffe56ab
 A check main.nomi
 E 1
 N 0
@@ -2731,7 +2731,7 @@ T    |
 T 21 |   _ = 0 |> Range()
 T    |            ^^^^^
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@de9b2f84
+C type_name_value_079@de9b2f84
 A check main.nomi
 E 1
 N 0
@@ -2774,7 +2774,7 @@ T    |
 T 21 |   _ = {y: 1} |> Point()
 T    |       ^
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@f008e373
+C type_name_value_080@f008e373
 A check main.nomi
 E 1
 N 0
@@ -2813,7 +2813,7 @@ T    |
 T 23 |   _ = 1 |> Instant()
 T    |            ^^^^^^^
 T
-C TestTypeName_PipedIntoAStructIsTheCallForm@ffc82f10
+C type_name_value_081@ffc82f10
 A check main.nomi
 E 1
 N 0

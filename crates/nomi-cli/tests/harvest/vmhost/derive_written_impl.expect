@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDeriveOverAWrittenImpl_AGenericDeriveAtBoth@50a76f7a
+C derive_written_impl_001@50a76f7a
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T True
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveAtBoth@bd13ad58
+C derive_written_impl_002@bd13ad58
 A run main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T    |                  ^^
 T    = help: `Hold<T>`'s `Equatable` impl requires `T: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AnUnmetWhereClauseIsOneError@4a3d77ca
+C derive_written_impl_003@4a3d77ca
 A run main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AnUnmetWhereClauseIsOneError@6705f8f2
+C derive_written_impl_004@6705f8f2
 A run main.nomi
 E 1
 N 0
@@ -382,7 +382,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AnUnmetWhereClauseIsOneError@7354edd7
+C derive_written_impl_005@7354edd7
 A run main.nomi
 E 1
 N 0
@@ -477,7 +477,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AnUnmetWhereClauseIsOneError@ecd82fba
+C derive_written_impl_006@ecd82fba
 A run main.nomi
 E 1
 N 0
@@ -572,7 +572,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_RunsThroughTheWrittenBody@cd47a777
+C derive_written_impl_007@cd47a777
 A run main.nomi
 E 0
 N 0
@@ -671,7 +671,7 @@ T 1
 T Equal
 T Holder{m: 3 op}
 T
-C TestDeriveOverAWrittenImpl_RunsThroughTheWrittenBody@e920fcbb
+C derive_written_impl_008@e920fcbb
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestTargetLiteral_EachPositionTakesTheType@0d64ccbb
+C target_literal_001@0d64ccbb
 A check main.nomi
 E 1
 N 0
@@ -49,7 +49,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_EachPositionTakesTheType@29d428bf
+C target_literal_002@29d428bf
 A check main.nomi
 E 1
 N 0
@@ -93,7 +93,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_EachPositionTakesTheType@a7f8bfb4
+C target_literal_003@a7f8bfb4
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_EachPositionTakesTheType@def86a8c
+C target_literal_004@def86a8c
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_EachPositionTakesTheType@ead10d94
+C target_literal_005@ead10d94
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_EachPositionTakesTheType@eb8fb262
+C target_literal_006@eb8fb262
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T 8 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |              ^^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTargetLiteral_OnlyALiteralConverts@230bdf17
+C target_literal_007@230bdf17
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T    |
 T 27 |     w: Word = "a ${t}"
 T    |                    ^
 T
-C TestTargetLiteral_OnlyALiteralConverts@33251114
+C target_literal_008@33251114
 A check main.nomi
 E 1
 N 0
@@ -369,7 +369,7 @@ T    |
 T 27 |     take(s)
 T    |          ^
 T
-C TestTargetLiteral_OnlyALiteralConverts@ad33b71a
+C target_literal_009@ad33b71a
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestDebugInfo_AVariableIsDeclaredAtItsName@3b272144
+C debuginfo_001@3b272144
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S end
 S
 S
 T
-C TestDebugInfo_AVariableIsDeclaredAtItsName@9552a35d
+C debuginfo_002@9552a35d
 A run main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 T over
 T n=12 3 [6, 12]
 T
-C TestDebugInfo_TypesSpellAsAnnotations@a7392575
+C debuginfo_003@a7392575
 A run main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S end
 S
 S
 T
-C TestDebugInfo_TypesSpellAsAnnotations@c3019c23
+C debuginfo_004@c3019c23
 A run main.nomi
 E 0
 N 0

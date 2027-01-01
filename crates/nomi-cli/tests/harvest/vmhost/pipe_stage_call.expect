@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestPipeStage_IsCheckedAsTheCallItMeans@3c6d2b7c
+C pipe_stage_call_001@3c6d2b7c
 A run main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 8 |     "80" |> Parse.parse<Port>() |> dbg
 T   |                              ^
 T   = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn v -> 1 <= v and v <= 65535` and `None` when not
 T
-C TestPipeStage_IsCheckedAsTheCallItMeans@5b301458
+C pipe_stage_call_002@5b301458
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S
 T dbg line 11: count(["a", "b", "c"], 0) = 3
 T dbg line 12: "80" |> Parse.parse<Int>() = Ok(80)
 T
-C TestPipeStage_IsCheckedAsTheCallItMeans@77e73e7d
+C pipe_stage_call_003@77e73e7d
 A run main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T 4 |     (1, 2) |> ToJson.to_json() |> dbg
 T   |                             ^
 T   = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
 T
-C TestPipeStage_IsCheckedAsTheCallItMeans@9c35b196
+C pipe_stage_call_004@9c35b196
 A run main.nomi
 E 1
 N 0

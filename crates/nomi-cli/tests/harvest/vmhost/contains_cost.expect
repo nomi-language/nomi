@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 4
 failing 0
-C TestContains_AListOrVectorScanMakesNoNomiCallPerElement@26269d88
+C contains_cost_001@26269d88
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1
@@ -29,7 +29,7 @@ S
 T ok main_test.nomi :: scan
 T test result: ok. 1 passed, 0 failed
 T
-C TestContains_AListOrVectorScanMakesNoNomiCallPerElement@bbb8fc88
+C contains_cost_002@bbb8fc88
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1
@@ -52,7 +52,7 @@ S
 T ok main_test.nomi :: scan
 T test result: ok. 1 passed, 0 failed
 T
-C TestContains_AListOrVectorScanMakesNoNomiCallPerElement@d56c5914
+C contains_cost_003@d56c5914
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1
@@ -75,7 +75,7 @@ S
 T ok main_test.nomi :: scan
 T test result: ok. 1 passed, 0 failed
 T
-C TestContains_AListOrVectorScanMakesNoNomiCallPerElement@deca87c1
+C contains_cost_004@deca87c1
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1

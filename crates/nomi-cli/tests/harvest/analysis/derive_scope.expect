@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestDeriveArgScope_DebugExempt@b3a5c848
+C derive_scope_001@b3a5c848
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveArgScope_EnumBodySupportNamesCompilerKnown@20d18a80
+C derive_scope_002@20d18a80
 A check main.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T   |
 T 1 | pub interface Hashable
 T   |               ^^^^^^^^
 T
-C TestDeriveArgScope_EnumBodySupportNamesCompilerKnown@3cae52b7
+C derive_scope_003@3cae52b7
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 1 | pub interface Equatable
 T   |               ^^^^^^^^^
 T
-C TestDeriveArgScope_NotInScopeErrors@0e05f2bd
+C derive_scope_004@0e05f2bd
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T ok main.nomi
 T
-C TestHandWrittenNestedImplHeaderStillRequiresScope@e5c2190c
+C derive_scope_005@e5c2190c
 A check main.nomi
 E 1
 N 0

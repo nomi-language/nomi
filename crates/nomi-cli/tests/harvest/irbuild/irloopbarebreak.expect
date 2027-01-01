@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRLoop_BareBreakAnswersTheCurrentState@fb2c3f3f
+C irloopbarebreak_001@fb2c3f3f
 A run main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ T statement round
 T value round
 T Unit
 T
-C TestIRLoop_BareBreakInAnElseKeepsTheStructState@3b554377
+C irloopbarebreak_002@3b554377
 A run main.nomi
 E 0
 N 0

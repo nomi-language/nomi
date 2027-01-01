@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestIterCallback_ImportAliasWithBreak@35cde252
+C checker_loop_state_001@35cde252
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T 4 |   ys = It.map(xs, fn x -> if x == 2 then break else x)
 T   |   ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestIterCallback_MapOwnerCallback@0c9a871b
+C checker_loop_state_002@0c9a871b
 A check main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIterCallback_MapOwnerCallback@a7c3b6f5
+C checker_loop_state_003@a7c3b6f5
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T   |
 T 5 |   apply(fn v -> if v > 9 then break else v + 1)
 T   |                               ^^^^^
 T
-C TestLoopState_BareBreakInAStatedLoopHasTheStateType@2b9706a3
+C checker_loop_state_004@2b9706a3
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLoopState_BareBreakStillUnit@788c0b58
+C checker_loop_state_005@788c0b58
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLoopState_ConflictingBreakTypesRejected@8c6132a3
+C checker_loop_state_006@8c6132a3
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 7 |     break "two"
 T   |     ^^^^^
 T
-C TestLoopState_GenericBreakValueFromASeededState@7d429f7e
+C checker_loop_state_007@7d429f7e
 A check main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S fn main() -> Unit end
 S
 T ok main.nomi
 T
-C TestLoopState_StatedLoopBreakMismatchStillErrors@46462615
+C checker_loop_state_008@46462615
 A check main.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T   |
 T 3 |     if n >= 3 then break "done" else n + 1
 T   |                    ^^^^^
 T
-C TestLoopState_StatedLoopUnchanged@a04ee292
+C checker_loop_state_009@a04ee292
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLoopState_StatelessBreakValueRejected@32070d2c
+C checker_loop_state_010@32070d2c
 A check main.nomi
 E 1
 N 0
@@ -195,7 +195,7 @@ T 9 |       Some(v) -> break v
 T   |                        ^
 T   = help: to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with `break n`; or write `break` alone
 T
-C TestLoopState_StatelessBreakValueRejected@9ea1bbe6
+C checker_loop_state_011@9ea1bbe6
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T 3 |       break 42
 T   |             ^^
 T   = help: to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with `break n`; or write `break` alone
 T
-C TestLoopState_StatelessLoopIsUnit@bef67339
+C checker_loop_state_012@bef67339
 A check main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLoopState_StatelessLoopIsUnit@f9484460
+C checker_loop_state_013@f9484460
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T   |
 T 2 |   n: Int = Iter.loop(fn ->
 T   |            ^^^^^^^^^^^^^^^ (through line 4)
 T
-C TestLoopState_StatelessTailValueRejected@7d4c426f
+C checker_loop_state_014@7d4c426f
 A check main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T 8 |     1 + 2
 T   |     ^^^^^
 T   = help: to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with `break n`; or write `break` alone
 T
-C TestLoop_BareNameWithoutImportRejected@798f4e4b
+C checker_loop_state_015@798f4e4b
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T   |
 T 3 |       break
 T   |       ^^^^^
 T
-C TestLoop_SelectiveImportBareSpellingWithBreak@cb90e2dd
+C checker_loop_state_016@cb90e2dd
 A check main.nomi
 E 1
 N 0

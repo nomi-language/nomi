@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestCheckerFixes_TypedAndRun@0c5fd93a
+C checker_fixes_001@0c5fd93a
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T 5
 T 42
 T
-C TestCheckerFixes_TypedAndRun@9a114b2f
+C checker_fixes_002@9a114b2f
 A run main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 T 2
 T Less
 T
-C TestCheckerFixes_TypedAndRun@adef5c4a
+C checker_fixes_003@adef5c4a
 A run main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ T Ok(3)
 T d=Ok(4)
 T Ok(4)
 T
-C TestCheckerFixes_TypedAndRun@fc3b5da9
+C checker_fixes_004@fc3b5da9
 A run main.nomi
 E 0
 N 0

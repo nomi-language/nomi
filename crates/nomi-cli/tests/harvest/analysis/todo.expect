@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestTodo_AnUnannotatedBindingAsksForAType@2c040f68
+C todo_001@2c040f68
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestTodo_AnUnannotatedBindingAsksForAType@6215de37
+C todo_002@6215de37
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 2 |     x = todo
 T   |     ^
 T
-C TestTodo_AnUnannotatedBindingAsksForAType@da0ac235
+C todo_003@da0ac235
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T   |
 T 2 |     x = 3 |> todo
 T   |     ^
 T
-C TestTodo_CaseTypeComesFromTheFirstArmWithAValue@2b5ede1b
+C todo_004@2b5ede1b
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T   |
 T 5 |         _ -> "two"
 T   |              ^^^^^
 T
-C TestTodo_FitsEveryTypedPosition@9a42d688
+C todo_005@9a42d688
 A check main.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S
 S
 T ok main.nomi
 T
-C TestTodo_UnfinishedBodiesDoNotReportUnreadParameters@2bb92e03
+C todo_006@2bb92e03
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestTodo_UnfinishedBodiesDoNotReportUnreadParameters@747a1a01
+C todo_007@747a1a01
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T 1 | fn parse(text: String) -> Int
 T   |          ^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTodos_ListsEveryTodoInSourceOrder@79141b61
+C todo_008@79141b61
 A check main.nomi
 E 0
 N 0

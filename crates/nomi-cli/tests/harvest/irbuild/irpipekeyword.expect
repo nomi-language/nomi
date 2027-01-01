@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRPipeKeyword_BareStagesAndFollowingCalls@39f01e8d
+C irpipekeyword_001@39f01e8d
 A run main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ T no
 T 42
 T 0
 T
-C TestIRPipeKeyword_CompletePrograms@aa546a45
+C irpipekeyword_002@aa546a45
 A run main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ T initialed
 T value
 T some value
 T
-C TestIRPipeKeyword_RegionsTakeTheStagesRecordedType@fcd5d8ee
+C irpipekeyword_003@fcd5d8ee
 A run main.nomi
 E 0
 N 0

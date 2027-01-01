@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 28
 declared-cases 0
 failing 0
-C TestDistinctCollectionSpread_IsAccepted@0beb277f
+C distinct_collection_spread_001@0beb277f
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@14c378ae
+C distinct_collection_spread_002@14c378ae
 A check main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@24dac37e
+C distinct_collection_spread_003@24dac37e
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@31e086d4
+C distinct_collection_spread_004@31e086d4
 A check main.nomi
 E 1
 N 0
@@ -374,7 +374,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@38bcf26e
+C distinct_collection_spread_005@38bcf26e
 A check main.nomi
 E 1
 N 0
@@ -466,7 +466,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@3ed6d419
+C distinct_collection_spread_006@3ed6d419
 A check main.nomi
 E 1
 N 0
@@ -558,7 +558,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                      ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@4752114e
+C distinct_collection_spread_007@4752114e
 A check main.nomi
 E 1
 N 0
@@ -650,7 +650,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@4cb682c6
+C distinct_collection_spread_008@4cb682c6
 A check main.nomi
 E 1
 N 0
@@ -742,7 +742,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@5dc9c003
+C distinct_collection_spread_009@5dc9c003
 A check main.nomi
 E 1
 N 0
@@ -834,7 +834,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@78817a5a
+C distinct_collection_spread_010@78817a5a
 A check main.nomi
 E 1
 N 0
@@ -927,7 +927,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@aafa9214
+C distinct_collection_spread_011@aafa9214
 A check main.nomi
 E 1
 N 0
@@ -1019,7 +1019,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@b222a8a1
+C distinct_collection_spread_012@b222a8a1
 A check main.nomi
 E 1
 N 0
@@ -1111,7 +1111,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@ba0c3487
+C distinct_collection_spread_013@ba0c3487
 A check main.nomi
 E 1
 N 0
@@ -1203,7 +1203,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@bd5e1398
+C distinct_collection_spread_014@bd5e1398
 A check main.nomi
 E 1
 N 0
@@ -1295,7 +1295,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@c4b37c37
+C distinct_collection_spread_015@c4b37c37
 A check main.nomi
 E 1
 N 0
@@ -1387,7 +1387,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@cc9aa645
+C distinct_collection_spread_016@cc9aa645
 A check main.nomi
 E 1
 N 0
@@ -1479,7 +1479,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsAccepted@df86540c
+C distinct_collection_spread_017@df86540c
 A check main.nomi
 E 1
 N 0
@@ -1571,7 +1571,7 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDistinctCollectionSpread_IsRejected@0c5cfa9a
+C distinct_collection_spread_018@0c5cfa9a
 A check main.nomi
 E 1
 N 0
@@ -1669,7 +1669,7 @@ T 25 |     _a = Checked[..xs, 3]
 T    |                    ^^
 T    = help: build a Checked from values known only when the program runs with `Checked.option_from(...)`, an `Option<Checked>`, which checks `fn xs -> List.length(xs) < 5`
 T
-C TestDistinctCollectionSpread_IsRejected@7b87da0e
+C distinct_collection_spread_019@7b87da0e
 A check main.nomi
 E 1
 N 0
@@ -1767,7 +1767,7 @@ T 25 |     _a = Other[..ids, 3]
 T    |                ^^^^^
 T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
 T
-C TestDistinctCollectionSpread_IsRejected@92096520
+C distinct_collection_spread_020@92096520
 A check main.nomi
 E 1
 N 0
@@ -1865,7 +1865,7 @@ T 25 |     _a = Vector[..ids, 3]
 T    |                 ^^^^^
 T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
 T
-C TestDistinctCollectionSpread_IsRejected@948dfc88
+C distinct_collection_spread_021@948dfc88
 A check main.nomi
 E 1
 N 0
@@ -1963,7 +1963,7 @@ T 25 |     _a: List<Int> = [..ids, 3]
 T    |                      ^^^^^
 T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
 T
-C TestDistinctCollectionSpread_IsRejected@c0cc75ff
+C distinct_collection_spread_022@c0cc75ff
 A check main.nomi
 E 1
 N 0
@@ -2060,7 +2060,7 @@ T    |
 T 25 |     _a = Top[..xs]
 T    |          ^^^
 T
-C TestDistinctCollectionSpread_IsRejected@cececb50
+C distinct_collection_spread_023@cececb50
 A check main.nomi
 E 1
 N 0
@@ -2158,7 +2158,7 @@ T 25 |     _a: Checked = [..xs, 3]
 T    |                      ^^
 T    = help: build a Checked from values known only when the program runs with `Checked.option_from(...)`, an `Option<Checked>`, which checks `fn xs -> List.length(xs) < 5`
 T
-C TestDistinctCollectionSpread_IsRejected@e9079884
+C distinct_collection_spread_024@e9079884
 A check main.nomi
 E 1
 N 0
@@ -2256,7 +2256,7 @@ T 25 |     _a = Shape.Items[..xs, 3]
 T    |                      ^^^^
 T    = help: write the spread in the literal its call form takes: `Shape.Items([..base, item])`
 T
-C TestDistinctCollectionSpread_IsRejected@f3b9b649
+C distinct_collection_spread_025@f3b9b649
 A check main.nomi
 E 1
 N 0
@@ -2354,7 +2354,7 @@ T 25 |     _a = {..sc, "c" => 3}
 T    |           ^^^^
 T    = help: a Scores spreads only in a literal of Scores, `Scores{..sc, key => value}`; to spread its map here, take it out first: `Scores(map) = sc`
 T
-C TestDistinctCollectionSpread_IsRejected@f7ceabfa
+C distinct_collection_spread_026@f7ceabfa
 A check main.nomi
 E 1
 N 0
@@ -2452,7 +2452,7 @@ T 25 |     _a = [..ids, 3]
 T    |           ^^^^^
 T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
 T
-C TestDistinctCollectionSpread_OpaqueOutsideItsFile@70125235
+C distinct_collection_spread_027@70125235
 A check main.nomi
 E 1
 N 0
@@ -2479,7 +2479,7 @@ T   |
 T 4 |     _a = lib.Ids[1, 2]
 T   |          ^^^
 T
-C TestDistinctCollectionSpread_OpaqueOutsideItsFile@886cfbdb
+C distinct_collection_spread_028@886cfbdb
 A check main.nomi
 E 1
 N 0

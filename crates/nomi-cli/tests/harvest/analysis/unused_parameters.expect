@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestUnusedParameterAcceptedForms@19f57998
+C unused_parameters_001@19f57998
 A check main.nomi
 E 0
 N 0
@@ -18,7 +18,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@2cda90f6
+C unused_parameters_002@2cda90f6
 A check main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@300bbceb
+C unused_parameters_003@300bbceb
 A check main.nomi
 E 0
 N 0
@@ -43,7 +43,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@37bf7622
+C unused_parameters_004@37bf7622
 A check main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@431733e9
+C unused_parameters_005@431733e9
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - answer	(entry:1:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestUnusedParameterAcceptedForms@868112fd
+C unused_parameters_006@868112fd
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@8be902f7
+C unused_parameters_007@8be902f7
 A check main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@b7c2bd90
+C unused_parameters_008@b7c2bd90
 A check main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterAcceptedForms@cc97b6a3
+C unused_parameters_009@cc97b6a3
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S end
 S
 T ok main.nomi
 T
-C TestUnusedParameterBodies@1383f6ec
+C unused_parameters_010@1383f6ec
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T 2 |     f = fn value: Int -> 42
 T   |            ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedParameterBodies@370de300
+C unused_parameters_011@370de300
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T 1 | fn answer(value: Int) -> Int
 T   |           ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedParameterBodies@4ecc448e
+C unused_parameters_012@4ecc448e
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 2 | impl Thing
 T   | ^^^^
 T
-C TestUnusedParameterBodies@c3e04b6b
+C unused_parameters_013@c3e04b6b
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T 2 |     fn answer(value: self) -> Int
 T   |               ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedParameterBodies@ce9eb4a0
+C unused_parameters_014@ce9eb4a0
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 1 | fn answer(value: Int = 1) -> Int
 T   |           ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedParameterBodies@d491426d
+C unused_parameters_015@d491426d
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T   |
 T 2 | fn boot(startup: Startup) -> Result<{port: Int}, String>
 T   |    ^^^^
 T
-C TestUnusedParameterInterfaceDefaultDiscardIsNotInScope@b20a4889
+C unused_parameters_016@b20a4889
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 3 |         _value
 T   |         ^^^^^^
 T
-C TestUnusedParameterRequiredInterfaceLabelExplicitDiscard@d341ba6d
+C unused_parameters_017@d341ba6d
 A check main.nomi
 E 0
 N 0

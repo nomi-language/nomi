@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestEffectRoots_APureGenericOfEveryShapeIsDetermined@3d53fc2d
+C effects_shapes_001@3d53fc2d
 A check genlib.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@01f87659
+C effects_shapes_002@01f87659
 A check genlib.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T    |         ^^
 T    = help: reached from `ping`; `ping` calls `pong`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@14227577
+C effects_shapes_003@14227577
 A check genlib.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T    |         ^^
 T    = help: reached from `pair`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@1cd7560e
+C effects_shapes_004@1cd7560e
 A check genlib.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@403e79d6
+C effects_shapes_005@403e79d6
 A check genlib.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ T 18 | fn pong<T>(x: T, n: Int, path: String) -> String
 T    |         ^
 T    = help: a parameter of type Describe takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@4a0077b7
+C effects_shapes_006@4a0077b7
 A check genlib.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@4b1e1d9f
+C effects_shapes_007@4b1e1d9f
 A check genlib.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@71c4b8e6
+C effects_shapes_008@71c4b8e6
 A check genlib.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T    |         ^^
 T    = help: reached from `mark`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@73fc0490
+C effects_shapes_009@73fc0490
 A check genlib.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T    |         ^^
 T    = help: reached from `outer`; `outer` calls `inner`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@84efe611
+C effects_shapes_010@84efe611
 A check genlib.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T    |         ^^
 T    = help: reached from `tell`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@896f81a0
+C effects_shapes_011@896f81a0
 A check genlib.nomi
 E 0
 N 0
@@ -471,7 +471,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@a3e729e7
+C effects_shapes_012@a3e729e7
 A check genlib.nomi
 E 1
 N 0
@@ -515,7 +515,7 @@ T    |             ^^
 T    = help: reached from `count`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@b214faae
+C effects_shapes_013@b214faae
 A check genlib.nomi
 E 1
 N 0
@@ -555,7 +555,7 @@ T    |                ^^
 T    = help: reached from `read_tagged`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@c11e2176
+C effects_shapes_014@c11e2176
 A check genlib.nomi
 E 0
 N 0
@@ -596,7 +596,7 @@ T 13 | pub fn check?<T>(box: T, path: String) -> Bool
 T    |               ^
 T    = help: a parameter of type Holds<Int> takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@c252937e
+C effects_shapes_015@c252937e
 A check genlib.nomi
 E 1
 N 0
@@ -636,7 +636,7 @@ T    |         ^^
 T    = help: reached from `first`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@c55bebe0
+C effects_shapes_016@c55bebe0
 A check genlib.nomi
 E 1
 N 0
@@ -677,7 +677,7 @@ T    |         ^^
 T    = help: reached from `check?`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@ca4c153a
+C effects_shapes_017@ca4c153a
 A check genlib.nomi
 E 0
 N 0
@@ -711,7 +711,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@ef3c434d
+C effects_shapes_018@ef3c434d
 A check genlib.nomi
 E 0
 N 0
@@ -752,7 +752,7 @@ T 13 | pub fn pair<A, B>(a: A, b: B, path: String) -> String
 T    |             ^
 T    = help: a parameter of type Describe takes a value of any implementor, as `A` does; keep `A` when the caller's type matters past the call
 T
-C TestEffectRoots_EveryBoundShapeIsWalkedThroughItsAbstractBody@f67f108d
+C effects_shapes_019@f67f108d
 A check genlib.nomi
 E 0
 N 0
@@ -805,7 +805,7 @@ T 18 | fn inner<T>(x: T, path: String) -> String
 T    |          ^
 T    = help: a parameter of type Describe takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@0592c562
+C effects_shapes_020@0592c562
 A check genlib.nomi
 E 1
 N 0
@@ -855,7 +855,7 @@ T    |             ^^
 T    = help: reached from `Describe.describe for Box<T>`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@7a61bca0
+C effects_shapes_021@7a61bca0
 A check genlib.nomi
 E 0
 N 0
@@ -896,7 +896,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@93fc353e
+C effects_shapes_022@93fc353e
 A check genlib.nomi
 E 0
 N 0
@@ -937,7 +937,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@b99583cc
+C effects_shapes_023@b99583cc
 A check genlib.nomi
 E 1
 N 0
@@ -985,7 +985,7 @@ T    |             ^^
 T    = help: reached from `Box<T>.map`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@d6a73fcd
+C effects_shapes_024@d6a73fcd
 A check genlib.nomi
 E 1
 N 0
@@ -1033,7 +1033,7 @@ T    |             ^^
 T    = help: reached from `Box<T>.load`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@dbf444a7
+C effects_shapes_025@dbf444a7
 A check genlib.nomi
 E 1
 N 0
@@ -1081,7 +1081,7 @@ T    |             ^^
 T    = help: reached from `Tag.pair`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@ea5089f0
+C effects_shapes_026@ea5089f0
 A check genlib.nomi
 E 0
 N 0
@@ -1124,7 +1124,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody@f90f326a
+C effects_shapes_027@f90f326a
 A check genlib.nomi
 E 0
 N 0

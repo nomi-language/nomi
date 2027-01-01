@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 38
 declared-cases 0
 failing 0
-C TestDirectoryImport_AFileBesideADirectoryOfItsName@2c870f44
+C file_paths_001@2c870f44
 A check app/main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestDirectoryImport_AFileBesideADirectoryOfItsName@3bf01db4
+C file_paths_002@3bf01db4
 A check app/main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T   |
 T 5 |     _ = pages::about.nosuch()
 T   |                      ^^^^^^
 T
-C TestDirectoryImport_ALocalShadowsTheName@7beedc4d
+C file_paths_003@7beedc4d
 A check app/main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T 4 |     admin + admin::reports::daily.total()
 T   |             ^^^^^^^^^^^^^^^^^^^^^
 T   = help: rename the parameter, or import the directory under another name with `as`
 T
-C TestDirectoryImport_AliasAndBlock@2ce8e003
+C file_paths_004@2ce8e003
 A check app/main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestDirectoryImport_AliasAndBlock@632953aa
+C file_paths_005@632953aa
 A check app/main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T 2 |     db::notifications.count()
 T   |     ^^^^^^^^^^^^^^^^^
 T   = help: import the file (`import db::notifications`) and write `notifications.count`, or import its directory (`import db`) and keep `db::notifications.count`
 T
-C TestDirectoryImport_AnotherPackage@1c241cc0
+C file_paths_006@1c241cc0
 A check app/main.nomi
 E 1
 N 0
@@ -679,7 +679,7 @@ T   |
 T 4 |     _ = plugins::billing::pay.amount()
 T   |         ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestDirectoryImport_AnotherPackage@d7559c6d
+C file_paths_007@d7559c6d
 A check app/main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T 1 | import plugins::billing
 T   |        ^^^^^^^^^^^^^^^^
 T   = help: a package is reached by its own name: run `nomi add ./plugins/billing` and import it by that name
 T
-C TestDirectoryImport_PackageAndStdRoots@178193f3
+C file_paths_008@178193f3
 A check app/main.nomi
 E 1
 N 0
@@ -909,7 +909,7 @@ T 4 |     _ = std::phrase::format.variant_name(1)
 T   |                             ^^^^^^^^^^^^
 T   = help: `variant_name` is not part of std's public surface
 T
-C TestDirectoryImport_PackageAndStdRoots@2bb99fae
+C file_paths_009@2bb99fae
 A check app/main.nomi
 E 0
 N 0
@@ -1021,7 +1021,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestDirectoryImport_PathsThatReachNoFile@ae652882
+C file_paths_010@ae652882
 A check app/main.nomi
 E 1
 N 0
@@ -1163,7 +1163,7 @@ T   |
 T 8 |     _ = admin::missing::deep.f()
 T   |         ^^^^^^^^^^^^^^^^^^^^
 T
-C TestDirectoryImport_ReachesFilesInEveryPosition@8e318bfc
+C file_paths_011@8e318bfc
 A check app/main.nomi
 E 0
 N 0
@@ -1292,7 +1292,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestDirectoryImport_StdHoldsNestedModules@6d2d747b
+C file_paths_012@6d2d747b
 A check app/main.nomi
 E 0
 N 0
@@ -1312,7 +1312,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestDirectoryImport_StdHoldsNestedModules@fd908fc1
+C file_paths_013@fd908fc1
 A check app/main.nomi
 E 1
 N 0
@@ -1431,7 +1431,7 @@ T 5 |     std::fs_host.f()
 T   |     ^^^^^^^^^^^^
 T   = help: std holds `std::actors`, `std::add`, `std::angle`, `std::assertions`, `std::averageable`, `std::base64` and more
 T
-C TestDirectoryImport_TheNameIsNotAFile@b10c0295
+C file_paths_014@b10c0295
 A check app/main.nomi
 E 1
 N 0
@@ -1551,7 +1551,7 @@ T 5 |     x = admin
 T   |         ^^^^^
 T   = help: name a member of a file in it, as in `admin::users.name`
 T
-C TestDirectoryImport_UnusedIsAnError@d61a1045
+C file_paths_015@d61a1045
 A check app/main.nomi
 E 1
 N 0
@@ -1664,7 +1664,7 @@ T   |
 T 3 |     views::admin
 T   |            ^^^^^
 T
-C TestFilePath_AStdModuleReachesItsNestedModules@90a82712
+C file_paths_016@90a82712
 A check app/main.nomi
 E 0
 N 0
@@ -1789,7 +1789,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_AStdModuleReachesItsNestedModules@a4198630
+C file_paths_017@a4198630
 A check app/main.nomi
 E 0
 N 0
@@ -1901,7 +1901,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_AnImportListsNothingBelowItsName@28a67c57
+C file_paths_018@28a67c57
 A check app/main.nomi
 E 0
 N 0
@@ -2010,7 +2010,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_AnImportListsNothingBelowItsName@940a82c8
+C file_paths_019@940a82c8
 A check app/main.nomi
 E 1
 N 0
@@ -2121,7 +2121,7 @@ T 4 |     _ = pages::abut.text()
 T   |         ^^^^^^^^^^^
 T   = help: did you mean `pages::about`?
 T
-C TestFilePath_AnImportListsNothingBelowItsName@efd60265
+C file_paths_020@efd60265
 A check app/main.nomi
 E 0
 N 0
@@ -2235,7 +2235,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_InABlock@96e4e032
+C file_paths_021@96e4e032
 A check app/main.nomi
 E 1
 N 0
@@ -2350,7 +2350,7 @@ T 2 |     jobs::testing.rules()
 T   |     ^^^^^^^^^^^^^
 T   = help: import the file (`import jobs::testing`) and write `testing.rules`, or import its directory (`import jobs`) and keep `jobs::testing.rules`
 T
-C TestFilePath_InABlock@9da76970
+C file_paths_022@9da76970
 A check app/main.nomi
 E 0
 N 0
@@ -2455,7 +2455,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_Unused@64b617fd
+C file_paths_023@64b617fd
 A check app/main.nomi
 E 1
 N 0
@@ -2575,7 +2575,7 @@ T   |
 T 3 |     std::jobs
 T   |          ^^^^
 T
-C TestFilePath_Unused@8d15941e
+C file_paths_024@8d15941e
 A check app/main.nomi
 E 0
 N 0
@@ -2683,7 +2683,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestFilePath_WhatAPathBelowAFileRefuses@3027c4bd
+C file_paths_025@3027c4bd
 A check app/main.nomi
 E 1
 N 0
@@ -2822,7 +2822,7 @@ T 10 |     _ = http::host.default_client()
 T    |                    ^^^^^^^^^^^^^^
 T    = help: `default_client` is not part of std's public surface
 T
-C TestFilePath_WhatAPathBelowAFileRefuses@baf56c35
+C file_paths_026@baf56c35
 A check app/main.nomi
 E 1
 N 0
@@ -2932,7 +2932,7 @@ T   |
 T 4 |     _ = (pages.title(), pages::nosuch::deep.f())
 T   |                         ^^^^^^^^^^^^^^^^^^^
 T
-C TestFilePath_WhatAPathBelowAFileRefuses@d4c9f26e
+C file_paths_027@d4c9f26e
 A check app/main.nomi
 E 1
 N 0
@@ -3053,7 +3053,7 @@ T 3 | fn rules<S>(stores: List<S>) -> List<String> where S: JobStore
 T   |             ^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestShortName_ADeclarationTakesTheName@6056a0e8
+C file_paths_028@6056a0e8
 A check app/main.nomi
 E 1
 N 0
@@ -3168,7 +3168,7 @@ T 1 | import users
 T   |        ^^^^^
 T   = help: import `app` in place of `users` and write `app::users`
 T
-C TestShortName_ADeclarationTakesTheName@f0cc5389
+C file_paths_029@f0cc5389
 A check app/main.nomi
 E 1
 N 0
@@ -3283,7 +3283,7 @@ T 1 | import views::admin::users
 T   |                      ^^^^^
 T   = help: import `views::admin` in place of `views::admin::users` and write `admin::users`
 T
-C TestShortName_AFileImportBindsOnlyItsShortName@e5f0dda1
+C file_paths_030@e5f0dda1
 A check app/main.nomi
 E 1
 N 0
@@ -3405,7 +3405,7 @@ T 8 |     _ = views::nosuch.f()
 T   |         ^^^^^^^^^^^^^
 T   = help: views holds the directory `views::admin`
 T
-C TestShortName_AFileImportBindsOnlyItsShortName@f7723160
+C file_paths_031@f7723160
 A check app/main.nomi
 E 1
 N 0
@@ -3522,7 +3522,7 @@ T   |
 T 1 | import views::admin
 T   |               ^^^^^
 T
-C TestShortName_ALocalShadowsTheName@46e1a658
+C file_paths_032@46e1a658
 A check app/main.nomi
 E 1
 N 0
@@ -3634,7 +3634,7 @@ T 5 |     _ = schema.post(1)
 T   |                ^^^^
 T   = help: `schema` here is the binding on line 4, not the file db::schema; import `db` in place of `db::schema` and write `db::schema.post`
 T
-C TestShortName_TwoImportsOfOneNameAreAnError@66b28b22
+C file_paths_033@66b28b22
 A check app/main.nomi
 E 1
 N 0
@@ -3748,7 +3748,7 @@ T 3 |     jobs::notifications
 T   |           ^^^^^^^^^^^^^
 T   = help: import `db` and `jobs` and write `db::notifications` and `jobs::notifications`
 T
-C TestShortName_TwoImportsOfOneNameAreAnError@69e17679
+C file_paths_034@69e17679
 A check app/main.nomi
 E 1
 N 0
@@ -3862,7 +3862,7 @@ T 3 |     jobs::admin
 T   |           ^^^^^
 T   = help: import `views` and `jobs` and write `views::admin` and `jobs::admin`
 T
-C TestShortName_TwoImportsOfOneNameAreAnError@d5b2d867
+C file_paths_035@d5b2d867
 A check app/main.nomi
 E 0
 N 0
@@ -3970,7 +3970,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestShortName_TwoNestedStdModulesOfOneName@0c913111
+C file_paths_036@0c913111
 A check app/main.nomi
 E 1
 N 0
@@ -4084,7 +4084,7 @@ T 3 |     std::process::testing
 T   |                   ^^^^^^^
 T   = help: import `std::fs` and `std::process` and write `fs::testing` and `process::testing`
 T
-C TestShortName_TwoNestedStdModulesOfOneName@cc5dd09c
+C file_paths_037@cc5dd09c
 A check app/main.nomi
 E 1
 N 0
@@ -4198,7 +4198,7 @@ T 3 |     jobs
 T   |     ^^^^
 T   = help: import `app` in place of `jobs` and write `app::jobs`
 T
-C TestShortName_TwoNestedStdModulesOfOneName@da6de749
+C file_paths_038@da6de749
 A check app/main.nomi
 E 0
 N 0

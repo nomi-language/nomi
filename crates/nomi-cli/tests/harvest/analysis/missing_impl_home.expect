@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestMissingImplHelp_ADemandRecordsWhereItsTypeIsDeclared@1d45a1ad
+C missing_impl_home_001@1d45a1ad
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 13 |     dbg "${l}"
 T    |            ^
 T    = help: add `derive Display` to `Label` in `lib.nomi` or write an `impl Display for Label` block
 T
-C TestMissingImplHelp_ADemandRecordsWhereItsTypeIsDeclared@785bbd43
+C missing_impl_home_002@785bbd43
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T 15 |     dbg "${l}"
 T    |            ^
 T    = help: add `derive Display` to `Label` or write an `impl Display for Label` block
 T
-C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@554a689e
+C missing_impl_home_003@554a689e
 A check main.nomi
 E 0
 N 0
@@ -148,7 +148,7 @@ T 7 | fn shown<T>(x: T) -> String where T: Show
 T   |          ^
 T   = help: a parameter of type Show takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@70c0f64c
+C missing_impl_home_004@70c0f64c
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 16 |     dbg shown(quarter())
 T    |         ^^^^^
 T    = help: write an `impl Show for Duration` block with `fn show(value: Duration) -> String`
 T
-C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@790d29cc
+C missing_impl_home_005@790d29cc
 A check main.nomi
 E 1
 N 0
@@ -214,7 +214,7 @@ T 16 |     dbg shown(5)
 T    |         ^^^^^
 T    = help: write an `impl Show for Int` block with `fn show(value: Int) -> String`
 T
-C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@8da98792
+C missing_impl_home_006@8da98792
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T 16 |     dbg Show.show(5)
 T    |                  ^
 T    = help: write an `impl Show for Int` block
 T
-C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@a2a13c0e
+C missing_impl_home_007@a2a13c0e
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T 16 |     dbg Show.show(quarter())
 T    |                  ^
 T    = help: write an `impl Show for Duration` block
 T
-C TestMissingImplHelp_NamesTheFileOfATypeAnotherFileDeclares@038f38e2
+C missing_impl_home_008@038f38e2
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T 12 |     dbg show(label())
 T    |         ^^^^
 T    = help: add `derive Display` to `Label` in `lib.nomi` or write an `impl Display for Label` block with `fn to_string(value: Label) -> String`
 T
-C TestMissingImplHelp_NamesTheFileOfATypeAnotherFileDeclares@7d505c7b
+C missing_impl_home_009@7d505c7b
 A check main.nomi
 E 1
 N 0
@@ -345,7 +345,7 @@ T 14 |     dbg show(label())
 T    |         ^^^^
 T    = help: add `derive Display` to `Label` or write an `impl Display for Label` block with `fn to_string(value: Label) -> String`
 T
-C TestMissingImplHelp_OffersNoDeriveForAStdType@6cae1eae
+C missing_impl_home_010@6cae1eae
 A check main.nomi
 E 1
 N 0

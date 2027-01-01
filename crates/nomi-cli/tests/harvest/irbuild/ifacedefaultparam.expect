@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIfaceDefault_ErasedReceiverCallbackPastADefault@0b04bd4b
+C ifacedefaultparam_001@0b04bd4b
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ T 6
 T 11
 T 6
 T
-C TestIfaceDefault_GenericParamDefaultFilledInTheDeclaringFile@0b899809
+C ifacedefaultparam_002@0b899809
 A run main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ T shape 1
 T shape 1
 T shape 0
 T
-C TestIfaceDefault_GenericParamDefaultFilledInTheDeclaringFile@83d2d861
+C ifacedefaultparam_003@83d2d861
 A run main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ T shape 1
 T shape 1
 T main 0
 T
-C TestIfaceDefault_GenericParamDefaultFilledInTheDeclaringFile@ee4dd1a1
+C ifacedefaultparam_004@ee4dd1a1
 A run main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ T shape 1
 T shape 1
 T main 0
 T
-C TestIfaceDefault_ParamDefaultsFilledInTheDeclaringFile@697d6f47
+C ifacedefaultparam_005@697d6f47
 A run main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ T shape 9 x2
 T [shape 9 x1]
 T shape 9 x1
 T
-C TestIfaceDefault_ParamDefaultsFilledInTheDeclaringFile@f9ea731c
+C ifacedefaultparam_006@f9ea731c
 A run main.nomi
 E 0
 N 0

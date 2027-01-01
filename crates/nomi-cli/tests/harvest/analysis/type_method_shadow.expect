@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestTypeMethod_AProgramStructNamedLikeAStdTypeHasOnlyItsOwnImpls@3a2997f4
+C type_method_shadow_001@3a2997f4
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeMethod_AProgramTypeNamedLikeAStdTypeKeepsItsOwnMethod@3923afad
+C type_method_shadow_002@3923afad
 A check main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeMethod_AProgramTypeNamedLikeAStdTypeKeepsItsOwnMethod@7f52ca74
+C type_method_shadow_003@7f52ca74
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeMethod_AProgramTypeNamedLikeAStdTypeKeepsItsOwnMethod@95429114
+C type_method_shadow_004@95429114
 A check main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeMethod_AProgramTypeNamedLikeAStdTypeKeepsItsOwnMethod@d7942776
+C type_method_shadow_005@d7942776
 A check main.nomi
 E 0
 N 0

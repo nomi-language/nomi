@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 50
 declared-cases 0
 failing 0
-C TestUnreachableArm_APatternInErrorCoversNothing@549358a0
+C unreachable_arms_001@549358a0
 A check main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_APatternInErrorCoversNothing@a409d5cc
+C unreachable_arms_002@a409d5cc
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_APatternInErrorCoversNothing@bea5f211
+C unreachable_arms_003@bea5f211
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_APatternInErrorCoversNothing@de58ae1d
+C unreachable_arms_004@de58ae1d
 A check main.nomi
 E 1
 N 0
@@ -279,7 +279,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@277a888b
+C unreachable_arms_005@277a888b
 A check main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@309ef545
+C unreachable_arms_006@309ef545
 A check main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@3e6508d8
+C unreachable_arms_007@3e6508d8
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@7aabe3bf
+C unreachable_arms_008@7aabe3bf
 A check main.nomi
 E 1
 N 0
@@ -532,7 +532,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@8313c3ab
+C unreachable_arms_009@8313c3ab
 A check main.nomi
 E 1
 N 0
@@ -595,7 +595,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@86a6e338
+C unreachable_arms_010@86a6e338
 A check main.nomi
 E 1
 N 0
@@ -658,7 +658,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@9147cf0b
+C unreachable_arms_011@9147cf0b
 A check main.nomi
 E 1
 N 0
@@ -723,7 +723,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@a120c738
+C unreachable_arms_012@a120c738
 A check main.nomi
 E 1
 N 0
@@ -786,7 +786,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@a4ce2fa1
+C unreachable_arms_013@a4ce2fa1
 A check main.nomi
 E 1
 N 0
@@ -851,7 +851,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@af774b3e
+C unreachable_arms_014@af774b3e
 A check main.nomi
 E 1
 N 0
@@ -915,7 +915,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@bfc6fc04
+C unreachable_arms_015@bfc6fc04
 A check main.nomi
 E 1
 N 0
@@ -978,7 +978,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@cdd667ba
+C unreachable_arms_016@cdd667ba
 A check main.nomi
 E 1
 N 0
@@ -1041,7 +1041,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Accepted@fd4a0bfb
+C unreachable_arms_017@fd4a0bfb
 A check main.nomi
 E 1
 N 0
@@ -1100,7 +1100,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@12d5d5fc
+C unreachable_arms_018@12d5d5fc
 A check main.nomi
 E 1
 N 0
@@ -1169,7 +1169,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@46e2e252
+C unreachable_arms_019@46e2e252
 A check main.nomi
 E 1
 N 0
@@ -1234,7 +1234,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@7af2d0dc
+C unreachable_arms_020@7af2d0dc
 A check main.nomi
 E 1
 N 0
@@ -1303,7 +1303,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@b8c7ead4
+C unreachable_arms_021@b8c7ead4
 A check main.nomi
 E 1
 N 0
@@ -1373,7 +1373,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@c2d1baf6
+C unreachable_arms_022@c2d1baf6
 A check main.nomi
 E 1
 N 0
@@ -1441,7 +1441,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@e0d2324a
+C unreachable_arms_023@e0d2324a
 A check main.nomi
 E 1
 N 0
@@ -1509,7 +1509,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@f0e75399
+C unreachable_arms_024@f0e75399
 A check main.nomi
 E 1
 N 0
@@ -1574,7 +1574,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_AnAlternativeIsRefused@f3c383f0
+C unreachable_arms_025@f3c383f0
 A check main.nomi
 E 1
 N 0
@@ -1642,7 +1642,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_PointsAtThePatternThatCoversIt@412599f4
+C unreachable_arms_026@412599f4
 A check main.nomi
 E 1
 N 0
@@ -1713,7 +1713,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_PointsAtThePatternThatCoversIt@befe084f
+C unreachable_arms_027@befe084f
 A check main.nomi
 E 1
 N 0
@@ -1782,7 +1782,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@07b2334a
+C unreachable_arms_028@07b2334a
 A check main.nomi
 E 1
 N 0
@@ -1852,7 +1852,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@0fc9193a
+C unreachable_arms_029@0fc9193a
 A check main.nomi
 E 1
 N 0
@@ -1922,7 +1922,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@23ca2ac0
+C unreachable_arms_030@23ca2ac0
 A check main.nomi
 E 1
 N 0
@@ -2001,7 +2001,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@247218e2
+C unreachable_arms_031@247218e2
 A check main.nomi
 E 1
 N 0
@@ -2071,7 +2071,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@2cb7198f
+C unreachable_arms_032@2cb7198f
 A check main.nomi
 E 1
 N 0
@@ -2141,7 +2141,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@2f90ae44
+C unreachable_arms_033@2f90ae44
 A check main.nomi
 E 1
 N 0
@@ -2211,7 +2211,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@3512e706
+C unreachable_arms_034@3512e706
 A check main.nomi
 E 1
 N 0
@@ -2281,7 +2281,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@389ac587
+C unreachable_arms_035@389ac587
 A check main.nomi
 E 1
 N 0
@@ -2351,7 +2351,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@42f26373
+C unreachable_arms_036@42f26373
 A check main.nomi
 E 1
 N 0
@@ -2421,7 +2421,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@4f5dc91d
+C unreachable_arms_037@4f5dc91d
 A check main.nomi
 E 1
 N 0
@@ -2491,7 +2491,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@575e6d37
+C unreachable_arms_038@575e6d37
 A check main.nomi
 E 1
 N 0
@@ -2561,7 +2561,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@5b4e4b1a
+C unreachable_arms_039@5b4e4b1a
 A check main.nomi
 E 1
 N 0
@@ -2639,7 +2639,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@606c7cbd
+C unreachable_arms_040@606c7cbd
 A check main.nomi
 E 1
 N 0
@@ -2709,7 +2709,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@6be18705
+C unreachable_arms_041@6be18705
 A check main.nomi
 E 1
 N 0
@@ -2778,7 +2778,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@8d2eec4b
+C unreachable_arms_042@8d2eec4b
 A check main.nomi
 E 1
 N 0
@@ -2848,7 +2848,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@99b43f98
+C unreachable_arms_043@99b43f98
 A check main.nomi
 E 1
 N 0
@@ -2918,7 +2918,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@aecdb6ed
+C unreachable_arms_044@aecdb6ed
 A check main.nomi
 E 1
 N 0
@@ -2988,7 +2988,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@b8406dde
+C unreachable_arms_045@b8406dde
 A check main.nomi
 E 1
 N 0
@@ -3058,7 +3058,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@c45b5fd8
+C unreachable_arms_046@c45b5fd8
 A check main.nomi
 E 1
 N 0
@@ -3128,7 +3128,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@da879c4d
+C unreachable_arms_047@da879c4d
 A check main.nomi
 E 1
 N 0
@@ -3197,7 +3197,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@e8651f85
+C unreachable_arms_048@e8651f85
 A check main.nomi
 E 1
 N 0
@@ -3267,7 +3267,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@ebb1cbf6
+C unreachable_arms_049@ebb1cbf6
 A check main.nomi
 E 1
 N 0
@@ -3337,7 +3337,7 @@ T    |
 T 20 |   when self < 10
 T    |        ^^^^^^^^^
 T
-C TestUnreachableArm_Refused@fcfd9746
+C unreachable_arms_050@fcfd9746
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 2
 failing 0
-C TestEffectCallsNotAllowed_ADependencysOwnEntriesAreNotRead@3586968b
+C effects_subtree_001@3586968b
 A run app/main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ T get
 T
 T daily
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@5b2b52e8
+C effects_subtree_002@5b2b52e8
 A run app/main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T   = help: reached from `main`; `main` calls `get`; `get` calls `read`
 T   = help: add "std::fs" to effects of fetch under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in core here: `main` calls `get`: app/main.nomi:8:14
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@7dc2740e
+C effects_subtree_003@7dc2740e
 A run app/main.nomi
 E 0
 N 0
@@ -224,7 +224,7 @@ T get
 T
 T
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@a3c3a881
+C effects_subtree_004@a3c3a881
 A run app/main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T   = help: the project reaches core through fetch and reports, and core may hav
 T   = help: add "std::fs" to effects of fetch under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in core here: `main` calls `get`; and 1 more place in your code; --all-calls lists it: app/main.nomi:8:14
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@cdc4b651
+C effects_subtree_005@cdc4b651
 A run app/main.nomi
 E 0
 N 0
@@ -374,7 +374,7 @@ T get
 T
 T daily
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@e501c162
+C effects_subtree_006@e501c162
 A run app/main.nomi
 E 0
 N 0
@@ -448,7 +448,7 @@ T get
 T
 T
 T
-C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@eff3a7fe
+C effects_subtree_007@eff3a7fe
 A run app/main.nomi
 E 1
 N 0
@@ -526,7 +526,7 @@ T   = help: reached from `main`; `main` calls `get`; `get` calls `read`
 T   = help: add "std::fs" to effects under [effects.dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in core here: `main` calls `get`: app/main.nomi:8:14
 T
-C TestEffectCallsNotAllowed_AnEntrysEffectsInTests@0ef782e3
+C effects_subtree_008@0ef782e3
 A test --all --timeout 0 app/main.nomi
 E 0
 N 1
@@ -603,7 +603,7 @@ T ok app/main.nomi :: gets
 T   get
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectCallsNotAllowed_AnEntrysEffectsInTests@5c764ce1
+C effects_subtree_009@5c764ce1
 A test --all --timeout 0 app/main.nomi
 E 0
 N 1
@@ -675,7 +675,7 @@ T ok app/main.nomi :: gets
 T   get
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectLists_EntriesRequiredFixWritesTheKey@17df165c
+C effects_subtree_010@17df165c
 A run app/main.nomi
 E 1
 N 0
@@ -751,7 +751,7 @@ T 10 | entries_required = true
 T    | ^
 T    = help: add effects = [...] to fetch under [dependencies] in nomi.toml, or give fetch an [effects.self] table in its own nomi.toml
 T
-C TestEffectLists_EntriesRequiredFixWritesTheKey@8cfc8908
+C effects_subtree_011@8cfc8908
 A run app/main.nomi
 E 0
 N 0

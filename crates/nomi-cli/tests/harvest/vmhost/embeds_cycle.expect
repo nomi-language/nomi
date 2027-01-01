@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@1fdb09b9
+C embeds_cycle_001@1fdb09b9
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T Circle{r: 2, other: Some(Apple{w: 3, other: Some(Dot)})}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@73df6e1f
+C embeds_cycle_002@73df6e1f
 A run main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 S
 T Circle{r: 2, b: Box{inner: Some(Dot)}}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@812c402e
+C embeds_cycle_003@812c402e
 A run main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T Circle{r: 2, inner: Some(Circle{r: 1, inner: Some(Dot)})}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@c0f021aa
+C embeds_cycle_004@c0f021aa
 A run main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T Circle{r: 2, kids: {"a" => Dot}}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@c101ae1b
+C embeds_cycle_005@c101ae1b
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T Circle{r: 2, kids: [Dot, Circle{r: 1, kids: []}]}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@ca6c8a5e
+C embeds_cycle_006@ca6c8a5e
 A run main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ S
 S
 T Wrapped(Circle{r: 2, inner: Some(Dot)})
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@d67d7f29
+C embeds_cycle_007@d67d7f29
 A run main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T Circle{r: 2, pair: (1, Some(Dot))}
 T
-C TestCheck_EmbeddedStructReachingItsEnumBackLowers@d89e8936
+C embeds_cycle_008@d89e8936
 A run main.nomi
 E 0
 N 0
@@ -229,7 +229,7 @@ S
 S
 T N(Node{r: 2, pair: (1, Some(Leaf))})
 T
-C TestRun_EmbeddedDistinctAndMutualEmbedsReachingBack@18e3787b
+C embeds_cycle_009@18e3787b
 A run main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ T Ring{r: 2, other: Some(Apple{w: 3, other: Some(Ring{r: 4, other: Some(Pip)})})
 T weight 9
 T set 2
 T
-C TestRun_EmbeddedStructReachingItsEnumBack@39b9c08c
+C embeds_cycle_010@39b9c08c
 A run main.nomi
 E 0
 N 0
@@ -391,7 +391,7 @@ T depth 1000
 T deep equal True
 T deep set 2
 T
-C TestRun_RecursiveEnumIsAKey@814531e6
+C embeds_cycle_011@814531e6
 A run main.nomi
 E 0
 N 0

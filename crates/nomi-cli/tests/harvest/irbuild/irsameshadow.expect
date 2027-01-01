@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRSameOwnerShadow_DefaultExportPreservesFileFunction@0b4bae76
+C irsameshadow_001@0b4bae76
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T file 3
 T
-C TestIRSameOwnerShadow_FileFunctionPrecedesSibling@7f69972d
+C irsameshadow_002@7f69972d
 A run main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T file 3
 T
-C TestIRSameOwnerShadow_InheritedDefaultLocal@5c4c6e75
+C irsameshadow_003@5c4c6e75
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S
 S
 T default 7
 T
-C TestIRSameOwnerShadow_LexicalCallablesRunOnTheVM@cd068a25
+C irsameshadow_004@cd068a25
 A run main.nomi
 E 0
 N 0

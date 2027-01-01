@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestFunctionReach_ADependencysFunction@1e28bfca
+C function_reach_001@1e28bfca
 A run app/main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestFunctionReach_ADependencysFunction@45ff80a7
+C function_reach_002@45ff80a7
 A run app/main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T
 T
-C TestFunctionReach_OwnFunctions@25574385
+C function_reach_003@25574385
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 2
 failing 0
-C TestIRDivergedArms_AnOperandOfTheLastStatement@83d160cd
+C irdivergedarms_001@83d160cd
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ T 11
 T 13
 T 15
 T
-C TestIRDivergedArms_BranchEndingInALeavingOperand@0c2a85bb
+C irdivergedarms_002@0c2a85bb
 A run main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ T 8
 T 9
 T 90
 T
-C TestIRDivergedArms_Callbacks@cc575092
+C irdivergedarms_003@cc575092
 A run main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ T each 1
 T 100
 T 3
 T
-C TestIRDivergedArms_CalleeBeforeALeavingArgument@c288ad89
+C irdivergedarms_004@c288ad89
 A run entry.nomi
 E 0
 N 0
@@ -331,7 +331,7 @@ T 3
 T table 3
 T 12
 T
-C TestIRDivergedArms_EveryOperandPosition@1dcc168e
+C irdivergedarms_005@1dcc168e
 A run entry.nomi
 E 0
 N 0
@@ -542,7 +542,7 @@ T 50
 T 51
 T 61
 T
-C TestIRDivergedArms_IterLoopTail@939d3be4
+C irdivergedarms_006@939d3be4
 A run main.nomi
 E 0
 N 0
@@ -747,7 +747,7 @@ T 2
 T 5
 T 3
 T
-C TestIRDivergedArms_Lambdas@ee0cd088
+C irdivergedarms_007@ee0cd088
 A run main.nomi
 E 0
 N 0
@@ -812,7 +812,7 @@ T [1, 0]
 T 1
 T 2
 T
-C TestIRDivergedArms_NamedFunctionBinding@797a5027
+C irdivergedarms_008@797a5027
 A run main.nomi
 E 0
 N 0
@@ -844,7 +844,7 @@ T 2
 T 1
 T 2
 T
-C TestIRDivergedArms_Operands@7448d251
+C irdivergedarms_009@7448d251
 A run main.nomi
 E 0
 N 0
@@ -1048,7 +1048,7 @@ T 160
 T 8
 T [5]
 T
-C TestIRDivergedArms_WithValue@2c1574c9
+C irdivergedarms_010@2c1574c9
 A test --all --timeout 0 with_test.nomi
 E 0
 N 2

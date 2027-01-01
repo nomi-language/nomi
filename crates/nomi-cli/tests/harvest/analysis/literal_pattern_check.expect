@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestLiteralPatternMustMatchTheValuesType@08d97d63
+C literal_pattern_check_001@08d97d63
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 3 |     Some("z") -> 1
 T   |          ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@0a1cc791
+C literal_pattern_check_002@0a1cc791
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T   |
 T 3 |     1 -> 1
 T   |     ^
 T
-C TestLiteralPatternMustMatchTheValuesType@12eb5801
+C literal_pattern_check_003@12eb5801
 A check main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T   |
 T 3 |     ["q", ..] -> 1
 T   |      ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@1a1086a6
+C literal_pattern_check_004@1a1086a6
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T   |
 T 7 |     P{ x: "no" } -> 1
 T   |           ^^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@2f6da9ac
+C literal_pattern_check_005@2f6da9ac
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 2 |   g: ((Int, Int)) -> Int = fn (a, "x") -> a
 T   |                                   ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@44152328
+C literal_pattern_check_006@44152328
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T   |
 T 3 |     1.5d -> 1
 T   |     ^^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@4a7da49a
+C literal_pattern_check_007@4a7da49a
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T   |
 T 3 |     (1, 2) -> 1
 T   |         ^
 T
-C TestLiteralPatternMustMatchTheValuesType@51336969
+C literal_pattern_check_008@51336969
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T   |
 T 3 |     "a" -> 1
 T   |     ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@5e9123d0
+C literal_pattern_check_009@5e9123d0
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 3 |     `a` -> 1
 T   |     ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@6a8df1d6
+C literal_pattern_check_010@6a8df1d6
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T   |
 T 3 |     3 -> 1
 T   |     ^
 T
-C TestLiteralPatternMustMatchTheValuesType@7c4748f0
+C literal_pattern_check_011@7c4748f0
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T   |
 T 3 |     { "k" => "v" } -> 1
 T   |              ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@7c88a93a
+C literal_pattern_check_012@7c88a93a
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 3 |     1 -> 1
 T   |     ^
 T
-C TestLiteralPatternMustMatchTheValuesType@8a30e493
+C literal_pattern_check_013@8a30e493
 A check main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T   |
 T 2 |   Some("q") = m else
 T   |        ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@9a2f6f5a
+C literal_pattern_check_014@9a2f6f5a
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T   |
 T 2 |   assert Some("w") = Some(3)
 T   |               ^^^
 T
-C TestLiteralPatternMustMatchTheValuesType@9bbcfa35
+C literal_pattern_check_015@9bbcfa35
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T   |
 T 3 |     -3 -> 1
 T   |     ^
 T
-C TestLiteralPatternMustMatchTheValuesType@e8da117e
+C literal_pattern_check_016@e8da117e
 A check main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T   |
 T 3 |     2.5 -> 1
 T   |     ^^^
 T
-C TestLiteralPatternsOfTheValuesTypeCheck@676aabfe
+C literal_pattern_check_017@676aabfe
 A check main.nomi
 E 0
 N 0

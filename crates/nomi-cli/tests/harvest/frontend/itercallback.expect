@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@050843e7
+C itercallback_001@050843e7
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T    |
 T 14 |   _ = Iter.loop(fn n: Int -> n + 1)
 T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@0eff36bd
+C itercallback_002@0eff36bd
 A check main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@10dd86f6
+C itercallback_003@10dd86f6
 A check main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@170773fa
+C itercallback_004@170773fa
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@225fda9d
+C itercallback_005@225fda9d
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@3fc931b3
+C itercallback_006@3fc931b3
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T    |
 T 14 |   _ = Iter.reduce(xs, fn a, b -> a + b)
 T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@5fd0e0f3
+C itercallback_007@5fd0e0f3
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T    |
 T 14 |   _ = Iter.map_reduce(xs, fn n, x -> (n + 1, x))
 T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@73ddb4d8
+C itercallback_008@73ddb4d8
 A check main.nomi
 E 0
 N 0
@@ -221,7 +221,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@761ba1fa
+C itercallback_009@761ba1fa
 A check main.nomi
 E 0
 N 0
@@ -248,7 +248,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@791e0ea4
+C itercallback_010@791e0ea4
 A check main.nomi
 E 0
 N 0
@@ -276,7 +276,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@7af4d815
+C itercallback_011@7af4d815
 A check main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@839ce719
+C itercallback_012@839ce719
 A check main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@89bd1c43
+C itercallback_013@89bd1c43
 A check main.nomi
 E 0
 N 0
@@ -351,7 +351,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@9163df8e
+C itercallback_014@9163df8e
 A check main.nomi
 E 0
 N 0
@@ -376,7 +376,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a01688cd
+C itercallback_015@a01688cd
 A check main.nomi
 E 1
 N 0
@@ -416,7 +416,7 @@ T 14 |   _ = Iter.loop(1, fn ->
 T    |                 ^
 T    = help: remove the starting state, or give the callback a parameter for the state: `Iter.loop(<start>, fn state -> ...)`
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a5a33688
+C itercallback_016@a5a33688
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T    |
 T 14 |   _ = Iter.reduce(xs, add)
 T    |       ^^^^^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@c664f636
+C itercallback_017@c664f636
 A check main.nomi
 E 1
 N 0
@@ -476,7 +476,7 @@ T    |
 T 14 |   _ = Iter.loop(step)
 T    |       ^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d0d02a7d
+C itercallback_018@d0d02a7d
 A check main.nomi
 E 0
 N 0
@@ -501,7 +501,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d6741a95
+C itercallback_019@d6741a95
 A check main.nomi
 E 1
 N 0
@@ -531,7 +531,7 @@ T    |
 T 14 |   _ = xs |> Iter.reduce(add)
 T    |             ^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d973220d
+C itercallback_020@d973220d
 A check main.nomi
 E 1
 N 0
@@ -561,7 +561,7 @@ T    |
 T 14 |   _ = Iter.scan(xs, add) |> Iter.to_list()
 T    |       ^^^^^^^^^^^^^^^^^^
 T
-C TestIterCallback_AStrayBreakInATestBodyIsReported@6152c05d
+C itercallback_021@6152c05d
 A check main.nomi
 E 1
 N 0
@@ -582,7 +582,7 @@ T   |
 T 3 |     break
 T   |     ^^^^^
 T
-C TestIterCallback_ATestBodyIsACallSite@b437547c
+C itercallback_022@b437547c
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 51
 declared-cases 0
 failing 0
-C TestDoubledComma_IsRejected@02de0c53
+C doubled_comma_001@02de0c53
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | fn f<A,, B>(a: A) -> A { a }
 T   |        ^
 T
-C TestDoubledComma_IsRejected@0ae450b8
+C doubled_comma_002@0ae450b8
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | q = f(1,, 2)
 T   |         ^
 T
-C TestDoubledComma_IsRejected@0d891282
+C doubled_comma_003@0d891282
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | q = [1,, 2]
 T   |        ^
 T
-C TestDoubledComma_IsRejected@1584780c
+C doubled_comma_004@1584780c
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T   |
 T 2 | ,
 T   | ^
 T
-C TestDoubledComma_IsRejected@25537d6d
+C doubled_comma_005@25537d6d
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 1 | fn f(a: Int,, b: Int) -> Int { a }
 T   |             ^
 T
-C TestDoubledComma_IsRejected@26a0e8a2
+C doubled_comma_006@26a0e8a2
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T   |
 T 1 | q = Kvs{"a" => 1,, "b" => 2}
 T   |                  ^
 T
-C TestDoubledComma_IsRejected@386f77ec
+C doubled_comma_007@386f77ec
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 1 | import a.{b,, c}
 T   |             ^
 T
-C TestDoubledComma_IsRejected@3acc2740
+C doubled_comma_008@3acc2740
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T   |
 T 1 | test "x", (a,, b)
 T   |              ^
 T
-C TestDoubledComma_IsRejected@3da92cb2
+C doubled_comma_009@3da92cb2
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T   |
 T 2 |     .A(a,, b) -> 0
 T   |          ^
 T
-C TestDoubledComma_IsRejected@4098a7e8
+C doubled_comma_010@4098a7e8
 A check main.nomi
 E 1
 N 0
@@ -171,7 +171,7 @@ T   |
 T 1 | q = .Circle{radius: 1.0,, x: 2}
 T   |                         ^
 T
-C TestDoubledComma_IsRejected@59b5b534
+C doubled_comma_011@59b5b534
 A check main.nomi
 E 1
 N 0
@@ -187,7 +187,7 @@ T   |
 T 1 | {a:,, b:} = p
 T   |     ^
 T
-C TestDoubledComma_IsRejected@5e75a252
+C doubled_comma_012@5e75a252
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 1 | fn f(a: Int) -> Int where A: B,, C: D { a }
 T   |                                ^
 T
-C TestDoubledComma_IsRejected@66cb3fbb
+C doubled_comma_013@66cb3fbb
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 2 |     [a,, b] -> 0
 T   |        ^
 T
-C TestDoubledComma_IsRejected@6b206327
+C doubled_comma_014@6b206327
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T   |
 T 2 |     (a,, b) -> 0
 T   |        ^
 T
-C TestDoubledComma_IsRejected@7c4a1ab3
+C doubled_comma_015@7c4a1ab3
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T   |
 T 1 | q = [1,,]
 T   |        ^
 T
-C TestDoubledComma_IsRejected@7d0543be
+C doubled_comma_016@7d0543be
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T   |
 T 1 | q = {"a" => 1,, "b" => 2}
 T   |               ^
 T
-C TestDoubledComma_IsRejected@8363d992
+C doubled_comma_017@8363d992
 A check main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T   |
 T 1 | q = Point{x: 1,, y: 2}
 T   |                ^
 T
-C TestDoubledComma_IsRejected@87a7b664
+C doubled_comma_018@87a7b664
 A check main.nomi
 E 1
 N 0
@@ -303,7 +303,7 @@ T   |
 T 1 | q = {..p,, x: 1}
 T   |          ^
 T
-C TestDoubledComma_IsRejected@88d59a03
+C doubled_comma_019@88d59a03
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T   |
 T 1 | q = Pair(1,, 2)
 T   |            ^
 T
-C TestDoubledComma_IsRejected@91d1cee4
+C doubled_comma_020@91d1cee4
 A check main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T   |
 T 1 | q = {.. ,, x: 1}
 T   |          ^
 T
-C TestDoubledComma_IsRejected@9b665ff7
+C doubled_comma_021@9b665ff7
 A check main.nomi
 E 1
 N 0
@@ -353,7 +353,7 @@ T   |
 T 2 |     A(Int,, Int)
 T   |           ^
 T
-C TestDoubledComma_IsRejected@9f7e55cc
+C doubled_comma_022@9f7e55cc
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T   |
 T 2 |     {"a" => a,, "b" => b} -> 0
 T   |               ^
 T
-C TestDoubledComma_IsRejected@a66fe815
+C doubled_comma_023@a66fe815
 A check main.nomi
 E 1
 N 0
@@ -387,7 +387,7 @@ T   |
 T 1 | q = Ids[1,, 2]
 T   |           ^
 T
-C TestDoubledComma_IsRejected@aca7fe3e
+C doubled_comma_024@aca7fe3e
 A check main.nomi
 E 1
 N 0
@@ -403,7 +403,7 @@ T   |
 T 1 | q = {x: 1,,}
 T   |           ^
 T
-C TestDoubledComma_IsRejected@af91b7fc
+C doubled_comma_025@af91b7fc
 A check main.nomi
 E 1
 N 0
@@ -419,7 +419,7 @@ T   |
 T 1 | q = Foo.bar(1,, 2)
 T   |               ^
 T
-C TestDoubledComma_IsRejected@b009b97d
+C doubled_comma_026@b009b97d
 A check main.nomi
 E 1
 N 0
@@ -437,7 +437,7 @@ T   |
 T 1 | struct S<A,, B>
 T   |            ^
 T
-C TestDoubledComma_IsRejected@b894c16d
+C doubled_comma_027@b894c16d
 A check main.nomi
 E 1
 N 0
@@ -453,7 +453,7 @@ T   |
 T 1 | q = f(a: 1,, b: 2)
 T   |            ^
 T
-C TestDoubledComma_IsRejected@b8adbe9d
+C doubled_comma_028@b8adbe9d
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T   |
 T 1 | x: Map<String,, Int> = m
 T   |               ^
 T
-C TestDoubledComma_IsRejected@b9b73543
+C doubled_comma_029@b9b73543
 A check main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T   |
 T 1 | q = {x: 1,, y: 2}
 T   |           ^
 T
-C TestDoubledComma_IsRejected@bbb63f84
+C doubled_comma_030@bbb63f84
 A check main.nomi
 E 1
 N 0
@@ -501,7 +501,7 @@ T   |
 T 1 | x: (Int,, Int) = p
 T   |         ^
 T
-C TestDoubledComma_IsRejected@c1250a26
+C doubled_comma_031@c1250a26
 A check main.nomi
 E 1
 N 0
@@ -517,7 +517,7 @@ T   |
 T 1 | q = (1,, 2)
 T   |        ^
 T
-C TestDoubledComma_IsRejected@c773f90a
+C doubled_comma_032@c773f90a
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T   |
 T 1 | (a,, b) = p
 T   |    ^
 T
-C TestDoubledComma_IsRejected@c8c8d261
+C doubled_comma_033@c8c8d261
 A check main.nomi
 E 1
 N 0
@@ -551,7 +551,7 @@ T   |
 T 2 | ,
 T   | ^
 T
-C TestDoubledComma_IsRejected@cfc0195a
+C doubled_comma_034@cfc0195a
 A check main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T   |
 T 3 |     ,
 T   |     ^
 T
-C TestDoubledComma_IsRejected@d08184b1
+C doubled_comma_035@d08184b1
 A check main.nomi
 E 1
 N 0
@@ -587,7 +587,7 @@ T   |
 T 1 | impl Foo<A,, B> for X {}
 T   |            ^
 T
-C TestDoubledComma_IsRejected@d6ef436a
+C doubled_comma_036@d6ef436a
 A check main.nomi
 E 1
 N 0
@@ -603,7 +603,7 @@ T   |
 T 1 | q = Set[1,, 2]
 T   |           ^
 T
-C TestDoubledComma_IsRejected@d8bbd535
+C doubled_comma_037@d8bbd535
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T   |
 T 2 |     Point{x:,, y:} -> 0
 T   |              ^
 T
-C TestDoubledComma_IsRejected@d8be084f
+C doubled_comma_038@d8be084f
 A check main.nomi
 E 1
 N 0
@@ -638,7 +638,7 @@ T   |
 T 2 | , y: 2}
 T   | ^
 T
-C TestDoubledComma_IsRejected@d94931fa
+C doubled_comma_039@d94931fa
 A check main.nomi
 E 1
 N 0
@@ -656,7 +656,7 @@ T   |
 T 2 |     {x:,, y:} -> 0
 T   |         ^
 T
-C TestDoubledComma_IsRejected@df69db09
+C doubled_comma_040@df69db09
 A check main.nomi
 E 1
 N 0
@@ -672,7 +672,7 @@ T   |
 T 1 | host fn f(a: Int,, b: Int) -> Int
 T   |                  ^
 T
-C TestDoubledComma_IsRejected@e18f92b7
+C doubled_comma_041@e18f92b7
 A check main.nomi
 E 1
 N 0
@@ -688,7 +688,7 @@ T   |
 T 1 | q = {..m,, "b" => 2}
 T   |          ^
 T
-C TestDoubledComma_IsRejected@e6cfae8c
+C doubled_comma_042@e6cfae8c
 A check main.nomi
 E 1
 N 0
@@ -704,7 +704,7 @@ T   |
 T 1 | q = fn a,, b -> a
 T   |          ^
 T
-C TestDoubledComma_IsRejected@e8fa285c
+C doubled_comma_043@e8fa285c
 A check main.nomi
 E 1
 N 0
@@ -720,7 +720,7 @@ T   |
 T 1 | q = {..p, x: 1,, y: 2}
 T   |                ^
 T
-C TestDoubledComma_IsRejected@eb305c64
+C doubled_comma_044@eb305c64
 A check main.nomi
 E 1
 N 0
@@ -738,7 +738,7 @@ T   |
 T 2 |     Point{x: 1,, y: 2} -> 0
 T   |                ^
 T
-C TestDoubledComma_IsRejected@ef4ec128
+C doubled_comma_045@ef4ec128
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T   |
 T 2 |     Some(a,, b) -> 0
 T   |            ^
 T
-C TestDoubledComma_IsRejected@f006c5fb
+C doubled_comma_046@f006c5fb
 A check main.nomi
 E 1
 N 0
@@ -772,7 +772,7 @@ T   |
 T 1 | q = Vector[1,, 2]
 T   |              ^
 T
-C TestDoubledComma_IsRejected@f10b28a6
+C doubled_comma_047@f10b28a6
 A check main.nomi
 E 1
 N 0
@@ -788,7 +788,7 @@ T   |
 T 1 | f: (Int,, Int) -> Int = g
 T   |         ^
 T
-C TestDoubledComma_IsRejected@f9760c70
+C doubled_comma_048@f9760c70
 A check main.nomi
 E 1
 N 0
@@ -806,7 +806,7 @@ T   |
 T 2 |     fn f(a: self,, b: Int) -> Int
 T   |                  ^
 T
-C TestDoubledComma_IsRejected@fd8bfbc9
+C doubled_comma_049@fd8bfbc9
 A check main.nomi
 E 1
 N 0
@@ -822,7 +822,7 @@ T   |
 T 1 | q = "${f(1,, 2)}"
 T   |            ^
 T
-C TestDoubledComma_SingleAndTrailingCommasParse@51315f70
+C doubled_comma_050@51315f70
 A check main.nomi
 E 1
 N 0
@@ -838,7 +838,7 @@ T   |
 T 1 | import a.{b, c,}
 T   |        ^
 T
-C TestDoubledComma_SingleAndTrailingCommasParse@fa660668
+C doubled_comma_051@fa660668
 A check main.nomi
 E 1
 N 0

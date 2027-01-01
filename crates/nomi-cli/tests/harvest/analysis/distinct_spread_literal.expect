@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@09d42ecf
+C distinct_spread_literal_001@09d42ecf
 A check main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@12e766f9
+C distinct_spread_literal_002@12e766f9
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@217231a3
+C distinct_spread_literal_003@217231a3
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@3e484926
+C distinct_spread_literal_004@3e484926
 A check main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@41d02404
+C distinct_spread_literal_005@41d02404
 A check main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@5854398e
+C distinct_spread_literal_006@5854398e
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@6771002b
+C distinct_spread_literal_007@6771002b
 A check main.nomi
 E 0
 N 0
@@ -181,7 +181,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@726f2902
+C distinct_spread_literal_008@726f2902
 A check main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@76ea2f89
+C distinct_spread_literal_009@76ea2f89
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@7d977317
+C distinct_spread_literal_010@7d977317
 A check main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@8a6e4519
+C distinct_spread_literal_011@8a6e4519
 A check main.nomi
 E 0
 N 0
@@ -281,7 +281,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@9bd5aed3
+C distinct_spread_literal_012@9bd5aed3
 A check main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@a3c0c657
+C distinct_spread_literal_013@a3c0c657
 A check main.nomi
 E 0
 N 0
@@ -331,7 +331,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@a563992b
+C distinct_spread_literal_014@a563992b
 A check main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@e5e2fbfd
+C distinct_spread_literal_015@e5e2fbfd
 A check main.nomi
 E 0
 N 0
@@ -381,7 +381,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@e84439b3
+C distinct_spread_literal_016@e84439b3
 A check main.nomi
 E 0
 N 0

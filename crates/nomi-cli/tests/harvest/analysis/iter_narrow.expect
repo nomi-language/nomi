@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestIterNarrow_ACollectionIsAnIter@6bbb49dd
+C iter_narrow_001@6bbb49dd
 A check main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ T 23 | fn bounded<I>(xs: I) -> Int where I: Iter<Int>
 T    |            ^
 T    = help: a parameter of type Iter<Int> takes a value of any implementor, as `I` does; keep `I` when the caller's type matters past the call
 T
-C TestIterNarrow_AnInterfaceIsNotItsImplementer@04d9b95a
+C iter_narrow_002@04d9b95a
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T    |
 T 20 |   s: Sq = some()
 T    |           ^^^^^^
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@0620c3e2
+C iter_narrow_003@0620c3e2
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T    |               ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T    = note: the piped value is an Iter<Int>: main.nomi:18:7
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@0d67f85e
+C iter_narrow_004@0d67f85e
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T 18 |   _ = Box{xs: it()}
 T    |               ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@4ae8a981
+C iter_narrow_005@4ae8a981
 A check main.nomi
 E 1
 N 0
@@ -219,7 +219,7 @@ T    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_map()`
 T    = note: the return type is declared here: main.nomi:17:13
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@5e2aed2d
+C iter_narrow_006@5e2aed2d
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T 17 | once xs: List<Int> = [1, 2] |> Iter.map(fn x -> x + 1)
 T    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@61ef75bb
+C iter_narrow_007@61ef75bb
 A check main.nomi
 E 1
 N 0
@@ -288,7 +288,7 @@ T 18 |   a: List<Int> = it()
 T    |                  ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@8eb18c5d
+C iter_narrow_008@8eb18c5d
 A check main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T 18 |   _ = take(it())
 T    |            ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@9848bb4d
+C iter_narrow_009@9848bb4d
 A check main.nomi
 E 1
 N 0
@@ -359,7 +359,7 @@ T 18 |   xs: List<List<Int>> = [it()]
 T    |                          ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@9924477b
+C iter_narrow_010@9924477b
 A check main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T    = note: the return type is declared here: main.nomi:17:13
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@a05121db
+C iter_narrow_011@a05121db
 A check main.nomi
 E 1
 N 0
@@ -431,7 +431,7 @@ T    |               ^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T    = note: the piped value is an Iter<Int>: main.nomi:18:7
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@c94b852a
+C iter_narrow_012@c94b852a
 A check main.nomi
 E 1
 N 0
@@ -466,7 +466,7 @@ T    |
 T 18 |   n: Int = it()
 T    |            ^^^^
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@d9c0392e
+C iter_narrow_013@d9c0392e
 A check main.nomi
 E 1
 N 0
@@ -501,7 +501,7 @@ T 18 |   _ = gen(it())
 T    |           ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@e09c72f8
+C iter_narrow_014@e09c72f8
 A check main.nomi
 E 1
 N 0
@@ -536,7 +536,7 @@ T 18 |   return it()
 T    |          ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@e64c3009
+C iter_narrow_015@e64c3009
 A check main.nomi
 E 1
 N 0
@@ -572,7 +572,7 @@ T    |   ^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_set()`
 T    = note: the return type is declared here: main.nomi:17:13
 T
-C TestIterNarrow_EveryPositionRefusesTheIter@feea16ba
+C iter_narrow_016@feea16ba
 A check main.nomi
 E 1
 N 0

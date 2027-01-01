@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 32
 declared-cases 0
 failing 0
-C TestBlockImport_TypeStaysInsideItsBlock@dcafd36c
+C block_import_members_001@dcafd36c
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T 8 |   x: Json = Json.Null
 T   |             ^^^^
 T   = help: import `std::json.Json`
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@10481db5
+C block_import_members_002@10481db5
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 3 |   x = Json.ShapeError{path: [], nope: 1}
 T   |       ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@16f590c5
+C block_import_members_003@16f590c5
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T   |
 T 5 |     Json.Number(n) -> n
 T   |     ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@27f5cde3
+C block_import_members_004@27f5cde3
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 3 |   x = json.Json.Number(1.0)
 T   |                 ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@2f6c1518
+C block_import_members_005@2f6c1518
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T   |
 T 3 |   x = Json.Number(1.5)
 T   |            ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@4a111f8d
+C block_import_members_006@4a111f8d
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T   |
 T 3 |   x = Json.Nope.Snake
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@58ffbead
+C block_import_members_007@58ffbead
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T   |
 T 3 |   dbg ToJson.nope(1)
 T   |              ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@8404c69a
+C block_import_members_008@8404c69a
 A check main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T   |
 T 3 |   x = J.Number(1.0)
 T   |         ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@846c65fe
+C block_import_members_009@846c65fe
 A check main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T   |
 T 3 |   x = Json.Nope
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@a1f9a359
+C block_import_members_010@a1f9a359
 A check main.nomi
 E 1
 N 0
@@ -244,7 +244,7 @@ T   |
 T 3 |   x = Json.Number(1.5)
 T   |            ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@b982b3cd
+C block_import_members_011@b982b3cd
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T   |
 T 5 |     .Nope -> 1
 T   |     ^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@bf46c9c6
+C block_import_members_012@bf46c9c6
 A check main.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T   |
 T 3 |   dbg ToJson.nope(1)
 T   |              ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@c2159df8
+C block_import_members_013@c2159df8
 A check main.nomi
 E 1
 N 0
@@ -310,7 +310,7 @@ T   |
 T 3 |   x = json.Json.Number(1.0)
 T   |                 ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ca100d9b
+C block_import_members_014@ca100d9b
 A check main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T   |
 T 5 |     Json.Number(n) -> n
 T   |     ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ca9e81db
+C block_import_members_015@ca9e81db
 A check main.nomi
 E 1
 N 0
@@ -356,7 +356,7 @@ T   |
 T 3 |   x = Json.nope("1")
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ceb15175
+C block_import_members_016@ceb15175
 A check main.nomi
 E 1
 N 0
@@ -376,7 +376,7 @@ T   |
 T 3 |   dbg Duration.nope(1)
 T   |                ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@dabd9dc8
+C block_import_members_017@dabd9dc8
 A check main.nomi
 E 1
 N 0
@@ -397,7 +397,7 @@ T   |
 T 3 |   x = J.Number(1.0)
 T   |         ^^^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@db97bf38
+C block_import_members_018@db97bf38
 A check main.nomi
 E 1
 N 0
@@ -418,7 +418,7 @@ T   |
 T 3 |   x = Json.Nope.Snake
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@df1a7e45
+C block_import_members_019@df1a7e45
 A check main.nomi
 E 1
 N 0
@@ -451,7 +451,7 @@ T   |
 T 3 |   x = Json.ShapeError{path: [], nope: 1}
 T   |       ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@e80e594a
+C block_import_members_020@e80e594a
 A check main.nomi
 E 1
 N 0
@@ -472,7 +472,7 @@ T   |
 T 3 |   x = Json.nope("1")
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ea3239df
+C block_import_members_021@ea3239df
 A check main.nomi
 E 1
 N 0
@@ -492,7 +492,7 @@ T   |
 T 3 |   dbg Duration.nope(1)
 T   |                ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@f2785e50
+C block_import_members_022@f2785e50
 A check main.nomi
 E 1
 N 0
@@ -513,7 +513,7 @@ T   |
 T 3 |   x = Json.Nope
 T   |            ^^^^
 T
-C TestBlockImport_UnknownMemberRejectedAsAtFileLevel@ffd64c75
+C block_import_members_023@ffd64c75
 A check main.nomi
 E 1
 N 0
@@ -538,7 +538,7 @@ T   |
 T 5 |     .Nope -> 1
 T   |     ^
 T
-C TestBlockImport_ValidMembersAccepted@01ea8f60
+C block_import_members_024@01ea8f60
 A check main.nomi
 E 0
 N 0
@@ -559,7 +559,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@3eba885d
+C block_import_members_025@3eba885d
 A check main.nomi
 E 0
 N 0
@@ -575,7 +575,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@67387d5f
+C block_import_members_026@67387d5f
 A check main.nomi
 E 0
 N 0
@@ -591,7 +591,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@9901b6b8
+C block_import_members_027@9901b6b8
 A check main.nomi
 E 0
 N 0
@@ -607,7 +607,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@9ed00e5a
+C block_import_members_028@9ed00e5a
 A check main.nomi
 E 0
 N 0
@@ -623,7 +623,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@a14f4d8d
+C block_import_members_029@a14f4d8d
 A check main.nomi
 E 0
 N 0
@@ -639,7 +639,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@cff7fa2f
+C block_import_members_030@cff7fa2f
 A check main.nomi
 E 0
 N 0
@@ -654,7 +654,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@e5643a47
+C block_import_members_031@e5643a47
 A check main.nomi
 E 0
 N 0
@@ -670,7 +670,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockImport_ValidMembersAccepted@e8dcf3c3
+C block_import_members_032@e8dcf3c3
 A check main.nomi
 E 0
 N 0

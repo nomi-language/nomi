@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRListPattern_ExactLengthsScopesAndEffects@d084196b
+C irlistpattern_001@d084196b
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ T 1
 T [2, 3]
 T 9
 T
-C TestIRListPattern_MultilineBindings@5205fac4
+C irlistpattern_002@5205fac4
 A run main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 T 1
 T [3]
 T
-C TestIRListPattern_NestedListsAndClosure@cc52148a
+C irlistpattern_003@cc52148a
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T [1, 2]
 T
-C TestIRListPattern_RecursiveSum@badec6db
+C irlistpattern_004@badec6db
 A run main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 T 6
 T 0
 T
-C TestIRListPattern_RestIsAPattern@679bfca3
+C irlistpattern_005@679bfca3
 A run main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ T starts with one
 T two, ending [5]
 T ends 6
 T
-C TestIRListPattern_RestIsAPatternInEveryPosition@8725c36e
+C irlistpattern_006@8725c36e
 A run main.nomi
 E 0
 N 0

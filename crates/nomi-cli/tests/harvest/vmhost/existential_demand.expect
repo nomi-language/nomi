@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestExistentialDemand_AllowedUsesRun@f822d7c5
+C existential_demand_001@f822d7c5
 A run main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 T Two{n: 1} 2 2 True 1
 T two 3 x6
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@0c69e962
+C existential_demand_002@0c69e962
 A run main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 12 |     other |> shown()
 T    |     ^^^^^
 T    = help: take a type parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@2617e007
+C existential_demand_003@2617e007
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@2d734b6d
+C existential_demand_004@2d734b6d
 A run main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@49f3be07
+C existential_demand_005@49f3be07
 A run main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T 8 |     Iter.sort(xs)
 T   |               ^^
 T   = help: take a type parameter bounded by both instead of `Scale`: `where T: Scale and Comparable`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@6b4fefe1
+C existential_demand_006@6b4fefe1
 A run main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@6fec1abf
+C existential_demand_007@6fec1abf
 A run main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@707e1e6a
+C existential_demand_008@707e1e6a
 A run main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@726007b6
+C existential_demand_009@726007b6
 A run main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T 8 |     Display.to_string(other)
 T   |                       ^^^^^
 T   = help: take a type parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@74fe8859
+C existential_demand_010@74fe8859
 A run main.nomi
 E 1
 N 0
@@ -299,7 +299,7 @@ T 12 |     shown(other)
 T    |           ^^^^^
 T    = help: take a type parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@7c226da0
+C existential_demand_011@7c226da0
 A run main.nomi
 E 1
 N 0
@@ -328,7 +328,7 @@ T 8 |     Comparable.compare(a, b)
 T   |                        ^
 T   = help: take a type parameter bounded by both: `fn f<T>(a: T, b: T) -> Ordering where T: Scale and Comparable`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@8bc54d3b
+C existential_demand_012@8bc54d3b
 A run main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T 8 |     "${xs}"
 T   |        ^^
 T   = help: take a type parameter bounded by both instead of `Scale`: `where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@9e3e1243
+C existential_demand_013@9e3e1243
 A run main.nomi
 E 0
 N 0
@@ -380,7 +380,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@a1f51d65
+C existential_demand_014@a1f51d65
 A run main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T 8 |     other |> Display.to_string()
 T   |     ^^^^^
 T   = help: take a type parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@be539064
+C existential_demand_015@be539064
 A run main.nomi
 E 0
 N 0
@@ -436,7 +436,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@d1d7944c
+C existential_demand_016@d1d7944c
 A run main.nomi
 E 0
 N 0
@@ -459,7 +459,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@d59d04b3
+C existential_demand_017@d59d04b3
 A run main.nomi
 E 1
 N 0
@@ -488,7 +488,7 @@ T 8 |     "<${other}>"
 T   |         ^^^^^
 T   = help: take a type parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and Display`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@ded623ed
+C existential_demand_018@ded623ed
 A run main.nomi
 E 0
 N 0
@@ -511,7 +511,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@e4b9bf02
+C existential_demand_019@e4b9bf02
 A run main.nomi
 E 0
 N 0
@@ -534,7 +534,7 @@ S
 S
 T 1
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@e4d80c51
+C existential_demand_020@e4d80c51
 A run main.nomi
 E 1
 N 0
@@ -563,7 +563,7 @@ T 8 |     a < b
 T   |     ^
 T   = help: take a type parameter bounded by both: `fn f?<T>(a: T, b: T) -> Bool where T: Scale and Comparable`
 T
-C TestExistentialDemand_AnotherInterfaceIsAnError@ee14643b
+C existential_demand_021@ee14643b
 A run main.nomi
 E 1
 N 0
@@ -592,7 +592,7 @@ T 8 |     Iter.max(xs)
 T   |              ^^
 T   = help: take a type parameter bounded by both instead of `Scale`: `where T: Scale and Comparable`
 T
-C TestExistentialDemand_EquatableAndHashableBoundsRun@6812d47a
+C existential_demand_022@6812d47a
 A run main.nomi
 E 0
 N 0

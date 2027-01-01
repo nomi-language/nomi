@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestIRDates_ParseAndDebug@cef7c5dd
+C irdates_001@cef7c5dd
 A run main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S
 S
 T dbg line 4: d = 2026-06-15
 T
-C TestIRDates_TourArithmetic@ab16258d
+C irdates_002@ab16258d
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ T dbg line 14: jan31 + Months(1) = 2026-02-28
 T dbg line 15: jan31 - Months(1) = 2025-12-31
 T dbg line 16: leap + Years(1) = 2025-02-28
 T
-C TestIRDates_TourL140@d3434c18
+C irdates_003@d3434c18
 A run main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ T dbg line 10: ny == paris = True
 T dbg line 11: ny = 2026-06-15T12:00:00-04:00[America/New_York]
 T dbg line 12: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
 T
-C TestIRDates_TourL170@d1179798
+C irdates_004@d1179798
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ T dbg line 12: start = 2026-03-07T12:00:00-05:00[America/New_York]
 T dbg line 13: civil = 2026-03-08T12:00:00-04:00[America/New_York]
 T dbg line 14: physical = 2026-03-08T13:00:00-04:00[America/New_York]
 T
-C TestIRDates_TourL224@c612cc9d
+C irdates_005@c612cc9d
 A run main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 T dbg line 9: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T dbg line 10: ny == tokyo = True
 T
-C TestIRDates_TourL251@dfbcd0ef
+C irdates_006@dfbcd0ef
 A run main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ T dbg line 25: later = 2026-11-01T01:30:00-05:00[America/New_York]
 T dbg line 32: later_sec - earlier_sec = 3600
 T dbg line 35: earlier == later = False
 T
-C TestIRDates_TourLiterals@faff344d
+C irdates_007@faff344d
 A run main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ T dbg line 14: DateTime.year(dt) = 2026
 T dbg line 15: DateTime.month(dt) = 6
 T dbg line 16: DateTime.hour(dt) = 14
 T
-C TestIRDates_TourModulesL21@63dca7c5
+C irdates_008@63dca7c5
 A run main.nomi
 E 0
 N 0

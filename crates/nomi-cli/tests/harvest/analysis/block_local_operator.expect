@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 228
 declared-cases 0
 failing 0
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@03c49696
+C block_local_operator_001@03c49696
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T 9 |     _ = "${a}"
 T   |            ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@04d84ca3
+C block_local_operator_002@04d84ca3
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 9 |     _ = a * b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@050a296f
+C block_local_operator_003@050a296f
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T 6 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@05dc3a35
+C block_local_operator_004@05dc3a35
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T 8 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@079ec40f
+C block_local_operator_005@079ec40f
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T 9 |     _ = "${a}"
 T   |            ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@09e5a76f
+C block_local_operator_006@09e5a76f
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T 6 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0a42c326
+C block_local_operator_007@0a42c326
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 9 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c691e01
+C block_local_operator_008@0c691e01
 A check main.nomi
 E 1
 N 0
@@ -207,7 +207,7 @@ T 9 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c6f6b0e
+C block_local_operator_009@0c6f6b0e
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 9 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0c96e8f9
+C block_local_operator_010@0c96e8f9
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T 9 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0cfc1ef4
+C block_local_operator_011@0cfc1ef4
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T 6 |     _ = a * b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@0e97d0bb
+C block_local_operator_012@0e97d0bb
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T 8 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@11352f9d
+C block_local_operator_013@11352f9d
 A check main.nomi
 E 1
 N 0
@@ -332,7 +332,7 @@ T 8 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@115e1b12
+C block_local_operator_014@115e1b12
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T 6 |     _ = "${a}"
 T   |            ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@118861fd
+C block_local_operator_015@118861fd
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T 9 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1365f048
+C block_local_operator_016@1365f048
 A check main.nomi
 E 1
 N 0
@@ -404,7 +404,7 @@ T 6 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@14b65862
+C block_local_operator_017@14b65862
 A check main.nomi
 E 1
 N 0
@@ -430,7 +430,7 @@ T 9 |     _ = a / b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@16035be6
+C block_local_operator_018@16035be6
 A check main.nomi
 E 1
 N 0
@@ -456,7 +456,7 @@ T 9 |     _ = a - b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1647c5ba
+C block_local_operator_019@1647c5ba
 A check main.nomi
 E 1
 N 0
@@ -479,7 +479,7 @@ T 6 |     _ = a / b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@186c182f
+C block_local_operator_020@186c182f
 A check main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T 9 |     _ = a ||| b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@193c688e
+C block_local_operator_021@193c688e
 A check main.nomi
 E 1
 N 0
@@ -531,7 +531,7 @@ T 9 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1989d0ab
+C block_local_operator_022@1989d0ab
 A check main.nomi
 E 1
 N 0
@@ -556,7 +556,7 @@ T 8 |     _ = a >= b
 T   |           ^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1a1ef94d
+C block_local_operator_023@1a1ef94d
 A check main.nomi
 E 1
 N 0
@@ -582,7 +582,7 @@ T 9 |     _ = a + b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1b2e4e38
+C block_local_operator_024@1b2e4e38
 A check main.nomi
 E 1
 N 0
@@ -608,7 +608,7 @@ T 9 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1beac329
+C block_local_operator_025@1beac329
 A check main.nomi
 E 1
 N 0
@@ -633,7 +633,7 @@ T 8 |     _ = a < b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1c7aab3c
+C block_local_operator_026@1c7aab3c
 A check main.nomi
 E 1
 N 0
@@ -656,7 +656,7 @@ T 6 |     _ = a >>> b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1e15d204
+C block_local_operator_027@1e15d204
 A check main.nomi
 E 1
 N 0
@@ -681,7 +681,7 @@ T 8 |     _ = a >>> b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@1f4f1feb
+C block_local_operator_028@1f4f1feb
 A check main.nomi
 E 1
 N 0
@@ -704,7 +704,7 @@ T 6 |     _ = a * b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@201dbcc2
+C block_local_operator_029@201dbcc2
 A check main.nomi
 E 1
 N 0
@@ -730,7 +730,7 @@ T 9 |     _ = a / b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@21225358
+C block_local_operator_030@21225358
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T 9 |     _ = a < b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@22fd1e74
+C block_local_operator_031@22fd1e74
 A check main.nomi
 E 1
 N 0
@@ -779,7 +779,7 @@ T 6 |     _ = a <<< b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2401ef57
+C block_local_operator_032@2401ef57
 A check main.nomi
 E 1
 N 0
@@ -804,7 +804,7 @@ T 8 |     _ = a * b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@245300a9
+C block_local_operator_033@245300a9
 A check main.nomi
 E 1
 N 0
@@ -827,7 +827,7 @@ T 6 |     _ = a >= b
 T   |           ^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@26001378
+C block_local_operator_034@26001378
 A check main.nomi
 E 1
 N 0
@@ -852,7 +852,7 @@ T 8 |     _ = a + b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2697cac4
+C block_local_operator_035@2697cac4
 A check main.nomi
 E 1
 N 0
@@ -877,7 +877,7 @@ T 8 |     _ = a < b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@26bff084
+C block_local_operator_036@26bff084
 A check main.nomi
 E 1
 N 0
@@ -903,7 +903,7 @@ T 9 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@27e0cca3
+C block_local_operator_037@27e0cca3
 A check main.nomi
 E 1
 N 0
@@ -929,7 +929,7 @@ T 9 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2a16b846
+C block_local_operator_038@2a16b846
 A check main.nomi
 E 1
 N 0
@@ -954,7 +954,7 @@ T 8 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2d484e77
+C block_local_operator_039@2d484e77
 A check main.nomi
 E 1
 N 0
@@ -979,7 +979,7 @@ T 8 |     _ = a < b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2d719ec1
+C block_local_operator_040@2d719ec1
 A check main.nomi
 E 1
 N 0
@@ -1004,7 +1004,7 @@ T 8 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2dba20e0
+C block_local_operator_041@2dba20e0
 A check main.nomi
 E 1
 N 0
@@ -1029,7 +1029,7 @@ T 8 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2e3ac073
+C block_local_operator_042@2e3ac073
 A check main.nomi
 E 1
 N 0
@@ -1052,7 +1052,7 @@ T 6 |     _ = "${a}"
 T   |            ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2e4e0c25
+C block_local_operator_043@2e4e0c25
 A check main.nomi
 E 1
 N 0
@@ -1078,7 +1078,7 @@ T 9 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2eb49e00
+C block_local_operator_044@2eb49e00
 A check main.nomi
 E 1
 N 0
@@ -1104,7 +1104,7 @@ T 9 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2f49efa6
+C block_local_operator_045@2f49efa6
 A check main.nomi
 E 1
 N 0
@@ -1130,7 +1130,7 @@ T 9 |     _ = a <<< b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@2fecb39e
+C block_local_operator_046@2fecb39e
 A check main.nomi
 E 1
 N 0
@@ -1155,7 +1155,7 @@ T 8 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@305fb83b
+C block_local_operator_047@305fb83b
 A check main.nomi
 E 1
 N 0
@@ -1181,7 +1181,7 @@ T 9 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@30658d2f
+C block_local_operator_048@30658d2f
 A check main.nomi
 E 1
 N 0
@@ -1207,7 +1207,7 @@ T 9 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@30b97847
+C block_local_operator_049@30b97847
 A check main.nomi
 E 1
 N 0
@@ -1232,7 +1232,7 @@ T 8 |     _ = a * b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@336bd43b
+C block_local_operator_050@336bd43b
 A check main.nomi
 E 1
 N 0
@@ -1258,7 +1258,7 @@ T 9 |     _ = a * b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@343e6000
+C block_local_operator_051@343e6000
 A check main.nomi
 E 1
 N 0
@@ -1284,7 +1284,7 @@ T 9 |     _ = a / b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3572b45f
+C block_local_operator_052@3572b45f
 A check main.nomi
 E 1
 N 0
@@ -1309,7 +1309,7 @@ T 8 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@35ba4fe3
+C block_local_operator_053@35ba4fe3
 A check main.nomi
 E 1
 N 0
@@ -1334,7 +1334,7 @@ T 8 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@37057c40
+C block_local_operator_054@37057c40
 A check main.nomi
 E 1
 N 0
@@ -1357,7 +1357,7 @@ T 6 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@38e0edf9
+C block_local_operator_055@38e0edf9
 A check main.nomi
 E 1
 N 0
@@ -1383,7 +1383,7 @@ T 9 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3bf74f53
+C block_local_operator_056@3bf74f53
 A check main.nomi
 E 1
 N 0
@@ -1409,7 +1409,7 @@ T 9 |     _ = a < b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3c7f580f
+C block_local_operator_057@3c7f580f
 A check main.nomi
 E 1
 N 0
@@ -1432,7 +1432,7 @@ T 6 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3cccf7da
+C block_local_operator_058@3cccf7da
 A check main.nomi
 E 1
 N 0
@@ -1457,7 +1457,7 @@ T 8 |     _ = a / b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3db79262
+C block_local_operator_059@3db79262
 A check main.nomi
 E 1
 N 0
@@ -1483,7 +1483,7 @@ T 9 |     _ = a * b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3e9a282f
+C block_local_operator_060@3e9a282f
 A check main.nomi
 E 1
 N 0
@@ -1506,7 +1506,7 @@ T 6 |     _ = a >>> b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@3f103d60
+C block_local_operator_061@3f103d60
 A check main.nomi
 E 1
 N 0
@@ -1531,7 +1531,7 @@ T 8 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4369e4b7
+C block_local_operator_062@4369e4b7
 A check main.nomi
 E 1
 N 0
@@ -1557,7 +1557,7 @@ T 9 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4487e4b2
+C block_local_operator_063@4487e4b2
 A check main.nomi
 E 1
 N 0
@@ -1582,7 +1582,7 @@ T 8 |     _ = a >= b
 T   |           ^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@45191ae2
+C block_local_operator_064@45191ae2
 A check main.nomi
 E 1
 N 0
@@ -1618,7 +1618,7 @@ T 15 |     Duration{n: 1} < Duration{n: 2}
 T    |                    ^
 T    = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4afb87b0
+C block_local_operator_065@4afb87b0
 A check main.nomi
 E 1
 N 0
@@ -1644,7 +1644,7 @@ T 9 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4ddccf37
+C block_local_operator_066@4ddccf37
 A check main.nomi
 E 1
 N 0
@@ -1667,7 +1667,7 @@ T 6 |     _ = a < b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4ea90848
+C block_local_operator_067@4ea90848
 A check main.nomi
 E 1
 N 0
@@ -1690,7 +1690,7 @@ T 6 |     _ = a / b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4ec310a5
+C block_local_operator_068@4ec310a5
 A check main.nomi
 E 1
 N 0
@@ -1715,7 +1715,7 @@ T 8 |     _ = a < b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4f28dc21
+C block_local_operator_069@4f28dc21
 A check main.nomi
 E 1
 N 0
@@ -1740,7 +1740,7 @@ T 8 |     _ = "${a}"
 T   |            ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@4f328faa
+C block_local_operator_070@4f328faa
 A check main.nomi
 E 1
 N 0
@@ -1766,7 +1766,7 @@ T 9 |     _ = a >>> b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@513adcb8
+C block_local_operator_071@513adcb8
 A check main.nomi
 E 1
 N 0
@@ -1791,7 +1791,7 @@ T 8 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@53181618
+C block_local_operator_072@53181618
 A check main.nomi
 E 1
 N 0
@@ -1814,7 +1814,7 @@ T 6 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@542c9a9e
+C block_local_operator_073@542c9a9e
 A check main.nomi
 E 1
 N 0
@@ -1837,7 +1837,7 @@ T 6 |     _ = a < b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@543ac724
+C block_local_operator_074@543ac724
 A check main.nomi
 E 1
 N 0
@@ -1860,7 +1860,7 @@ T 6 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5472aee5
+C block_local_operator_075@5472aee5
 A check main.nomi
 E 1
 N 0
@@ -1883,7 +1883,7 @@ T 6 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@55cd6e04
+C block_local_operator_076@55cd6e04
 A check main.nomi
 E 1
 N 0
@@ -1909,7 +1909,7 @@ T 9 |     _ = a >>> b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5666f327
+C block_local_operator_077@5666f327
 A check main.nomi
 E 1
 N 0
@@ -1935,7 +1935,7 @@ T 9 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5729e37d
+C block_local_operator_078@5729e37d
 A check main.nomi
 E 1
 N 0
@@ -1960,7 +1960,7 @@ T 8 |     _ = a - b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@58ae62eb
+C block_local_operator_079@58ae62eb
 A check main.nomi
 E 1
 N 0
@@ -1985,7 +1985,7 @@ T 8 |     _ = a - b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@59dac937
+C block_local_operator_080@59dac937
 A check main.nomi
 E 1
 N 0
@@ -2010,7 +2010,7 @@ T 8 |     _ = a + b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a076d04
+C block_local_operator_081@5a076d04
 A check main.nomi
 E 1
 N 0
@@ -2035,7 +2035,7 @@ T 8 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a422ded
+C block_local_operator_082@5a422ded
 A check main.nomi
 E 1
 N 0
@@ -2060,7 +2060,7 @@ T 8 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5a522b6b
+C block_local_operator_083@5a522b6b
 A check main.nomi
 E 1
 N 0
@@ -2083,7 +2083,7 @@ T 6 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5b2faf20
+C block_local_operator_084@5b2faf20
 A check main.nomi
 E 1
 N 0
@@ -2106,7 +2106,7 @@ T 6 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5b929668
+C block_local_operator_085@5b929668
 A check main.nomi
 E 1
 N 0
@@ -2129,7 +2129,7 @@ T 6 |     _ = a + b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@5da9e142
+C block_local_operator_086@5da9e142
 A check main.nomi
 E 1
 N 0
@@ -2154,7 +2154,7 @@ T 8 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@60f3b241
+C block_local_operator_087@60f3b241
 A check main.nomi
 E 1
 N 0
@@ -2177,7 +2177,7 @@ T 6 |     _ = a * b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@610663fe
+C block_local_operator_088@610663fe
 A check main.nomi
 E 1
 N 0
@@ -2202,7 +2202,7 @@ T 8 |     _ = a / b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@613958f2
+C block_local_operator_089@613958f2
 A check main.nomi
 E 1
 N 0
@@ -2227,7 +2227,7 @@ T 8 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6170cabe
+C block_local_operator_090@6170cabe
 A check main.nomi
 E 1
 N 0
@@ -2252,7 +2252,7 @@ T 8 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6177772f
+C block_local_operator_091@6177772f
 A check main.nomi
 E 1
 N 0
@@ -2278,7 +2278,7 @@ T 9 |     _ = a * b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@61ef90f9
+C block_local_operator_092@61ef90f9
 A check main.nomi
 E 1
 N 0
@@ -2301,7 +2301,7 @@ T 6 |     _ = a >>> b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6a0451ec
+C block_local_operator_093@6a0451ec
 A check main.nomi
 E 1
 N 0
@@ -2324,7 +2324,7 @@ T 6 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6a2a85b1
+C block_local_operator_094@6a2a85b1
 A check main.nomi
 E 1
 N 0
@@ -2349,7 +2349,7 @@ T 8 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6c1c8cd6
+C block_local_operator_095@6c1c8cd6
 A check main.nomi
 E 1
 N 0
@@ -2375,7 +2375,7 @@ T 9 |     _ = a / b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6c84274f
+C block_local_operator_096@6c84274f
 A check main.nomi
 E 1
 N 0
@@ -2398,7 +2398,7 @@ T 6 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6d6683cb
+C block_local_operator_097@6d6683cb
 A check main.nomi
 E 1
 N 0
@@ -2423,7 +2423,7 @@ T 8 |     _ = a <<< b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@6f595ee6
+C block_local_operator_098@6f595ee6
 A check main.nomi
 E 1
 N 0
@@ -2446,7 +2446,7 @@ T 6 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@71a8160c
+C block_local_operator_099@71a8160c
 A check main.nomi
 E 1
 N 0
@@ -2471,7 +2471,7 @@ T 8 |     _ = a + b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@72850889
+C block_local_operator_100@72850889
 A check main.nomi
 E 1
 N 0
@@ -2494,7 +2494,7 @@ T 6 |     _ = a * b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@72a4e927
+C block_local_operator_101@72a4e927
 A check main.nomi
 E 1
 N 0
@@ -2519,7 +2519,7 @@ T 8 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@748e7622
+C block_local_operator_102@748e7622
 A check main.nomi
 E 1
 N 0
@@ -2542,7 +2542,7 @@ T 6 |     _ = a * b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@768498b8
+C block_local_operator_103@768498b8
 A check main.nomi
 E 1
 N 0
@@ -2565,7 +2565,7 @@ T 6 |     _ = a >= b
 T   |           ^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7769ae23
+C block_local_operator_104@7769ae23
 A check main.nomi
 E 1
 N 0
@@ -2591,7 +2591,7 @@ T 9 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@78c698bc
+C block_local_operator_105@78c698bc
 A check main.nomi
 E 1
 N 0
@@ -2617,7 +2617,7 @@ T 9 |     _ = a + b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@797e3ef8
+C block_local_operator_106@797e3ef8
 A check main.nomi
 E 1
 N 0
@@ -2643,7 +2643,7 @@ T 9 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@79808c2f
+C block_local_operator_107@79808c2f
 A check main.nomi
 E 1
 N 0
@@ -2666,7 +2666,7 @@ T 6 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7aa6ee82
+C block_local_operator_108@7aa6ee82
 A check main.nomi
 E 1
 N 0
@@ -2692,7 +2692,7 @@ T 9 |     _ = a + b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7ae45544
+C block_local_operator_109@7ae45544
 A check main.nomi
 E 1
 N 0
@@ -2715,7 +2715,7 @@ T 6 |     _ = a - b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7b38a0ed
+C block_local_operator_110@7b38a0ed
 A check main.nomi
 E 1
 N 0
@@ -2738,7 +2738,7 @@ T 6 |     _ = a - b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7c678ba5
+C block_local_operator_111@7c678ba5
 A check main.nomi
 E 1
 N 0
@@ -2761,7 +2761,7 @@ T 6 |     _ = a + b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7c922bc8
+C block_local_operator_112@7c922bc8
 A check main.nomi
 E 1
 N 0
@@ -2787,7 +2787,7 @@ T 9 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@7f8f797c
+C block_local_operator_113@7f8f797c
 A check main.nomi
 E 1
 N 0
@@ -2810,7 +2810,7 @@ T 6 |     _ = a - b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8295bd81
+C block_local_operator_114@8295bd81
 A check main.nomi
 E 1
 N 0
@@ -2835,7 +2835,7 @@ T 8 |     _ = a < b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8320d60d
+C block_local_operator_115@8320d60d
 A check main.nomi
 E 1
 N 0
@@ -2861,7 +2861,7 @@ T 9 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@838f9c30
+C block_local_operator_116@838f9c30
 A check main.nomi
 E 1
 N 0
@@ -2886,7 +2886,7 @@ T 8 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@862a71b8
+C block_local_operator_117@862a71b8
 A check main.nomi
 E 1
 N 0
@@ -2912,7 +2912,7 @@ T 9 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8813ead4
+C block_local_operator_118@8813ead4
 A check main.nomi
 E 1
 N 0
@@ -2938,7 +2938,7 @@ T 9 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@88dd1cfb
+C block_local_operator_119@88dd1cfb
 A check main.nomi
 E 1
 N 0
@@ -2961,7 +2961,7 @@ T 6 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@88fc1bc8
+C block_local_operator_120@88fc1bc8
 A check main.nomi
 E 1
 N 0
@@ -2984,7 +2984,7 @@ T 6 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@89c80580
+C block_local_operator_121@89c80580
 A check main.nomi
 E 1
 N 0
@@ -3010,7 +3010,7 @@ T 9 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8d421d6d
+C block_local_operator_122@8d421d6d
 A check main.nomi
 E 1
 N 0
@@ -3036,7 +3036,7 @@ T 9 |     _ = a + b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8dab54d9
+C block_local_operator_123@8dab54d9
 A check main.nomi
 E 1
 N 0
@@ -3061,7 +3061,7 @@ T 8 |     _ = a &&& b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8e9638b5
+C block_local_operator_124@8e9638b5
 A check main.nomi
 E 1
 N 0
@@ -3086,7 +3086,7 @@ T 8 |     _ = a >>> b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@8f237fef
+C block_local_operator_125@8f237fef
 A check main.nomi
 E 1
 N 0
@@ -3109,7 +3109,7 @@ T 6 |     _ = a >>> b
 T   |           ^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@900ddaec
+C block_local_operator_126@900ddaec
 A check main.nomi
 E 1
 N 0
@@ -3134,7 +3134,7 @@ T 8 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@91608ec2
+C block_local_operator_127@91608ec2
 A check main.nomi
 E 1
 N 0
@@ -3159,7 +3159,7 @@ T 8 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@91baa19d
+C block_local_operator_128@91baa19d
 A check main.nomi
 E 1
 N 0
@@ -3182,7 +3182,7 @@ T 6 |     _ = a / b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@93149ed0
+C block_local_operator_129@93149ed0
 A check main.nomi
 E 1
 N 0
@@ -3205,7 +3205,7 @@ T 6 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@94942c9e
+C block_local_operator_130@94942c9e
 A check main.nomi
 E 1
 N 0
@@ -3231,7 +3231,7 @@ T 9 |     _ = a >= b
 T   |           ^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@955c6ed9
+C block_local_operator_131@955c6ed9
 A check main.nomi
 E 1
 N 0
@@ -3256,7 +3256,7 @@ T 8 |     _ = a / b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@96c6fe00
+C block_local_operator_132@96c6fe00
 A check main.nomi
 E 1
 N 0
@@ -3281,7 +3281,7 @@ T 8 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@97d97baa
+C block_local_operator_133@97d97baa
 A check main.nomi
 E 1
 N 0
@@ -3307,7 +3307,7 @@ T 9 |     _ = a - b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@98309b8a
+C block_local_operator_134@98309b8a
 A check main.nomi
 E 1
 N 0
@@ -3333,7 +3333,7 @@ T 9 |     _ = a < b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@996fe0dc
+C block_local_operator_135@996fe0dc
 A check main.nomi
 E 1
 N 0
@@ -3359,7 +3359,7 @@ T 9 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9a7f8ca0
+C block_local_operator_136@9a7f8ca0
 A check main.nomi
 E 1
 N 0
@@ -3382,7 +3382,7 @@ T 6 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9c743b82
+C block_local_operator_137@9c743b82
 A check main.nomi
 E 1
 N 0
@@ -3408,7 +3408,7 @@ T 9 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9c756d54
+C block_local_operator_138@9c756d54
 A check main.nomi
 E 1
 N 0
@@ -3433,7 +3433,7 @@ T 8 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9da55748
+C block_local_operator_139@9da55748
 A check main.nomi
 E 1
 N 0
@@ -3456,7 +3456,7 @@ T 6 |     _ = a / b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9ed30e36
+C block_local_operator_140@9ed30e36
 A check main.nomi
 E 1
 N 0
@@ -3482,7 +3482,7 @@ T 9 |     _ = a - b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@9f940953
+C block_local_operator_141@9f940953
 A check main.nomi
 E 1
 N 0
@@ -3507,7 +3507,7 @@ T 8 |     _ = a >= b
 T   |           ^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a0caefe6
+C block_local_operator_142@a0caefe6
 A check main.nomi
 E 1
 N 0
@@ -3532,7 +3532,7 @@ T 8 |     _ = a >>> b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a0fe6030
+C block_local_operator_143@a0fe6030
 A check main.nomi
 E 1
 N 0
@@ -3558,7 +3558,7 @@ T 9 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a157aac7
+C block_local_operator_144@a157aac7
 A check main.nomi
 E 1
 N 0
@@ -3583,7 +3583,7 @@ T 8 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a2b90724
+C block_local_operator_145@a2b90724
 A check main.nomi
 E 1
 N 0
@@ -3608,7 +3608,7 @@ T 8 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a2f9629d
+C block_local_operator_146@a2f9629d
 A check main.nomi
 E 1
 N 0
@@ -3633,7 +3633,7 @@ T 8 |     _ = "${a}"
 T   |            ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a2fcd5bb
+C block_local_operator_147@a2fcd5bb
 A check main.nomi
 E 1
 N 0
@@ -3656,7 +3656,7 @@ T 6 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a2ff822c
+C block_local_operator_148@a2ff822c
 A check main.nomi
 E 1
 N 0
@@ -3681,7 +3681,7 @@ T 8 |     _ = a * b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a339b0cb
+C block_local_operator_149@a339b0cb
 A check main.nomi
 E 1
 N 0
@@ -3704,7 +3704,7 @@ T 6 |     _ = a / b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a5775656
+C block_local_operator_150@a5775656
 A check main.nomi
 E 1
 N 0
@@ -3727,7 +3727,7 @@ T 6 |     _ = a + b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a60ae43a
+C block_local_operator_151@a60ae43a
 A check main.nomi
 E 1
 N 0
@@ -3750,7 +3750,7 @@ T 6 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a615ff23
+C block_local_operator_152@a615ff23
 A check main.nomi
 E 1
 N 0
@@ -3773,7 +3773,7 @@ T 6 |     _ = a - b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a831f843
+C block_local_operator_153@a831f843
 A check main.nomi
 E 1
 N 0
@@ -3799,7 +3799,7 @@ T 9 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@a8ddd355
+C block_local_operator_154@a8ddd355
 A check main.nomi
 E 1
 N 0
@@ -3824,7 +3824,7 @@ T 8 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ac24de44
+C block_local_operator_155@ac24de44
 A check main.nomi
 E 1
 N 0
@@ -3850,7 +3850,7 @@ T 9 |     _ = a - b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ad54950d
+C block_local_operator_156@ad54950d
 A check main.nomi
 E 1
 N 0
@@ -3873,7 +3873,7 @@ T 6 |     _ = a < b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@aec362d3
+C block_local_operator_157@aec362d3
 A check main.nomi
 E 1
 N 0
@@ -3899,7 +3899,7 @@ T 9 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b2f4295e
+C block_local_operator_158@b2f4295e
 A check main.nomi
 E 1
 N 0
@@ -3924,7 +3924,7 @@ T 8 |     _ = a >= b
 T   |           ^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b4c56007
+C block_local_operator_159@b4c56007
 A check main.nomi
 E 1
 N 0
@@ -3947,7 +3947,7 @@ T 6 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b6a2a9bc
+C block_local_operator_160@b6a2a9bc
 A check main.nomi
 E 1
 N 0
@@ -3972,7 +3972,7 @@ T 8 |     _ = a - b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@b7bad2f1
+C block_local_operator_161@b7bad2f1
 A check main.nomi
 E 1
 N 0
@@ -3995,7 +3995,7 @@ T 6 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ba8f0128
+C block_local_operator_162@ba8f0128
 A check main.nomi
 E 1
 N 0
@@ -4021,7 +4021,7 @@ T 9 |     _ = a >>> b
 T   |           ^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@bb7d0761
+C block_local_operator_163@bb7d0761
 A check main.nomi
 E 1
 N 0
@@ -4047,7 +4047,7 @@ T 9 |     _ = a &&& b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@bc8acd5b
+C block_local_operator_164@bc8acd5b
 A check main.nomi
 E 1
 N 0
@@ -4073,7 +4073,7 @@ T 9 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@bcee0d37
+C block_local_operator_165@bcee0d37
 A check main.nomi
 E 1
 N 0
@@ -4099,7 +4099,7 @@ T 9 |     _ = a >>> b
 T   |           ^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@bdc77ac8
+C block_local_operator_166@bdc77ac8
 A check main.nomi
 E 1
 N 0
@@ -4122,7 +4122,7 @@ T 6 |     _ = a - b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@bfaafdd4
+C block_local_operator_167@bfaafdd4
 A check main.nomi
 E 1
 N 0
@@ -4148,7 +4148,7 @@ T 9 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c097c348
+C block_local_operator_168@c097c348
 A check main.nomi
 E 1
 N 0
@@ -4171,7 +4171,7 @@ T 6 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c1705c54
+C block_local_operator_169@c1705c54
 A check main.nomi
 E 1
 N 0
@@ -4194,7 +4194,7 @@ T 6 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c1c1f23d
+C block_local_operator_170@c1c1f23d
 A check main.nomi
 E 1
 N 0
@@ -4217,7 +4217,7 @@ T 6 |     _ = a >>> b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c27209a8
+C block_local_operator_171@c27209a8
 A check main.nomi
 E 1
 N 0
@@ -4242,7 +4242,7 @@ T 8 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c50688fb
+C block_local_operator_172@c50688fb
 A check main.nomi
 E 1
 N 0
@@ -4265,7 +4265,7 @@ T 6 |     _ = a ||| b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c6c57a9f
+C block_local_operator_173@c6c57a9f
 A check main.nomi
 E 1
 N 0
@@ -4291,7 +4291,7 @@ T 9 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c8575026
+C block_local_operator_174@c8575026
 A check main.nomi
 E 1
 N 0
@@ -4314,7 +4314,7 @@ T 6 |     _ = a >= b
 T   |           ^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@c8e7029c
+C block_local_operator_175@c8e7029c
 A check main.nomi
 E 1
 N 0
@@ -4337,7 +4337,7 @@ T 6 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cb708ce2
+C block_local_operator_176@cb708ce2
 A check main.nomi
 E 1
 N 0
@@ -4360,7 +4360,7 @@ T 6 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cbb88dc0
+C block_local_operator_177@cbb88dc0
 A check main.nomi
 E 1
 N 0
@@ -4385,7 +4385,7 @@ T 8 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cd1cd7ea
+C block_local_operator_178@cd1cd7ea
 A check main.nomi
 E 1
 N 0
@@ -4410,7 +4410,7 @@ T 8 |     _ = a >>> b
 T   |           ^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@cfce2643
+C block_local_operator_179@cfce2643
 A check main.nomi
 E 1
 N 0
@@ -4436,7 +4436,7 @@ T 9 |     _ = a >= b
 T   |           ^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@d471aa1d
+C block_local_operator_180@d471aa1d
 A check main.nomi
 E 1
 N 0
@@ -4462,7 +4462,7 @@ T 9 |     _ = a - b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@d62a45e1
+C block_local_operator_181@d62a45e1
 A check main.nomi
 E 1
 N 0
@@ -4487,7 +4487,7 @@ T 8 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@d93cff84
+C block_local_operator_182@d93cff84
 A check main.nomi
 E 1
 N 0
@@ -4510,7 +4510,7 @@ T 6 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@d977c09a
+C block_local_operator_183@d977c09a
 A check main.nomi
 E 1
 N 0
@@ -4533,7 +4533,7 @@ T 6 |     _ = a + b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@d98571ce
+C block_local_operator_184@d98571ce
 A check main.nomi
 E 1
 N 0
@@ -4559,7 +4559,7 @@ T 9 |     _ = a / b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@daec7f7c
+C block_local_operator_185@daec7f7c
 A check main.nomi
 E 1
 N 0
@@ -4584,7 +4584,7 @@ T 8 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@db5677c2
+C block_local_operator_186@db5677c2
 A check main.nomi
 E 1
 N 0
@@ -4610,7 +4610,7 @@ T 9 |     _ = a * b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@dc1f1879
+C block_local_operator_187@dc1f1879
 A check main.nomi
 E 1
 N 0
@@ -4636,7 +4636,7 @@ T 9 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@dc57dc37
+C block_local_operator_188@dc57dc37
 A check main.nomi
 E 1
 N 0
@@ -4661,7 +4661,7 @@ T 8 |     _ = a / b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@dcf3d073
+C block_local_operator_189@dcf3d073
 A check main.nomi
 E 1
 N 0
@@ -4684,7 +4684,7 @@ T 6 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@dd9cd838
+C block_local_operator_190@dd9cd838
 A check main.nomi
 E 1
 N 0
@@ -4709,7 +4709,7 @@ T 8 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@de83c3c2
+C block_local_operator_191@de83c3c2
 A check main.nomi
 E 1
 N 0
@@ -4734,7 +4734,7 @@ T 8 |     _ = a ^^^ b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e037b7c1
+C block_local_operator_192@e037b7c1
 A check main.nomi
 E 1
 N 0
@@ -4760,7 +4760,7 @@ T 9 |     _ = a + b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e1d326e5
+C block_local_operator_193@e1d326e5
 A check main.nomi
 E 1
 N 0
@@ -4785,7 +4785,7 @@ T 8 |     _ = a + b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e2455ffc
+C block_local_operator_194@e2455ffc
 A check main.nomi
 E 1
 N 0
@@ -4808,7 +4808,7 @@ T 6 |     _ = "${a}"
 T   |            ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e3251514
+C block_local_operator_195@e3251514
 A check main.nomi
 E 1
 N 0
@@ -4831,7 +4831,7 @@ T 6 |     _ = a &&& b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e365db0b
+C block_local_operator_196@e365db0b
 A check main.nomi
 E 1
 N 0
@@ -4856,7 +4856,7 @@ T 8 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e406cff3
+C block_local_operator_197@e406cff3
 A check main.nomi
 E 1
 N 0
@@ -4879,7 +4879,7 @@ T 6 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e5880d27
+C block_local_operator_198@e5880d27
 A check main.nomi
 E 1
 N 0
@@ -4905,7 +4905,7 @@ T 9 |     _ = a >= b
 T   |           ^^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e866bdac
+C block_local_operator_199@e866bdac
 A check main.nomi
 E 1
 N 0
@@ -4930,7 +4930,7 @@ T 8 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@e9f54bb2
+C block_local_operator_200@e9f54bb2
 A check main.nomi
 E 1
 N 0
@@ -4955,7 +4955,7 @@ T 8 |     _ = a * b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@eacd6250
+C block_local_operator_201@eacd6250
 A check main.nomi
 E 1
 N 0
@@ -4980,7 +4980,7 @@ T 8 |     _ = a / b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ebb101f1
+C block_local_operator_202@ebb101f1
 A check main.nomi
 E 1
 N 0
@@ -5005,7 +5005,7 @@ T 8 |     _ = a ||| b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ebf80e17
+C block_local_operator_203@ebf80e17
 A check main.nomi
 E 1
 N 0
@@ -5030,7 +5030,7 @@ T 8 |     _ = Iter.max([a, b])
 T   |         ^^^^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@eeccf972
+C block_local_operator_204@eeccf972
 A check main.nomi
 E 1
 N 0
@@ -5056,7 +5056,7 @@ T 9 |     _ = a >>> b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f012de96
+C block_local_operator_205@f012de96
 A check main.nomi
 E 1
 N 0
@@ -5081,7 +5081,7 @@ T 8 |     _ = a - b
 T   |           ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f1280ff0
+C block_local_operator_206@f1280ff0
 A check main.nomi
 E 1
 N 0
@@ -5104,7 +5104,7 @@ T 6 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f298ec7a
+C block_local_operator_207@f298ec7a
 A check main.nomi
 E 1
 N 0
@@ -5127,7 +5127,7 @@ T 6 |     _ = a < b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f2e262f4
+C block_local_operator_208@f2e262f4
 A check main.nomi
 E 1
 N 0
@@ -5150,7 +5150,7 @@ T 6 |     _ = a &&& b
 T   |           ^^^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f372544f
+C block_local_operator_209@f372544f
 A check main.nomi
 E 1
 N 0
@@ -5175,7 +5175,7 @@ T 8 |     _ = "${a}"
 T   |            ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f3fac2b5
+C block_local_operator_210@f3fac2b5
 A check main.nomi
 E 1
 N 0
@@ -5201,7 +5201,7 @@ T 9 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f418d5b6
+C block_local_operator_211@f418d5b6
 A check main.nomi
 E 1
 N 0
@@ -5226,7 +5226,7 @@ T 8 |     _ = a + b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f4446cba
+C block_local_operator_212@f4446cba
 A check main.nomi
 E 1
 N 0
@@ -5252,7 +5252,7 @@ T 9 |     _ = "${a}"
 T   |            ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f5ba1474
+C block_local_operator_213@f5ba1474
 A check main.nomi
 E 1
 N 0
@@ -5275,7 +5275,7 @@ T 6 |     _ = a + b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f6f3508b
+C block_local_operator_214@f6f3508b
 A check main.nomi
 E 1
 N 0
@@ -5300,7 +5300,7 @@ T 8 |     _ = a * b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f75095a3
+C block_local_operator_215@f75095a3
 A check main.nomi
 E 1
 N 0
@@ -5325,7 +5325,7 @@ T 8 |     _ = a >>> b
 T   |           ^
 T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f817a649
+C block_local_operator_216@f817a649
 A check main.nomi
 E 1
 N 0
@@ -5348,7 +5348,7 @@ T 6 |     _ = a <<< b
 T   |           ^^^
 T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f8665866
+C block_local_operator_217@f8665866
 A check main.nomi
 E 1
 N 0
@@ -5371,7 +5371,7 @@ T 6 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f8da06b6
+C block_local_operator_218@f8da06b6
 A check main.nomi
 E 1
 N 0
@@ -5394,7 +5394,7 @@ T 6 |     _ = a < b
 T   |           ^
 T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f945c480
+C block_local_operator_219@f945c480
 A check main.nomi
 E 1
 N 0
@@ -5417,7 +5417,7 @@ T 6 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@f953924e
+C block_local_operator_220@f953924e
 A check main.nomi
 E 1
 N 0
@@ -5443,7 +5443,7 @@ T 9 |     _ = Iter.sort([a, b])
 T   |         ^^^^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@fa3cea4a
+C block_local_operator_221@fa3cea4a
 A check main.nomi
 E 1
 N 0
@@ -5469,7 +5469,7 @@ T 9 |     _ = a < b
 T   |           ^
 T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@fa941907
+C block_local_operator_222@fa941907
 A check main.nomi
 E 1
 N 0
@@ -5492,7 +5492,7 @@ T 6 |     _ = Comparable.compare(a, b)
 T   |                           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@fc87236e
+C block_local_operator_223@fc87236e
 A check main.nomi
 E 1
 N 0
@@ -5517,7 +5517,7 @@ T 8 |     _ = a - b
 T   |           ^
 T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@fc9ee9ae
+C block_local_operator_224@fc9ee9ae
 A check main.nomi
 E 1
 N 0
@@ -5543,7 +5543,7 @@ T 9 |     _ = a < b
 T   |           ^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ff1db77f
+C block_local_operator_225@ff1db77f
 A check main.nomi
 E 1
 N 0
@@ -5566,7 +5566,7 @@ T 6 |     _ = "${a}"
 T   |            ^
 T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
 T
-C TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl@ff6e3900
+C block_local_operator_226@ff6e3900
 A check main.nomi
 E 1
 N 0
@@ -5592,7 +5592,7 @@ T 9 |     _ = a ||| b
 T   |           ^^^
 T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
 T
-C TestOperatorUses_ABlockLocalTypeHasNoStdTypesImpl@25c09399
+C block_local_operator_227@25c09399
 A check main.nomi
 E 0
 N 0
@@ -5625,7 +5625,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorUses_ABlockLocalTypeHasNoStdTypesImpl@e7416605
+C block_local_operator_228@e7416605
 A check main.nomi
 E 0
 N 0

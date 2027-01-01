@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestVerifyElaboration_ANestedUnsolvedVariableIsClosed@a661ffed
+C elaboration_001@a661ffed
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestVerifyElaboration_AnElaboratedFileReportsNothing@ed61cb3d
+C elaboration_002@ed61cb3d
 A check main.nomi
 E 0
 N 0

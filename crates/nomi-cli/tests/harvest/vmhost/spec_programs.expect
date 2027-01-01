@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestSpecPrograms@075ab2fd
+C spec_programs_001@075ab2fd
 A run main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S end
 S
 T dbg line 4: moved = {"home" => {"city" => "Atlanta", "arena" => "State Farm"}, "away" => {"city" => "Leeds"}}
 T
-C TestSpecPrograms@29b225f0
+C spec_programs_002@29b225f0
 A run main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S end
 S
 T dbg line 4: Set[x, y] = Set[1]
 T
-C TestSpecPrograms@6226c766
+C spec_programs_003@6226c766
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S end
 S
 T dbg line 4: x + a + b = 8
 T
-C TestSpecPrograms@67b9b66d
+C spec_programs_004@67b9b66d
 A run main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ T dbg line 2: 9_223_372_036_854_775_807 + 1 = 9223372036854775808
 T dbg line 3: -(-9_223_372_036_854_775_808) = 9223372036854775808
 T dbg line 4: Int.wrapping_add(9_223_372_036_854_775_807, 1) = -9223372036854775808
 T
-C TestSpecPrograms@a4cd202c
+C spec_programs_005@a4cd202c
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ T dbg line 2: 1.0 / 0.0 = +Inf
 T dbg line 3: -1.0 / 0.0 = -Inf
 T dbg line 4: Float.nan?(0.0 / 0.0) = True
 T
-C TestSpecPrograms@c48f87ae
+C spec_programs_006@c48f87ae
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S end
 S
 T dbg line 4: {x => "a", 2 => "c", y => "b"} = {1 => "b", 2 => "c"}
 T
-C TestSpecPrograms@d356c51a
+C spec_programs_007@d356c51a
 A run main.nomi
 E 0
 N 0

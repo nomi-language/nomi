@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestIRIfaceIdentity_AModuleQualifiedGenericHeader@834e5faf
+C stdifaceshadow_001@834e5faf
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 T 6
 T 10
 T
-C TestIRIfaceIdentity_AStdInstanceCallsItsBoundsImpl@8f3c600c
+C stdifaceshadow_002@8f3c600c
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S
 T Ok(ann 1)
 T Ok(cy)
 T
-C TestIRIfaceIdentity_ATypeParameterCallNamesItsBound@2fba7573
+C stdifaceshadow_003@2fba7573
 A run main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ S
 T a ann
 T b ann
 T
-C TestIRIfaceIdentity_BoundsOfTwoInterfacesOfOneName@3a0834bd
+C stdifaceshadow_004@3a0834bd
 A run main.nomi
 E 0
 N 0
@@ -222,7 +222,7 @@ S
 T a ann
 T B:b ann
 T
-C TestIRIfaceIdentity_DefaultsOfTwoInterfacesOfOneName@28428f84
+C stdifaceshadow_005@28428f84
 A run main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 T A:a ann
 T B:b ann
 T
-C TestIRIfaceIdentity_QualifiedCallsOfTwoInterfacesOfOneName@92e05af6
+C stdifaceshadow_006@92e05af6
 A run main.nomi
 E 0
 N 0
@@ -334,7 +334,7 @@ S
 T a ann
 T b ann
 T
-C TestIRIfaceIdentity_TwoImplsOfOneInterfaceAreADuplicate@b77c358d
+C stdifaceshadow_007@b77c358d
 A run main.nomi
 E 1
 N 0
@@ -383,7 +383,7 @@ T 16 | impl a.Show for User
 T    | ^^^^
 T    = note: the other impl is here: main.nomi:10:1
 T
-C TestIRIfaceIdentity_ValuesOfTwoInterfacesOfOneName@58db930d
+C stdifaceshadow_008@58db930d
 A run main.nomi
 E 0
 N 0
@@ -453,7 +453,7 @@ T b ann
 T a ann
 T b ann
 T
-C TestIRStdIface_AQualifiedDefaultBesideALocalInterfaceOfItsName@ee3b5496
+C stdifaceshadow_009@ee3b5496
 A run main.nomi
 E 0
 N 0
@@ -476,7 +476,7 @@ S
 S
 T Some("ann")
 T
-C TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName@907e31db
+C stdifaceshadow_010@907e31db
 A run main.nomi
 E 0
 N 0
@@ -524,7 +524,7 @@ S
 T 7
 T 1007
 T
-C TestIRStdIface_AssertableBesideALocalAssertable@01871597
+C stdifaceshadow_011@01871597
 A run main.nomi
 E 0
 N 0
@@ -572,7 +572,7 @@ T True
 T False
 T Some(local failure)
 T
-C TestIRStdIface_DeriveQualifiedBesideALocalToJson@2be54dae
+C stdifaceshadow_012@2be54dae
 A run main.nomi
 E 0
 N 0
@@ -638,7 +638,7 @@ T {"item":{"name":"ann","tagList":["a"]}}
 T 7
 T local cy
 T
-C TestIRStdIface_RecordFromJsonBesideALocalFromJson@4b576d82
+C stdifaceshadow_013@4b576d82
 A run main.nomi
 E 0
 N 0
@@ -692,7 +692,7 @@ S
 T a 1
 T local b
 T
-C TestIRStdIface_RecordJsonBesideALocalToJson@b840551b
+C stdifaceshadow_014@b840551b
 A run main.nomi
 E 0
 N 0

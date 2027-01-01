@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDeclarationNamedLikeAFileImportTakesTheName@0c0b7501
+C import_name_collision_001@0c0b7501
 A check a.nomi
 E 0
 N 0
@@ -43,7 +43,7 @@ S
 S
 T ok a.nomi
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@45332c55
+C import_name_collision_002@45332c55
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 1 | import b
 T   |        ^
 T   = help: import it under another name with `as`
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@5e1aabb5
+C import_name_collision_003@5e1aabb5
 A check a.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 1 | import b
 T   |        ^
 T   = help: import it under another name with `as`
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@6f7471c1
+C import_name_collision_004@6f7471c1
 A check a.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T 1 | import jobs::b
 T   |              ^
 T   = help: import `jobs` in place of `jobs::b` and write `jobs::b`
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@a7e00fef
+C import_name_collision_005@a7e00fef
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T 1 | import jobs::b
 T   |              ^
 T   = help: import `jobs` in place of `jobs::b` and write `jobs::b`
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@df8477cc
+C import_name_collision_006@df8477cc
 A check main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@e67071f4
+C import_name_collision_007@e67071f4
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T 1 | import jobs::notifications as b
 T   |                               ^
 T   = help: import it under another name with `as`
 T
-C TestDeclarationNamedLikeAFileImportTakesTheName@f9c7e9ae
+C import_name_collision_008@f9c7e9ae
 A check a.nomi
 E 1
 N 0

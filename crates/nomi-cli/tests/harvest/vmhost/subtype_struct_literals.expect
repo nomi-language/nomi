@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 40
 declared-cases 0
 failing 0
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@0bbf241f
+C subtype_struct_literals_001@0bbf241f
 A run main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T 114 |     dbg Checked(Point{x: 1, y: 0})
 T     |                 ^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Checked.option_from(...)`, an `Option<Checked>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@1617d045
+C subtype_struct_literals_002@1617d045
 A run main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T 114 |     r: Round = .Square{side: 1.0}
 T     |                ^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@19514003
+C subtype_struct_literals_003@19514003
 A run main.nomi
 E 1
 N 0
@@ -400,7 +400,7 @@ T 114 |     dbg Round(Shape.Square{side: 1.0})
 T     |               ^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@22e94479
+C subtype_struct_literals_004@22e94479
 A run main.nomi
 E 1
 N 0
@@ -531,7 +531,7 @@ T 114 |     dbg Segment{from: Point{x: 1}, to: {x: 1}}
 T     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Segment.option_from(...)`, an `Option<Segment>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@231a509e
+C subtype_struct_literals_005@231a509e
 A run main.nomi
 E 1
 N 0
@@ -662,7 +662,7 @@ T 114 |     dbg Local{port: 80, name: "remote"}
 T     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Local.option_from(...)`, an `Option<Local>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@2b30e375
+C subtype_struct_literals_006@2b30e375
 A run main.nomi
 E 1
 N 0
@@ -794,7 +794,7 @@ T 114 |     b: Boxy = .Circle(1.0)
 T     |               ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Boxy.option_from(...)`, an `Option<Boxy>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@34c6acb3
+C subtype_struct_literals_007@34c6acb3
 A run main.nomi
 E 1
 N 0
@@ -925,7 +925,7 @@ T 114 |     dbg Far{x: 5}
 T     |         ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Far.option_from(...)`, an `Option<Far>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@3977876b
+C subtype_struct_literals_008@3977876b
 A run main.nomi
 E 1
 N 0
@@ -1057,7 +1057,7 @@ T 114 |     b: Boxy = .Dot
 T     |               ^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Boxy.option_from(...)`, an `Option<Boxy>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@67a780c0
+C subtype_struct_literals_009@67a780c0
 A run main.nomi
 E 1
 N 0
@@ -1188,7 +1188,7 @@ T 114 |     dbg Local{port: 0, name: "localhost"}
 T     |                     ^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.option_from(...)`, an `Option<Port>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@7a6fbf51
+C subtype_struct_literals_010@7a6fbf51
 A run main.nomi
 E 1
 N 0
@@ -1320,7 +1320,7 @@ T 114 |     g: Good = Wrapped(Point{x: 1, y: 2})
 T     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Good.option_from(...)`, an `Option<Good>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@7bd867ce
+C subtype_struct_literals_011@7bd867ce
 A run main.nomi
 E 1
 N 0
@@ -1452,7 +1452,7 @@ T 114 |     o: Option<Right> = Some(Point{x: -1})
 T     |                             ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@7cbec680
+C subtype_struct_literals_012@7cbec680
 A run main.nomi
 E 1
 N 0
@@ -1583,7 +1583,7 @@ T 114 |     dbg Far{x: -5}
 T     |         ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Far.option_from(...)`, an `Option<Far>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@7d72e216
+C subtype_struct_literals_013@7d72e216
 A run main.nomi
 E 1
 N 0
@@ -1715,7 +1715,7 @@ T 114 |     a: Right = Point{x: -1}
 T     |                ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@80096e8a
+C subtype_struct_literals_014@80096e8a
 A run main.nomi
 E 1
 N 0
@@ -1846,7 +1846,7 @@ T 114 |     dbg Boxy(Shape.Dot)
 T     |              ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Boxy.option_from(...)`, an `Option<Boxy>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@87e6866a
+C subtype_struct_literals_015@87e6866a
 A run main.nomi
 E 1
 N 0
@@ -1977,7 +1977,7 @@ T 114 |     dbg Tight{low: 1, high: 9}
 T     |         ^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@9fbca889
+C subtype_struct_literals_016@9fbca889
 A run main.nomi
 E 1
 N 0
@@ -2108,7 +2108,7 @@ T 114 |     dbg Right(Point{x: -1})
 T     |               ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@a47d8d4a
+C subtype_struct_literals_017@a47d8d4a
 A run main.nomi
 E 1
 N 0
@@ -2239,7 +2239,7 @@ T 114 |     dbg Full{item: "a", n: 0}
 T     |         ^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Full.option_from(...)`, an `Option<Full<String>>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@ab0bbfea
+C subtype_struct_literals_018@ab0bbfea
 A run main.nomi
 E 1
 N 0
@@ -2371,7 +2371,7 @@ T 114 |     t: Twin = (Point{x: 1}, Point{x: 2})
 T     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Twin.option_from(...)`, an `Option<Twin>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@ad13b484
+C subtype_struct_literals_019@ad13b484
 A run main.nomi
 E 1
 N 0
@@ -2502,7 +2502,7 @@ T 114 |     dbg Tight{low: 3, high: 1}
 T     |         ^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@b972386e
+C subtype_struct_literals_020@b972386e
 A run main.nomi
 E 1
 N 0
@@ -2634,7 +2634,7 @@ T 114 |     p: Present<Int> = None
 T     |                       ^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Present.option_from(...)`, an `Option<Present<Int>>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@c95f6184
+C subtype_struct_literals_021@c95f6184
 A run main.nomi
 E 1
 N 0
@@ -2765,7 +2765,7 @@ T 114 |     dbg Right{x: -1}
 T     |         ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@cdb8d767
+C subtype_struct_literals_022@cdb8d767
 A run main.nomi
 E 1
 N 0
@@ -2897,7 +2897,7 @@ T 114 |     l: Line = [Point{x: 1}]
 T     |               ^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Line.option_from(...)`, an `Option<Line>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@ddeb73a1
+C subtype_struct_literals_023@ddeb73a1
 A run main.nomi
 E 1
 N 0
@@ -3028,7 +3028,7 @@ T 114 |     dbg take({x: -1})
 T     |              ^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@e81b0d70
+C subtype_struct_literals_024@e81b0d70
 A run main.nomi
 E 1
 N 0
@@ -3160,7 +3160,7 @@ T 114 |     f: Filled<Int> = .Empty
 T     |                      ^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Filled.option_from(...)`, an `Option<Filled<Int>>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@ed69fcf6
+C subtype_struct_literals_025@ed69fcf6
 A run main.nomi
 E 1
 N 0
@@ -3292,7 +3292,7 @@ T 114 |     a: Right = {x: -1}
 T     |                ^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@fb9d5e7d
+C subtype_struct_literals_026@fb9d5e7d
 A run main.nomi
 E 1
 N 0
@@ -3424,7 +3424,7 @@ T 114 |     t: Tight = Span{low: 1, high: 9}
 T     |                ^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled@ffba2993
+C subtype_struct_literals_027@ffba2993
 A run main.nomi
 E 1
 N 0
@@ -3556,7 +3556,7 @@ T 114 |     rs: List<Right> = [Point{x: 1}, {x: -2}]
 T     |                                     ^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AStructSubtypesLiteralTakesAConstantDefault@1ae7e2ba
+C subtype_struct_literals_028@1ae7e2ba
 A run main.nomi
 E 1
 N 0
@@ -3604,7 +3604,7 @@ T 31 |     dbg Late{n: 1}
 T    |         ^^^^^^^^^^
 T    = help: write the field as a literal, or build the value with `Late.option_from(...)`
 T
-C TestSubtype_AStructSubtypesLiteralTakesAConstantDefault@66ad5140
+C subtype_struct_literals_029@66ad5140
 A run main.nomi
 E 0
 N 0
@@ -3646,7 +3646,7 @@ S
 S
 T dbg line 31: Late{n: 1, at: 2} = Stamp{n: 1, at: 2}
 T
-C TestSubtype_AStructSubtypesLiteralTakesAConstantDefault@aac99586
+C subtype_struct_literals_030@aac99586
 A run main.nomi
 E 0
 N 0
@@ -3688,7 +3688,7 @@ S
 S
 T dbg line 31: Quiet{n: 1} = Calm{n: 1, at: 42}
 T
-C TestSubtype_AStructSubtypesLiteralsRun@4d120acf
+C subtype_struct_literals_031@4d120acf
 A run main.nomi
 E 0
 N 0
@@ -3880,7 +3880,7 @@ T Segment{from: Point{x: 1, y: 7}, to: Point{x: 2, y: 7}}
 T [Point{x: 1, y: 7}, Point{x: 2, y: 7}, Point{x: 3, y: 7}]
 T Some(Point{x: 1, y: 7})
 T
-C TestSubtype_AStructSubtypesNamedPatternRuns@02f93119
+C subtype_struct_literals_032@02f93119
 A run main.nomi
 E 0
 N 0
@@ -4046,7 +4046,7 @@ T dbg line 143: keep(Point{x: 1}) = Some(Point{x: 1, y: 7})
 T dbg line 144: keep(Point{x: -1}) = None
 T dbg line 146: take(p) = 9
 T
-C TestSubtype_AnEnumSubtypesLiteralsRun@27a3d807
+C subtype_struct_literals_033@27a3d807
 A run main.nomi
 E 0
 N 0
@@ -4222,7 +4222,7 @@ T [Square{side: 1.0}, Dot]
 T [Dot, Circle(5.0)]
 T Some(Circle(6.0))
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@9f5298f5
+C subtype_struct_literals_034@9f5298f5
 A run main.nomi
 E 0
 N 0
@@ -4284,7 +4284,7 @@ T dbg line 11: (lib.Right{x: 1}, Right{x: 2}, a, b, Right(Point{x: 5}), Near{x: 
 T dbg line 12: (lib.Full{item: 1, n: 1}, lib.size(lib.big())) = (Box{item: 1, n: 1}, 11)
 T dbg line 14: x = 3
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@b76f5845
+C subtype_struct_literals_035@b76f5845
 A run main.nomi
 E 1
 N 0
@@ -4343,7 +4343,7 @@ T   |
 T 8 |     dbg lib.Big(lib.Secret{n: 12})
 T   |                     ^^^^^^
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@bd46ce71
+C subtype_struct_literals_036@bd46ce71
 A run main.nomi
 E 1
 N 0
@@ -4403,7 +4403,7 @@ T 8 |     dbg lib.Right{x: -1}
 T   |         ^^^^^^^^^^^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Right.option_from(...)`, an `Option<Right>`
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@d31fd8ab
+C subtype_struct_literals_037@d31fd8ab
 A run main.nomi
 E 1
 N 0
@@ -4463,7 +4463,7 @@ T   |
 T 8 |     s: lib.Big = lib.Secret{n: 12}
 T   |                      ^^^^^^
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@e148e1df
+C subtype_struct_literals_038@e148e1df
 A run main.nomi
 E 1
 N 0
@@ -4523,7 +4523,7 @@ T 8 |     dbg Near{x: 60}
 T   |         ^^^^^^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Near.option_from(...)`, an `Option<Near>`
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@e75842c6
+C subtype_struct_literals_039@e75842c6
 A run main.nomi
 E 1
 N 0
@@ -4583,7 +4583,7 @@ T   |
 T 8 |     s: lib.Big = {n: 12}
 T   |                  ^
 T
-C TestSubtype_AnotherFilesStructsAndOpaqueOnes@ecf18e68
+C subtype_struct_literals_040@ecf18e68
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIfaceDefault_DispatchedCallOnAGenericInterface@76927841
+C ifacedefaultdispatch_001@76927841
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ T cup extra
 T holder extra
 T [9, 2]
 T
-C TestIfaceDefault_DispatchedCallTakesTheImplsDefault@28553686
+C ifacedefaultdispatch_002@28553686
 A run main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ T list scale
 T shape tail
 T each [80, 7, 1009, 48, 31]
 T
-C TestIfaceDefault_DispatchedCallTakesTheImplsDefault@3cda75e8
+C ifacedefaultdispatch_003@3cda75e8
 A run main.nomi
 E 0
 N 0
@@ -391,7 +391,7 @@ T list scale
 T shape tail
 T each [80, 7, 1009, 48, 31]
 T
-C TestIfaceDefault_DispatchedDefaultBeforeTheReceiver@03d47b62
+C ifacedefaultdispatch_004@03d47b62
 A run main.nomi
 E 0
 N 0

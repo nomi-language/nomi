@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestFindMissingImports_AlreadyImported@abef2495
+C import_suggest_001@abef2495
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestFindMissingImports_InsideCaseBody@98822f7d
+C import_suggest_002@98822f7d
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T 3 |     _ -> io.inspect(42)
 T   |          ^^
 T   = help: import `std::io`
 T
-C TestFindMissingImports_InsideMapLiteral@d34fa272
+C import_suggest_003@d34fa272
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T   |
 T 3 |   m
 T   |   ^
 T
-C TestFindMissingImports_InsideStructLiteral@6813f2bb
+C import_suggest_004@6813f2bb
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T 2 |   x = {a: io.inspect(42)}
 T   |           ^^
 T   = help: import `std::io`
 T
-C TestFindMissingImports_LocalTypeDefinitionNoSuggestion@c72d97be
+C import_suggest_005@c72d97be
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T   |
 T 1 | struct Set
 T   |        ^^^
 T
-C TestFindMissingImports_LowercaseModuleQualifierSuggestsNamespace@385c1c8a
+C import_suggest_006@385c1c8a
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 2 |   Json.decode("{}")
 T   |   ^^^^
 T   = help: import `std::json.Json`
 T
-C TestFindMissingImports_ModuleAlreadyImported@2b276480
+C import_suggest_007@2b276480
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T   |
 T 4 |   Duration.seconds(1)
 T   |   ^^^^^^^^^^^^^^^^^^^
 T
-C TestFindMissingImports_PreludeTypeNoSuggestion@6814088c
+C import_suggest_008@6814088c
 A check main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 S
 T ok main.nomi
 T
-C TestFindMissingImports_ResolvesToLocalDefNoSuggestion@cd6247f2
+C import_suggest_009@cd6247f2
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 6 |   io.inspect(42)
 T   |      ^^^^^^^
 T
-C TestFindMissingImports_SelfMergeCandidate@ff6cf6da
+C import_suggest_010@ff6cf6da
 A check main.nomi
 E 1
 N 0
@@ -212,7 +212,7 @@ T 3 | fn f(_t: Time, _d: Date) -> Bool
 T   |    ^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestFindMissingImports_SuggestsStdlibModule@d77d8ebe
+C import_suggest_011@d77d8ebe
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T 2 |   Duration.seconds(3)
 T   |   ^^^^^^^^
 T   = help: import `std::duration.Duration`
 T
-C TestFindMissingImports_SuggestsStdlibNamespace@4bec8775
+C import_suggest_012@4bec8775
 A check main.nomi
 E 1
 N 0
@@ -250,7 +250,7 @@ T 2 |   io.inspect(42)
 T   |   ^^
 T   = help: import `std::io`
 T
-C TestFindMissingImports_TypeInAnnotation@262a5180
+C import_suggest_013@262a5180
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T 1 | fn f?(_d: Duration) -> Bool
 T   |           ^^^^^^^^
 T   = help: import `std::duration.Duration`
 T
-C TestFindMissingImports_TypedLiteralTag@1264e364
+C import_suggest_014@1264e364
 A check main.nomi
 E 1
 N 0
@@ -288,7 +288,7 @@ T 2 |   dbg Regex"a+"
 T   |       ^
 T   = help: import `std::regex.Regex`
 T
-C TestFindMissingImports_UnknownQualifierNoSuggestion@598ac046
+C import_suggest_015@598ac046
 A check main.nomi
 E 1
 N 0

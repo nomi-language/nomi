@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 2
 failing 1
-C TestSiblingDefaults_ADefaultBeforeATrailingCallbackFills@068e805c
+C siblingdefault_001@068e805c
 A run main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ T 15
 T 26
 T 30
 T
-C TestSiblingDefaults_AGenericMemberOfAPlainTypeFillsItsDefault@e268e267
+C siblingdefault_002@e268e267
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T a 1 5
 T default pause
 T b x 5
 T
-C TestSiblingDefaults_AModuleQualifiedOwnerFillsAMiddleDefault@5cfdb743
+C siblingdefault_003@5cfdb743
 A run main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ T arg 9
 T default 30
 T 549
 T
-C TestSiblingDefaults_AssertionSubjectRecordsWrittenArguments@0587d636
+C siblingdefault_004@0587d636
 A test --all --timeout 0 calls_test.nomi
 E 1
 N 2
@@ -329,7 +329,7 @@ T       lib.add(x, b: x)
 T         = 4
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestSiblingDefaults_CallsAcrossFilesFillDefaults@fa9e6684
+C siblingdefault_005@fa9e6684
 A run main.nomi
 E 0
 N 0
@@ -472,7 +472,7 @@ T 1
 T y
 T y
 T
-C TestSiblingDefaults_OwnerFunctionsFillForeignDefaults@90b15b8d
+C siblingdefault_006@90b15b8d
 A run main.nomi
 E 0
 N 0

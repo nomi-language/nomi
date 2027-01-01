@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@142ef7f0
+C call_form_wrong_literal_001@142ef7f0
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 32 |     _a = Smallest(Small(5))
 T    |                   ^^^^^^^^
 T    = help: Smallest is a subtype of Small; check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@3724959b
+C call_form_wrong_literal_002@3724959b
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T    |
 T 32 |     _a = Badge(Other(5))
 T    |                ^^^^^^^^
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@45be4cdf
+C call_form_wrong_literal_003@45be4cdf
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T    |                   ^
 T    = help: check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T    = help: or test it with the pattern `Smallest(name)`: in a `case` arm, as `if Smallest(name) = value`, or as `value is Smallest(_)`
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@646ff1b3
+C call_form_wrong_literal_004@646ff1b3
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T 32 |     _a = Tiny(Short["a"])
 T    |               ^^^^^^^^^^
 T    = help: Tiny is a subtype of Short<String>; check the value with `Tiny.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@8bf92ecb
+C call_form_wrong_literal_005@8bf92ecb
 A check main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T    |
 T 32 |     _a = Outer(Other(5))
 T    |                ^^^^^^^^
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@9f5a447c
+C call_form_wrong_literal_006@9f5a447c
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T    |
 T 32 |     _a = Admin(Other(5))
 T    |                ^^^^^^^^
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@be775a4b
+C call_form_wrong_literal_007@be775a4b
 A check main.nomi
 E 1
 N 0
@@ -361,7 +361,7 @@ T 32 |     _a = Outer(o)
 T    |                ^
 T    = help: check the value with `Outer.option_from(o)`, an `Option<Outer>`
 T
-C TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne@df8b3c60
+C call_form_wrong_literal_008@df8b3c60
 A check main.nomi
 E 1
 N 0

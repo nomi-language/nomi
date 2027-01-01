@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 44
 declared-cases 0
 failing 0
-C TestGenericSubtype_Accepted@01460eb8
+C subtype_generic_001@01460eb8
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@01ea77b1
+C subtype_generic_002@01ea77b1
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@05b4219e
+C subtype_generic_003@05b4219e
 A check main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@0777cac9
+C subtype_generic_004@0777cac9
 A check main.nomi
 E 0
 N 0
@@ -426,7 +426,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@0aaeac1b
+C subtype_generic_005@0aaeac1b
 A check main.nomi
 E 0
 N 0
@@ -531,7 +531,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@0f78f6bc
+C subtype_generic_006@0f78f6bc
 A check main.nomi
 E 0
 N 0
@@ -635,7 +635,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@1476eaad
+C subtype_generic_007@1476eaad
 A check main.nomi
 E 0
 N 0
@@ -739,7 +739,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@1720979c
+C subtype_generic_008@1720979c
 A check main.nomi
 E 0
 N 0
@@ -843,7 +843,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@1cd37343
+C subtype_generic_009@1cd37343
 A check main.nomi
 E 0
 N 0
@@ -947,7 +947,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@24700976
+C subtype_generic_010@24700976
 A check main.nomi
 E 0
 N 0
@@ -1051,7 +1051,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@29aaf295
+C subtype_generic_011@29aaf295
 A check main.nomi
 E 0
 N 0
@@ -1155,7 +1155,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@29ccc63b
+C subtype_generic_012@29ccc63b
 A check main.nomi
 E 0
 N 0
@@ -1259,7 +1259,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@31f531ce
+C subtype_generic_013@31f531ce
 A check main.nomi
 E 0
 N 0
@@ -1363,7 +1363,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@406b20fd
+C subtype_generic_014@406b20fd
 A check main.nomi
 E 0
 N 0
@@ -1467,7 +1467,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@518b10b8
+C subtype_generic_015@518b10b8
 A check main.nomi
 E 0
 N 0
@@ -1571,7 +1571,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@58b02270
+C subtype_generic_016@58b02270
 A check main.nomi
 E 0
 N 0
@@ -1675,7 +1675,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@5c52e06c
+C subtype_generic_017@5c52e06c
 A check main.nomi
 E 0
 N 0
@@ -1784,7 +1784,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@5e3ff062
+C subtype_generic_018@5e3ff062
 A check main.nomi
 E 0
 N 0
@@ -1892,7 +1892,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@64cb8d4b
+C subtype_generic_019@64cb8d4b
 A check main.nomi
 E 0
 N 0
@@ -1996,7 +1996,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@6a8f274d
+C subtype_generic_020@6a8f274d
 A check main.nomi
 E 0
 N 0
@@ -2104,7 +2104,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@6ca3dc90
+C subtype_generic_021@6ca3dc90
 A check main.nomi
 E 0
 N 0
@@ -2208,7 +2208,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@75dae1df
+C subtype_generic_022@75dae1df
 A check main.nomi
 E 0
 N 0
@@ -2312,7 +2312,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@7d2c3965
+C subtype_generic_023@7d2c3965
 A check main.nomi
 E 0
 N 0
@@ -2416,7 +2416,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@820b7b66
+C subtype_generic_024@820b7b66
 A check main.nomi
 E 0
 N 0
@@ -2520,7 +2520,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@8ecbd56b
+C subtype_generic_025@8ecbd56b
 A check main.nomi
 E 0
 N 0
@@ -2624,7 +2624,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@8f02ba36
+C subtype_generic_026@8f02ba36
 A check main.nomi
 E 0
 N 0
@@ -2729,7 +2729,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@90d8b929
+C subtype_generic_027@90d8b929
 A check main.nomi
 E 0
 N 0
@@ -2833,7 +2833,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@9b007d96
+C subtype_generic_028@9b007d96
 A check main.nomi
 E 0
 N 0
@@ -2937,7 +2937,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@a403c4a8
+C subtype_generic_029@a403c4a8
 A check main.nomi
 E 0
 N 0
@@ -3047,7 +3047,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@a595819e
+C subtype_generic_030@a595819e
 A check main.nomi
 E 0
 N 0
@@ -3151,7 +3151,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@ba6e98a4
+C subtype_generic_031@ba6e98a4
 A check main.nomi
 E 0
 N 0
@@ -3255,7 +3255,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@c1b7c01b
+C subtype_generic_032@c1b7c01b
 A check main.nomi
 E 0
 N 0
@@ -3359,7 +3359,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Accepted@c5499142
+C subtype_generic_033@c5499142
 A check main.nomi
 E 0
 N 0
@@ -3463,7 +3463,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSubtype_Rejected@19a72a1d
+C subtype_generic_034@19a72a1d
 A check main.nomi
 E 1
 N 0
@@ -3573,7 +3573,7 @@ T 93 |     Ascending.option_from(xs)
 T    |     ^^^^^^^^^^^^^^^^^^^^^
 T    = help: add `derive Comparable` to `Circle` or write an `impl Comparable for Circle` block with `fn compare(a: Circle, b: Circle) -> Ordering`
 T
-C TestGenericSubtype_Rejected@3a76d724
+C subtype_generic_035@3a76d724
 A check main.nomi
 E 1
 N 0
@@ -3683,7 +3683,7 @@ T 93 |     xs
 T    |     ^^
 T    = note: the return type is declared here: main.nomi:92:24
 T
-C TestGenericSubtype_Rejected@4452c46d
+C subtype_generic_036@4452c46d
 A check main.nomi
 E 1
 N 0
@@ -3793,7 +3793,7 @@ T 93 |     [..xs]
 T    |     ^
 T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<Int>>`
 T
-C TestGenericSubtype_Rejected@68918193
+C subtype_generic_037@68918193
 A check main.nomi
 E 1
 N 0
@@ -3908,7 +3908,7 @@ T    |      ^
 T    = help: build a Short from values known only when the program runs with `Short.option_from(...)`, an `Option<Short<Int>>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Short(name)`: in a `case` arm, as `if Short(name) = value`, or as `value is Short(_)`
 T
-C TestGenericSubtype_Rejected@a3da0277
+C subtype_generic_038@a3da0277
 A check main.nomi
 E 1
 N 0
@@ -4018,7 +4018,7 @@ T 93 |     [n]
 T    |      ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestGenericSubtype_Rejected@b40763ce
+C subtype_generic_039@b40763ce
 A check main.nomi
 E 1
 N 0
@@ -4129,7 +4129,7 @@ T    |     ^^
 T    = help: Many is a subtype of List<Int>; check the value with `Many.option_from(...)`, which is `Some` when it satisfies `fn xs -> not Iter.empty?(xs)` and `None` when not
 T    = note: the return type is declared here: main.nomi:92:24
 T
-C TestGenericSubtype_Rejected@b5ad4bf9
+C subtype_generic_040@b5ad4bf9
 A check main.nomi
 E 1
 N 0
@@ -4240,7 +4240,7 @@ T    |     ^^
 T    = help: Run is a subtype of Many<Int> and Ascending<Int>; check the value with `Run.option_from(...)`, which is `Some` when it satisfies `fn _ -> True` and `None` when not
 T    = note: the return type is declared here: main.nomi:92:24
 T
-C TestGenericSubtype_Rejected@bab54664
+C subtype_generic_041@bab54664
 A check main.nomi
 E 1
 N 0
@@ -4359,7 +4359,7 @@ T    |
 T 92 | struct Span<T>
 T    |             ^
 T
-C TestGenericSubtype_Rejected@c8258906
+C subtype_generic_042@c8258906
 A check main.nomi
 E 1
 N 0
@@ -4469,7 +4469,7 @@ T 93 |     xs
 T    |     ^^
 T    = note: the return type is declared here: main.nomi:92:24
 T
-C TestGenericSubtype_Rejected@fac53c8d
+C subtype_generic_043@fac53c8d
 A check main.nomi
 E 1
 N 0
@@ -4580,7 +4580,7 @@ T    |      ^
 T    = help: build a Many from values known only when the program runs with `Many.option_from(...)`, an `Option<Many<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`
 T    = help: or test a value with the pattern `Many(name)`: in a `case` arm, as `if Many(name) = value`, or as `value is Many(_)`
 T
-C TestGenericSubtype_RuleChecksTryTheBoundsFirst@eee628be
+C subtype_generic_044@eee628be
 A check main.nomi
 E 0
 N 0

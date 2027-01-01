@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 2
 failing 2
-C TestPreludeInstanceSlotsAreNeverBoxed@908facac
+C try_001@908facac
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S end
 S
 S
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@229733a2
+C try_002@229733a2
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   |
 T 6 |   v = try r()
 T   |       ^^^
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@29e264c1
+C try_003@29e264c1
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T   |
 T 6 |   v = try find()
 T   |       ^^^
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@4607327b
+C try_004@4607327b
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -103,7 +103,7 @@ T 6 |   v = try find()
 T   |       ^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@5cdc38bd
+C try_005@5cdc38bd
 A run main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T   |
 T 7 |     v = try parse(x)
 T   |         ^^^
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@80ace5f0
+C try_006@80ace5f0
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T 6 |   v = try r()
 T   |       ^^^
 T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@bc16a9ad
+C try_007@bc16a9ad
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -183,7 +183,7 @@ T 7 |     v = try parse(x)
 T   |         ^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@feacd35a
+C try_008@feacd35a
 A check main.nomi
 E 1
 N 0

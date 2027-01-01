@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestBootResultsOkTypeIsTheApplicationType@a44c619f
+C app_root_001@a44c619f
 A check main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T 9 |   p = try port()
 T   |       ^^^
 T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestBootResultsOkTypeIsTheApplicationType@d064c45a
+C app_root_002@d064c45a
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBootReturningTheStructBareIsAnErrorAtItsAnnotation@f0eabfd1
+C app_root_003@f0eabfd1
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 4 | fn boot(_startup: Startup) -> MyApp
 T   |                               ^^^^^
 T   = help: declare `-> Result<MyApp, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
 T
-C TestScopedValuesAcceptBootSignatures@c23514c2
+C app_root_004@c23514c2
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S fn main() end
 S
 T ok main.nomi
 T
-C TestScopedValuesAcceptBootSignatures@f61c2cc5
+C app_root_005@f61c2cc5
 A check main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S fn main() end
 S
 T ok main.nomi
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@0812bc4a
+C app_root_006@0812bc4a
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S end
 S
 T ok main.nomi
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@23d823ec
+C app_root_007@23d823ec
 A check main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ S end
 S
 T ok main.nomi
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@4af31cc8
+C app_root_008@4af31cc8
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T    |
 T 10 |   boot boot(Startup.new(), Startup.new())
 T    |                            ^^^^^^^^^^^^^
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@52876637
+C app_root_009@52876637
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T    |
 T 10 |   boot boot()
 T    |        ^^^^^^
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@7494885a
+C app_root_010@7494885a
 A check main.nomi
 E 1
 N 0
@@ -244,7 +244,7 @@ T    |
 T 10 |   boot boot(3)
 T    |             ^
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@c72415ae
+C app_root_011@c72415ae
 A check main.nomi
 E 1
 N 0
@@ -272,7 +272,7 @@ T    |
 T 10 |   boot boot()
 T    |        ^^^^^^
 T
-C TestScopedValuesBootLineChecksTheBootsSignature@f067b0ec
+C app_root_012@f067b0ec
 A check main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S end
 S
 T ok main.nomi
 T
-C TestScopedValuesRejectInvalidBootSignatures@206b12e5
+C app_root_013@206b12e5
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T   |
 T 4 | fn boot<T>() -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@2613eeb8
+C app_root_014@2613eeb8
 A check main.nomi
 E 1
 N 0
@@ -366,7 +366,7 @@ T   |
 T 4 | fn boot(startup: Startup, other: Startup) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@2e1029eb
+C app_root_015@2e1029eb
 A check main.nomi
 E 1
 N 0
@@ -405,7 +405,7 @@ T   |
 T 4 | fn boot(scope: ConcurrentScope, startup: Startup) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@3b35d444
+C app_root_016@3b35d444
 A check main.nomi
 E 1
 N 0
@@ -437,7 +437,7 @@ T   |
 T 4 | fn boot(scope: ConcurrentScope) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@49adfb0f
+C app_root_017@49adfb0f
 A check main.nomi
 E 1
 N 0
@@ -476,7 +476,7 @@ T   |
 T 4 | fn boot(startup: Startup, scope: ConcurrentScope) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@52310ec8
+C app_root_018@52310ec8
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T   |
 T 4 | fn boot(port: Int) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@583c8c81
+C app_root_019@583c8c81
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T   |
 T 4 | fn boot(scope: ConcurrentScope, other: ConcurrentScope) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@5d651d73
+C app_root_020@5d651d73
 A check main.nomi
 E 1
 N 0
@@ -579,7 +579,7 @@ T   |
 T 4 | fn boot(startup: Startup = make()) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@91e60a65
+C app_root_021@91e60a65
 A check main.nomi
 E 1
 N 0
@@ -604,7 +604,7 @@ T   |
 T 4 | fn boot() -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@b52543c0
+C app_root_022@b52543c0
 A check main.nomi
 E 1
 N 0
@@ -636,7 +636,7 @@ T   |
 T 4 | fn boot(clock: Int) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@b9d3860b
+C app_root_023@b9d3860b
 A check main.nomi
 E 1
 N 0
@@ -675,7 +675,7 @@ T   |
 T 4 | fn boot(startup: Startup, clock: Int) -> MyApp
 T   |    ^^^^
 T
-C TestScopedValuesRejectInvalidBootSignatures@bd00a298
+C app_root_024@bd00a298
 A check main.nomi
 E 1
 N 0
@@ -715,7 +715,7 @@ T 4 | fn boot(startup: Startup) -> (Int, MyApp)
 T   |                              ^^^^^^^^^^^^
 T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
 T
-C TestScopedValuesRejectInvalidBootSignatures@c6bee213
+C app_root_025@c6bee213
 A check main.nomi
 E 1
 N 0
@@ -761,7 +761,7 @@ T   |
 T 4 | fn boot(startup: Startup, scope: ConcurrentScope, n: Int) -> MyApp
 T   |    ^^^^
 T
-C TestStartupIsOpaque@51e1d9ab
+C app_root_026@51e1d9ab
 A check main.nomi
 E 0
 N 0
@@ -779,7 +779,7 @@ S end
 S
 T ok main.nomi
 T
-C TestStartupIsOpaque@bee62a45
+C app_root_027@bee62a45
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T   |
 T 5 |     dbg startup.args
 T   |                 ^^^^
 T
-C TestStartupIsOpaque@f16c65fd
+C app_root_028@f16c65fd
 A check main.nomi
 E 1
 N 0
@@ -832,7 +832,7 @@ T   |
 T 5 |     dbg Startup{args: []}
 T   |         ^^^^^^^
 T
-C TestStartupNewIsCalledOnlyInTests@1ec37e7b
+C app_root_029@1ec37e7b
 A check main.nomi
 E 1
 N 0
@@ -860,7 +860,7 @@ T    |
 T 10 |     f = Startup.new
 T    |                 ^^^
 T
-C TestStartupNewIsCalledOnlyInTests@23463b06
+C app_root_030@23463b06
 A check main.nomi
 E 0
 N 0
@@ -881,7 +881,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@24f25518
+C app_root_031@24f25518
 A check main.nomi
 E 0
 N 0
@@ -903,7 +903,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@3898ddbb
+C app_root_032@3898ddbb
 A check main.nomi
 E 0
 N 0
@@ -927,7 +927,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@3b983447
+C app_root_033@3b983447
 A check main.nomi
 E 1
 N 0
@@ -953,7 +953,7 @@ T    |
 T 10 |     Startup.new()
 T    |             ^^^
 T
-C TestStartupNewIsCalledOnlyInTests@490753d5
+C app_root_034@490753d5
 A check main.nomi
 E 1
 N 0
@@ -979,7 +979,7 @@ T   |
 T 9 | fn make(startup: Startup = Startup.new()) -> Startup
 T   |                                    ^^^
 T
-C TestStartupNewIsCalledOnlyInTests@64212b1e
+C app_root_035@64212b1e
 A check main.nomi
 E 0
 N 0
@@ -1003,7 +1003,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@65cbe6b3
+C app_root_036@65cbe6b3
 A check main.nomi
 E 0
 N 0
@@ -1025,7 +1025,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@93778819
+C app_root_037@93778819
 A check main.nomi
 E 0
 N 0
@@ -1051,7 +1051,7 @@ S
 S
 T ok main.nomi
 T
-C TestStartupNewIsCalledOnlyInTests@ba24bfb3
+C app_root_038@ba24bfb3
 A check main.nomi
 E 1
 N 0
@@ -1080,7 +1080,7 @@ T    |
 T 10 |     Startup.new()
 T    |             ^^^
 T
-C TestStartupNewIsCalledOnlyInTests@c7ee25c8
+C app_root_039@c7ee25c8
 A check main.nomi
 E 1
 N 0

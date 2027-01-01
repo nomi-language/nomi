@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestDeriveEqualityOfAnotherFilesEmbedsEnum@4818e7ac
+C derive_equality_across_files_001@4818e7ac
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T 4 |     v: Shape
 T   |     ^
 T   = help: `Shape` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Hashable for Shape` block that leaves it out
 T
-C TestDeriveEqualityOfAnotherFilesEmbedsEnum@dba0e14d
+C derive_equality_across_files_002@dba0e14d
 A check main.nomi
 E 0
 N 0

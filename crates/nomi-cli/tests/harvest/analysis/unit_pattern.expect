@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestUnitPatternChecksAndCoversItsType@c7f10872
+C unit_pattern_001@c7f10872
 A check main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitPatternIsRefusedWhereItCannotMatch@2f3df399
+C unit_pattern_002@2f3df399
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T   |
 T 3 |     Ok(Unit(_x)) -> 1
 T   |        ^^^^
 T
-C TestUnitPatternIsRefusedWhereItCannotMatch@415b9cd2
+C unit_pattern_003@415b9cd2
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T   |
 T 3 |     Ok(Unit) -> 1
 T   |        ^^^^
 T
-C TestUnitPatternIsRefusedWhereItCannotMatch@6ccc7abe
+C unit_pattern_004@6ccc7abe
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T   |
 T 3 |     Unit -> 1
 T   |     ^^^^
 T
-C TestUnitPatternIsRefusedWhereItCannotMatch@ab5e521d
+C unit_pattern_005@ab5e521d
 A check main.nomi
 E 1
 N 0

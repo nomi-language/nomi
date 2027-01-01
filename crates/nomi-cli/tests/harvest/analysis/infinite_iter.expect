@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 111
 declared-cases 0
 failing 0
-C TestInfiniteIter_Accepted@0b101f70
+C infinite_iter_001@0b101f70
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@145fdfcc
+C infinite_iter_002@145fdfcc
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@17e2c1a9
+C infinite_iter_003@17e2c1a9
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@1b931ab8
+C infinite_iter_004@1b931ab8
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@1eb59363
+C infinite_iter_005@1eb59363
 A check main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@20848ab2
+C infinite_iter_006@20848ab2
 A check main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@20c42d94
+C infinite_iter_007@20c42d94
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@23a0fc3a
+C infinite_iter_008@23a0fc3a
 A check main.nomi
 E 0
 N 0
@@ -127,7 +127,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@2805c12f
+C infinite_iter_009@2805c12f
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@2f67c231
+C infinite_iter_010@2f67c231
 A check main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@33737f8b
+C infinite_iter_011@33737f8b
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@39569bac
+C infinite_iter_012@39569bac
 A check main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@43823180
+C infinite_iter_013@43823180
 A check main.nomi
 E 0
 N 0
@@ -200,7 +200,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@56da4169
+C infinite_iter_014@56da4169
 A check main.nomi
 E 0
 N 0
@@ -213,7 +213,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@5d368da2
+C infinite_iter_015@5d368da2
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@5d8a9ae4
+C infinite_iter_016@5d8a9ae4
 A check main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@5df7f3d1
+C infinite_iter_017@5df7f3d1
 A check main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@5f9ea9c7
+C infinite_iter_018@5f9ea9c7
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@62671657
+C infinite_iter_019@62671657
 A check main.nomi
 E 0
 N 0
@@ -294,7 +294,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@62b0f9c2
+C infinite_iter_020@62b0f9c2
 A check main.nomi
 E 0
 N 0
@@ -307,7 +307,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@69719dc0
+C infinite_iter_021@69719dc0
 A check main.nomi
 E 0
 N 0
@@ -320,7 +320,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@8ae7b55f
+C infinite_iter_022@8ae7b55f
 A check main.nomi
 E 0
 N 0
@@ -334,7 +334,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@98238a02
+C infinite_iter_023@98238a02
 A check main.nomi
 E 0
 N 0
@@ -347,7 +347,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@9c089537
+C infinite_iter_024@9c089537
 A check main.nomi
 E 0
 N 0
@@ -360,7 +360,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@9e92f519
+C infinite_iter_025@9e92f519
 A check main.nomi
 E 0
 N 0
@@ -373,7 +373,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@a3e8e80d
+C infinite_iter_026@a3e8e80d
 A check main.nomi
 E 0
 N 0
@@ -386,7 +386,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@a4e02a0d
+C infinite_iter_027@a4e02a0d
 A check main.nomi
 E 0
 N 0
@@ -399,7 +399,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@af38ff94
+C infinite_iter_028@af38ff94
 A check main.nomi
 E 0
 N 0
@@ -416,7 +416,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@b57bec9f
+C infinite_iter_029@b57bec9f
 A check main.nomi
 E 0
 N 0
@@ -436,7 +436,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@b5fd7aab
+C infinite_iter_030@b5fd7aab
 A check main.nomi
 E 0
 N 0
@@ -449,7 +449,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@b9a87ae5
+C infinite_iter_031@b9a87ae5
 A check main.nomi
 E 0
 N 0
@@ -462,7 +462,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@bdbfc8c3
+C infinite_iter_032@bdbfc8c3
 A check main.nomi
 E 0
 N 0
@@ -475,7 +475,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@d6f0417c
+C infinite_iter_033@d6f0417c
 A check main.nomi
 E 0
 N 0
@@ -489,7 +489,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@dbe667fb
+C infinite_iter_034@dbe667fb
 A check main.nomi
 E 0
 N 0
@@ -510,7 +510,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@f0773982
+C infinite_iter_035@f0773982
 A check main.nomi
 E 0
 N 0
@@ -530,7 +530,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@fa1180a2
+C infinite_iter_036@fa1180a2
 A check main.nomi
 E 0
 N 0
@@ -543,7 +543,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@fae8bd2f
+C infinite_iter_037@fae8bd2f
 A check main.nomi
 E 0
 N 0
@@ -560,7 +560,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_Accepted@fe522940
+C infinite_iter_038@fe522940
 A check main.nomi
 E 0
 N 0
@@ -573,7 +573,7 @@ S
 S
 T ok main.nomi
 T
-C TestInfiniteIter_InATest@7ea44e41
+C infinite_iter_039@7ea44e41
 A check main.nomi
 E 1
 N 0
@@ -592,7 +592,7 @@ T 2 |     assert Iter.repeat(1) |> Iter.to_list() == []
 T   |                              ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:12
 T
-C TestInfiniteIter_OtherSpellings@687b4fe7
+C infinite_iter_040@687b4fe7
 A check main.nomi
 E 1
 N 0
@@ -613,7 +613,7 @@ T 4 |     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err("
 T   |         ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:4:21
 T
-C TestInfiniteIter_OtherSpellings@87189850
+C infinite_iter_041@87189850
 A check main.nomi
 E 1
 N 0
@@ -634,7 +634,7 @@ T 4 |     _ = repeat(1) |> to_list()
 T   |                      ^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:4:9
 T
-C TestInfiniteIter_OtherSpellings@b7fe03d8
+C infinite_iter_042@b7fe03d8
 A check main.nomi
 E 1
 N 0
@@ -655,7 +655,7 @@ T 4 |     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.
 T   |                                                                      ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:4:9
 T
-C TestInfiniteIter_Positions@b7e34e38
+C infinite_iter_043@b7e34e38
 A check main.nomi
 E 1
 N 0
@@ -677,7 +677,7 @@ T 5 |     |> Iter.to_list()
 T   |        ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:10
 T
-C TestInfiniteIter_Rejected@03ea1655
+C infinite_iter_044@03ea1655
 A check main.nomi
 E 1
 N 0
@@ -696,7 +696,7 @@ T 2 |     _ = (Iter.from(0) |> Iter.map(fn x -> x + 1)) |> Iter.to_list()
 T   |                                                      ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:10
 T
-C TestInfiniteIter_Rejected@05b6e638
+C infinite_iter_045@05b6e638
 A check main.nomi
 E 1
 N 0
@@ -715,7 +715,7 @@ T 2 |     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
 T   |                                   ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:2:19
 T
-C TestInfiniteIter_Rejected@0669ae9c
+C infinite_iter_046@0669ae9c
 A check main.nomi
 E 1
 N 0
@@ -734,7 +734,7 @@ T 2 |     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@0782a9b8
+C infinite_iter_047@0782a9b8
 A check main.nomi
 E 1
 N 0
@@ -753,7 +753,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.count()
 T   |                           ^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@11db8692
+C infinite_iter_048@11db8692
 A check main.nomi
 E 1
 N 0
@@ -775,7 +775,7 @@ T 5 |     |> Iter.to_list()
 T   |        ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:4:8
 T
-C TestInfiniteIter_Rejected@13277809
+C infinite_iter_049@13277809
 A check main.nomi
 E 1
 N 0
@@ -794,7 +794,7 @@ T 2 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Ite
 T   |                                                                        ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:2:51
 T
-C TestInfiniteIter_Rejected@1b42863a
+C infinite_iter_050@1b42863a
 A check main.nomi
 E 1
 N 0
@@ -813,7 +813,7 @@ T 2 |     _ = Iter.from(0) |> Iter.to_list()
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@21531fa9
+C infinite_iter_051@21531fa9
 A check main.nomi
 E 1
 N 0
@@ -832,7 +832,7 @@ T 2 |     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@2185bf21
+C infinite_iter_052@2185bf21
 A check main.nomi
 E 1
 N 0
@@ -851,7 +851,7 @@ T 2 |     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
 T   |                                                     ^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@276fb7bd
+C infinite_iter_053@276fb7bd
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T 2 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
 T   |                                                ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:2:27
 T
-C TestInfiniteIter_Rejected@2dce8206
+C infinite_iter_054@2dce8206
 A check main.nomi
 E 1
 N 0
@@ -889,7 +889,7 @@ T 2 |     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
 T   |                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@32dbfed6
+C infinite_iter_055@32dbfed6
 A check main.nomi
 E 1
 N 0
@@ -908,7 +908,7 @@ T 2 |     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
 T   |                                                            ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@362e366d
+C infinite_iter_056@362e366d
 A check main.nomi
 E 1
 N 0
@@ -927,7 +927,7 @@ T 2 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:2:29
 T
-C TestInfiniteIter_Rejected@3b438f7a
+C infinite_iter_057@3b438f7a
 A check main.nomi
 E 1
 N 0
@@ -946,7 +946,7 @@ T 2 |     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_
 T   |                                                                   ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@3ba39444
+C infinite_iter_058@3ba39444
 A check main.nomi
 E 1
 N 0
@@ -965,7 +965,7 @@ T 2 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:2:27
 T
-C TestInfiniteIter_Rejected@3bc6f02d
+C infinite_iter_059@3bc6f02d
 A check main.nomi
 E 1
 N 0
@@ -984,7 +984,7 @@ T 2 |     _ = Iter.from(0) |> Iter.min()
 T   |                         ^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@3e8368b8
+C infinite_iter_060@3e8368b8
 A check main.nomi
 E 1
 N 0
@@ -1003,7 +1003,7 @@ T 2 |     _ = Iter.from(0) |> Iter.concat([1]) |> Iter.to_list()
 T   |                                             ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@3fb45d15
+C infinite_iter_061@3fb45d15
 A check main.nomi
 E 1
 N 0
@@ -1022,7 +1022,7 @@ T 2 |     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@40259148
+C infinite_iter_062@40259148
 A check main.nomi
 E 1
 N 0
@@ -1051,7 +1051,7 @@ T 5 |     _ = Iter.to_list(xs)
 T   |         ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:4:10
 T
-C TestInfiniteIter_Rejected@45fcb288
+C infinite_iter_063@45fcb288
 A check main.nomi
 E 1
 N 0
@@ -1070,7 +1070,7 @@ T 2 |     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
 T   |                                                    ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@4debdfd9
+C infinite_iter_064@4debdfd9
 A check main.nomi
 E 1
 N 0
@@ -1089,7 +1089,7 @@ T 2 |     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@516c5814
+C infinite_iter_065@516c5814
 A check main.nomi
 E 1
 N 0
@@ -1108,7 +1108,7 @@ T 2 |     _ = Range.from(9_223_372_036_854_775_806) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@5621d9b1
+C infinite_iter_066@5621d9b1
 A check main.nomi
 E 1
 N 0
@@ -1127,7 +1127,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@58862657
+C infinite_iter_067@58862657
 A check main.nomi
 E 1
 N 0
@@ -1146,7 +1146,7 @@ T 2 |     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
 T   |                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@5b651d5e
+C infinite_iter_068@5b651d5e
 A check main.nomi
 E 1
 N 0
@@ -1165,7 +1165,7 @@ T 2 |     Iter.repeat(1) |> Iter.each(fn _x -> Unit)
 T   |                       ^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:5
 T
-C TestInfiniteIter_Rejected@5e4d8b66
+C infinite_iter_069@5e4d8b66
 A check main.nomi
 E 1
 N 0
@@ -1184,7 +1184,7 @@ T 2 |     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
 T   |                                     ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:2:21
 T
-C TestInfiniteIter_Rejected@67c24091
+C infinite_iter_070@67c24091
 A check main.nomi
 E 1
 N 0
@@ -1203,7 +1203,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.to_list()
 T   |                           ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@6a76e2eb
+C infinite_iter_071@6a76e2eb
 A check main.nomi
 E 1
 N 0
@@ -1222,7 +1222,7 @@ T 2 |     _ = Iter.from(0) |> Iter.to_vector()
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@6c38a2a7
+C infinite_iter_072@6c38a2a7
 A check main.nomi
 E 1
 N 0
@@ -1241,7 +1241,7 @@ T 2 |     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
 T   |                                                    ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@6f28ec9f
+C infinite_iter_073@6f28ec9f
 A check main.nomi
 E 1
 N 0
@@ -1260,7 +1260,7 @@ T 2 |     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else
 T   |                                                                                     ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@7489074e
+C infinite_iter_074@7489074e
 A check main.nomi
 E 1
 N 0
@@ -1279,7 +1279,7 @@ T 2 |     _ = Range.from(1) |> Iter.to_list()
 T   |                          ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@7e874b86
+C infinite_iter_075@7e874b86
 A check main.nomi
 E 1
 N 0
@@ -1298,7 +1298,7 @@ T 2 |     _ = Iter.from(0) |> Iter.sort()
 T   |                         ^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@881901ba
+C infinite_iter_076@881901ba
 A check main.nomi
 E 1
 N 0
@@ -1317,7 +1317,7 @@ T 2 |     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
 T   |                                           ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@897a62ff
+C infinite_iter_077@897a62ff
 A check main.nomi
 E 1
 N 0
@@ -1336,7 +1336,7 @@ T 2 |     _ = Range.naturals() |> Iter.count()
 T   |                             ^^^^^^^^^^
 T   = note: `Range.naturals` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@8a3b73e8
+C infinite_iter_078@8a3b73e8
 A check main.nomi
 E 1
 N 0
@@ -1355,7 +1355,7 @@ T 2 |     _ = Iter.count(Iter.zip(Iter.from(0), Range.naturals()))
 T   |         ^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:29
 T
-C TestInfiniteIter_Rejected@8d6a4e7e
+C infinite_iter_079@8d6a4e7e
 A check main.nomi
 E 1
 N 0
@@ -1374,7 +1374,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.max()
 T   |                           ^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@8ea22da6
+C infinite_iter_080@8ea22da6
 A check main.nomi
 E 1
 N 0
@@ -1393,7 +1393,7 @@ T 2 |     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
 T   |                                                     ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:18
 T
-C TestInfiniteIter_Rejected@8fe1f6b5
+C infinite_iter_081@8fe1f6b5
 A check main.nomi
 E 1
 N 0
@@ -1412,7 +1412,7 @@ T 2 |     _ = Range.from(-1) |> Iter.to_list()
 T   |                           ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@95121fc0
+C infinite_iter_082@95121fc0
 A check main.nomi
 E 1
 N 0
@@ -1431,7 +1431,7 @@ T 2 |     _ = Iter.from(0) |> Iter.last()
 T   |                         ^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@96d961de
+C infinite_iter_083@96d961de
 A check main.nomi
 E 1
 N 0
@@ -1450,7 +1450,7 @@ T 2 |     _ = String.join(Iter.repeat("a"), separator: ",")
 T   |         ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:21
 T
-C TestInfiniteIter_Rejected@9f36f1b6
+C infinite_iter_084@9f36f1b6
 A check main.nomi
 E 1
 N 0
@@ -1469,7 +1469,7 @@ T 2 |     _ = Iter.repeat("a") |> String.join(", ")
 T   |                             ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@9fae860a
+C infinite_iter_085@9fae860a
 A check main.nomi
 E 1
 N 0
@@ -1488,7 +1488,7 @@ T 2 |     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
 T   |                         ^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@a123bfb1
+C infinite_iter_086@a123bfb1
 A check main.nomi
 E 1
 N 0
@@ -1507,7 +1507,7 @@ T 2 |     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@a41d61d1
+C infinite_iter_087@a41d61d1
 A check main.nomi
 E 1
 N 0
@@ -1526,7 +1526,7 @@ T 2 |     _ = Iter.from(0) |> Iter.frequencies()
 T   |                         ^^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@adce10fd
+C infinite_iter_088@adce10fd
 A check main.nomi
 E 1
 N 0
@@ -1545,7 +1545,7 @@ T 2 |     _ = Iter.concat([1, 2], Iter.repeat(3)) |> Iter.to_list()
 T   |                                                ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:29
 T
-C TestInfiniteIter_Rejected@af28ad83
+C infinite_iter_089@af28ad83
 A check main.nomi
 E 1
 N 0
@@ -1566,7 +1566,7 @@ T 4 |     _ = ys |> Iter.sum()
 T   |               ^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:10
 T
-C TestInfiniteIter_Rejected@b03a89df
+C infinite_iter_090@b03a89df
 A check main.nomi
 E 1
 N 0
@@ -1592,7 +1592,7 @@ T 9 |     |> Iter.to_list()
 T   |        ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@b4f94490
+C infinite_iter_091@b4f94490
 A check main.nomi
 E 1
 N 0
@@ -1611,7 +1611,7 @@ T 2 |     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
 T   |                                                          ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@bdafbcb0
+C infinite_iter_092@bdafbcb0
 A check main.nomi
 E 1
 N 0
@@ -1630,7 +1630,7 @@ T 2 |     _ = Iter.iterate(1, fn n -> n + 1) |> Iter.count()
 T   |                                           ^^^^^^^^^^
 T   = note: `Iter.iterate` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@be6374e1
+C infinite_iter_093@be6374e1
 A check main.nomi
 E 1
 N 0
@@ -1649,7 +1649,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@bf74e0b0
+C infinite_iter_094@bf74e0b0
 A check main.nomi
 E 1
 N 0
@@ -1668,7 +1668,7 @@ T 2 |     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
 T   |                                      ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:2:22
 T
-C TestInfiniteIter_Rejected@c2a59b5f
+C infinite_iter_095@c2a59b5f
 A check main.nomi
 E 1
 N 0
@@ -1692,7 +1692,7 @@ T 5 |         xs |> Iter.to_list()
 T   |               ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:4:14
 T
-C TestInfiniteIter_Rejected@c411b3d7
+C infinite_iter_096@c411b3d7
 A check main.nomi
 E 1
 N 0
@@ -1711,7 +1711,7 @@ T 2 |     Iter.repeat(1) |> Iter.run()
 T   |                       ^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:5
 T
-C TestInfiniteIter_Rejected@c4dcb4f2
+C infinite_iter_097@c4dcb4f2
 A check main.nomi
 E 1
 N 0
@@ -1730,7 +1730,7 @@ T 2 |     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
 T   |                                                           ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@c53d1b92
+C infinite_iter_098@c53d1b92
 A check main.nomi
 E 1
 N 0
@@ -1749,7 +1749,7 @@ T 2 |     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
 T   |                                                   ^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@c8172a39
+C infinite_iter_099@c8172a39
 A check main.nomi
 E 1
 N 0
@@ -1768,7 +1768,7 @@ T 2 |     _ = Iter.from(0) |> Iter.to_set()
 T   |                         ^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@c9128bf5
+C infinite_iter_100@c9128bf5
 A check main.nomi
 E 1
 N 0
@@ -1787,7 +1787,7 @@ T 2 |     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@d73a39a0
+C infinite_iter_101@d73a39a0
 A check main.nomi
 E 1
 N 0
@@ -1806,7 +1806,7 @@ T 2 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:2:26
 T
-C TestInfiniteIter_Rejected@d82818de
+C infinite_iter_102@d82818de
 A check main.nomi
 E 1
 N 0
@@ -1825,7 +1825,7 @@ T 2 |     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
 T   |                         ^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@d896178a
+C infinite_iter_103@d896178a
 A check main.nomi
 E 1
 N 0
@@ -1844,7 +1844,7 @@ T 2 |     _ = Iter.iterate(1, fn x -> x * 2) |> Iter.to_list()
 T   |                                           ^^^^^^^^^^^^
 T   = note: `Iter.iterate` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@dde3a8fd
+C infinite_iter_104@dde3a8fd
 A check main.nomi
 E 1
 N 0
@@ -1864,7 +1864,7 @@ T 3 |     _ = Iter.repeat(ok) |> Result.partition()
 T   |                            ^^^^^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:3:9
 T
-C TestInfiniteIter_Rejected@e042c5ed
+C infinite_iter_105@e042c5ed
 A check main.nomi
 E 1
 N 0
@@ -1883,7 +1883,7 @@ T 2 |     _ = Iter.to_list(Iter.map(Iter.from(0), fn x -> x + 1))
 T   |         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:31
 T
-C TestInfiniteIter_Rejected@e522ccba
+C infinite_iter_106@e522ccba
 A check main.nomi
 E 1
 N 0
@@ -1902,7 +1902,7 @@ T 2 |     _ = Iter.from(0) |> Iter.reverse()
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@ecf41cd0
+C infinite_iter_107@ecf41cd0
 A check main.nomi
 E 1
 N 0
@@ -1921,7 +1921,7 @@ T 2 |     _ = Iter.from(0) |> Iter.sum()
 T   |                         ^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@f04beb88
+C infinite_iter_108@f04beb88
 A check main.nomi
 E 1
 N 0
@@ -1940,7 +1940,7 @@ T 2 |     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
 T   |                                                       ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@f5c0091c
+C infinite_iter_109@f5c0091c
 A check main.nomi
 E 1
 N 0
@@ -1959,7 +1959,7 @@ T 2 |     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
 T   |                                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:2:9
 T
-C TestInfiniteIter_Rejected@faca8ec1
+C infinite_iter_110@faca8ec1
 A check main.nomi
 E 1
 N 0
@@ -1978,7 +1978,7 @@ T 2 |     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
 T   |                                   ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:2:19
 T
-C TestInfiniteIter_Rejected@ff4b2568
+C infinite_iter_111@ff4b2568
 A check main.nomi
 E 1
 N 0

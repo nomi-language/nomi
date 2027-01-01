@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@120101d5
+C route_literal_001@120101d5
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@15129c51
+C route_literal_002@15129c51
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T 12 |     [Route.to_with("GET /flags/{id}", wrap(flag3))]
 T    |      ^^^^^
 T    = help: `{id: Bool}` is read from text and written as text field by field, so each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@1d70a124
+C route_literal_003@1d70a124
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@1f7f4fad
+C route_literal_004@1f7f4fad
 A check main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@26fbaa46
+C route_literal_005@26fbaa46
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@3ece0a3b
+C route_literal_006@3ece0a3b
 A check main.nomi
 E 0
 N 0
@@ -300,7 +300,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@54b30820
+C route_literal_007@54b30820
 A check main.nomi
 E 0
 N 0
@@ -347,7 +347,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@5f5c773e
+C route_literal_008@5f5c773e
 A check main.nomi
 E 1
 N 0
@@ -399,7 +399,7 @@ T   |
 T 1 | import std::http.{Body, Entry, Request, Response, Route, ToResponse}
 T   |                                                   ^^^^^
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@7f5b802c
+C route_literal_009@7f5b802c
 A check main.nomi
 E 0
 N 0
@@ -446,7 +446,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@9915c02a
+C route_literal_010@9915c02a
 A check main.nomi
 E 0
 N 0
@@ -493,7 +493,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@9eda75e5
+C route_literal_011@9eda75e5
 A check main.nomi
 E 0
 N 0
@@ -540,7 +540,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@a852d4b0
+C route_literal_012@a852d4b0
 A check main.nomi
 E 0
 N 0
@@ -587,7 +587,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@b2fd35a6
+C route_literal_013@b2fd35a6
 A check main.nomi
 E 1
 N 0
@@ -639,7 +639,7 @@ T    |
 T 12 |     [Route.to_with("GET /n/{id}", fn _, p -> Response{body: Body.Text("${p.id + 1}")})]
 T    |                                                                               ^
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@cb869a19
+C route_literal_014@cb869a19
 A check main.nomi
 E 0
 N 0
@@ -686,7 +686,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@f313a117
+C route_literal_015@f313a117
 A check main.nomi
 E 1
 N 0
@@ -745,7 +745,7 @@ T 12 |     [Route.to_with("GET /flags/{id}", flag)]
 T    |      ^^^^^
 T    = help: `{id: Bool}` is read from text and written as text field by field, so each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
 T
-C TestTargetLiteral_RouteArgumentTypedByTheHandler@f43bbc4d
+C route_literal_016@f43bbc4d
 A check main.nomi
 E 0
 N 0
@@ -792,7 +792,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetLiteral_RouteParameters@36102c86
+C route_literal_017@36102c86
 A check main.nomi
 E 1
 N 0
@@ -814,7 +814,7 @@ T   |
 T 5 |     n: Int = r
 T   |              ^
 T
-C TestTargetLiteral_RouteParameters@9bf4f4d4
+C route_literal_018@9bf4f4d4
 A check main.nomi
 E 1
 N 0
@@ -836,7 +836,7 @@ T   |
 T 5 |     n: Int = r
 T   |              ^
 T
-C TestTargetLiteral_RouteParameters@eb3cac7b
+C route_literal_019@eb3cac7b
 A check main.nomi
 E 1
 N 0

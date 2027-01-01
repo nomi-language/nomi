@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestDistinctExpectedArgs_TheCallFormRunsAtTheInstanceExpected@fbbffe1a
+C distinct_expected_args_001@fbbffe1a
 A run main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ T Tagged("n", 6)
 T Ids([7, 8])
 T [-1]
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@22cef268
+C distinct_expected_args_002@22cef268
 A run main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 22 |     a: Short<PositiveInt> = Short([1, 0])
 T    |                                       ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@3893b13d
+C distinct_expected_args_003@3893b13d
 A run main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 22 |     c: Loud<PositiveInt> = Loud([0])
 T    |                                  ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@5b6a4f95
+C distinct_expected_args_004@5b6a4f95
 A run main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 22 |     d: Tagged<PositiveInt> = Tagged(("n", 0))
 T    |                                           ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@91c97868
+C distinct_expected_args_005@91c97868
 A run main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T 22 |     e: Ids<PositiveInt> = Ids([0])
 T    |                                ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@afddd86a
+C distinct_expected_args_006@afddd86a
 A run main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T 22 |     dbg total(Short([0]))
 T    |                      ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@e771da1e
+C distinct_expected_args_007@e771da1e
 A run main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 22 |     b: Sorted2<PositiveInt> = Sorted2(0, 2)
 T    |                                       ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@ee23294b
+C distinct_expected_args_008@ee23294b
 A run main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 22 |     a: Short<PositiveInt> = Short([1, 2, 3])
 T    |                                   ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<PositiveInt>>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralRunsAtTheInstanceExpected@0f02f76b
+C distinct_expected_args_009@0f02f76b
 A run main.nomi
 E 0
 N 0
@@ -389,7 +389,7 @@ T Loud([8])
 T [Ids([9]), Ids([10, 11])]
 T Ids([-1])
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@06a73742
+C distinct_expected_args_010@06a73742
 A run main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T 19 |     a: Kvs<PositiveInt> = Kvs{"a" => 0}
 T    |                                      ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@4ed9f96a
+C distinct_expected_args_011@4ed9f96a
 A run main.nomi
 E 1
 N 0
@@ -463,7 +463,7 @@ T 19 |     a: Loud<PositiveInt> = Loud[]
 T    |                            ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Loud.option_from(...)`, an `Option<Loud<PositiveInt>>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@709e61ee
+C distinct_expected_args_012@709e61ee
 A run main.nomi
 E 1
 N 0
@@ -500,7 +500,7 @@ T 19 |     a: Ids<PositiveInt> = Ids[1, 0]
 T    |                                  ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@b4461db8
+C distinct_expected_args_013@b4461db8
 A run main.nomi
 E 1
 N 0
@@ -537,7 +537,7 @@ T 19 |     a: Tags<PositiveInt> = Tags[0]
 T    |                                 ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@ca9eecd9
+C distinct_expected_args_014@ca9eecd9
 A run main.nomi
 E 1
 N 0
@@ -574,7 +574,7 @@ T 19 |     a: Loud<PositiveInt> = Loud[0]
 T    |                                 ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@eff7df75
+C distinct_expected_args_015@eff7df75
 A run main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T 19 |     a: Path<PositiveInt> = Path[0]
 T    |                                 ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@f78c54cd
+C distinct_expected_args_016@f78c54cd
 A run main.nomi
 E 1
 N 0

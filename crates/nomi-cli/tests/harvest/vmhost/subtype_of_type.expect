@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 55
 declared-cases 0
 failing 0
-C TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside@0a328a7e
+C subtype_of_type_001@0a328a7e
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T dbg line 12: Held(({low: 1, high: 2})) = Held(Span{low: 1, high: 2})
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside@33e8a7f3
+C subtype_of_type_002@33e8a7f3
 A run main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 12 |     dbg Held(({low: 4, high: 3}))
 T    |               ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Held.option_from(...)`, an `Option<Held>`
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside@fdbd205e
+C subtype_of_type_003@fdbd205e
 A run main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T 12 |     dbg Held({low: 4, high: 3})
 T    |              ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Held.option_from(...)`, an `Option<Held>`
 T
-C TestSubtypeOfType_ATypeOverASubtypeOfATypeNamesItsCallForm@18429d24
+C subtype_of_type_004@18429d24
 A run main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T dbg line 22: Top(Outer(["a"])) = Outer(Over(["a"]))
 T
-C TestSubtypeOfType_ATypeOverASubtypeOfATypeNamesItsCallForm@da037063
+C subtype_of_type_005@da037063
 A run main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T 22 |     dbg Top(["a"])
 T    |             ^^^^^
 T    = help: Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@2f472c08
+C subtype_of_type_006@2f472c08
 A run main.nomi
 E 1
 N 0
@@ -219,7 +219,7 @@ T   |
 T 4 |     dbg lib.FewBag{"a" => 1}
 T   |         ^^^
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@40f1d960
+C subtype_of_type_007@40f1d960
 A run main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T   |
 T 4 |     s: lib.FewSecret = lib.Secret([1])
 T   |                            ^^^^^^
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@41a9dc45
+C subtype_of_type_008@41a9dc45
 A run main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T 4 |     dbg lib.FewSecret([1])
 T   |                       ^^^
 T   = help: FewSecret is a subtype of Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `FewSecret.option_from(...)`
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@58049bb5
+C subtype_of_type_009@58049bb5
 A run main.nomi
 E 1
 N 0
@@ -401,7 +401,7 @@ T   |
 T 4 |     dbg lib.FewSecret(lib.Secret[1])
 T   |                       ^^^
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@5a471a79
+C subtype_of_type_010@5a471a79
 A run main.nomi
 E 1
 N 0
@@ -463,7 +463,7 @@ T 4 |     s: lib.FewSecret = [1]
 T   |                        ^^^
 T   = help: FewSecret is a subtype of Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `FewSecret.option_from(...)`
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@72508969
+C subtype_of_type_011@72508969
 A run main.nomi
 E 0
 N 0
@@ -521,7 +521,7 @@ S
 T dbg line 5: (lib.FewIds[1, 2], b, lib.FewIds(lib.Ids([4])), lib.Admin(lib.UserId(5))) = (Ids([1, 2]), Ids([3]), Ids([4]), UserId(5))
 T dbg line 6: lib.size(lib.few()) = 2
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@8b31476f
+C subtype_of_type_012@8b31476f
 A run main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T   |
 T 4 |     dbg lib.FewHidden(1, "x")
 T   |            ^
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@afd5f814
+C subtype_of_type_013@afd5f814
 A run main.nomi
 E 1
 N 0
@@ -641,7 +641,7 @@ T   |
 T 4 |     dbg lib.FewSecret[1, 2]
 T   |         ^^^
 T
-C TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes@f070fe13
+C subtype_of_type_014@f070fe13
 A run main.nomi
 E 1
 N 0
@@ -701,7 +701,7 @@ T   |
 T 4 |     dbg lib.FewBag{}
 T   |         ^^^
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@132707cd
+C subtype_of_type_015@132707cd
 A run main.nomi
 E 1
 N 0
@@ -818,7 +818,7 @@ T 100 |     dbg One(Few([1, 2, 3]))
 T     |             ^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@15faabb2
+C subtype_of_type_016@15faabb2
 A run main.nomi
 E 1
 N 0
@@ -936,7 +936,7 @@ T 100 |     r: Root = UserId(5)
 T     |               ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@1884720f
+C subtype_of_type_017@1884720f
 A run main.nomi
 E 1
 N 0
@@ -1053,7 +1053,7 @@ T 100 |     dbg Good(0, "x")
 T     |         ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Good.option_from(...)`, an `Option<Good>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@22443707
+C subtype_of_type_018@22443707
 A run main.nomi
 E 1
 N 0
@@ -1171,7 +1171,7 @@ T 100 |     o: One = Few[1, 2, 3]
 T     |              ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@2257dd61
+C subtype_of_type_019@2257dd61
 A run main.nomi
 E 1
 N 0
@@ -1288,7 +1288,7 @@ T 100 |     dbg FewIds(Ids([1, 2, 3]))
 T     |                ^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewIds.option_from(...)`, an `Option<FewIds<Int>>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@3419f78f
+C subtype_of_type_020@3419f78f
 A run main.nomi
 E 1
 N 0
@@ -1405,7 +1405,7 @@ T 100 |     dbg Tight(1, 9)
 T     |         ^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@37c90af0
+C subtype_of_type_021@37c90af0
 A run main.nomi
 E 1
 N 0
@@ -1522,7 +1522,7 @@ T 100 |     dbg Team{lead: UserId(50)}
 T     |                    ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Admin.option_from(...)`, an `Option<Admin>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@3c625540
+C subtype_of_type_022@3c625540
 A run main.nomi
 E 1
 N 0
@@ -1639,7 +1639,7 @@ T 100 |     dbg TwoLots[]
 T     |         ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `TwoLots.option_from(...)`, an `Option<TwoLots>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@3db655c6
+C subtype_of_type_023@3db655c6
 A run main.nomi
 E 1
 N 0
@@ -1757,7 +1757,7 @@ T 100 |     a: Admin = UserId(50)
 T     |                ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Admin.option_from(...)`, an `Option<Admin>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@47a2fb38
+C subtype_of_type_024@47a2fb38
 A run main.nomi
 E 1
 N 0
@@ -1875,7 +1875,7 @@ T 100 |     x: Tight = Ordered(1, 9)
 T     |                ^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@50b1ebda
+C subtype_of_type_025@50b1ebda
 A run main.nomi
 E 1
 N 0
@@ -1993,7 +1993,7 @@ T 100 |     all: List<Admin> = [UserId(1), UserId(50)]
 T     |                                    ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Admin.option_from(...)`, an `Option<Admin>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@610dc45b
+C subtype_of_type_026@610dc45b
 A run main.nomi
 E 1
 N 0
@@ -2110,7 +2110,7 @@ T 100 |     dbg One[1, 2, 3]
 T     |         ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@63415c36
+C subtype_of_type_027@63415c36
 A run main.nomi
 E 1
 N 0
@@ -2227,7 +2227,7 @@ T 100 |     dbg Tight(2, 1)
 T     |         ^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@6b1b860d
+C subtype_of_type_028@6b1b860d
 A run main.nomi
 E 1
 N 0
@@ -2344,7 +2344,7 @@ T 100 |     dbg Tight(Ordered((2, 1)))
 T     |               ^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@756b8dc1
+C subtype_of_type_029@756b8dc1
 A run main.nomi
 E 1
 N 0
@@ -2461,7 +2461,7 @@ T 100 |     dbg Admin(UserId(50))
 T     |               ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Admin.option_from(...)`, an `Option<Admin>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@7e044dd5
+C subtype_of_type_030@7e044dd5
 A run main.nomi
 E 1
 N 0
@@ -2579,7 +2579,7 @@ T 100 |     k: FewKvs = Kvs{"a" => 1, "b" => 2, "c" => 3}
 T     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewKvs.option_from(...)`, an `Option<FewKvs>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@898148c1
+C subtype_of_type_031@898148c1
 A run main.nomi
 E 1
 N 0
@@ -2697,7 +2697,7 @@ T 100 |     o: One = [1, 2, 3]
 T     |              ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@932d1989
+C subtype_of_type_032@932d1989
 A run main.nomi
 E 1
 N 0
@@ -2815,7 +2815,7 @@ T 100 |     g: Good = Pair(0, "x")
 T     |               ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Good.option_from(...)`, an `Option<Good>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@96418607
+C subtype_of_type_033@96418607
 A run main.nomi
 E 1
 N 0
@@ -2933,7 +2933,7 @@ T 100 |     x: FewIds<Int> = Ids[1, 2, 3]
 T     |                      ^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewIds.option_from(...)`, an `Option<FewIds<Int>>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@a2568708
+C subtype_of_type_034@a2568708
 A run main.nomi
 E 1
 N 0
@@ -3050,7 +3050,7 @@ T 100 |     dbg Good(Pair((0, "x")))
 T     |              ^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Good.option_from(...)`, an `Option<Good>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@b5941818
+C subtype_of_type_035@b5941818
 A run main.nomi
 E 1
 N 0
@@ -3168,7 +3168,7 @@ T 100 |     r: Root = UserId(50)
 T     |               ^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@c209a242
+C subtype_of_type_036@c209a242
 A run main.nomi
 E 1
 N 0
@@ -3285,7 +3285,7 @@ T 100 |     dbg FewIds[1, 2, 3]
 T     |         ^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewIds.option_from(...)`, an `Option<FewIds<Int>>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@caac64ae
+C subtype_of_type_037@caac64ae
 A run main.nomi
 E 1
 N 0
@@ -3402,7 +3402,7 @@ T 100 |     dbg One[1, 2]
 T     |         ^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@cce49f5b
+C subtype_of_type_038@cce49f5b
 A run main.nomi
 E 1
 N 0
@@ -3519,7 +3519,7 @@ T 100 |     dbg FewKvs{"a" => 1, "b" => 2, "c" => 3}
 T     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewKvs.option_from(...)`, an `Option<FewKvs>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@e7a058c9
+C subtype_of_type_039@e7a058c9
 A run main.nomi
 E 1
 N 0
@@ -3637,7 +3637,7 @@ T 100 |     x: Tight = Ordered(2, 1)
 T     |                ^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled@fc9ea416
+C subtype_of_type_040@fc9ea416
 A run main.nomi
 E 1
 N 0
@@ -3755,7 +3755,7 @@ T 100 |     k: FewKvs = {"a" => 1, "b" => 2, "c" => 3}
 T     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewKvs.option_from(...)`, an `Option<FewKvs>`
 T
-C TestSubtypeOfType_EveryLiteralFormRuns@14935cdf
+C subtype_of_type_041@14935cdf
 A run main.nomi
 E 0
 N 0
@@ -3922,7 +3922,7 @@ T dbg line 135: (rank(UserId(4)), rank(UserId(40))) = ("admin 4", "user")
 T dbg line 136: (a == UserId(5), One[1] == Few[1], Admin.option_from(UserId(50))) = (True, True, None)
 T dbg line 138: first = 8
 T
-C TestSubtypeOfType_OverATypeOverASubtype@313e9524
+C subtype_of_type_042@313e9524
 A run main.nomi
 E 1
 N 0
@@ -3973,7 +3973,7 @@ T 34 |     dbg Sub(Over["a", "b", "c"])
 T    |             ^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sub.option_from(...)`, an `Option<Sub>`
 T
-C TestSubtypeOfType_OverATypeOverASubtype@391014aa
+C subtype_of_type_043@391014aa
 A run main.nomi
 E 1
 N 0
@@ -4024,7 +4024,7 @@ T 34 |     dbg Sub(["a", "b"])
 T    |             ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sub.option_from(...)`, an `Option<Sub>`
 T
-C TestSubtypeOfType_OverATypeOverASubtype@4f86c11e
+C subtype_of_type_044@4f86c11e
 A run main.nomi
 E 1
 N 0
@@ -4075,7 +4075,7 @@ T 34 |     _x: Sub = ["a", "b"]
 T    |               ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sub.option_from(...)`, an `Option<Sub>`
 T
-C TestSubtypeOfType_OverATypeOverASubtype@9af0ea24
+C subtype_of_type_045@9af0ea24
 A run main.nomi
 E 0
 N 0
@@ -4138,7 +4138,7 @@ T dbg line 42: t = Outer(Over(["g"]))
 T dbg line 43: Low(Id(5)) = Id(5)
 T dbg line 44: Sub.option_from(Over(["a", "b"])) = None
 T
-C TestSubtypeOfType_OverATypeOverASubtype@cec23939
+C subtype_of_type_046@cec23939
 A run main.nomi
 E 1
 N 0
@@ -4189,7 +4189,7 @@ T 34 |     dbg Low(Id(0))
 T    |             ^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestSubtypeOfType_OverATypeOverASubtype@e5ac55a9
+C subtype_of_type_047@e5ac55a9
 A run main.nomi
 E 1
 N 0
@@ -4240,7 +4240,7 @@ T 34 |     dbg Low(Id(50))
 T    |             ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestSubtypeOfType_OverATypeOverASubtype@f2dfccb1
+C subtype_of_type_048@f2dfccb1
 A run main.nomi
 E 1
 N 0
@@ -4291,7 +4291,7 @@ T 34 |     dbg Sub["a", "b", "c", "d"]
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sub.option_from(...)`, an `Option<Sub>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@39472f06
+C subtype_of_type_049@39472f06
 A run main.nomi
 E 1
 N 0
@@ -4332,7 +4332,7 @@ T 24 |     _l: Lowest = Held({low: 4, high: 9})
 T    |                  ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Lowest.option_from(...)`, an `Option<Lowest>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@615fe0fd
+C subtype_of_type_050@615fe0fd
 A run main.nomi
 E 0
 N 0
@@ -4380,7 +4380,7 @@ T dbg line 29: Outer(Held({low: 1, high: 6})) = Outer(Held(Span{low: 1, high: 6}
 T dbg line 31: n = Held(Span{low: 2, high: 7})
 T dbg line 32: Low.option_from(Held({low: 9, high: 9})) = None
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@b479a90d
+C subtype_of_type_051@b479a90d
 A run main.nomi
 E 1
 N 0
@@ -4421,7 +4421,7 @@ T 24 |     dbg Low(Held(Span{low: 4, high: 3}))
 T    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@cc06322d
+C subtype_of_type_052@cc06322d
 A run main.nomi
 E 1
 N 0
@@ -4462,7 +4462,7 @@ T 24 |     _l: Low = Held({low: 4, high: 3})
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@d2f25c74
+C subtype_of_type_053@d2f25c74
 A run main.nomi
 E 1
 N 0
@@ -4503,7 +4503,7 @@ T 24 |     dbg Outer(Held({low: 3, high: 2}))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@d6ed795f
+C subtype_of_type_054@d6ed795f
 A run main.nomi
 E 1
 N 0
@@ -4544,7 +4544,7 @@ T 24 |     _l: Low = Held({low: 7, high: 9})
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestSubtypeOfType_OverATypeOverAValidatedStruct@e64e1aba
+C subtype_of_type_055@e64e1aba
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestDotVariant_AliasThroughTheDotIsAFrontEndError@e6ae0cd7
+C listelement_001@e6ae0cd7
 A run main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 7 |   m: Option<Int> = .Nothing
 T   |                    ^
 T
-C TestListElement_GenuineMismatchStillRefuses@c7a7e9ad
+C listelement_002@c7a7e9ad
 A run main.nomi
 E 1
 N 0

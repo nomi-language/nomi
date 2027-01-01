@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestCheckedLiteral_ResultHabitsGetAHint@397611b7
+C checked_literals_url_001@397611b7
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T    |
 T 11 |     _ = f("x")
 T    |         ^
 T
-C TestCheckedLiteral_ResultHabitsGetAHint@6fd05679
+C checked_literals_url_002@6fd05679
 A run main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T 4 |     must Url"https://example.com/${v}"
 T   |     ^^^^
 T   = help: remove the `must`: the value is not wrapped
 T
-C TestCheckedLiteral_ResultHabitsGetAHint@8fc99eee
+C checked_literals_url_003@8fc99eee
 A run main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T 4 |     Ok(try Url"https://example.com/${v}")
 T   |        ^^^
 T   = help: a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `try`
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@143dd151
+C checked_literals_url_004@143dd151
 A run main.nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T   |
 T 9 |     _ = Url"https://${v}/greet"
 T   |                     ^
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@1d8525fd
+C checked_literals_url_005@1d8525fd
 A run main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T   |
 T 9 |     _ = Url"https://example.com${v}/a"
 T   |                                ^
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@2d4f70e7
+C checked_literals_url_006@2d4f70e7
 A run main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T   |
 T 9 |     _ = Url"${v}://example.com/"
 T   |             ^
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@71d40122
+C checked_literals_url_007@71d40122
 A run main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T   |
 T 9 |     _ = Url"https://${v}/greet"
 T   |                     ^
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@b8af6711
+C checked_literals_url_008@b8af6711
 A run main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T    |
 T 19 |     _ = Url"https://${v}/greet"
 T    |                     ^
 T
-C TestCheckedLiteral_UrlRefusesUnescapableSlots@fb3d9daf
+C checked_literals_url_009@fb3d9daf
 A run main.nomi
 E 1
 N 0

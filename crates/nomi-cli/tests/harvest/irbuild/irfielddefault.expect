@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRFieldDefault_DerivedStructDebug@a7d73b56
+C irfielddefault_001@a7d73b56
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 T dbg line 7: Point{x: 3} = Point{x: 3, label: "origin \"0\"", ok: True}
 T dbg line 8: Point{x: -1, label: "a\nb", ok: False} = Point{x: -1, label: "a\nb", ok: False}
 T
-C TestIRFieldDefault_OrderAndScope@37a6c125
+C irfielddefault_002@37a6c125
 A run main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ T 115
 T a
 T 6
 T
-C TestIRFieldDefault_TourUserDefaults@f4025d99
+C irfielddefault_003@f4025d99
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ T dbg line 9: alice.age = 30
 T dbg line 13: bob.age = 0
 T dbg line 20: carol = User{name: "Carol", age: 28}
 T
-C TestIRNominalDebug_TourDbgKinds@c51a74b0
+C irfielddefault_004@c51a74b0
 A run main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ T dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
 T dbg line 15: Status.Pending(7) = Pending(7)
 T dbg line 16: Email("a@b.com") = Email("a@b.com")
 T
-C TestIRNominalDisplay_InspectNamed@1994cf37
+C irfielddefault_005@1994cf37
 A run main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ T P{x: 2, s: "q\"q"}
 T B(3)
 T A
 T
-C TestIRNominalDisplay_TourPrintUser@719613d4
+C irfielddefault_006@719613d4
 A run main.nomi
 E 0
 N 0

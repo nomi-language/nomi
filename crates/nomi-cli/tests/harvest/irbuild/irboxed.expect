@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 1
 failing 1
-C TestIRBoxedExistential_DebugOfEmbedsEnumWithItsOwnDebug@285f02f9
+C irboxed_001@285f02f9
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ T a shape of radius 6
 T a shape of radius 4
 T dbg line 58: s = a shape of radius 4
 T
-C TestIRBoxedExistential_DisplayOfAContainerOfAnEmbedsEnum@e9f45f57
+C irboxed_002@e9f45f57
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T Vector[shape 3]
 T {shape 4 => [shape 5]}
 T [[shape 6], [7]]
 T
-C TestIRBoxedExistential_DisplayOfAStdContainerWithItsOwnImpl@14720576
+C irboxed_003@14720576
 A run main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ T Err(bad)
 T [Some(1), Some([shape 2])]
 T True
 T
-C TestIRBoxedExistential_EmbedsEnumSourceAsIterOfDisplay@18dfda76
+C irboxed_004@18dfda76
 A run main.nomi
 E 0
 N 0
@@ -224,7 +224,7 @@ T shape 1,dot
 T shape 1
 T shape 1,dot
 T
-C TestIRBoxedExistential_OnlyWhereTheValueNamesNoImpl@b6539945
+C irboxed_005@b6539945
 A run main.nomi
 E 0
 N 0
@@ -298,7 +298,7 @@ S end
 S
 S
 T
-C TestIRBoxedExistential_RendersAsTheValue@c8deae08
+C irboxed_006@c8deae08
 A test --all --timeout 0 boxed_test.nomi
 E 1
 N 1
@@ -338,7 +338,7 @@ T       ys
 T         = [["s"]]
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRBoxedExistential_StdInterfacesBoxOnlyWhereTheValueNamesNoImpl@d2470028
+C irboxed_007@d2470028
 A run main.nomi
 E 0
 N 0
@@ -409,7 +409,7 @@ S end
 S
 S
 T
-C TestIRExistentialBounds_CompareAndHashAsTheMachineDoes@4e35c41c
+C irboxed_008@4e35c41c
 A run main.nomi
 E 0
 N 0
@@ -450,7 +450,7 @@ S end
 S
 S
 T
-C TestIRExistentialEquality_IsOneInterfaceComparison@63626193
+C irboxed_009@63626193
 A run main.nomi
 E 0
 N 0

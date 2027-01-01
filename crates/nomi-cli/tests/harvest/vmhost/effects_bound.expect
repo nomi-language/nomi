@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestAbstractBodies_HoldACallThroughTheBound@0fafbc86
+C effects_bound_001@0fafbc86
 A check genlib.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T    |                      ^^
 T    = help: reached from `built`; `built` calls `make` through an interface, and any implementation of it counts, including `Make.make for Config`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@71e4d7b1
+C effects_bound_002@71e4d7b1
 A check genlib.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@a4da255c
+C effects_bound_003@a4da255c
 A check genlib.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T    |             ^^
 T    = help: reached from `read_value`; `read_value` calls `from_sql` through an interface, and any implementation of it counts, including `FromSql.from_sql for Path`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@ab91018c
+C effects_bound_004@ab91018c
 A check genlib.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_ACallThroughTheBoundReachesAnotherFilesImplementation@62fa6a3c
+C effects_bound_005@62fa6a3c
 A check genlib.nomi
 E 1
 N 0
@@ -241,7 +241,7 @@ T    |             ^^
 T    = help: reached from `built`; `built` calls `make` through an interface, and any implementation of it counts, including `Make.make for Token`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_ACallThroughTheBoundReachesAnotherFilesImplementation@ac028ebd
+C effects_bound_006@ac028ebd
 A check genlib.nomi
 E 1
 N 0
@@ -315,7 +315,7 @@ T    |             ^^
 T    = help: reached from `read_value`; `read_value` calls `from_sql` through an interface, and any implementation of it counts, including `FromSql.from_sql for Path`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AConsumersImplementationIsTheConsumers@4b884880
+C effects_bound_007@4b884880
 A check app/main.nomi
 E 1
 N 0
@@ -383,7 +383,7 @@ T    |                      ^^
 T    = help: reached from `main`; `main` calls `built`; `built` calls `Make.make for Config`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AConsumersImplementationIsTheConsumers@7031510d
+C effects_bound_008@7031510d
 A check genlib/genlib.nomi
 E 0
 N 0
@@ -444,7 +444,7 @@ S
 S
 T ok genlib/genlib.nomi
 T
-C TestEffectRoots_AConsumersImplementationIsTheConsumers@94202687
+C effects_bound_009@94202687
 A check app/main.nomi
 E 0
 N 0

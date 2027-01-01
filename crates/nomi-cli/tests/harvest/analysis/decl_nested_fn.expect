@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestDeclNestedFn_BodyErrorIsReported@058bd79c
+C decl_nested_fn_001@058bd79c
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 5 |             "nope"
 T   |             ^^^^^^
 T   = note: the return type is declared here: main.nomi:4:23
 T
-C TestDeclNestedFn_BodyErrorIsReported@a9a52844
+C decl_nested_fn_002@a9a52844
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 3 |         "nope"
 T   |         ^^^^^^
 T   = note: the return type is declared here: main.nomi:2:19
 T
-C TestDeclNestedFn_BodyErrorIsReported@b3484ceb
+C decl_nested_fn_003@b3484ceb
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T 6 |             "nope"
 T   |             ^^^^^^
 T   = note: the return type is declared here: main.nomi:5:23
 T
-C TestDeclNestedFn_IsChecked@44aa1e0e
+C decl_nested_fn_004@44aa1e0e
 A check main.nomi
 E 1
 N 0

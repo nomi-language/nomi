@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestHostTypeIdentity_SameNameInTwoFilesIsTwoTypes@13683823
+C host_type_identity_001@13683823
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T   |
 T 9 |   take(beta.open())
 T   |        ^^^^^^^^^^^
 T
-C TestHostTypeIdentity_UserHostTypeAcrossTwoFilesAndTwoBuilds@b81074ce
+C host_type_identity_002@b81074ce
 A check main.nomi
 E 1
 N 0

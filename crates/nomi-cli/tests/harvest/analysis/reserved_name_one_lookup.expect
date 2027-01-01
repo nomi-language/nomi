@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestReservedName_DeclarationSiteHasOnlyTheReservation@df36c2df
+C reserved_name_one_lookup_001@df36c2df
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 1 | struct List
 T   |        ^^^^
 T
-C TestReservedName_OrderingRedeclaredHasNoFollowOnMismatch@76240aa0
+C reserved_name_one_lookup_002@76240aa0
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | enum Ordering
 T   |      ^^^^^^^^
 T
-C TestReservedName_OrdinaryShadowingOfAnImportedFileStillWorks@4dff026b
+C reserved_name_one_lookup_003@4dff026b
 A check main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 S
 T ok main.nomi
 T
-C TestReservedName_PreludeTypesResolveOneWay@0e80b966
+C reserved_name_one_lookup_004@0e80b966
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 1 | struct Ordering
 T   |        ^^^^^^^^
 T
-C TestReservedName_PreludeTypesResolveOneWay@8558c235
+C reserved_name_one_lookup_005@8558c235
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestReservedName_PreludeTypesResolveOneWay@d062b9b0
+C reserved_name_one_lookup_006@d062b9b0
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestReservedName_PreludeTypesResolveOneWay@d2a466ac
+C reserved_name_one_lookup_007@d2a466ac
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T   |
 T 1 | struct List
 T   |        ^^^^
 T
-C TestReservedName_RedeclarationDoesNotReshapeStdType@d70196de
+C reserved_name_one_lookup_008@d70196de
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestReservedName_SelectiveImportCollisionStillRejected@57e69389
+C reserved_name_one_lookup_009@57e69389
 A check main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T   |                ^^^^^
 T   = help: pick a different name
 T   = note: 'Level' is first defined here: main.nomi:3:6
 T
-C TestReservedName_TypeAndExpressionPositionsResolveToOneDeclaration@89ee4753
+C reserved_name_one_lookup_010@89ee4753
 A check main.nomi
 E 1
 N 0

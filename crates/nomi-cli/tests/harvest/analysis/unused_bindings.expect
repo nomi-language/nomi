@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestUnusedBinding_ArmPatternBindingNeverRead@71fa685a
+C unused_bindings_001@71fa685a
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 4 |     Some(v) -> 1
 T   |          ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_ArmPatternBindingNeverRead@918c4890
+C unused_bindings_002@918c4890
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 4 |     Err(e) -> 0
 T   |         ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_ArmPatternBindingNeverRead@b3d864e5
+C unused_bindings_003@b3d864e5
 A check main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T 4 |     [x, ..rest] -> x
 T   |           ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_ArmPatternBindingNeverRead@f7c8209f
+C unused_bindings_004@f7c8209f
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T 3 |   if Some(v) = m then
 T   |           ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_AssertPatternBindingNeverRead@68213a02
+C unused_bindings_005@68213a02
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T 3 |   assert Some(value) = Some(1)
 T   |               ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_AssertPatternBindingReadIsAccepted@c94e559d
+C unused_bindings_006@c94e559d
 A check main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_DestructuredParameterNeverRead@64e5663a
+C unused_bindings_007@64e5663a
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T 7 |   _ = Iter.map([P{x: 1, y: 2}], fn {x:, y:} -> x) |> Iter.to_list()
 T   |                                         ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedBinding_DestructuredParameterNeverRead@b577ba9c
+C unused_bindings_008@b577ba9c
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 2 | fn first((a, b): (Int, Int)) -> Int
 T   |              ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedBinding_DestructuredParameterNeverRead@cf3aa268
+C unused_bindings_009@cf3aa268
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T 3 |   _ = Iter.map([("a", 1)], fn (word, count) -> count) |> Iter.to_list()
 T   |                                ^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnusedBinding_DiscardBindingDoesNotEnterScope@828324d5
+C unused_bindings_010@828324d5
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 4 |   _total
 T   |   ^^^^^^
 T
-C TestUnusedBinding_DiscardParameterDoesNotEnterScope@a5f4e5c3
+C unused_bindings_011@a5f4e5c3
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T   |
 T 3 |   _value
 T   |   ^^^^^^
 T
-C TestUnusedBinding_DoubleUnderscoreBindingEntersScope@d67e9215
+C unused_bindings_012@d67e9215
 A check main.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_LocalBindingNeverRead@018bb9da
+C unused_bindings_013@018bb9da
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T 3 |   total =
 T   |   ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_MapPatternKeyReadsBinding@0384eb76
+C unused_bindings_014@0384eb76
 A check main.nomi
 E 0
 N 0
@@ -297,7 +297,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_PatternBindingAcceptedForms@74a2d83f
+C unused_bindings_015@74a2d83f
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T 8 |   _ = Iter.map([P{x: 1, y: 2}], fn {x:} -> x) |> Iter.to_list()
 T   |                                    ^^^^
 T   = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestUnusedBinding_ReadBindingIsAccepted@28f67c7c
+C unused_bindings_016@28f67c7c
 A check main.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_ShadowedBindingMustBeReadBeforeShadow@e6fd1a9a
+C unused_bindings_017@e6fd1a9a
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T 3 |   name = "Jane"
 T   |   ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnusedBinding_ShortDiscardBindingDoesNotEnterScope@d86c15c8
+C unused_bindings_018@d86c15c8
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_SubtypeShadowingIsAccepted@c6281612
+C unused_bindings_019@c6281612
 A check main.nomi
 E 0
 N 0
@@ -402,7 +402,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBinding_WildcardPatternIsIgnored@eff44e6b
+C unused_bindings_020@eff44e6b
 A check main.nomi
 E 0
 N 0
@@ -417,7 +417,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedBindings_AComparisonWrittenAsAPatternReportsOnlyItsHelp@4dd2b3de
+C unused_bindings_021@4dd2b3de
 A check main.nomi
 E 1
 N 0

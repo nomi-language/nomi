@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestBareImplCall_DefaultBesideRivalRequirement@e880de5b
+C sameimplgeneric_001@e880de5b
 A run main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 T named:a!
 T tagged:a
 T
-C TestSameImplBareCall_GenericOwnerFunctions@227d94af
+C sameimplgeneric_002@227d94af
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T True
 T
-C TestSameImplBareCall_GenericOwnerFunctions@30e1c685
+C sameimplgeneric_003@30e1c685
 A run main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ T True
 T True
 T False
 T
-C TestSameImplBareCall_GenericOwnerFunctions@33fcf61c
+C sameimplgeneric_004@33fcf61c
 A run main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 T True
 T False
 T
-C TestSameImplBareCall_GenericOwnerFunctions@507db613
+C sameimplgeneric_005@507db613
 A run main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T 30
 T
-C TestSameImplBareCall_GenericOwnerFunctions@739d0615
+C sameimplgeneric_006@739d0615
 A run main.nomi
 E 0
 N 0
@@ -225,7 +225,7 @@ S
 S
 T 2
 T
-C TestSameImplBareCall_GenericOwnerFunctions@b5994eaa
+C sameimplgeneric_007@b5994eaa
 A run main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T 2
 T
-C TestSameImplBareCall_GenericOwnerFunctions@f3711127
+C sameimplgeneric_008@f3711127
 A run main.nomi
 E 0
 N 0

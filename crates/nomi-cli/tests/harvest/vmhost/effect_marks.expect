@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 2
 failing 0
-C TestEffectMarks_ADbg@a3bdea39
+C effect_marks_001@a3bdea39
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -69,7 +69,7 @@ T   dbg line 4: n * 2 = 4
 T   dbg line 43: double(2) == 4 = True
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectMarks_Chains@103a3a4e
+C effect_marks_002@103a3a4e
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T deep
 T
-C TestEffectMarks_FunctionValues@09e9eaca
+C effect_marks_003@09e9eaca
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 T a
 T b
 T
-C TestEffectMarks_Handles@f5f1394d
+C effect_marks_004@f5f1394d
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -190,7 +190,7 @@ S
 T ok main.nomi :: report writes the count
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectMarks_ThroughAnInterface@6bcc6158
+C effect_marks_005@6bcc6158
 A run main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S
 S
 T id 2
 T
-C TestEffectMarks_ThroughAnInterface@bb1769b6
+C effect_marks_006@bb1769b6
 A run main.nomi
 E 0
 N 0

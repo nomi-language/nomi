@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestDotVariant_GenericConstructorArgPayload_ReturnPosition_OK@e456b51a
+C bidirectional_constructor_001@e456b51a
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArgThroughIfAndCase_OK@240676ea
+C bidirectional_constructor_002@240676ea
 A check main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArgThroughIf_NoExpectedType_Rejected@4f02b049
+C bidirectional_constructor_003@4f02b049
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_AnnotatedBinding_OK@b26044f1
+C bidirectional_constructor_004@b26044f1
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_ArgumentPosition_OK@b565e4cf
+C bidirectional_constructor_005@b565e4cf
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_CaseArm_OK@4e5d3c33
+C bidirectional_constructor_006@4e5d3c33
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_IfArm_OK@eb8bcfb9
+C bidirectional_constructor_007@eb8bcfb9
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_ReturnPosition_OK@17e2da4b
+C bidirectional_constructor_008@17e2da4b
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_ReturnStatement_OK@adaa61b9
+C bidirectional_constructor_009@adaa61b9
 A check main.nomi
 E 1
 N 0
@@ -261,7 +261,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_GenericConstructorArg_WrongEnum_Errors@cb190cd7
+C bidirectional_constructor_010@cb190cd7
 A check main.nomi
 E 1
 N 0
@@ -290,7 +290,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestDotVariant_ListSpreadAgainstAnExpectedList_Rejected@65b3fffc
+C bidirectional_constructor_011@65b3fffc
 A check main.nomi
 E 1
 N 0
@@ -313,7 +313,7 @@ T   |
 T 7 |   a: List<Color> = [.Red, ..[1]]
 T   |                              ^
 T
-C TestDotVariant_ListSpreadAgainstAnExpectedList_Rejected@eeaf41c3
+C bidirectional_constructor_012@eeaf41c3
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T   |
 T 7 |   a: List<Color> = [1, ..rest]
 T   |                     ^
 T
-C TestDotVariant_ListSpreadHeadTakesTheElementType_OK@84445969
+C bidirectional_constructor_013@84445969
 A check main.nomi
 E 1
 N 0
@@ -367,7 +367,7 @@ T 13 | fn push<T>(x: T, rest: List<Crumb<T>>) -> List<Crumb<T>>
 T    |                  ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestPipeOkInfersErrorTypeFromReturn_OK@eca6d18a
+C bidirectional_constructor_014@eca6d18a
 A check main.nomi
 E 1
 N 0

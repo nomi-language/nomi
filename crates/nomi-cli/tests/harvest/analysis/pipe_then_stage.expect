@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestPipeThenStage_BlockBodyKeepsThePipeInside@218fe891
+C pipe_then_stage_001@218fe891
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeThenStage_BoundaryError@2ed9f0fb
+C pipe_then_stage_002@2ed9f0fb
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T 5 |     |> Iter.filter(fn x -> x > Iter.count(xs))
 T   |                                           ^^
 T   = help: write the body below `then fn xs ->`, closed by `end`, to keep the pipe inside it
 T
-C TestPipeThenStage_OtherNamesKeepTheUndefinedError@71eb7407
+C pipe_then_stage_003@71eb7407
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T 6 |     |> Iter.filter(fn x -> x > Iter.count(xs))
 T   |                                           ^^
 T   = help: did you mean 'x'?
 T
-C TestPipeThenStage_OtherNamesKeepTheUndefinedError@7a1b43eb
+C pipe_then_stage_004@7a1b43eb
 A check main.nomi
 E 1
 N 0

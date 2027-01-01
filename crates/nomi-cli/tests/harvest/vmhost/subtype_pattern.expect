@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestSubtypePattern_BindsTheSubtypeOverEveryValue@a8cb812a
+C subtype_pattern_001@a8cb812a
 A run main.nomi
 E 0
 N 0
@@ -152,7 +152,7 @@ T 7
 T "from zero to 3"
 T "from 1"
 T
-C TestSubtypePattern_RunsInEveryPosition@47bf62de
+C subtype_pattern_002@47bf62de
 A run main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ T False
 T True
 T False
 T
-C TestSubtypePattern_TestsItsRuleWhenItRuns@269ae973
+C subtype_pattern_003@269ae973
 A run main.nomi
 E 0
 N 0

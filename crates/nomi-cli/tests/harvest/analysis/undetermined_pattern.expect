@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 26
 declared-cases 0
 failing 0
-C TestUndeterminedDestructure_Rejected@0834cdd2
+C undetermined_pattern_001@0834cdd2
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T    |
 T 20 |   (box, _) = read()
 T    |    ^^^
 T
-C TestUndeterminedDestructure_Rejected@0fd26dd9
+C undetermined_pattern_002@0fd26dd9
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T    |
 T 20 |   Wrap(box) = wrapped()
 T    |        ^^^
 T
-C TestUndeterminedDestructure_Rejected@3bf83868
+C undetermined_pattern_003@3bf83868
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T    |
 T 20 |   {box:, n:} = pair()
 T    |    ^^^
 T
-C TestUndeterminedDestructure_Rejected@4d2e4880
+C undetermined_pattern_004@4d2e4880
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T    |
 T 20 |   Ok(xs) = Ok([]) else
 T    |      ^^
 T
-C TestUndeterminedDestructure_Rejected@6e43aa29
+C undetermined_pattern_005@6e43aa29
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T    |
 T 20 |   (a, b) = (None, 1)
 T    |    ^
 T
-C TestUndeterminedDestructure_Rejected@fd236704
+C undetermined_pattern_006@fd236704
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T    |
 T 20 |   Some(a) = Some(None) else
 T    |        ^
 T
-C TestUndeterminedDestructure_TypeArgumentDetermines@d194ddf8
+C undetermined_pattern_007@d194ddf8
 A check main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@55cc8d8b
+C undetermined_pattern_008@55cc8d8b
 A check main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@7943eabf
+C undetermined_pattern_009@7943eabf
 A check main.nomi
 E 0
 N 0
@@ -297,7 +297,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@8b6ba127
+C undetermined_pattern_010@8b6ba127
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@a61fb7af
+C undetermined_pattern_011@a61fb7af
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T   |
 T 3 |     (ts, fs) = state
 T   |          ^^
 T
-C TestUndeterminedPatternBinding_Accepted@bdb44a95
+C undetermined_pattern_012@bdb44a95
 A check main.nomi
 E 0
 N 0
@@ -363,7 +363,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@d0486a86
+C undetermined_pattern_013@d0486a86
 A check main.nomi
 E 0
 N 0
@@ -380,7 +380,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@e2718222
+C undetermined_pattern_014@e2718222
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedPatternBinding_Accepted@e5fc5a1d
+C undetermined_pattern_015@e5fc5a1d
 A check main.nomi
 E 1
 N 0
@@ -419,7 +419,7 @@ T   |
 T 2 |   Ok(z) = Option.to_result(None, "x") else
 T   |      ^
 T
-C TestUndeterminedPatternBinding_Accepted@fa99227d
+C undetermined_pattern_016@fa99227d
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T   |
 T 2 |   (a, b) = (None, 1)
 T   |    ^
 T
-C TestUndeterminedPatternBinding_CallIsNotRepeated@a2b5ae41
+C undetermined_pattern_017@a2b5ae41
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T   |
 T 2 |   Some(z) = Iter.first(Iter.map([], fn x -> x)) else
 T   |        ^
 T
-C TestUndeterminedPatternBinding_Rejected@0d17b66c
+C undetermined_pattern_018@0d17b66c
 A check main.nomi
 E 1
 N 0
@@ -484,7 +484,7 @@ T   |
 T 2 |   Some(z) = None else
 T   |        ^
 T
-C TestUndeterminedPatternBinding_Rejected@21d61c74
+C undetermined_pattern_019@21d61c74
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T   |
 T 2 |   Ok(z) = Option.to_result(None, "x") else
 T   |      ^
 T
-C TestUndeterminedPatternBinding_Rejected@316cd8da
+C undetermined_pattern_020@316cd8da
 A check main.nomi
 E 1
 N 0
@@ -530,7 +530,7 @@ T   |
 T 3 |     Ok(z) ->
 T   |        ^
 T
-C TestUndeterminedPatternBinding_Rejected@4d29d6df
+C undetermined_pattern_021@4d29d6df
 A check main.nomi
 E 1
 N 0
@@ -554,7 +554,7 @@ T   |
 T 4 |     Err(e) ->
 T   |         ^
 T
-C TestUndeterminedPatternBinding_Rejected@512deda6
+C undetermined_pattern_022@512deda6
 A check main.nomi
 E 1
 N 0
@@ -575,7 +575,7 @@ T   |
 T 2 |   if Ok(z) = Option.to_result(None, "x") then
 T   |         ^
 T
-C TestUndeterminedPatternBinding_Rejected@6f194028
+C undetermined_pattern_023@6f194028
 A check main.nomi
 E 1
 N 0
@@ -597,7 +597,7 @@ T   |
 T 2 |   Ok(z) = Option.to_result(None, "x") else
 T   |      ^
 T
-C TestUndeterminedPatternBinding_Rejected@9ca95228
+C undetermined_pattern_024@9ca95228
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T   |
 T 3 |     Ok(z) ->
 T   |        ^
 T
-C TestUndeterminedPatternBinding_Rejected@c23318bc
+C undetermined_pattern_025@c23318bc
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T   |
 T 2 |   Ok(z) = Option.to_result(None, "x") else
 T   |      ^
 T
-C TestUndeterminedPatternBinding_Rejected@e6bfd01d
+C undetermined_pattern_026@e6bfd01d
 A check main.nomi
 E 1
 N 0

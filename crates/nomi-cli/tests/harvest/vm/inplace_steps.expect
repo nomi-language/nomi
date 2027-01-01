@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@0357e3c8
+C inplace_steps_001@0357e3c8
 A run main.nomi
 E 0
 N 0
@@ -25,7 +25,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@08251a1e
+C inplace_steps_002@08251a1e
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T 12002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@2ba51096
+C inplace_steps_003@2ba51096
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T 2002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@2d1f8c8a
+C inplace_steps_004@2d1f8c8a
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 S
 T 2002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@3757f51c
+C inplace_steps_005@3757f51c
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@a9e7aaad
+C inplace_steps_006@a9e7aaad
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@ba18491e
+C inplace_steps_007@ba18491e
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@e31beae3
+C inplace_steps_008@e31beae3
 A run main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T 12002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@e66a9a0f
+C inplace_steps_009@e66a9a0f
 A run main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@f275db4a
+C inplace_steps_010@f275db4a
 A run main.nomi
 E 0
 N 0
@@ -195,7 +195,7 @@ S
 S
 T 12002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@fda516cf
+C inplace_steps_011@fda516cf
 A run main.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S
 S
 T 2002
 T
-C TestInPlace_ABorrowedCollectionIsCopiedOnce@fe385ca1
+C inplace_steps_012@fe385ca1
 A run main.nomi
 E 0
 N 0
@@ -232,7 +232,7 @@ S
 S
 T 12001
 T
-C TestInPlace_AFoldStepCostsWhatATailCallDoes@34658c66
+C inplace_steps_013@34658c66
 A run main.nomi
 E 0
 N 0
@@ -251,7 +251,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AFoldStepCostsWhatATailCallDoes@5fcca7eb
+C inplace_steps_014@5fcca7eb
 A run main.nomi
 E 0
 N 0
@@ -267,7 +267,7 @@ S
 S
 T 12000
 T
-C TestInPlace_AFoldStepCostsWhatATailCallDoes@cb2e8313
+C inplace_steps_015@cb2e8313
 A run main.nomi
 E 0
 N 0
@@ -283,7 +283,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AFoldStepCostsWhatATailCallDoes@e7a83a47
+C inplace_steps_016@e7a83a47
 A run main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T 12000
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@12f60d05
+C inplace_steps_017@12f60d05
 A run main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@1f6944eb
+C inplace_steps_018@1f6944eb
 A run main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@2bc5b331
+C inplace_steps_019@2bc5b331
 A run main.nomi
 E 0
 N 0
@@ -386,7 +386,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@6255d187
+C inplace_steps_020@6255d187
 A run main.nomi
 E 0
 N 0
@@ -414,7 +414,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@88fd705d
+C inplace_steps_021@88fd705d
 A run main.nomi
 E 0
 N 0
@@ -442,7 +442,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@b18187cd
+C inplace_steps_022@b18187cd
 A run main.nomi
 E 0
 N 0
@@ -466,7 +466,7 @@ S
 S
 T 12001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@dd35cb5c
+C inplace_steps_023@dd35cb5c
 A run main.nomi
 E 0
 N 0
@@ -494,7 +494,7 @@ S
 S
 T 2001
 T
-C TestInPlace_ANamedStepFoldsAsALambdaDoes@f9b829ff
+C inplace_steps_024@f9b829ff
 A run main.nomi
 E 0
 N 0
@@ -518,7 +518,7 @@ S
 S
 T 2001
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@03e47d1d
+C inplace_steps_025@03e47d1d
 A run main.nomi
 E 0
 N 0
@@ -534,7 +534,7 @@ S
 S
 T 12000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@21282d06
+C inplace_steps_026@21282d06
 A run main.nomi
 E 0
 N 0
@@ -553,7 +553,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@468f47e0
+C inplace_steps_027@468f47e0
 A run main.nomi
 E 0
 N 0
@@ -569,7 +569,7 @@ S
 S
 T 12000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@473aefc2
+C inplace_steps_028@473aefc2
 A run main.nomi
 E 0
 N 0
@@ -588,7 +588,7 @@ S
 S
 T 2001
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@685ed4b8
+C inplace_steps_029@685ed4b8
 A run main.nomi
 E 0
 N 0
@@ -604,7 +604,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@78f2ff30
+C inplace_steps_030@78f2ff30
 A run main.nomi
 E 0
 N 0
@@ -623,7 +623,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@9a1bef2e
+C inplace_steps_031@9a1bef2e
 A run main.nomi
 E 0
 N 0
@@ -642,7 +642,7 @@ S
 S
 T 12000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@a69928bf
+C inplace_steps_032@a69928bf
 A run main.nomi
 E 0
 N 0
@@ -658,7 +658,7 @@ S
 S
 T 2000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@c1886212
+C inplace_steps_033@c1886212
 A run main.nomi
 E 0
 N 0
@@ -674,7 +674,7 @@ S
 S
 T 12001
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@d03c5066
+C inplace_steps_034@d03c5066
 A run main.nomi
 E 0
 N 0
@@ -693,7 +693,7 @@ S
 S
 T 12001
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@e4b96ea8
+C inplace_steps_035@e4b96ea8
 A run main.nomi
 E 0
 N 0
@@ -712,7 +712,7 @@ S
 S
 T 12000
 T
-C TestInPlace_AnEmptyLiteralStartsAsANonEmptyOneDoes@ef07fe3c
+C inplace_steps_036@ef07fe3c
 A run main.nomi
 E 0
 N 0
@@ -728,7 +728,7 @@ S
 S
 T 2001
 T
-C TestInPlace_AnUpdatedCollectionKeepsWhatOthersRead@95de7946
+C inplace_steps_037@95de7946
 A run main.nomi
 E 0
 N 0

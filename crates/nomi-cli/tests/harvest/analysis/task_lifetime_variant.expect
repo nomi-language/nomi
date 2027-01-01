@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@0844b75d
+C task_lifetime_variant_001@0844b75d
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 11 |         Some(fn -> Task.await(t))
 T    |              ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@0bffa804
+C task_lifetime_variant_002@0bffa804
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T 11 |         _ = Actor.new(other, Some(fn -> Task.await(t)))
 T    |                                   ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@f74aa25f
+C task_lifetime_variant_003@f74aa25f
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T 14 |         .Run(fn -> Task.spawn(scope, fn -> 2))
 T    |              ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_AHandleAwaitedThroughAVariantIsNotSettled@be10650e
+C task_lifetime_variant_004@be10650e
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T    |
 T 10 |         t = Task.spawn(scope, fn -> 1)
 T    |         ^
 T
-C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@0f7d45a8
+C task_lifetime_variant_005@0f7d45a8
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T    |
 T 11 |         _ = Emitter.emit(out, Ok(t))
 T    |                                 ^
 T
-C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@2322d910
+C task_lifetime_variant_006@2322d910
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T    |
 T 11 |         _ = Emitter.emit(out, Some(scope))
 T    |                                   ^
 T
-C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@acf6fc48
+C task_lifetime_variant_007@acf6fc48
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T    |
 T 11 |         _ = Actor.new(other, Some(t))
 T    |                                  ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@1425f402
+C task_lifetime_variant_008@1425f402
 A check main.nomi
 E 1
 N 0
@@ -367,7 +367,7 @@ T    |
 T 12 |             if early then return Some(t)
 T    |                                      ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@1649f552
+C task_lifetime_variant_009@1649f552
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T    |
 T 10 |         Some(scope)
 T    |             ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@232d6321
+C task_lifetime_variant_010@232d6321
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T    |
 T 11 |         u
 T    |         ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@2384ea42
+C task_lifetime_variant_011@2384ea42
 A check main.nomi
 E 1
 N 0
@@ -519,7 +519,7 @@ T    |
 T 17 |         Job.Holding(t)
 T    |                    ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@2ab992f7
+C task_lifetime_variant_012@2ab992f7
 A check main.nomi
 E 1
 N 0
@@ -570,7 +570,7 @@ T    |
 T 11 |         Some(t)
 T    |             ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@56c2bbfc
+C task_lifetime_variant_013@56c2bbfc
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T    |
 T 17 |         u
 T    |         ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@5edcaad3
+C task_lifetime_variant_014@5edcaad3
 A check main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T    |
 T 17 |         .Holding(t)
 T    |                 ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@8b2355af
+C task_lifetime_variant_015@8b2355af
 A check main.nomi
 E 1
 N 0
@@ -729,7 +729,7 @@ T    |
 T 11 |         u
 T    |         ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@94d12755
+C task_lifetime_variant_016@94d12755
 A check main.nomi
 E 1
 N 0
@@ -780,7 +780,7 @@ T    |
 T 11 |         Ok(t)
 T    |           ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@a9e7092a
+C task_lifetime_variant_017@a9e7092a
 A check main.nomi
 E 1
 N 0
@@ -831,7 +831,7 @@ T    |
 T 11 |         [Some(t)]
 T    |         ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@b907c598
+C task_lifetime_variant_018@b907c598
 A check main.nomi
 E 1
 N 0
@@ -881,7 +881,7 @@ T    |
 T 10 |         (1, Some(scope))
 T    |         ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@bdc2bcee
+C task_lifetime_variant_019@bdc2bcee
 A check main.nomi
 E 1
 N 0
@@ -925,7 +925,7 @@ T    |
 T 10 |         Some(Task.spawn(scope, fn -> 1))
 T    |             ^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@c6f9ebc0
+C task_lifetime_variant_020@c6f9ebc0
 A check main.nomi
 E 1
 N 0
@@ -982,7 +982,7 @@ T    |
 T 17 |         Job.Running{task: t}
 T    |         ^^^
 T
-C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@f381f890
+C task_lifetime_variant_021@f381f890
 A check main.nomi
 E 1
 N 0
@@ -1033,7 +1033,7 @@ T    |
 T 11 |         Err(t)
 T    |            ^
 T
-C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@05f28697
+C task_lifetime_variant_022@05f28697
 A check main.nomi
 E 1
 N 0
@@ -1077,7 +1077,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@ad262737
+C task_lifetime_variant_023@ad262737
 A check main.nomi
 E 1
 N 0
@@ -1111,7 +1111,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@f4676201
+C task_lifetime_variant_024@f4676201
 A check main.nomi
 E 1
 N 0
@@ -1158,7 +1158,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@f88b9781
+C task_lifetime_variant_025@f88b9781
 A check main.nomi
 E 1
 N 0

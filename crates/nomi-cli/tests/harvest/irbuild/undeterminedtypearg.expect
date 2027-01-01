@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRUndeterminedTypeArgument_DbgOfAnOpenEmpty@0dc68124
+C undeterminedtypearg_001@0dc68124
 A run entry.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ T dbg line 2: {} = {}
 T dbg line 3: Set[] = Set[]
 T dbg line 4: Vector[] = Vector[]
 T
-C TestIRUndeterminedTypeArgument_MapShapesRun@348c3b6f
+C undeterminedtypearg_002@348c3b6f
 A run entry.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ T [("a", 3), ("b", 2)]
 T [(1, 2), (3, 4)]
 T [9, 2, 1]
 T
-C TestIRUndeterminedTypeArgument_Runs@ce7e2cff
+C undeterminedtypearg_003@ce7e2cff
 A run entry.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ T 0
 T False
 T Ok(<function>)
 T
-C TestIRUndeterminedTypeArgument_StdShapesRun@a601101d
+C undeterminedtypearg_004@a601101d
 A run entry.nomi
 E 0
 N 0

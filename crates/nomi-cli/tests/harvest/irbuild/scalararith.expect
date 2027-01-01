@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 4
@@ -11,14 +11,14 @@ A test --all --timeout 0 scalar_operator_impls.nomi
 E 0
 N 4
 H d4b13c4882220f3703811cf1c73d71811f1f7ead843a84c86af0bac035d55e7e
-S -- scalar_operator_impls.nomi 2637 --
+S -- scalar_operator_impls.nomi 2574 --
 S // THE SCALAR OPERATOR IMPLS written out by name: `Divide.divide(20, 5)` is
-S // the operation `20 / 5` is, lowered by scalararith.go's arm to the same rt
+S // the operation `20 / 5` is, lowered to the same rt
 S // call, so each spelling answers what the operator answers.
 S //
 S // A zero divisor is no case here: `/` and `Int.remainder` take a NonZeroInt, so
 S // `Divide.divide(20, zero)` with `zero` an Int is refused before the program
-S // runs (internal/analysis/operand_subtype.go), and the VM's division-by-zero
+S // runs, and the VM's division-by-zero
 S // fault is a backstop no checked program reaches.
 S test "the written-out impls agree on every non-trapping answer"
 S     assert Add.add(9, 4) == 13

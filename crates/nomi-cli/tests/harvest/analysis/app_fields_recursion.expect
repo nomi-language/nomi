@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestAppFields_ReadThroughARecursiveReduceCallback@97a68d21
+C app_fields_recursion_001@97a68d21
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T    |
 T 15 | test "default"
 T    | ^^^^
 T
-C TestAppFields_ReadThroughASelfRecursiveFunctionsLambda@c0d45444
+C app_fields_recursion_002@c0d45444
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T    |
 T 15 | test "default"
 T    | ^^^^
 T
-C TestAppFields_ReadThroughAStdlibFunction@708d737e
+C app_fields_recursion_003@708d737e
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T    |
 T 23 | test "default"
 T    | ^^^^
 T
-C TestAppFields_ReadThroughMutuallyRecursiveLambdas@0891d2ed
+C app_fields_recursion_004@0891d2ed
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T    |
 T 18 | test "default"
 T    | ^^^^
 T
-C TestAppFields_SelfRecursiveLambdaEnds@fef95328
+C app_fields_recursion_005@fef95328
 A check main.nomi
 E 0
 N 0

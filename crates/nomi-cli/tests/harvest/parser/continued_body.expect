@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestArmAndLambdaBodies_Shapes@415539b7
+C continued_body_001@415539b7
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 5 |         Err(msg) -> 0
 T   |             ^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestArmAndLambdaBodies_Shapes@46a95b4a
+C continued_body_002@46a95b4a
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 5 |         Err(msg) -> 0
 T   |             ^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestArmAndLambdaBodies_Shapes@abb6ca6a
+C continued_body_003@abb6ca6a
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T 3 |         io.print("x")
 T   |         ^^
 T   = help: import `std::io`
 T
-C TestArmAndLambdaBodies_Shapes@afcc3c19
+C continued_body_004@afcc3c19
 A check main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T ok main.nomi
 T
-C TestArmAndLambdaBodies_Shapes@e705a180
+C continued_body_005@e705a180
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 4 |             io.print("got ${n}")
 T   |             ^^
 T   = help: import `std::io`
 T
-C TestArmAndLambdaBodies_Shapes@f7472cb7
+C continued_body_006@f7472cb7
 A check main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayBodyMarker_DeclarationsUnaffected@5974d2a5
+C continued_body_007@5974d2a5
 A check main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayBodyMarker_DeclarationsUnaffected@e846d138
+C continued_body_008@e846d138
 A check main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayBodyMarker_IsAnError@67db18ae
+C continued_body_009@67db18ae
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 3 |         /// one
 T   |         ^
 T
-C TestStrayBodyMarker_IsAnError@91a78706
+C continued_body_010@91a78706
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T   |
 T 2 |     //! assert f(1) == 1
 T   |     ^^^
 T
-C TestStrayBodyMarker_IsAnError@c2f23141
+C continued_body_011@c2f23141
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 2 |     /// if text == "" { 0 }
 T   |     ^
 T
-C TestStrayBodyMarker_IsAnError@f9ffc97b
+C continued_body_012@f9ffc97b
 A check main.nomi
 E 1
 N 0

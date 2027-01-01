@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@2c9be4bb
+C written_impl_route_001@2c9be4bb
 A run main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T    |              ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@2d4c741d
+C written_impl_route_002@2d4c741d
 A run main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@32d78b57
+C written_impl_route_003@32d78b57
 A run main.nomi
 E 1
 N 0
@@ -249,7 +249,7 @@ T    |           ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@4464a09e
+C written_impl_route_004@4464a09e
 A run main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T    |                      ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@48129fa3
+C written_impl_route_005@48129fa3
 A run main.nomi
 E 1
 N 0
@@ -411,7 +411,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@524b92aa
+C written_impl_route_006@524b92aa
 A run main.nomi
 E 1
 N 0
@@ -492,7 +492,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@54ae5ba3
+C written_impl_route_007@54ae5ba3
 A run main.nomi
 E 1
 N 0
@@ -573,7 +573,7 @@ T    |           ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@5fb841d4
+C written_impl_route_008@5fb841d4
 A run main.nomi
 E 1
 N 0
@@ -654,7 +654,7 @@ T    |                ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@7661c5b9
+C written_impl_route_009@7661c5b9
 A run main.nomi
 E 1
 N 0
@@ -735,7 +735,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@aa27469d
+C written_impl_route_010@aa27469d
 A run main.nomi
 E 1
 N 0
@@ -816,7 +816,7 @@ T    |               ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@adfb74ee
+C written_impl_route_011@adfb74ee
 A run main.nomi
 E 1
 N 0
@@ -897,7 +897,7 @@ T    |             ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@bf45d25c
+C written_impl_route_012@bf45d25c
 A run main.nomi
 E 1
 N 0
@@ -978,7 +978,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@d38d7d12
+C written_impl_route_013@d38d7d12
 A run main.nomi
 E 1
 N 0
@@ -1059,7 +1059,7 @@ T    |           ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_AnUnmetWhereClauseIsOneError@e43a7c04
+C written_impl_route_014@e43a7c04
 A run main.nomi
 E 1
 N 0
@@ -1140,7 +1140,7 @@ T    |                 ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_RunsThroughTheWrittenBodies@e66d2ede
+C written_impl_route_015@e66d2ede
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestEnumFieldRead_EveryVariantHasTheField@8baf25a6
+C variant_field_access_001@8baf25a6
 A check main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumFieldRead_EveryVariantHasTheField@de2583a7
+C variant_field_access_002@de2583a7
 A check main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumFieldRead_EveryVariantHasTheField@fa2ecbaa
+C variant_field_access_003@fa2ecbaa
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumFieldRead_ManyLackingVariantsAreCounted@160dfa3a
+C variant_field_access_004@160dfa3a
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T 17 |     s.height
 T    |       ^^^^^^
 T    = help: match the value with `case` to read a field only some variants have
 T
-C TestEnumFieldRead_SomeVariantLacksTheField@13b7d507
+C variant_field_access_005@13b7d507
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T 24 |     s.h
 T    |       ^
 T    = help: match the value with `case` to read a field only some variants have
 T
-C TestEnumFieldRead_SomeVariantLacksTheField@24b44558
+C variant_field_access_006@24b44558
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T 24 |     p.y
 T    |       ^
 T    = help: match the value with `case` to read a field only some variants have
 T
-C TestEnumFieldRead_SomeVariantLacksTheField@7f7e7fd5
+C variant_field_access_007@7f7e7fd5
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T 24 |     s.h
 T    |       ^
 T    = help: match the value with `case` to read a field only some variants have
 T
-C TestEnumFieldRead_VariantsMustAgreeOnItsType@212c543e
+C variant_field_access_008@212c543e
 A check main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T 8 |     s.w
 T   |       ^
 T   = help: match the variant in a `case` and read the field there
 T
-C TestFieldAccessOnBareVariant_Rejected@1d01b938
+C variant_field_access_009@1d01b938
 A check main.nomi
 E 1
 N 0
@@ -311,7 +311,7 @@ T   |
 T 2 |   x = None.foo
 T   |            ^^^
 T
-C TestFieldAccessOnBareVariant_Rejected@7762aecb
+C variant_field_access_010@7762aecb
 A check main.nomi
 E 1
 N 0
@@ -329,7 +329,7 @@ T   |
 T 3 |     Task
 T   |     ^^^^
 T
-C TestFieldAccessOnBareVariant_Rejected@e56dbc89
+C variant_field_access_011@e56dbc89
 A check main.nomi
 E 1
 N 0

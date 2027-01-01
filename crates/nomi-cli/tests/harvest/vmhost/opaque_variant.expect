@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@1e8baed7
+C opaque_variant_001@1e8baed7
 A run main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T    |
 T 19 |     io.inspect(500 |> Mine.Pct())
 T    |                            ^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@385f6b3b
+C opaque_variant_002@385f6b3b
 A run main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T    |
 T 19 |     io.inspect(Mine.Box({w: 1}))
 T    |                     ^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@4d5c8cf6
+C opaque_variant_003@4d5c8cf6
 A run main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T    |
 T 19 |     io.inspect(Mine.Pct(500))
 T    |                     ^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@5a05c0e1
+C opaque_variant_004@5a05c0e1
 A run main.nomi
 E 1
 N 0
@@ -386,7 +386,7 @@ T    |
 T 19 |     io.inspect(Mine.Pair((1, 2)))
 T    |                     ^^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@882bd228
+C opaque_variant_005@882bd228
 A run main.nomi
 E 1
 N 0
@@ -481,7 +481,7 @@ T    |
 T 19 |     io.inspect(Mine.Box{w: 1})
 T    |                     ^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@b8e7bd0e
+C opaque_variant_006@b8e7bd0e
 A run main.nomi
 E 1
 N 0
@@ -576,7 +576,7 @@ T    |
 T 19 |     io.inspect(Iter.map([1, 2], Mine.Meters) |> Iter.to_list())
 T    |                                      ^^^^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@ba7951c7
+C opaque_variant_007@ba7951c7
 A run main.nomi
 E 1
 N 0
@@ -671,7 +671,7 @@ T    |
 T 19 |     io.inspect(Mine.Meters(5))
 T    |                     ^^^^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@bde638f0
+C opaque_variant_008@bde638f0
 A run main.nomi
 E 0
 N 0
@@ -760,7 +760,7 @@ T <opaque Meters>
 T [<opaque Meters>, <opaque Meters>, <opaque Meters>, <opaque Pct>, <opaque Box>, <opaque Box>, <opaque Box>, <opaque Pair>, Zero]
 T 91
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@d01ebd02
+C opaque_variant_009@d01ebd02
 A run main.nomi
 E 1
 N 0
@@ -855,7 +855,7 @@ T    |
 T 19 |     io.inspect(widen(.Meters(5)))
 T    |                      ^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@e5c3cd58
+C opaque_variant_010@e5c3cd58
 A run main.nomi
 E 1
 N 0
@@ -950,7 +950,7 @@ T    |
 T 19 |     io.inspect(Mine.Pair(1, 2))
 T    |                     ^^^^
 T
-C TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile@f15af169
+C opaque_variant_011@f15af169
 A run main.nomi
 E 1
 N 0

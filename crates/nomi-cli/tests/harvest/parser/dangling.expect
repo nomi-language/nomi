@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestParseFile_AttachesDanglingComments@15b88774
+C dangling_001@15b88774
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T 4 |     with App.logger = // after the target
 T   |     ^^^^
 T   = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
 T
-C TestParseFile_LeavesClaimedCommentsAlone@1996daa3
+C dangling_002@1996daa3
 A check main.nomi
 E 1
 N 0

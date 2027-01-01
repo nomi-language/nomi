@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 1
 failing 0
-C TestRun_PatternIfLowersEveryCasePatternKind@2964f420
+C pattern_if_kinds_001@2964f420
 A run main.nomi
 E 0
 N 0
@@ -181,7 +181,7 @@ T nested zero
 T nested miss
 T nested miss
 T
-C TestRun_PatternIfOverMapListAndTupleInATestBody@03878773
+C pattern_if_kinds_002@03878773
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1

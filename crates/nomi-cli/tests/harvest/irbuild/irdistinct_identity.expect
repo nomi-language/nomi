@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestIRDistinct_WhichShapesAreRetained@39e2fadb
+C irdistinct_identity_001@39e2fadb
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@59145c2b
+C irdistinct_identity_002@59145c2b
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@76a0accb
+C irdistinct_identity_003@76a0accb
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@809190d7
+C irdistinct_identity_004@809190d7
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@8750e595
+C irdistinct_identity_005@8750e595
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@9114a1dc
+C irdistinct_identity_006@9114a1dc
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@91d2110e
+C irdistinct_identity_007@91d2110e
 A check main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@c8297082
+C irdistinct_identity_008@c8297082
 A check main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@d7b51695
+C irdistinct_identity_009@d7b51695
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRDistinct_WhichShapesAreRetained@fdd36f38
+C irdistinct_identity_010@fdd36f38
 A check main.nomi
 E 0
 N 0

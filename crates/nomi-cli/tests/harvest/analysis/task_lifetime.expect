@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestTaskLifetime_AHandleReturnedFromInsideTheBlock_Errors@f3d8a135
+C task_lifetime_001@f3d8a135
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T   |
 T 6 |     if early then return a
 T   |                          ^
 T
-C TestTaskLifetime_AnEarlyExitSettlesTheBlocksTasks_OK@3a1cd62c
+C task_lifetime_002@3a1cd62c
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T 6 | fn f(early: Bool) -> Result<Int, String>
 T   |      ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_AnEarlyExitSettlesTheBlocksTasks_OK@fc5e94f1
+C task_lifetime_003@fc5e94f1
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_BindingAwaited_OK@1888a92f
+C task_lifetime_004@1888a92f
 A check main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_BindingNeverAwaited_Errors@e238fcc7
+C task_lifetime_005@e238fcc7
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T   |
 T 5 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d
+C task_lifetime_006@cc3b049d
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 6 |     concurrent inner_scope
 T   |     ^^^^^^^^^^
 T
-C TestTaskLifetime_BlockTailIsSpawn_Errors@669225e3
+C task_lifetime_007@669225e3
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_BlockTailRefersToTaskBinding_Errors@f1131bc6
+C task_lifetime_008@f1131bc6
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 6 |     t
 T   |     ^
 T
-C TestTaskLifetime_BlockTailTupleWithTask_Errors@bb570b0d
+C task_lifetime_009@bb570b0d
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T   |
 T 6 |     (1, t)
 T   |     ^
 T
-C TestTaskLifetime_DiscardingTheHandle_Errors@5818b41c
+C task_lifetime_010@5818b41c
 A check main.nomi
 E 0
 N 0
@@ -287,7 +287,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_DiscardingTheHandle_Errors@97e3315d
+C task_lifetime_011@97e3315d
 A check main.nomi
 E 1
 N 0

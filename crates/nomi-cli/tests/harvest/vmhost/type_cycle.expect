@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestTypeAliasDeclaredLaterRuns@dd23b550
+C type_cycle_001@dd23b550
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T 4
 T
-C TestTypeCycleAcrossFilesIsACheckError@801c10e0
+C type_cycle_002@801c10e0
 A run main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 3 | pub type A b.B end
 T   |          ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycleIsACheckError@80a42cb8
+C type_cycle_003@80a42cb8
 A run main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T 3 | type B List<A> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycleIsACheckError@b642c7f5
+C type_cycle_004@b642c7f5
 A run main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T   |
 T 1 | type e e end
 T   |      ^
 T
-C TestTypeCycleIsACheckError@d0933feb
+C type_cycle_005@d0933feb
 A run main.nomi
 E 1
 N 0

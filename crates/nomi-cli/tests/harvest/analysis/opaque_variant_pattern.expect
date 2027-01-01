@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestOpaque_APatternReadsAnEmbeddedOpaqueTypeInItsFile@5c4a1716
+C opaque_variant_pattern_001@5c4a1716
 A check main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@0f6430e2
+C opaque_variant_pattern_002@0f6430e2
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T    |
 T 21 |         Len.Meters(n) -> n
 T    |         ^^^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@2549abc3
+C opaque_variant_pattern_003@2549abc3
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T    |
 T 21 |         .Kvs{"a" => v} -> v
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@394d9b8d
+C opaque_variant_pattern_004@394d9b8d
 A check main.nomi
 E 1
 N 0
@@ -244,7 +244,7 @@ T    |
 T 20 |     .Meters(n) = l else return 0
 T    |     ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@4549f0bf
+C opaque_variant_pattern_005@4549f0bf
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T    |
 T 21 |         .Pair((a, b)) -> a + b
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@4a60f699
+C opaque_variant_pattern_006@4a60f699
 A check main.nomi
 E 1
 N 0
@@ -366,7 +366,7 @@ T    |
 T 21 |         .Box({w:, h:}) -> w + h
 T    |              ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@4cf856e2
+C opaque_variant_pattern_007@4cf856e2
 A check main.nomi
 E 1
 N 0
@@ -424,7 +424,7 @@ T    |
 T 20 |     if l is .Meters(5) then 1 else 0
 T    |             ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@4e7e458c
+C opaque_variant_pattern_008@4e7e458c
 A check main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T    |
 T 21 |         Len.Box{w: 1, h:} -> h
 T    |         ^^^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@521c2292
+C opaque_variant_pattern_009@521c2292
 A check main.nomi
 E 1
 N 0
@@ -546,7 +546,7 @@ T    |
 T 21 |         .Ids[x, ..] -> x
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@627a3807
+C opaque_variant_pattern_010@627a3807
 A check main.nomi
 E 1
 N 0
@@ -607,7 +607,7 @@ T    |
 T 21 |         Some(.Meters(n)) -> n
 T    |              ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@7924f19e
+C opaque_variant_pattern_011@7924f19e
 A check main.nomi
 E 1
 N 0
@@ -668,7 +668,7 @@ T    |
 T 21 |         .Ids(xs) -> List.length(xs)
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@92101ad2
+C opaque_variant_pattern_012@92101ad2
 A check main.nomi
 E 1
 N 0
@@ -729,7 +729,7 @@ T    |
 T 21 |         .Tags["a", ..] -> 1
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@9a40b3d5
+C opaque_variant_pattern_013@9a40b3d5
 A check main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T    |
 T 21 |         .Meters(n) as whole -> n + size(whole)
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@9b886165
+C opaque_variant_pattern_014@9b886165
 A check main.nomi
 E 1
 N 0
@@ -851,7 +851,7 @@ T    |
 T 21 |         .Path[x, ..] -> x
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@adbf0e99
+C opaque_variant_pattern_015@adbf0e99
 A check main.nomi
 E 1
 N 0
@@ -912,7 +912,7 @@ T    |
 T 21 |         .Pair(a, b) -> a + b
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@bcac219b
+C opaque_variant_pattern_016@bcac219b
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T    |
 T 20 |     if Len.Meters(n) = l then n else 0
 T    |        ^^^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@d16515cf
+C opaque_variant_pattern_017@d16515cf
 A check main.nomi
 E 1
 N 0
@@ -1031,7 +1031,7 @@ T    |
 T 21 |         .Box{w:} -> w
 T    |         ^
 T
-C TestOpaque_APatternReadsNoEmbeddedOpaqueTypeOutsideItsFile@f1dca915
+C opaque_variant_pattern_018@f1dca915
 A check main.nomi
 E 1
 N 0
@@ -1092,7 +1092,7 @@ T    |
 T 21 |         .Meters(n) -> n
 T    |         ^
 T
-C TestOpaque_APatternTestsAnEmbeddedOpaqueVariantOutsideItsFile@4965ab8c
+C opaque_variant_pattern_019@4965ab8c
 A check main.nomi
 E 0
 N 0

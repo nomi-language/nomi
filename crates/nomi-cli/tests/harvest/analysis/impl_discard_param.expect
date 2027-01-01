@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestImplDiscardParam_MatchesTheInterfaceName@23750f9e
+C impl_discard_param_001@23750f9e
 A check main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplDiscardParam_MatchesTheInterfaceName@97358678
+C impl_discard_param_002@97358678
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T   |                          ^^^^
 T   = help: rename it 'message'
 T   = note: interface function 'send' is declared here: main.nomi:2:8
 T
-C TestImplDiscardParam_MatchesTheInterfaceName@a1a7f87d
+C impl_discard_param_003@a1a7f87d
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T   |                          ^
 T   = help: rename it 'message'
 T   = note: interface function 'send' is declared here: main.nomi:2:8
 T
-C TestImplDiscardParam_MatchesTheInterfaceName@c930f2ae
+C impl_discard_param_004@c930f2ae
 A check main.nomi
 E 1
 N 0

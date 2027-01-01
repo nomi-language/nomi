@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestCapture_DebugAndAnnotation@b9b53f05
+C capture_001@b9b53f05
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ T Captured{value: Point{x: 3}, output: "", errors: "", transcript: ""}
 T 3|
 T (Captured{value: Unit, output: "u", errors: "", transcript: "u"}, Captured{value: 42, output: "hi", errors: "", transcript: "hi"})
 T
-C TestCapture_RedirectsOnlyInsideTheCall@a1ba7a0f
+C capture_002@a1ba7a0f
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ T ]
 T got outer
 T dbg line 8: 5 = 5
 T
-C TestCapture_SelectiveImport@2873ce64
+C capture_003@2873ce64
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 T in
 T 42
 T
-C TestCapture_TrapPropagatesAndRestoresOutput@075e0255
+C capture_004@075e0255
 A run main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T before
 T --- stderr ---
 T line 6: `NonZeroInt.option_from(zero)` found nothing
 T
-C TestCapture_TrapPropagatesAndRestoresOutput@43cee281
+C capture_005@43cee281
 A run main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 T after
 T Failed(Trapped("line 7: `NonZeroInt.option_from(zero)` found nothing"))
 T
-C TestCapture_WithOutputStillReceivesNormalOutput@738150ae
+C capture_006@738150ae
 A check main.nomi
 E 0
 N 0

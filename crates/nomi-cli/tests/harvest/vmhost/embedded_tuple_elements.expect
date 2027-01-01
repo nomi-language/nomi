@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestEmbeddedTuple_TheElementsFormRuns@94f4f507
+C embedded_tuple_elements_001@94f4f507
 A run main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 38 |     dbg E.Ends(2, 1)
 T    |         ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ends.option_from(...)`, an `Option<Ends>`
 T
-C TestEmbeddedTuple_TheElementsFormRuns@cd15b53c
+C embedded_tuple_elements_002@cd15b53c
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T "Named x 2"
 T True
 T [P(1, 2), Nothing]
 T
-C TestEmbeddedTuple_TheElementsFormRuns@e1e1a323
+C embedded_tuple_elements_003@e1e1a323
 A run main.nomi
 E 1
 N 0

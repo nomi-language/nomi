@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestCaseCatchAll_RequiredWhereCasesCannotBeEnumerated@20c537c5
+C case_catchall_001@20c537c5
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 2 |   case n
 T   |   ^^^^^^
 T
-C TestCaseCatchAll_RequiredWhereCasesCannotBeEnumerated@725996dd
+C case_catchall_002@725996dd
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 2 |   n |> case
 T   |        ^^^^
 T
-C TestCaseCatchAll_RequiredWhereCasesCannotBeEnumerated@87e39df2
+C case_catchall_003@87e39df2
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 2 |   case s
 T   |   ^^^^^^
 T
-C TestCaseCatchAll_RequiredWhereCasesCannotBeEnumerated@c01c5365
+C case_catchall_004@c01c5365
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 2 |   case n
 T   |   ^^^^^^
 T
-C TestCaseCatchAll_RequiredWhereCasesCannotBeEnumerated@e29f6165
+C case_catchall_005@e29f6165
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T   |
 T 2 |   case
 T   |   ^^^^
 T
-C TestCaseCatchAll_WildcardOrBindingIsEnough@b2b12c9d
+C case_catchall_006@b2b12c9d
 A check main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ S
 S
 T ok main.nomi
 T
-C TestCaseCatchAll_WildcardOrBindingIsEnough@d06664e8
+C case_catchall_007@d06664e8
 A check main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ S
 S
 T ok main.nomi
 T
-C TestCaseCatchAll_WildcardOrBindingIsEnough@d36cc92f
+C case_catchall_008@d36cc92f
 A check main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ S
 S
 T ok main.nomi
 T
-C TestCaseCatchAll_WildcardOrBindingIsEnough@e5d57555
+C case_catchall_009@e5d57555
 A check main.nomi
 E 0
 N 0

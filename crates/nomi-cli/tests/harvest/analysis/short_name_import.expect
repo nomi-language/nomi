@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestShortNameImport_ADependencysImportsAreItsOwn@9ef34429
+C short_name_import_001@9ef34429
 A check app/main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestShortNameImport_APathBelowAPackagesFileOfItsName@67af759e
+C short_name_import_002@67af759e
 A check greet/main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T   |
 T 3 | fn main()
 T   |    ^^^^
 T
-C TestShortNameImport_FromThePackageCacheAndMissingFromIt@f64d1b23
+C short_name_import_003@f64d1b23
 A check app/main.nomi
 E 1
 N 0

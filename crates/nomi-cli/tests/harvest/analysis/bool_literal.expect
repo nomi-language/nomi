@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestBoolLiteral_CapitalizedIsAccepted@92284efa
+C bool_literal_001@92284efa
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestBoolLiteral_LowercaseIsUnbound@48f47a91
+C bool_literal_002@48f47a91
 A check main.nomi
 E 1
 N 0
@@ -41,7 +41,7 @@ T 2 |   x: Bool = false
 T   |             ^^^^^
 T   = help: the Bool literal is 'False'
 T
-C TestBoolLiteral_LowercaseIsUnbound@ee6f0ffc
+C bool_literal_003@ee6f0ffc
 A check main.nomi
 E 1
 N 0

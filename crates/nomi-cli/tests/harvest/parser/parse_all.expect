@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestParseAll_ReportsEachStatementsError@138824c8
+C parse_all_001@138824c8
 A check main.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T    |
 T 10 |     1
 T    |     ^
 T
-C TestParseAll_UnclosedParenEndsAtTheLine@f44e912d
+C parse_all_002@f44e912d
 A check main.nomi
 E 1
 N 0

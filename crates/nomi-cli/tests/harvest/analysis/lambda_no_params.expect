@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestLambdaOfNoParams_NamedFunctionAndIgnoredParams@831ffefc
+C lambda_no_params_001@831ffefc
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T    |
 T 10 |   dbg apply(seven)
 T    |             ^^^^^
 T
-C TestLambdaOfNoParams_NamedFunctionAndIgnoredParams@835426d5
+C lambda_no_params_002@835426d5
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@06e01dec
+C lambda_no_params_003@06e01dec
 A check main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T 6 |   dbg apply(fn -> 7)
 T   |             ^^^^^^^
 T   = help: take the parameters and ignore them: `fn _, _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@0dd0cd12
+C lambda_no_params_004@0dd0cd12
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 6 |   h = Hook{run: fn -> 7}
 T   |                 ^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@6e0fc191
+C lambda_no_params_005@6e0fc191
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 2 |   fn -> 7
 T   |   ^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@81889a5b
+C lambda_no_params_006@81889a5b
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T 4 |   dbg Route.to(Route"GET /c", fn -> Response{body: Body.Text("c")})
 T   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@84f578ca
+C lambda_no_params_007@84f578ca
 A check main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T 2 |   fs: List<(Int) -> Int> = [fn x -> x, fn -> 7]
 T   |                                        ^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@afdc9fd2
+C lambda_no_params_008@afdc9fd2
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 6 |   dbg same(fn -> 1)
 T   |            ^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@bfe49989
+C lambda_no_params_009@bfe49989
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T 6 |   dbg apply(fn -> 7)
 T   |             ^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestLambdaOfNoParams_RefusedWhereParamsAreExpected@f1beb488
+C lambda_no_params_010@f1beb488
 A check main.nomi
 E 1
 N 0

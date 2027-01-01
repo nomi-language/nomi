@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestStructPatternRest_ABindingTakesIt@1c56076a
+C struct_pattern_rest_001@1c56076a
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 3 |     name
 T   |     ^^^^
 T
-C TestStructPatternRest_ABindingTakesIt@c3fee721
+C struct_pattern_rest_002@c3fee721
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T 1 | fn f(u: User) -> String
 T   |         ^^^^
 T   = help: import `std::system.User`
 T
-C TestStructPatternRest_ABindingTakesIt@da606c53
+C struct_pattern_rest_003@da606c53
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T 1 | fn f(u: User) -> String
 T   |         ^^^^
 T   = help: import `std::system.User`
 T
-C TestStructPatternRest_ANamedRestIsFixedByDroppingTheName@dde90b3c
+C struct_pattern_rest_004@dde90b3c
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T   |
 T 3 |         User{name:, ..rest} -> 0
 T   |                       ^^^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@1bf8306c
+C struct_pattern_rest_005@1bf8306c
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 3 |         User{name:, ..rest} -> 0
 T   |                       ^^^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@668fd37f
+C struct_pattern_rest_006@668fd37f
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T   |
 T 2 |     User{.., name:} = u
 T   |          ^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@6921743a
+C struct_pattern_rest_007@6921743a
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T   |
 T 2 |     User{name:, ..rest} = u
 T   |                   ^^^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@7862d964
+C struct_pattern_rest_008@7862d964
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T   |
 T 3 |         User{.., name:} -> 0
 T   |              ^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@b72206fa
+C struct_pattern_rest_009@b72206fa
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T   |
 T 3 |         User{name:, .., ..} -> 0
 T   |                         ^^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@b8e9a713
+C struct_pattern_rest_010@b8e9a713
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 3 |         {name:, .._} -> 0
 T   |                   ^
 T
-C TestStructPatternRest_ItBindsNothingAndGoesLastOnce@e6385ab0
+C struct_pattern_rest_011@e6385ab0
 A check main.nomi
 E 1
 N 0

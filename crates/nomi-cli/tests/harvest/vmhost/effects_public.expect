@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestEffectRoots_ADependencysPublicFunctionsAreNotRoots@3f039d59
+C effects_public_001@3f039d59
 A run app/main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectRoots_ADependencysPublicFunctionsAreNotRoots@6e0c21c8
+C effects_public_002@6e0c21c8
 A run app/main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ S
 S
 T 0.2
 T
-C TestEffectRoots_ALibrarysPublicFunctionsAreRoots@4b31fe43
+C effects_public_003@4b31fe43
 A check libroots.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok libroots.nomi
 T
-C TestEffectRoots_ALibrarysPublicFunctionsAreRoots@afb6909d
+C effects_public_004@afb6909d
 A check libroots.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T   |     ^^
 T   = help: reached from `load`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AnAppsUnreachedPublicFunction@88b906f4
+C effects_public_005@88b906f4
 A run main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T notes
 T
-C TestEffectRoots_AnAppsUnreachedPublicFunction@9ca6b73d
+C effects_public_006@9ca6b73d
 A run main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S
 S
 T notes
 T
-C TestEffectRoots_AnImplForAPublicInterfaceType@ed97ca8b
+C effects_public_007@ed97ca8b
 A check libroots.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T   |         ^^
 T   = help: reached from `Display.to_string for Store`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_TheBodiesOfAMadeOrBuildableType@1b66aa72
+C effects_public_008@1b66aa72
 A check libroots.nomi
 E 1
 N 0
@@ -332,7 +332,7 @@ T    = help: reached from `Display.to_string for Loud`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T    = help: and 1 more call has the effect std::fs; --all-calls lists it
 T
-C TestEffectRoots_WhatNoPublicFunctionReachesIsNotCounted@a9fd864c
+C effects_public_009@a9fd864c
 A check libroots.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T   |     ^^
 T   = help: reached from `size`; `size` calls `read`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_WhatNoPublicFunctionReachesIsNotCounted@e353117c
+C effects_public_010@e353117c
 A check libroots.nomi
 E 0
 N 0

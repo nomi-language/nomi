@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestOperImpl_OperatorImplsNeverEnterImplsByIface@e21c60a1
+C operimpl_001@e21c60a1
 A check operimpl_probe.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T ok operimpl_probe.nomi
 T
-C TestOperImpl_TheFourFrontEndFencesStillHold@05789007
+C operimpl_002@05789007
 A check operimpl_fence.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 8 | impl Add<Score, Score> for Score
 T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestOperImpl_TheFourFrontEndFencesStillHold@414cc14a
+C operimpl_003@414cc14a
 A check operimpl_fence.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 9 |   fn add(lhs: Score, rhs: Score) -> Other
 T   |      ^^^
 T   = help: interface 'Add<Score, Score>' requires `fn add(lhs: Score, rhs: Score) -> Score`
 T
-C TestOperImpl_TheFourFrontEndFencesStillHold@b3bbae3b
+C operimpl_004@b3bbae3b
 A check operimpl_fence.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T    |
 T 13 |   fn extra(lhs: Score) -> Score
 T    |      ^^^^^
 T
-C TestOperImpl_TheFourFrontEndFencesStillHold@bd8dcdcf
+C operimpl_005@bd8dcdcf
 A check operimpl_fence.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T 9 |   fn add(lhs: Score, rhs: Other) -> Score
 T   |      ^^^
 T   = help: interface 'Add<Score, Score>' requires `fn add(lhs: Score, rhs: Score) -> Score`
 T
-C TestOperImpl_TheFourInterfacesAnchor@dc881eb6
+C operimpl_006@dc881eb6
 A check operimpl_anchor.nomi
 E 0
 N 0
@@ -199,7 +199,7 @@ S
 S
 T ok operimpl_anchor.nomi
 T
-C TestOperImpl_TheFourNamesAreReserved@0f4aec40
+C operimpl_007@0f4aec40
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ T   |
 T 1 | pub interface BitwiseXor<Rhs, Out>
 T   |               ^^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@10c02200
+C operimpl_008@10c02200
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T   |
 T 1 | pub interface Steppable<Rhs, Out>
 T   |               ^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@361fe08f
+C operimpl_009@361fe08f
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 1 | pub interface Divide<Rhs, Out>
 T   |               ^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@4537f8e4
+C operimpl_010@4537f8e4
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T   |
 T 1 | pub interface BitwiseOr<Rhs, Out>
 T   |               ^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@4ef7b64b
+C operimpl_011@4ef7b64b
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T   |
 T 1 | pub interface ShiftRight<Rhs, Out>
 T   |               ^^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@6bd9e2ce
+C operimpl_012@6bd9e2ce
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T   |
 T 1 | pub interface BitwiseAnd<Rhs, Out>
 T   |               ^^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@70e5f120
+C operimpl_013@70e5f120
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -325,7 +325,7 @@ T   |
 T 1 | pub interface Remainder<Rhs, Out>
 T   |               ^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@7398db6a
+C operimpl_014@7398db6a
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -343,7 +343,7 @@ T   |
 T 1 | pub interface BitwiseNot<Rhs, Out>
 T   |               ^^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@98ab688f
+C operimpl_015@98ab688f
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -361,7 +361,7 @@ T   |
 T 1 | pub interface ShiftLeft<Rhs, Out>
 T   |               ^^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@b9bb432d
+C operimpl_016@b9bb432d
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -379,7 +379,7 @@ T   |
 T 1 | pub interface Add<Rhs, Out>
 T   |               ^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@d2b1ffe2
+C operimpl_017@d2b1ffe2
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -397,7 +397,7 @@ T   |
 T 1 | pub interface Multiply<Rhs, Out>
 T   |               ^^^^^^^^
 T
-C TestOperImpl_TheFourNamesAreReserved@d3790ee5
+C operimpl_018@d3790ee5
 A check operimpl_reserved.nomi
 E 1
 N 0
@@ -415,7 +415,7 @@ T   |
 T 1 | pub interface Subtract<Rhs, Out>
 T   |               ^^^^^^^^
 T
-C TestOperImpl_TheOperatorRouteClaimsOnlyTheFour@16c4b591
+C operimpl_019@16c4b591
 A check operimpl_probe.nomi
 E 0
 N 0
@@ -437,7 +437,7 @@ S
 S
 T ok operimpl_probe.nomi
 T
-C TestOperImpl_TheSelfAnnotationIsItsOwnNode@bfbd4f77
+C operimpl_020@bfbd4f77
 A check operimpl_selfnode.nomi
 E 0
 N 0

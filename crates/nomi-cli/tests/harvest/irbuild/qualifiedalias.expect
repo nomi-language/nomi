@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestQualifiedAlias_LiteralThroughAnAliasOfAnImportedStruct@2d2dda91
+C qualifiedalias_001@2d2dda91
 A run main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T 3
 T
-C TestQualifiedAlias_TargetOfTheSameName@b25e0c83
+C qualifiedalias_002@b25e0c83
 A run main.nomi
 E 0
 N 0

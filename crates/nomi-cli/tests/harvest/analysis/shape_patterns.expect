@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestOldShapeSpellingsAreCheckerErrors@335cc667
+C shape_patterns_001@335cc667
 A check main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T 9 |     _ = Pair(1, "a", 2)
 T   |                      ^
 T   = help: build it from the elements, `Pair(a, b)`, or from a tuple, `Pair((a, b))`
 T
-C TestOldShapeSpellingsAreCheckerErrors@c6dcd952
+C shape_patterns_002@c6dcd952
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 9 |     v: List<Int> = Vector[1, 2]
 T   |                    ^^^^^^^^^^^^
 T
-C TestOldShapeSpellingsAreCheckerErrors@f593e409
+C shape_patterns_003@f593e409
 A check main.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T   |
 T 9 |     _ = Point[1, 2]
 T   |         ^^^^^
 T
-C TestSetPatternsCheck@089b6576
+C shape_patterns_004@089b6576
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 6 |         ["a", "a", ..] -> 1
 T   |               ^^^
 T   = note: first given here: main.nomi:6:10
 T
-C TestSetPatternsCheck@1bd57235
+C shape_patterns_005@1bd57235
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T   |
 T 6 |         [Some(r), ..] -> 1
 T   |          ^^^^^^^
 T
-C TestSetPatternsCheck@2a6e719b
+C shape_patterns_006@2a6e719b
 A check main.nomi
 E 0
 N 0
@@ -169,7 +169,7 @@ S
 S
 T ok main.nomi
 T
-C TestSetPatternsCheck@2ef7c914
+C shape_patterns_007@2ef7c914
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T 5 |     ["admin", ..rest] = s
 T   |     ^
 T   = help: a set pattern does not match a set that lacks one of its elements. Handle that with `else`, or test one element with `Set.contains?`
 T
-C TestSetPatternsCheck@46f34c29
+C shape_patterns_008@46f34c29
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T   |
 T 5 |     case s
 T   |     ^^^^^^
 T
-C TestSetPatternsCheck@8fe636e8
+C shape_patterns_009@8fe636e8
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T   |
 T 6 |         [..rest, "a"] -> Set.size(rest)
 T   |          ^^
 T
-C TestSetPatternsCheck@be9d5bd8
+C shape_patterns_010@be9d5bd8
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T   |
 T 6 |         [_, ..] -> 1
 T   |          ^
 T
-C TestSetPatternsCheck@c7303e0f
+C shape_patterns_011@c7303e0f
 A check main.nomi
 E 1
 N 0
@@ -288,7 +288,7 @@ T   |
 T 6 |         [1, ..] -> 1
 T   |          ^
 T
-C TestSetPatternsCheck@f7fa9757
+C shape_patterns_012@f7fa9757
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T   |
 T 7 |         [who, ..] -> 1
 T   |          ^^^
 T
-C TestVectorPatternsCheck@01506acf
+C shape_patterns_013@01506acf
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsCheck@14adfe55
+C shape_patterns_014@14adfe55
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T   |
 T 6 |         ["a", ..] -> 1
 T   |          ^^^
 T
-C TestVectorPatternsCheck@2d6e51d1
+C shape_patterns_015@2d6e51d1
 A check main.nomi
 E 0
 N 0
@@ -390,7 +390,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsCheck@788ddf12
+C shape_patterns_016@788ddf12
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T 6 |         [..Some(x)] -> x
 T   |            ^^^^
 T   = help: `Some` is a variant of `Option`, not a type: take an `Option`
 T
-C TestVectorPatternsCheck@8fb9d49f
+C shape_patterns_017@8fb9d49f
 A check main.nomi
 E 0
 N 0
@@ -440,7 +440,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsCheck@bc45fc27
+C shape_patterns_018@bc45fc27
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T 5 |     case v
 T   |     ^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestVectorPatternsCheck@c2aefed3
+C shape_patterns_019@c2aefed3
 A check main.nomi
 E 1
 N 0
@@ -487,7 +487,7 @@ T   |
 T 5 |     f = fn [x, ..]: Vector<Int> -> x
 T   |            ^
 T
-C TestVectorPatternsCheck@c6c497dc
+C shape_patterns_020@c6c497dc
 A check main.nomi
 E 1
 N 0
@@ -509,7 +509,7 @@ T   |
 T 5 |     [x, ..] = v
 T   |     ^
 T
-C TestVectorPatternsCheck@f9ab6559
+C shape_patterns_021@f9ab6559
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestDeriveInterfaceOnly_RunsWithoutJsonInScope@ced5c95e
+C derive_interface_only_001@ced5c95e
 A run main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ T Err(Json.ShapeError{path: [], expected: "Point", got: "int"})
 T Ok(Meters(4))
 T 9
 T
-C TestDeriveJson_BesideAFilesOwnJson@fd3c6aef
+C derive_interface_only_002@fd3c6aef
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestWorkspaceFile_AProblemStopsAMembersBuild@043f9900
+C manifest_workspace_001@043f9900
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 1 | exclude = ["vendor"]
 T   | ^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@16633f67
+C manifest_workspace_002@16633f67
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T   |
 T 1 | members = ["billing", "shop"]
 T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@3c9a5507
+C manifest_workspace_003@3c9a5507
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T   |
 T 3 | [package]
 T   | ^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@41609022
+C manifest_workspace_004@41609022
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T   |
 T 3 |     "shop",
 T   |     ^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@43d0c370
+C manifest_workspace_005@43d0c370
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 3 | [indirect]
 T   | ^^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@65e72ef1
+C manifest_workspace_006@65e72ef1
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T   |
 T 1 | member = ["billing"]
 T   | ^^^^^^^^^^^^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@84fb3f9f
+C manifest_workspace_007@84fb3f9f
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T   |
 T 2 | members = ["billing"]
 T   | ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@a027b1b9
+C manifest_workspace_008@a027b1b9
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 2 | floors = 1
 T   | ^^^^^^^^^^
 T
-C TestWorkspaceFile_AProblemStopsAMembersBuild@fd1d3bd4
+C manifest_workspace_009@fd1d3bd4
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T   |
 T 4 |     "bill*",
 T   |     ^^^^^^^^
 T
-C TestWorkspaceFile_AnUnlistedPackageIsAnError@5e432cec
+C manifest_workspace_010@5e432cec
 A check ws/billing/main.nomi
 E 1
 N 0

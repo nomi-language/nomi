@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestPatternNameThatNamesAOnceIsRefused@2a8264a9
+C pattern_once_shadow_001@2a8264a9
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T 5 |     Err(not_found) -> "missing"
 T   |         ^^^^^^^^^
 T   = help: to compare with it, bind `value` here and add `when value == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@59ea1639
+C pattern_once_shadow_002@59ea1639
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 5 |     not_found -> "missing"
 T   |     ^^^^^^^^^
 T   = help: to compare with it, write `code when code == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@6a12358d
+C pattern_once_shadow_003@6a12358d
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T 5 |   assert Err(not_found) = r
 T   |              ^^^^^^^^^
 T   = help: to compare with it, bind `value` here and compare `value == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@8fa86e9f
+C pattern_once_shadow_004@8fa86e9f
 A check main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T 4 |   Some(not_found) = m else
 T   |        ^^^^^^^^^
 T   = help: to compare with it, bind `value` here and compare `value == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@a3ce972a
+C pattern_once_shadow_005@a3ce972a
 A check main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T   |
 T 5 |     400 or not_found -> "client"
 T   |            ^^^^^^^^^
 T
-C TestPatternNameThatNamesAOnceIsRefused@b53d3d37
+C pattern_once_shadow_006@b53d3d37
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T 4 |   if Some(not_found) = m then
 T   |           ^^^^^^^^^
 T   = help: to compare with it, bind `value` here and compare `value == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@c4165735
+C pattern_once_shadow_007@c4165735
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T 5 |     not_found -> "missing"
 T   |     ^^^^^^^^^
 T   = help: to compare with it, write `value when value == not_found`
 T
-C TestPatternNameThatNamesAOnceIsRefused@e3b521d4
+C pattern_once_shadow_008@e3b521d4
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T 5 |     Err(not_found) -> return 0
 T   |         ^^^^^^^^^
 T   = help: to compare with it, bind `value` here and add `when value == not_found`
 T
-C TestPatternNameThatNamesAnImportedOnceIsRefused@95c4278d
+C pattern_once_shadow_009@95c4278d
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T   |
 T 1 | import codes.not_found
 T   |              ^^^^^^^^^
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@21a70dd9
+C pattern_once_shadow_010@21a70dd9
 A check main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@469e7138
+C pattern_once_shadow_011@469e7138
 A check main.nomi
 E 0
 N 0
@@ -270,7 +270,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@82040ac9
+C pattern_once_shadow_012@82040ac9
 A check main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@d00d5530
+C pattern_once_shadow_013@d00d5530
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@d9bc80f1
+C pattern_once_shadow_014@d9bc80f1
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternNameWithNoOnceVisibleIsAccepted@eb25da89
+C pattern_once_shadow_015@eb25da89
 A check main.nomi
 E 0
 N 0

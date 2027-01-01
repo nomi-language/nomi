@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestCFamilyShiftsAreErrors@1761161c
+C bitwise_001@1761161c
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | x = a >> 1
 T   |       ^
 T
-C TestCFamilyShiftsAreErrors@4fad0cea
+C bitwise_002@4fad0cea
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | x = a && b
 T   |       ^^
 T
-C TestCFamilyShiftsAreErrors@c89287dd
+C bitwise_003@c89287dd
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | x = a << 1
 T   |       ^^
 T
-C TestCFamilyShiftsAreErrors@d29badbc
+C bitwise_004@d29badbc
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 1 | x = a || b
 T   |       ^
 T
-C TestCFamilyShiftsAreErrors@eb3a19e6
+C bitwise_005@eb3a19e6
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 1 | x = ~a
 T   |     ^
 T
-C TestNestedTypeArgumentsCloseWithAdjacentAngles@e094d9ca
+C bitwise_006@e094d9ca
 A check main.nomi
 E 1
 N 0

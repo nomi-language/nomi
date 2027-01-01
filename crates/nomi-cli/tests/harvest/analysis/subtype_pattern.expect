@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 92
 declared-cases 0
 failing 0
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@3c4698f1
+C subtype_pattern_001@3c4698f1
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T 86 |         _       -> nz(n)
 T    |                       ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@798ca1bb
+C subtype_pattern_002@798ca1bb
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T 86 |         _       -> half(n)
 T    |                         ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@7de969d1
+C subtype_pattern_003@7de969d1
 A check main.nomi
 E 1
 N 0
@@ -435,7 +435,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@8e488768
+C subtype_pattern_004@8e488768
 A check main.nomi
 E 1
 N 0
@@ -574,7 +574,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@a121ed0f
+C subtype_pattern_005@a121ed0f
 A check main.nomi
 E 1
 N 0
@@ -720,7 +720,7 @@ T 86 |         _                        -> nn(n)
 T    |                                        ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestSubtypePattern_AFailedTestProvesWhatARangeCan@f1a5b74c
+C subtype_pattern_006@f1a5b74c
 A check main.nomi
 E 1
 N 0
@@ -859,7 +859,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@04a87b63
+C subtype_pattern_007@04a87b63
 A check main.nomi
 E 0
 N 0
@@ -879,7 +879,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@202880cb
+C subtype_pattern_008@202880cb
 A check main.nomi
 E 1
 N 0
@@ -903,7 +903,7 @@ T   |
 T 6 |     case a
 T   |     ^^^^^^
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@3f2f0d49
+C subtype_pattern_009@3f2f0d49
 A check main.nomi
 E 0
 N 0
@@ -921,7 +921,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@638e98a3
+C subtype_pattern_010@638e98a3
 A check main.nomi
 E 0
 N 0
@@ -938,7 +938,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@7870fbb6
+C subtype_pattern_011@7870fbb6
 A check main.nomi
 E 0
 N 0
@@ -955,7 +955,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@bf11b1e6
+C subtype_pattern_012@bf11b1e6
 A check main.nomi
 E 1
 N 0
@@ -978,7 +978,7 @@ T   |
 T 6 |     Asc(0, hi) = a
 T   |     ^^^
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@cc6a1fa0
+C subtype_pattern_013@cc6a1fa0
 A check main.nomi
 E 1
 N 0
@@ -1000,7 +1000,7 @@ T   |
 T 5 | fn f(Asc(0, hi): Asc) -> Int
 T   | ^
 T
-C TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart@d3a81e79
+C subtype_pattern_014@d3a81e79
 A check main.nomi
 E 0
 N 0
@@ -1018,7 +1018,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AParameterOverItsOwnValue@08541e8a
+C subtype_pattern_015@08541e8a
 A check main.nomi
 E 1
 N 0
@@ -1118,7 +1118,7 @@ T    |
 T 83 | fn g(Even(0): Even) -> Int
 T    | ^
 T
-C TestSubtypePattern_AParameterOverItsOwnValue@b83cdf87
+C subtype_pattern_016@b83cdf87
 A check main.nomi
 E 0
 N 0
@@ -1213,7 +1213,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_AnAssertTestsItsRule@faeb9035
+C subtype_pattern_017@faeb9035
 A check main.nomi
 E 0
 N 0
@@ -1312,7 +1312,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@04913dfd
+C subtype_pattern_018@04913dfd
 A check main.nomi
 E 1
 N 0
@@ -1459,7 +1459,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@11c0e8d8
+C subtype_pattern_019@11c0e8d8
 A check main.nomi
 E 1
 N 0
@@ -1605,7 +1605,7 @@ T    |
 T 84 |     if Short(k) = xs then text(k) else 0
 T    |                                ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@6aafad72
+C subtype_pattern_020@6aafad72
 A check main.nomi
 E 1
 N 0
@@ -1751,7 +1751,7 @@ T    |
 T 84 |     if Even(Port(k)) = even then text(k) else 0
 T    |                                       ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@744927c8
+C subtype_pattern_021@744927c8
 A check main.nomi
 E 1
 N 0
@@ -1897,7 +1897,7 @@ T    |
 T 84 |     if PositiveInt(k) = n then text(k) else 0
 T    |                                     ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@9f2658dc
+C subtype_pattern_022@9f2658dc
 A check main.nomi
 E 1
 N 0
@@ -2044,7 +2044,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@9ffbc5bc
+C subtype_pattern_023@9ffbc5bc
 A check main.nomi
 E 1
 N 0
@@ -2192,7 +2192,7 @@ T    |
 T 86 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@ac6e4c71
+C subtype_pattern_024@ac6e4c71
 A check main.nomi
 E 1
 N 0
@@ -2340,7 +2340,7 @@ T    |
 T 86 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@b3fa4d08
+C subtype_pattern_025@b3fa4d08
 A check main.nomi
 E 1
 N 0
@@ -2487,7 +2487,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@c7ba8baa
+C subtype_pattern_026@c7ba8baa
 A check main.nomi
 E 1
 N 0
@@ -2634,7 +2634,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@cf6771b8
+C subtype_pattern_027@cf6771b8
 A check main.nomi
 E 1
 N 0
@@ -2780,7 +2780,7 @@ T    |
 T 84 |     if Even(k) = n then text(k) else 0
 T    |                              ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@e9eb3bf2
+C subtype_pattern_028@e9eb3bf2
 A check main.nomi
 E 1
 N 0
@@ -2926,7 +2926,7 @@ T    |
 T 84 |     if Port(k) = even then text(k) else 0
 T    |                                 ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@ea71bd6b
+C subtype_pattern_029@ea71bd6b
 A check main.nomi
 E 1
 N 0
@@ -3073,7 +3073,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@f0d123b7
+C subtype_pattern_030@f0d123b7
 A check main.nomi
 E 1
 N 0
@@ -3221,7 +3221,7 @@ T    |
 T 86 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@f8f90db5
+C subtype_pattern_031@f8f90db5
 A check main.nomi
 E 1
 N 0
@@ -3368,7 +3368,7 @@ T    |
 T 85 |     text(k)
 T    |          ^
 T
-C TestSubtypePattern_BindsTheValueAsTheSubtype@fee77e8d
+C subtype_pattern_032@fee77e8d
 A check main.nomi
 E 1
 N 0
@@ -3514,7 +3514,7 @@ T    |
 T 84 |     if NonEmptyList(k) = xs then text(k) else 0
 T    |                                       ^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@060f19f9
+C subtype_pattern_033@060f19f9
 A check main.nomi
 E 1
 N 0
@@ -3658,7 +3658,7 @@ T    |
 T 84 |     case n
 T    |     ^^^^^^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@1244db35
+C subtype_pattern_034@1244db35
 A check main.nomi
 E 1
 N 0
@@ -3802,7 +3802,7 @@ T    |
 T 84 |     case p
 T    |     ^^^^^^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@31b57359
+C subtype_pattern_035@31b57359
 A check main.nomi
 E 1
 N 0
@@ -3948,7 +3948,7 @@ T 84 |     case m
 T    |     ^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@45887f2b
+C subtype_pattern_036@45887f2b
 A check main.nomi
 E 1
 N 0
@@ -4093,7 +4093,7 @@ T 84 |     case shape
 T    |     ^^^^^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@84ea32ad
+C subtype_pattern_037@84ea32ad
 A check main.nomi
 E 1
 N 0
@@ -4193,7 +4193,7 @@ T    |
 T 83 | fn g(Even(e): Int) -> Int
 T    |      ^^^^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@926f3c11
+C subtype_pattern_038@926f3c11
 A check main.nomi
 E 1
 N 0
@@ -4336,7 +4336,7 @@ T    |
 T 84 |     Even(e) = n
 T    |     ^^^^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@bf9119d0
+C subtype_pattern_039@bf9119d0
 A check main.nomi
 E 1
 N 0
@@ -4479,7 +4479,7 @@ T    |
 T 84 |     Even(e) = n else 0
 T    |                      ^
 T
-C TestSubtypePattern_CoversOnlyWhatItMatches@ccbf6ff3
+C subtype_pattern_040@ccbf6ff3
 A check main.nomi
 E 1
 N 0
@@ -4623,7 +4623,7 @@ T    |
 T 84 |     case xs
 T    |     ^^^^^^^
 T
-C TestSubtypePattern_NamesASubtypeOfTheValuesBase@1183f272
+C subtype_pattern_041@1183f272
 A check main.nomi
 E 1
 N 0
@@ -4768,7 +4768,7 @@ T    |
 T 85 |         Even(_) -> 1
 T    |         ^^^^
 T
-C TestSubtypePattern_NamesASubtypeOfTheValuesBase@12e7833a
+C subtype_pattern_042@12e7833a
 A check main.nomi
 E 1
 N 0
@@ -4913,7 +4913,7 @@ T    |
 T 85 |         Short(_) -> 1
 T    |         ^^^^^
 T
-C TestSubtypePattern_NamesASubtypeOfTheValuesBase@e6ea11a5
+C subtype_pattern_043@e6ea11a5
 A check main.nomi
 E 1
 N 0
@@ -5058,7 +5058,7 @@ T    |
 T 85 |         NonEmptyList(_) -> 1
 T    |         ^^^^^^^^^^^^
 T
-C TestSubtypePattern_NamesASubtypeOfTheValuesBase@e749b9d2
+C subtype_pattern_044@e749b9d2
 A check main.nomi
 E 1
 N 0
@@ -5203,7 +5203,7 @@ T    |
 T 85 |         Email(_) -> 1
 T    |         ^^^^^
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@048a8efa
+C subtype_pattern_045@048a8efa
 A check main.nomi
 E 1
 N 0
@@ -5339,7 +5339,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@06d19523
+C subtype_pattern_046@06d19523
 A check main.nomi
 E 1
 N 0
@@ -5478,7 +5478,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@0af754a7
+C subtype_pattern_047@0af754a7
 A check main.nomi
 E 1
 N 0
@@ -5617,7 +5617,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@17ed87e1
+C subtype_pattern_048@17ed87e1
 A check main.nomi
 E 1
 N 0
@@ -5753,7 +5753,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@4f2f2aa0
+C subtype_pattern_049@4f2f2aa0
 A check main.nomi
 E 1
 N 0
@@ -5892,7 +5892,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@60398f51
+C subtype_pattern_050@60398f51
 A check main.nomi
 E 1
 N 0
@@ -6031,7 +6031,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@bb7b1b07
+C subtype_pattern_051@bb7b1b07
 A check main.nomi
 E 1
 N 0
@@ -6168,7 +6168,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@c3aa9085
+C subtype_pattern_052@c3aa9085
 A check main.nomi
 E 1
 N 0
@@ -6307,7 +6307,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@c97e25f2
+C subtype_pattern_053@c97e25f2
 A check main.nomi
 E 1
 N 0
@@ -6446,7 +6446,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@d7b4b9f7
+C subtype_pattern_054@d7b4b9f7
 A check main.nomi
 E 1
 N 0
@@ -6585,7 +6585,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_NarrowsItsSubjectWhereItMatched@e29a4c44
+C subtype_pattern_055@e29a4c44
 A check main.nomi
 E 1
 N 0
@@ -6724,7 +6724,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@0b73132a
+C subtype_pattern_056@0b73132a
 A check main.nomi
 E 1
 N 0
@@ -6867,7 +6867,7 @@ T    |
 T 84 |     Even(k) = even else return 0
 T    |                    ^^^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@0c24cdae
+C subtype_pattern_057@0c24cdae
 A check main.nomi
 E 1
 N 0
@@ -7004,7 +7004,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@26e59e12
+C subtype_pattern_058@26e59e12
 A check main.nomi
 E 1
 N 0
@@ -7144,7 +7144,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@3e448074
+C subtype_pattern_059@3e448074
 A check main.nomi
 E 1
 N 0
@@ -7288,7 +7288,7 @@ T    |
 T 84 |     case even
 T    |     ^^^^^^^^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@49ae95bb
+C subtype_pattern_060@49ae95bb
 A check main.nomi
 E 1
 N 0
@@ -7426,7 +7426,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@6992322a
+C subtype_pattern_061@6992322a
 A check main.nomi
 E 1
 N 0
@@ -7568,7 +7568,7 @@ T    |
 T 84 |     if even is Even(_) then 1 else 0
 T    |             ^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@78d61cbd
+C subtype_pattern_062@78d61cbd
 A check main.nomi
 E 1
 N 0
@@ -7711,7 +7711,7 @@ T    |
 T 84 |     Even(Even(0)) = even
 T    |     ^^^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@7bbb8886
+C subtype_pattern_063@7bbb8886
 A check main.nomi
 E 1
 N 0
@@ -7854,7 +7854,7 @@ T    |
 T 85 |     port(k)
 T    |          ^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@90e7ebb4
+C subtype_pattern_064@90e7ebb4
 A check main.nomi
 E 1
 N 0
@@ -7998,7 +7998,7 @@ T    |
 T 84 |     case even
 T    |     ^^^^^^^^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@a06118c3
+C subtype_pattern_065@a06118c3
 A check main.nomi
 E 1
 N 0
@@ -8135,7 +8135,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@a53ab989
+C subtype_pattern_066@a53ab989
 A check main.nomi
 E 1
 N 0
@@ -8273,7 +8273,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@ab2d8eb8
+C subtype_pattern_067@ab2d8eb8
 A check main.nomi
 E 1
 N 0
@@ -8410,7 +8410,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@b6c01057
+C subtype_pattern_068@b6c01057
 A check main.nomi
 E 1
 N 0
@@ -8549,7 +8549,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@cfbd9938
+C subtype_pattern_069@cfbd9938
 A check main.nomi
 E 1
 N 0
@@ -8692,7 +8692,7 @@ T    |
 T 84 |     Even(0) = even
 T    |     ^^^^
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@d659d451
+C subtype_pattern_070@d659d451
 A check main.nomi
 E 1
 N 0
@@ -8829,7 +8829,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@e5198888
+C subtype_pattern_071@e5198888
 A check main.nomi
 E 1
 N 0
@@ -8966,7 +8966,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_OverItsOwnValuesAlwaysMatches@ebd4e975
+C subtype_pattern_072@ebd4e975
 A check main.nomi
 E 1
 N 0
@@ -9103,7 +9103,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_RecordsTheSubtypeAndWhetherItTests@a995079d
+C subtype_pattern_073@a995079d
 A check main.nomi
 E 1
 N 0
@@ -9237,7 +9237,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@0b3c247d
+C subtype_pattern_074@0b3c247d
 A check main.nomi
 E 1
 N 0
@@ -9376,7 +9376,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@19b3eeaf
+C subtype_pattern_075@19b3eeaf
 A check main.nomi
 E 1
 N 0
@@ -9512,7 +9512,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@2bdf38c1
+C subtype_pattern_076@2bdf38c1
 A check main.nomi
 E 1
 N 0
@@ -9651,7 +9651,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@3978dd0b
+C subtype_pattern_077@3978dd0b
 A check main.nomi
 E 1
 N 0
@@ -9787,7 +9787,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@42011d53
+C subtype_pattern_078@42011d53
 A check main.nomi
 E 1
 N 0
@@ -9926,7 +9926,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@5278ab10
+C subtype_pattern_079@5278ab10
 A check main.nomi
 E 1
 N 0
@@ -10065,7 +10065,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@5d489ef0
+C subtype_pattern_080@5d489ef0
 A check main.nomi
 E 1
 N 0
@@ -10205,7 +10205,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@5f4e81eb
+C subtype_pattern_081@5f4e81eb
 A check main.nomi
 E 1
 N 0
@@ -10344,7 +10344,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                    ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@5fac2bff
+C subtype_pattern_082@5fac2bff
 A check main.nomi
 E 1
 N 0
@@ -10480,7 +10480,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@62772fc7
+C subtype_pattern_083@62772fc7
 A check main.nomi
 E 1
 N 0
@@ -10619,7 +10619,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@6912bf25
+C subtype_pattern_084@6912bf25
 A check main.nomi
 E 1
 N 0
@@ -10758,7 +10758,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@7db540e2
+C subtype_pattern_085@7db540e2
 A check main.nomi
 E 1
 N 0
@@ -10897,7 +10897,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@8eb5e0e1
+C subtype_pattern_086@8eb5e0e1
 A check main.nomi
 E 1
 N 0
@@ -11029,7 +11029,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@a970082d
+C subtype_pattern_087@a970082d
 A check main.nomi
 E 1
 N 0
@@ -11165,7 +11165,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@aa265958
+C subtype_pattern_088@aa265958
 A check main.nomi
 E 1
 N 0
@@ -11302,7 +11302,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@bc1d8ab2
+C subtype_pattern_089@bc1d8ab2
 A check main.nomi
 E 1
 N 0
@@ -11441,7 +11441,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@c7939a95
+C subtype_pattern_090@c7939a95
 A check main.nomi
 E 1
 N 0
@@ -11580,7 +11580,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail@d309a185
+C subtype_pattern_091@d309a185
 A check main.nomi
 E 1
 N 0
@@ -11716,7 +11716,7 @@ T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Opt
 T    |                                                                                    ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypePattern_TheCallFormsHelpNamesThePattern@6e84c3f5
+C subtype_pattern_092@6e84c3f5
 A check main.nomi
 E 1
 N 0

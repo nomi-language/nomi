@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestCheckedLiteral_ErrorPlacedInAFileOnDisk@1e05d75e
+C checked_literals_toml_001@1e05d75e
 A run main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = Toml"a = = 1"
 T   |                  ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@0f17da2f
+C checked_literals_toml_002@0f17da2f
 A run main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 9 |     _ = Toml"user = \"${v}\""
 T   |                       ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@669ff10c
+C checked_literals_toml_003@669ff10c
 A run main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T   |
 T 9 |     _ = Toml"a = 1 # ${v}"
 T   |                      ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@6c391926
+C checked_literals_toml_004@6c391926
 A run main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T   |
 T 9 |     _ = Toml"port = 80${v}"
 T   |                       ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@7d439b35
+C checked_literals_toml_005@7d439b35
 A run main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 9 |     _ = Toml"a = = 1"
 T   |                  ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@df241bdf
+C checked_literals_toml_006@df241bdf
 A run main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T   |
 T 9 |     _ = Toml"user = 'a${v}'"
 T   |                       ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@f4a5c4df
+C checked_literals_toml_007@f4a5c4df
 A run main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T   |
 T 9 |     _ = Toml"[a${v}]"
 T   |                ^
 T
-C TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText@fa827b0c
+C checked_literals_toml_008@fa827b0c
 A run main.nomi
 E 1
 N 0

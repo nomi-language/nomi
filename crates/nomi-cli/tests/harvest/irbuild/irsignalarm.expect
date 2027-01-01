@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRSignalArm_AdapterAndReduceCallbacks@5137284b
+C irsignalarm_001@5137284b
 A run main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ T odd only 4
 T 400
 T 12
 T
-C TestIRSignalArm_IterLoop@a2bd50cc
+C irsignalarm_002@a2bd50cc
 A run main.nomi
 E 0
 N 0
@@ -280,7 +280,7 @@ T 52
 T after the loop
 T 501
 T
-C TestIRSignalArm_IterLoopBranchingStatements@9e6bdb72
+C irsignalarm_003@9e6bdb72
 A run main.nomi
 E 0
 N 0
@@ -311,7 +311,7 @@ T at 6
 T at 7
 T 7
 T
-C TestIRSignalArm_IterLoopBranchingStatements@c0d61d79
+C irsignalarm_004@c0d61d79
 A run main.nomi
 E 0
 N 0
@@ -373,7 +373,7 @@ T 3
 T 21
 T 4
 T
-C TestIRSignalArm_NamedCallbacks@6f16ea2f
+C irsignalarm_005@6f16ea2f
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestAnErrorExitBeforeTheDeferLeaks@b782e178
+C defer_on_error_001@b782e178
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T    |
 T 13 |     _ = try fs.read_text(other)
 T    |         ^^^
 T
-C TestAnErrorExitBeforeTheHandOnLeaks@068b0e5a
+C defer_on_error_002@068b0e5a
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T    |
 T 17 |         Err(e) -> return Err(e)
 T    |                   ^^^^^^
 T
-C TestDeferOnErrorAloneLeavesTheSuccessPathUnreleased@0bc789e2
+C defer_on_error_003@0bc789e2
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T   |
 T 5 |     r = try fs.open(path)
 T   |     ^
 T
-C TestDeferOnErrorCoversTheErrorExitsOfAHandedOnValue@ddafe04b
+C defer_on_error_004@ddafe04b
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestDeferOnErrorNeedsAFunctionThatCanFail@2cbad081
+C defer_on_error_005@2cbad081
 A check main.nomi
 E 1
 N 0

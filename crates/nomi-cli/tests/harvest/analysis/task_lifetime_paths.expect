@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestTaskLifetime_LambdaReturnedFromTheBlock_Errors@75f1346a
+C task_lifetime_paths_001@75f1346a
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 7 |       fn -> Task.await(t)
 T   |       ^^
 T   = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@4efb1041
+C task_lifetime_paths_002@4efb1041
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@55a0a407
+C task_lifetime_paths_003@55a0a407
 A check main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@61dbc2a6
+C task_lifetime_paths_004@61dbc2a6
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@660ecf14
+C task_lifetime_paths_005@660ecf14
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@69981144
+C task_lifetime_paths_006@69981144
 A check main.nomi
 E 1
 N 0
@@ -205,7 +205,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@919d91ae
+C task_lifetime_paths_007@919d91ae
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |         ^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@a1e4cc29
+C task_lifetime_paths_008@a1e4cc29
 A check main.nomi
 E 1
 N 0
@@ -260,7 +260,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@b1d7fef3
+C task_lifetime_paths_009@b1d7fef3
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@b1eb2a82
+C task_lifetime_paths_010@b1eb2a82
 A check main.nomi
 E 1
 N 0
@@ -322,7 +322,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@e8ce2d79
+C task_lifetime_paths_011@e8ce2d79
 A check main.nomi
 E 1
 N 0
@@ -359,7 +359,7 @@ T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@e9613f49
+C task_lifetime_paths_012@e9613f49
 A check main.nomi
 E 0
 N 0
@@ -386,7 +386,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@f3814df1
+C task_lifetime_paths_013@f3814df1
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |         ^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@f6e02bcd
+C task_lifetime_paths_014@f6e02bcd
 A check main.nomi
 E 0
 N 0
@@ -444,7 +444,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@fbffbdca
+C task_lifetime_paths_015@fbffbdca
 A check main.nomi
 E 1
 N 0
@@ -474,7 +474,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_SettledOnEveryPath_OK@fda2021e
+C task_lifetime_paths_016@fda2021e
 A check main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T 6 | fn demo(cached: Bool, n: Int) -> Result<Int, String>
 T   |         ^^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@04b08381
+C task_lifetime_paths_017@04b08381
 A check main.nomi
 E 1
 N 0
@@ -542,7 +542,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@212de4c2
+C task_lifetime_paths_018@212de4c2
 A check main.nomi
 E 1
 N 0
@@ -579,7 +579,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@36b0162e
+C task_lifetime_paths_019@36b0162e
 A check main.nomi
 E 1
 N 0
@@ -619,7 +619,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@4dbb11c2
+C task_lifetime_paths_020@4dbb11c2
 A check main.nomi
 E 1
 N 0
@@ -654,7 +654,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@4fac1318
+C task_lifetime_paths_021@4fac1318
 A check main.nomi
 E 1
 N 0
@@ -694,7 +694,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@8af5d6c0
+C task_lifetime_paths_022@8af5d6c0
 A check main.nomi
 E 1
 N 0
@@ -727,7 +727,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@a84429b7
+C task_lifetime_paths_023@a84429b7
 A check main.nomi
 E 1
 N 0
@@ -764,7 +764,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_UnsettledOnSomePath_Errors@ae7b61a0
+C task_lifetime_paths_024@ae7b61a0
 A check main.nomi
 E 1
 N 0

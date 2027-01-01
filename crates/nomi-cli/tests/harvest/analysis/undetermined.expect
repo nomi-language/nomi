@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 81
 declared-cases 0
 failing 0
-C TestUndeterminedTypeArgs_Accepted@09d4a910
+C undetermined_001@09d4a910
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@261ee90d
+C undetermined_002@261ee90d
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@27af960b
+C undetermined_003@27af960b
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@2db44942
+C undetermined_004@2db44942
 A check main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@32879531
+C undetermined_005@32879531
 A check main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@34df47e8
+C undetermined_006@34df47e8
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@3798c48e
+C undetermined_007@3798c48e
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@388769b8
+C undetermined_008@388769b8
 A check main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@3b87f812
+C undetermined_009@3b87f812
 A check main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@4d6bb0a4
+C undetermined_010@4d6bb0a4
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@4e396efb
+C undetermined_011@4e396efb
 A check main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@5eb84aed
+C undetermined_012@5eb84aed
 A check main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@64803f0e
+C undetermined_013@64803f0e
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@65c2d9b4
+C undetermined_014@65c2d9b4
 A check main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@663e5d49
+C undetermined_015@663e5d49
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@68a51851
+C undetermined_016@68a51851
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@6e5860a7
+C undetermined_017@6e5860a7
 A check main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@733eada5
+C undetermined_018@733eada5
 A check main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@7cb55724
+C undetermined_019@7cb55724
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@873ff638
+C undetermined_020@873ff638
 A check main.nomi
 E 0
 N 0
@@ -287,7 +287,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@8b5eaa19
+C undetermined_021@8b5eaa19
 A check main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@8c33b65f
+C undetermined_022@8c33b65f
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@8d790876
+C undetermined_023@8d790876
 A check main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@98b47032
+C undetermined_024@98b47032
 A check main.nomi
 E 0
 N 0
@@ -343,7 +343,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@a204ab48
+C undetermined_025@a204ab48
 A check main.nomi
 E 0
 N 0
@@ -357,7 +357,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@a68f037e
+C undetermined_026@a68f037e
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@a7c5268d
+C undetermined_027@a7c5268d
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@ad6611cc
+C undetermined_028@ad6611cc
 A check main.nomi
 E 0
 N 0
@@ -399,7 +399,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@b30cedb8
+C undetermined_029@b30cedb8
 A check main.nomi
 E 0
 N 0
@@ -414,7 +414,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@c58da2ed
+C undetermined_030@c58da2ed
 A check main.nomi
 E 0
 N 0
@@ -428,7 +428,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@c5a1a49b
+C undetermined_031@c5a1a49b
 A check main.nomi
 E 0
 N 0
@@ -442,7 +442,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@c6e153a2
+C undetermined_032@c6e153a2
 A check main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@cb4992d6
+C undetermined_033@cb4992d6
 A check main.nomi
 E 0
 N 0
@@ -470,7 +470,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@d1f191b2
+C undetermined_034@d1f191b2
 A check main.nomi
 E 0
 N 0
@@ -484,7 +484,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@da29ca9f
+C undetermined_035@da29ca9f
 A check main.nomi
 E 0
 N 0
@@ -498,7 +498,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@e0b30669
+C undetermined_036@e0b30669
 A check main.nomi
 E 0
 N 0
@@ -512,7 +512,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@e2db48cf
+C undetermined_037@e2db48cf
 A check main.nomi
 E 0
 N 0
@@ -526,7 +526,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@e9f5d4c4
+C undetermined_038@e9f5d4c4
 A check main.nomi
 E 0
 N 0
@@ -540,7 +540,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@ec75828c
+C undetermined_039@ec75828c
 A check main.nomi
 E 0
 N 0
@@ -554,7 +554,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@eeef3ce2
+C undetermined_040@eeef3ce2
 A check main.nomi
 E 0
 N 0
@@ -568,7 +568,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@f02ec349
+C undetermined_041@f02ec349
 A check main.nomi
 E 0
 N 0
@@ -582,7 +582,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@f1a025c1
+C undetermined_042@f1a025c1
 A check main.nomi
 E 0
 N 0
@@ -596,7 +596,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@f22882b6
+C undetermined_043@f22882b6
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@f6c2b5f3
+C undetermined_044@f6c2b5f3
 A check main.nomi
 E 0
 N 0
@@ -624,7 +624,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_Accepted@f9afda15
+C undetermined_045@f9afda15
 A check main.nomi
 E 0
 N 0
@@ -638,7 +638,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_BindingErrorIsNotRepeated@3b1cdee3
+C undetermined_046@3b1cdee3
 A check main.nomi
 E 1
 N 0
@@ -658,7 +658,7 @@ T   |
 T 2 |   xs = Option.values([])
 T   |   ^^
 T
-C TestUndeterminedTypeArgs_FixedByALaterUse@d175ffcf
+C undetermined_047@d175ffcf
 A check main.nomi
 E 1
 N 0
@@ -679,7 +679,7 @@ T   |
 T 2 |   r = (Option.collect([None]), 1)
 T   |   ^
 T
-C TestUndeterminedTypeArgs_Rejected@0760ec16
+C undetermined_048@0760ec16
 A check main.nomi
 E 1
 N 0
@@ -699,7 +699,7 @@ T 2 |   dbg Result.partition([Ok(1)])
 T   |                        ^^^^^^^
 T   = help: `Result.partition` needs to know E, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@08bfd77d
+C undetermined_049@08bfd77d
 A check main.nomi
 E 1
 N 0
@@ -719,7 +719,7 @@ T 2 |   dbg Result.collect([Err(1)])
 T   |                      ^^^^^^^^
 T   = help: `Result.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@16f97985
+C undetermined_050@16f97985
 A check main.nomi
 E 1
 N 0
@@ -739,7 +739,7 @@ T 2 |   assert Iter.count(Iter.to_map([])) == 0
 T   |                                 ^^
 T   = help: `Iter.to_map` needs to know K and V, and nothing in the call or in how its result is used fixes them
 T
-C TestUndeterminedTypeArgs_Rejected@19bfde40
+C undetermined_051@19bfde40
 A check main.nomi
 E 1
 N 0
@@ -759,7 +759,7 @@ T 2 |   dbg Result.collect([])
 T   |                      ^^
 T   = help: `Result.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@1ae7aade
+C undetermined_052@1ae7aade
 A check main.nomi
 E 1
 N 0
@@ -779,7 +779,7 @@ T 2 |   dbg Iter.to_map([])
 T   |                   ^^
 T   = help: `Iter.to_map` needs to know K and V, and nothing in the call or in how its result is used fixes them
 T
-C TestUndeterminedTypeArgs_Rejected@2ece5703
+C undetermined_053@2ece5703
 A check main.nomi
 E 1
 N 0
@@ -799,7 +799,7 @@ T 2 |   [] |> Option.collect() |> dbg
 T   |   ^^
 T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@3a498bc6
+C undetermined_054@3a498bc6
 A check main.nomi
 E 1
 N 0
@@ -819,7 +819,7 @@ T 2 |   dbg Option.collect(Vector[])
 T   |                      ^^^^^^^^
 T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@5757a8fd
+C undetermined_055@5757a8fd
 A check main.nomi
 E 1
 N 0
@@ -839,7 +839,7 @@ T 2 |   dbg Iter.sum(Set[])
 T   |                ^^^^^
 T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@5ac198b9
+C undetermined_056@5ac198b9
 A check main.nomi
 E 1
 N 0
@@ -859,7 +859,7 @@ T 2 |   dbg Iter.sum([]) == Iter.sum([])
 T   |                ^^
 T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@7772947b
+C undetermined_057@7772947b
 A check main.nomi
 E 1
 N 0
@@ -879,7 +879,7 @@ T 2 |   dbg Iter.sum(Set.union(Set[], Set[]))
 T   |                ^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: `Iter.sum` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@84b6befa
+C undetermined_058@84b6befa
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T 2 |   dbg Iter.map([], fn x -> x)
 T   |                ^^
 T   = help: `Iter.map` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@9b2f874e
+C undetermined_059@9b2f874e
 A check main.nomi
 E 1
 N 0
@@ -919,7 +919,7 @@ T 2 |   dbg Option.collect([None])
 T   |                      ^^^^^^
 T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_Rejected@c31c22f2
+C undetermined_060@c31c22f2
 A check main.nomi
 E 1
 N 0
@@ -939,7 +939,7 @@ T 2 |   dbg Option.collect([])
 T   |                      ^^
 T   = help: `Option.collect` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@0f5c0603
+C undetermined_061@0f5c0603
 A check main.nomi
 E 1
 N 0
@@ -963,7 +963,7 @@ T 6 |   _a = try Vector.get(Vector[], 0)
 T   |                       ^^^^^^^^
 T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@16ec18e7
+C undetermined_062@16ec18e7
 A check main.nomi
 E 1
 N 0
@@ -987,7 +987,7 @@ T 6 |   _a = must Map.get({}, 1)
 T   |                     ^^
 T   = help: `Map.get` needs to know V, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@1949cd10
+C undetermined_063@1949cd10
 A check main.nomi
 E 0
 N 0
@@ -1006,7 +1006,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@2c267100
+C undetermined_064@2c267100
 A check main.nomi
 E 0
 N 0
@@ -1024,7 +1024,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@4a31aeb0
+C undetermined_065@4a31aeb0
 A check main.nomi
 E 1
 N 0
@@ -1048,7 +1048,7 @@ T 6 |   _a = pick([])
 T   |             ^^
 T   = help: `pick` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@50924f7f
+C undetermined_066@50924f7f
 A check main.nomi
 E 0
 N 0
@@ -1066,7 +1066,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@6cf4fb86
+C undetermined_067@6cf4fb86
 A check main.nomi
 E 0
 N 0
@@ -1085,7 +1085,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@6d1c6404
+C undetermined_068@6d1c6404
 A check main.nomi
 E 0
 N 0
@@ -1103,7 +1103,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@8789d46c
+C undetermined_069@8789d46c
 A check main.nomi
 E 1
 N 0
@@ -1127,7 +1127,7 @@ T 6 |   _ = must Vector.get(Vector[], 0)
 T   |                       ^^^^^^^^
 T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@9519a02d
+C undetermined_070@9519a02d
 A check main.nomi
 E 1
 N 0
@@ -1151,7 +1151,7 @@ T 6 |   _a = must Vector.get(Vector[], 0)
 T   |                        ^^^^^^^^
 T   = help: `Vector.get` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@96f19d3d
+C undetermined_071@96f19d3d
 A check main.nomi
 E 0
 N 0
@@ -1169,7 +1169,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@a50eef3d
+C undetermined_072@a50eef3d
 A check main.nomi
 E 0
 N 0
@@ -1187,7 +1187,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@a7539ee4
+C undetermined_073@a7539ee4
 A check main.nomi
 E 0
 N 0
@@ -1205,7 +1205,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@ad2b7af6
+C undetermined_074@ad2b7af6
 A check main.nomi
 E 1
 N 0
@@ -1228,7 +1228,7 @@ T   |
 T 6 |   dbg must None
 T   |       ^^^^^^^^^
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@b25809f7
+C undetermined_075@b25809f7
 A check main.nomi
 E 1
 N 0
@@ -1252,7 +1252,7 @@ T 6 |   dbg must List.first([])
 T   |                       ^^
 T   = help: `List.first` needs to know T, and nothing in the call or in how its result is used fixes it
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@b5eaad60
+C undetermined_076@b5eaad60
 A check main.nomi
 E 0
 N 0
@@ -1270,7 +1270,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@bb7f0097
+C undetermined_077@bb7f0097
 A check main.nomi
 E 0
 N 0
@@ -1288,7 +1288,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@bc7e41d5
+C undetermined_078@bc7e41d5
 A check main.nomi
 E 0
 N 0
@@ -1306,7 +1306,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@bddd9a5a
+C undetermined_079@bddd9a5a
 A check main.nomi
 E 0
 N 0
@@ -1324,7 +1324,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@debb1798
+C undetermined_080@debb1798
 A check main.nomi
 E 0
 N 0
@@ -1342,7 +1342,7 @@ S
 S
 T ok main.nomi
 T
-C TestUndeterminedTypeArgs_ResultMakesAValue@e3dceeec
+C undetermined_081@e3dceeec
 A check main.nomi
 E 1
 N 0

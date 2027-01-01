@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestPercentIsNotAnOperator@053604e5
+C remainder_001@053604e5
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 2 |     x = % 2
 T   |         ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@094666bc
+C remainder_002@094666bc
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T 2 |     g(a % 2, 1)
 T   |         ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@112dbb89
+C remainder_003@112dbb89
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 2 |     x = a % 2
 T   |           ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@13d5768e
+C remainder_004@13d5768e
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T 2 |   x |> subtests % 2
 T   |                 ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@16a788ae
+C remainder_005@16a788ae
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 2 |     7%a
 T   |      ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@16e53b86
+C remainder_006@16e53b86
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T 2 |     a%2
 T   |      ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@21491bb7
+C remainder_007@21491bb7
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S end
 S
 T ok main.nomi
 T
-C TestPercentIsNotAnOperator@2bbea2ce
+C remainder_008@2bbea2ce
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T 2 |     "${a % 2}"
 T   |          ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@6ede6bd8
+C remainder_009@6ede6bd8
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 3 |         % 2
 T   |         ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@a91e2691
+C remainder_010@a91e2691
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T 2 |     7%3
 T   |      ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@c5e9cd0a
+C remainder_011@c5e9cd0a
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T 2 |     a %= 2
 T   |       ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@e88bb812
+C remainder_012@e88bb812
 A check main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ S end
 S
 T ok main.nomi
 T
-C TestPercentIsNotAnOperator@ef8afacb
+C remainder_013@ef8afacb
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 2 |     xs |> Iter.filter(fn n -> n % 2 == 0)
 T   |                                 ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@f3a3cd45
+C remainder_014@f3a3cd45
 A check main.nomi
 E 1
 N 0
@@ -251,7 +251,7 @@ T 2 |     10%(a + 1)
 T   |       ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentIsNotAnOperator@f7c4469a
+C remainder_015@f7c4469a
 A check main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ S end
 S
 T ok main.nomi
 T
-C TestPercentIsNotAnOperator@faee4014
+C remainder_016@faee4014
 A check main.nomi
 E 1
 N 0

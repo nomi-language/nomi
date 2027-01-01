@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestImplSelection_ABoundIsMetByItsTypesOwnImplBesideASameNamedTypes@252d8a9d
+C impl_selection_001@252d8a9d
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_ABoundTheCallLeavesOpenIsAnError@f4e19efb
+C impl_selection_002@f4e19efb
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T    |
 T 40 |     _x = via?(b, .Red)
 T    |          ^^^^
 T
-C TestImplSelection_AGenericImplBesideAConcreteOneOverlaps@4731c840
+C impl_selection_003@4731c840
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T 10 | impl Holds<T> for Wrap<T> where T: Equatable
 T    | ^^^^
 T    = help: a receiver implements an interface either once, generic in its type arguments, or once per distinct concrete argument list
 T
-C TestImplSelection_AValueHeldAsAnInstantiation@737eabf1
+C impl_selection_004@737eabf1
 A check main.nomi
 E 0
 N 0
@@ -205,7 +205,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_AnArgumentFromAnotherFile@146e7ce4
+C impl_selection_005@146e7ce4
 A check main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_AnArgumentNoImplTakesIsNamedBesideTheCandidates@892c3c7e
+C impl_selection_006@892c3c7e
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T    |
 T 25 |     f = Failure.from(c.Error{ok: True})
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestImplSelection_AnEmbeddedTypeAndItsEnumEachTakeTheirOwnImpl@f58a464b
+C impl_selection_007@f58a464b
 A check main.nomi
 E 0
 N 0
@@ -381,7 +381,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_AnEnumDoesNotTakeItsEmbeddedTypesImpl@c2b8d496
+C impl_selection_008@c2b8d496
 A check main.nomi
 E 1
 N 0
@@ -428,7 +428,7 @@ T    |
 T 26 |     n = try fail_shape()
 T    |         ^^^
 T
-C TestImplSelection_AnUndeterminedArgumentIsAnError@43bf0ec9
+C impl_selection_009@43bf0ec9
 A check main.nomi
 E 1
 N 0
@@ -491,7 +491,7 @@ T    |
 T 40 |     _x = fn x -> Holds.holds?(b, x)
 T    |                  ^^^^^^^^^^^^^^^^^^
 T
-C TestImplSelection_AnUndeterminedArgumentIsAnError@91825fb1
+C impl_selection_010@91825fb1
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T    |
 T 40 |     _x = Box.holds?(b, .Red)
 T    |          ^^^^^^^^^^^^^^^^^^^
 T
-C TestImplSelection_AnUnmetBoundNamesSameNamedTypesByTheirFiles@760cad41
+C impl_selection_011@760cad41
 A check main.nomi
 E 1
 N 0
@@ -601,7 +601,7 @@ T 14 |     answer = lib.run(fn ->
 T    |              ^^^
 T    = help: write an `impl From<lib.Error> for main.Error` block with `fn from(e: lib.Error) -> main.Error`
 T
-C TestImplSelection_AnUnmetBoundNamesSameNamedTypesByTheirFiles@ff66332a
+C impl_selection_012@ff66332a
 A check main.nomi
 E 1
 N 0
@@ -651,7 +651,7 @@ T 16 |     answer: Result<Int, lib.Error> = lib.run(fn ->
 T    |                                      ^^^
 T    = help: write an `impl From<lib.Error> for lib.Error` block with `fn from(e: lib.Error) -> lib.Error`
 T
-C TestImplSelection_EveryCallFormChoosesByTheArgument@bc52b117
+C impl_selection_013@bc52b117
 A check main.nomi
 E 0
 N 0
@@ -708,7 +708,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_NoImplTakesTheArgument@b8ff738f
+C impl_selection_014@b8ff738f
 A check main.nomi
 E 1
 N 0
@@ -764,7 +764,7 @@ T    |
 T 40 |     _x = Box.holds?(b, 1.5)
 T    |          ^^^^^^^^^^^^^^^^^^
 T
-C TestImplSelection_OrphanRulePerInstantiation@c62732cb
+C impl_selection_015@c62732cb
 A check main.nomi
 E 1
 N 0
@@ -800,7 +800,7 @@ T 13 |     fn holds?(b: String, x: Bool) -> Bool
 T    |               ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestImplSelection_OrphanRulePerInstantiation@f1ff5e2b
+C impl_selection_016@f1ff5e2b
 A check main.nomi
 E 1
 N 0
@@ -833,7 +833,7 @@ T   |
 T 3 |     fn contains?(c: String, x: Int) -> Bool
 T   |        ^^^^^^^^^
 T
-C TestImplSelection_SeveralImplsEachWriteTheirArguments@84a39122
+C impl_selection_017@84a39122
 A check main.nomi
 E 1
 N 0
@@ -878,7 +878,7 @@ T 10 | impl Holds for Box
 T    | ^^^^
 T    = help: write `impl Holds<Int> for Box`
 T
-C TestImplSelection_TheExpectedTypeChoosesAResultOnlyArgument@6ec5f73a
+C impl_selection_018@6ec5f73a
 A check main.nomi
 E 0
 N 0
@@ -920,7 +920,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_TheExpectedTypeChoosesAResultOnlyArgument@7e755b8f
+C impl_selection_019@7e755b8f
 A check main.nomi
 E 1
 N 0
@@ -963,7 +963,7 @@ T    |
 T 27 |     _x = Factory.make(Factory{n: 7})
 T    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestImplSelection_TheExpectedTypeChoosesAResultOnlyArgument@9a2aab3e
+C impl_selection_020@9a2aab3e
 A check main.nomi
 E 1
 N 0
@@ -1020,7 +1020,7 @@ T    |
 T 27 |     _x = Day(1) + Days(2)
 T    |                 ^
 T
-C TestImplSelection_TheSameArgumentsTwiceAreADuplicate@59441f00
+C impl_selection_021@59441f00
 A check main.nomi
 E 1
 N 0
@@ -1058,7 +1058,7 @@ T 16 | impl Holds<Int> for Box
 T    | ^^^^
 T    = note: the other impl is here: main.nomi:10:1
 T
-C TestImplSelection_TwoInstantiationsAndAnOperator@834cf8e7
+C impl_selection_022@834cf8e7
 A check main.nomi
 E 0
 N 0
@@ -1096,7 +1096,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@2ca6fcbf
+C impl_selection_023@2ca6fcbf
 A check main.nomi
 E 1
 N 0
@@ -1150,7 +1150,7 @@ T 22 |     n = try fail_b()
 T    |         ^^^
 T    = help: wrap the error in `Failure.B`: `|> try Result.map_err(Failure.B)`
 T
-C TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@30c12cb2
+C impl_selection_024@30c12cb2
 A check main.nomi
 E 1
 N 0
@@ -1204,7 +1204,7 @@ T 26 |     f: Failure = convert(b.Error{code: 7})
 T    |                  ^^^^^^^
 T    = help: `Failure` implements `From<a.Error>`
 T
-C TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles@49e5129f
+C impl_selection_025@49e5129f
 A check main.nomi
 E 1
 N 0

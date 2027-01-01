@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 4
 failing 0
-C TestToResponse_AResponseHandlerCostsOneAllocationPerCall@0f42bac7
+C toresponse_cost_001@0f42bac7
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -36,7 +36,7 @@ S
 T ok main.nomi :: answers
 T test result: ok. 1 passed, 0 failed
 T
-C TestToResponse_AResponseHandlerCostsOneAllocationPerCall@526b0606
+C toresponse_cost_002@526b0606
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -66,7 +66,7 @@ S
 T ok main.nomi :: answers
 T test result: ok. 1 passed, 0 failed
 T
-C TestToResponse_AResponseHandlerCostsOneAllocationPerCall@973822f7
+C toresponse_cost_003@973822f7
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -96,7 +96,7 @@ S
 T ok main.nomi :: answers
 T test result: ok. 1 passed, 0 failed
 T
-C TestToResponse_AResponseHandlerCostsOneAllocationPerCall@a404eb27
+C toresponse_cost_004@a404eb27
 A test --all --timeout 0 main.nomi
 E 0
 N 1

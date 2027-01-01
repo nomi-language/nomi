@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@090389d9
+C task_lifetime_capture_001@090389d9
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 11 |             (1, fn -> Task.spawn(scope, fn -> 2))
 T    |                 ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@1fb8a25b
+C task_lifetime_capture_002@1fb8a25b
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 11 |             fn -> fn -> Task.spawn(scope, fn -> Unit)
 T    |             ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@89aa7d1b
+C task_lifetime_capture_003@89aa7d1b
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T 11 |             [fn -> Task.spawn(scope, fn -> 2)]
 T    |              ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@9134c934
+C task_lifetime_capture_004@9134c934
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T 13 |             again
 T    |             ^^^^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@92d087bc
+C task_lifetime_capture_005@92d087bc
 A check main.nomi
 E 1
 N 0
@@ -256,7 +256,7 @@ T 13 |             fn ->
 T    |             ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@98a31bb2
+C task_lifetime_capture_006@98a31bb2
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T 12 |             start
 T    |             ^^^^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@cbfe8682
+C task_lifetime_capture_007@cbfe8682
 A check main.nomi
 E 1
 N 0
@@ -356,7 +356,7 @@ T 13 |             fn -> Task.spawn(scope, fn -> 2)
 T    |             ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@d80859bf
+C task_lifetime_capture_008@d80859bf
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T 15 |             start
 T    |             ^^^^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@e685e59e
+C task_lifetime_capture_009@e685e59e
 A check main.nomi
 E 1
 N 0
@@ -458,7 +458,7 @@ T 13 |             fn -> Task.cancel(t)
 T    |             ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@f3ca60dd
+C task_lifetime_capture_010@f3ca60dd
 A check main.nomi
 E 1
 N 0
@@ -510,7 +510,7 @@ T 15 |             Runner{run: fn -> Task.spawn(scope, fn -> 2)}
 T    |                         ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock@f42ac954
+C task_lifetime_capture_011@f42ac954
 A check main.nomi
 E 1
 N 0
@@ -556,7 +556,7 @@ T 10 |         if early then return fn -> Task.spawn(scope, fn -> Unit) |> Task.
 T    |                              ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves@d11efa4e
+C task_lifetime_capture_012@d11efa4e
 A check main.nomi
 E 1
 N 0
@@ -597,7 +597,7 @@ T 11 |         _ = Emitter.emit(out, fn -> Task.cancel(t))
 T    |                               ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves@e21ffcd4
+C task_lifetime_capture_013@e21ffcd4
 A check main.nomi
 E 1
 N 0
@@ -638,7 +638,7 @@ T 11 |         _ = Actor.new(other, initial_state: fn -> Task.cancel(t))
 T    |                                             ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@037aa42e
+C task_lifetime_capture_014@037aa42e
 A check main.nomi
 E 1
 N 0
@@ -679,7 +679,7 @@ T 11 |         _ = Actor.send_or_drop(a, fn n -> n + Task.await(t))
 T    |                                   ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@03adf7d7
+C task_lifetime_capture_015@03adf7d7
 A check main.nomi
 E 1
 N 0
@@ -720,7 +720,7 @@ T 11 |         _ = Actor.new(other, initial_state: fn -> Task.spawn(scope, fn ->
 T    |                                             ^^
 T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@08c71d4f
+C task_lifetime_capture_016@08c71d4f
 A check main.nomi
 E 1
 N 0
@@ -761,7 +761,7 @@ T 11 |         _ = Actor.new(other, 0, on_start: fn _me -> Task.cancel(t))
 T    |                                           ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@2736d6a2
+C task_lifetime_capture_017@2736d6a2
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T 11 |         _ = Actor.get_and_update(a, fn n -> {reply: n, new_state: n + Tas
 T    |                                     ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@2b63d5a0
+C task_lifetime_capture_018@2b63d5a0
 A check main.nomi
 E 1
 N 0
@@ -843,7 +843,7 @@ T 11 |         _ = Actor.get(a, fn n -> n + Task.await(t))
 T    |                          ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@59b79f52
+C task_lifetime_capture_019@59b79f52
 A check main.nomi
 E 1
 N 0
@@ -878,7 +878,7 @@ T 11 |         _ = Actor.send_after(a, Duration.seconds(1), fn n -> n + Task.awa
 T    |                                                      ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@634ed6c5
+C task_lifetime_capture_020@634ed6c5
 A check main.nomi
 E 1
 N 0
@@ -919,7 +919,7 @@ T 11 |         _ = Actor.wait(a, fn n -> .Ready({reply: n, new_state: n + Task.a
 T    |                           ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@6ce3d3b2
+C task_lifetime_capture_021@6ce3d3b2
 A check main.nomi
 E 1
 N 0
@@ -960,7 +960,7 @@ T 11 |         _ = Actor.update(a, fn _ -> Some(t))
 T    |                             ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@b93e061b
+C task_lifetime_capture_022@b93e061b
 A check main.nomi
 E 1
 N 0
@@ -1001,7 +1001,7 @@ T 11 |         _ = Actor.send(a, fn n -> n + Task.await(t))
 T    |                           ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@d276177d
+C task_lifetime_capture_023@d276177d
 A check main.nomi
 E 1
 N 0
@@ -1042,7 +1042,7 @@ T 11 |         _ = Actor.new(other, 0, on_stop: fn _last -> Task.cancel(t))
 T    |                                          ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@fbdc19a5
+C task_lifetime_capture_024@fbdc19a5
 A check main.nomi
 E 1
 N 0
@@ -1083,7 +1083,7 @@ T 11 |         _ = Actor.wait(a, on_undelivered: fn n, _ -> n + Task.await(t), f
 T    |                                           ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandOffRowsArgumentLeaves@fce38b1f
+C task_lifetime_capture_025@fce38b1f
 A check main.nomi
 E 1
 N 0
@@ -1124,7 +1124,7 @@ T 11 |         _ = Actor.get_and_update(a, on_undelivered: fn n, _ -> n + Task.a
 T    |                                                     ^^
 T    = help: await `t` inside the block and capture its result
 T
-C TestTaskLifetime_AHandleAHandOffRowTakesLeaves@3b6018a1
+C task_lifetime_capture_026@3b6018a1
 A check main.nomi
 E 1
 N 0
@@ -1164,7 +1164,7 @@ T    |
 T 11 |         _ = other |> Actor.new(t)
 T    |                                ^
 T
-C TestTaskLifetime_AHandleAHandOffRowTakesLeaves@df74ac93
+C task_lifetime_capture_027@df74ac93
 A check main.nomi
 E 1
 N 0
@@ -1204,7 +1204,7 @@ T    |
 T 11 |         _ = Actor.new(other, t)
 T    |                              ^
 T
-C TestTaskLifetime_FunctionsThatStayOrCaptureNothingOwned_OK@20928775
+C task_lifetime_capture_028@20928775
 A check main.nomi
 E 1
 N 0
@@ -1259,7 +1259,7 @@ T 11 |         concurrent scope
 T    |                    ^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTaskLifetime_FunctionsThatStayOrCaptureNothingOwned_OK@637bcf7a
+C task_lifetime_capture_029@637bcf7a
 A check main.nomi
 E 1
 N 0
@@ -1301,7 +1301,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_FunctionsThatStayOrCaptureNothingOwned_OK@926383af
+C task_lifetime_capture_030@926383af
 A check main.nomi
 E 1
 N 0
@@ -1345,7 +1345,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_FunctionsThatStayOrCaptureNothingOwned_OK@d32c7b9f
+C task_lifetime_capture_031@d32c7b9f
 A check main.nomi
 E 1
 N 0
@@ -1388,7 +1388,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_FunctionsThatStayOrCaptureNothingOwned_OK@de1d68f6
+C task_lifetime_capture_032@de1d68f6
 A check main.nomi
 E 1
 N 0
@@ -1431,7 +1431,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK@223c0861
+C task_lifetime_capture_033@223c0861
 A check main.nomi
 E 1
 N 0
@@ -1465,7 +1465,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK@3b00376d
+C task_lifetime_capture_034@3b00376d
 A check main.nomi
 E 1
 N 0
@@ -1499,7 +1499,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK@65051f77
+C task_lifetime_capture_035@65051f77
 A check main.nomi
 E 1
 N 0
@@ -1533,7 +1533,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK@a043c2a5
+C task_lifetime_capture_036@a043c2a5
 A check main.nomi
 E 1
 N 0
@@ -1568,7 +1568,7 @@ T   |
 T 4 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK@d3259c99
+C task_lifetime_capture_037@d3259c99
 A check main.nomi
 E 1
 N 0

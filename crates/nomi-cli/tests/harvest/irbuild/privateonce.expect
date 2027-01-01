@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRPrivateOnce_NoOtherFileReadsIt@38cc5679
+C privateonce_001@38cc5679
 A check other.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T 4 |     eng.v
 T   |         ^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestIRPrivateOnce_NoOtherFileReadsIt@8aaf684b
+C privateonce_002@8aaf684b
 A check eng_test.nomi
 E 1
 N 0

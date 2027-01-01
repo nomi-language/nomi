@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestFullPath_AloneIsAnError@dd90e53c
+C paths_001@dd90e53c
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T   |
 T 2 |     x = db::posts
 T   |         ^^
 T
-C TestFullPath_Expression@95cd1c10
+C paths_002@95cd1c10
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 2 |     db::posts.count(1)
 T   |     ^^^^^^^^^
 T   = help: import the file (`import db::posts`) and write `posts.count`, or import its directory (`import db`) and keep `db::posts.count`
 T
-C TestFullPath_TypesLiteralsPatterns@3a1ccb78
+C paths_003@3a1ccb78
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T   |
 T 1 | fn f(p: views::admin::users.User) -> Int
 T   |         ^^^^^
 T
-C TestImportPath_DoubleColonSegments@fec7163c
+C paths_004@fec7163c
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T   |
 T 1 | import views::admin::users.{self, UserDetail}
 T   |        ^^^^^^^^^^^^^^^^^^^
 T
-C TestImportPath_SlashIsAnError@02b5bc53
+C paths_005@02b5bc53
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 1 | import std/http.{Request}
 T   |           ^
 T
-C TestImportPath_SlashIsAnError@612779f9
+C paths_006@612779f9
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T   |
 T 2 |     std/io
 T   |        ^
 T
-C TestImportPath_SlashIsAnError@64eaa411
+C paths_007@64eaa411
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T   |
 T 1 | import std/io
 T   |           ^
 T
-C TestImportPath_SlashIsAnError@8d8e615e
+C paths_008@8d8e615e
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T   |
 T 1 | import views/admin/users
 T   |             ^
 T
-C TestImportPath_SlashIsAnError@fab0aa54
+C paths_009@fab0aa54
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 1 | import std::http/request
 T   |                 ^
 T
-C TestImportPath_SpacedDoubleColonIsAnError@1321bf91
+C paths_010@1321bf91
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T   |
 T 2 |     db :: posts.count()
 T   |        ^^
 T
-C TestImportPath_SpacedDoubleColonIsAnError@ae829c64
+C paths_011@ae829c64
 A check main.nomi
 E 1
 N 0

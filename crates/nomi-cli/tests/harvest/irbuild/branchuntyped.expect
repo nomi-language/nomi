@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestUnsupported_BranchTypesStillDisagree@371bfb4d
+C branchuntyped_001@371bfb4d
 A run main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 4 |     _ -> "two"
 T   |          ^^^^^
 T
-C TestUnsupported_BranchTypesStillDisagree@9ab8c5a1
+C branchuntyped_002@9ab8c5a1
 A run main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |
 T 5 |     "two"
 T   |     ^^^^^
 T
-C TestUnsupported_BranchTypesStillDisagree@b15a3f64
+C branchuntyped_003@b15a3f64
 A run main.nomi
 E 1
 N 0

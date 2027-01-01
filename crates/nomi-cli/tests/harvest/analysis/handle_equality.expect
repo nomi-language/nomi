@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 43
 declared-cases 0
 failing 0
-C TestHandleEquality_AReaderIsNoKey@335f3ddc
+C handle_equality_001@335f3ddc
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T 5 |     _ = Hashable.hash(Some(r))
 T   |                      ^
 T   = help: `Option<Reader>` holds `Reader`, and a handle to running state has no equality
 T
-C TestHandleEquality_AReaderIsNoKey@3e5dfc02
+C handle_equality_002@3e5dfc02
 A check main.nomi
 E 1
 N 0
@@ -49,7 +49,7 @@ T   |
 T 5 |     _ = (1, r) == (1, r)
 T   |                ^^
 T
-C TestHandleEquality_AReaderIsNoKey@b6674f61
+C handle_equality_003@b6674f61
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 5 |     _ = {r => 1}
 T   |         ^
 T
-C TestHandleEquality_AReaderIsNoKey@f880ba09
+C handle_equality_004@f880ba09
 A check main.nomi
 E 1
 N 0
@@ -91,7 +91,7 @@ T   |
 T 5 |     _ = Set[r]
 T   |         ^^^
 T
-C TestHandleEquality_AdmitsATypeWithItsOwnImpl@87f301a0
+C handle_equality_005@87f301a0
 A check main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 S
 T ok main.nomi
 T
-C TestHandleEquality_EveryStdHandleIsRejected@0497ba3b
+C handle_equality_006@0497ba3b
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@0cb1e48d
+C handle_equality_007@0cb1e48d
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@1c50c8db
+C handle_equality_008@1c50c8db
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@20a7a47f
+C handle_equality_009@20a7a47f
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@3337d981
+C handle_equality_010@3337d981
 A check main.nomi
 E 1
 N 0
@@ -296,7 +296,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@366e4937
+C handle_equality_011@366e4937
 A check main.nomi
 E 1
 N 0
@@ -333,7 +333,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@3d954a12
+C handle_equality_012@3d954a12
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@4445b735
+C handle_equality_013@4445b735
 A check main.nomi
 E 1
 N 0
@@ -407,7 +407,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@4fae52b6
+C handle_equality_014@4fae52b6
 A check main.nomi
 E 1
 N 0
@@ -444,7 +444,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@4fedac58
+C handle_equality_015@4fedac58
 A check main.nomi
 E 1
 N 0
@@ -481,7 +481,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@57e62a96
+C handle_equality_016@57e62a96
 A check main.nomi
 E 1
 N 0
@@ -511,7 +511,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@58b8212e
+C handle_equality_017@58b8212e
 A check main.nomi
 E 1
 N 0
@@ -548,7 +548,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@58ec9809
+C handle_equality_018@58ec9809
 A check main.nomi
 E 1
 N 0
@@ -576,7 +576,7 @@ T   |
 T 6 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@5e91c60d
+C handle_equality_019@5e91c60d
 A check main.nomi
 E 1
 N 0
@@ -606,7 +606,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@6507d4dc
+C handle_equality_020@6507d4dc
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@7259c085
+C handle_equality_021@7259c085
 A check main.nomi
 E 1
 N 0
@@ -680,7 +680,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@7306e0ef
+C handle_equality_022@7306e0ef
 A check main.nomi
 E 1
 N 0
@@ -716,7 +716,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@7e123381
+C handle_equality_023@7e123381
 A check main.nomi
 E 1
 N 0
@@ -753,7 +753,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@83407134
+C handle_equality_024@83407134
 A check main.nomi
 E 1
 N 0
@@ -783,7 +783,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@94442153
+C handle_equality_025@94442153
 A check main.nomi
 E 1
 N 0
@@ -820,7 +820,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@9bb5295f
+C handle_equality_026@9bb5295f
 A check main.nomi
 E 1
 N 0
@@ -857,7 +857,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@b1ffec61
+C handle_equality_027@b1ffec61
 A check main.nomi
 E 1
 N 0
@@ -894,7 +894,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@b4f620bc
+C handle_equality_028@b4f620bc
 A check main.nomi
 E 1
 N 0
@@ -931,7 +931,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@c3084b68
+C handle_equality_029@c3084b68
 A check main.nomi
 E 1
 N 0
@@ -968,7 +968,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@cca15542
+C handle_equality_030@cca15542
 A check main.nomi
 E 1
 N 0
@@ -1005,7 +1005,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@d082c600
+C handle_equality_031@d082c600
 A check main.nomi
 E 1
 N 0
@@ -1042,7 +1042,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@d33fc5c9
+C handle_equality_032@d33fc5c9
 A check main.nomi
 E 1
 N 0
@@ -1072,7 +1072,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@dd2ba385
+C handle_equality_033@dd2ba385
 A check main.nomi
 E 1
 N 0
@@ -1102,7 +1102,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@e0507203
+C handle_equality_034@e0507203
 A check main.nomi
 E 1
 N 0
@@ -1139,7 +1139,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@e2715993
+C handle_equality_035@e2715993
 A check main.nomi
 E 1
 N 0
@@ -1176,7 +1176,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_EveryStdHandleIsRejected@f4cb2d84
+C handle_equality_036@f4cb2d84
 A check main.nomi
 E 1
 N 0
@@ -1213,7 +1213,7 @@ T   |
 T 8 |     a == a
 T   |       ^^
 T
-C TestHandleEquality_IsRejected@00cd4db3
+C handle_equality_037@00cd4db3
 A check main.nomi
 E 1
 N 0
@@ -1251,7 +1251,7 @@ T   |
 T 8 |         t = Task.spawn(scope, fn -> 1)
 T   |         ^
 T
-C TestHandleEquality_IsRejected@32c9aca5
+C handle_equality_038@32c9aca5
 A check main.nomi
 E 1
 N 0
@@ -1281,7 +1281,7 @@ T   |
 T 8 |     _ = r == r
 T   |           ^^
 T
-C TestHandleEquality_IsRejected@70df18c0
+C handle_equality_039@70df18c0
 A check main.nomi
 E 1
 N 0
@@ -1317,7 +1317,7 @@ T   |
 T 8 |     _ = v == v
 T   |           ^^
 T
-C TestHandleEquality_IsRejected@79950191
+C handle_equality_040@79950191
 A check main.nomi
 E 1
 N 0
@@ -1347,7 +1347,7 @@ T   |
 T 8 |     _ = v == v
 T   |           ^^
 T
-C TestHandleEquality_IsRejected@a3c1a93b
+C handle_equality_041@a3c1a93b
 A check main.nomi
 E 1
 N 0
@@ -1385,7 +1385,7 @@ T   |
 T 8 |         t = Task.spawn(scope, fn -> 1)
 T   |         ^
 T
-C TestHandleEquality_IsRejected@acf00233
+C handle_equality_042@acf00233
 A check main.nomi
 E 1
 N 0
@@ -1415,7 +1415,7 @@ T   |
 T 7 |     m = {Reader.from_text("x") => 1}
 T   |         ^
 T
-C TestHandleEquality_IsRejected@bc129abd
+C handle_equality_043@bc129abd
 A check main.nomi
 E 1
 N 0

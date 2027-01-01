@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestStructCallForm_GenericRecordArgumentSolvesTypeArgs@262ba601
+C nonlitctor_001@262ba601
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T 11 |     Box(rec())
 T    |     ^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:10:11
 T
-C TestStructCallForm_GenericRecordArgumentSolvesTypeArgs@4bcba63f
+C nonlitctor_002@4bcba63f
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_InterfaceTypedFieldFromARecord@31a14780
+C nonlitctor_003@31a14780
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T 20 |     Site({port: 80, greeter: En{name: "x"}})
 T    |                              ^^^^^^^^^^^^^
 T    = help: write an `impl Greeter for En` block with `fn greet(g: En) -> String`
 T
-C TestStructCallForm_InterfaceTypedFieldFromARecord@9835e7e5
+C nonlitctor_004@9835e7e5
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T 20 |     Site(defaults())
 T    |          ^^^^^^^^^^
 T    = help: write an `impl Greeter for En` block with `fn greet(g: En) -> String`
 T
-C TestStructCallForm_InterfaceTypedFieldFromARecord@bac729b2
+C nonlitctor_005@bac729b2
 A check main.nomi
 E 0
 N 0
@@ -171,7 +171,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_OpaqueStructStillPrivate@078096c7
+C nonlitctor_006@078096c7
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T   |
 T 4 |     Secret({token: "t", ttl: 9})
 T   |     ^^^^^^
 T
-C TestStructCallForm_OpaqueStructStillPrivate@257248f3
+C nonlitctor_007@257248f3
 A check main.nomi
 E 1
 N 0
@@ -263,7 +263,7 @@ T   |
 T 8 |     Secret(rec())
 T   |     ^^^^^^
 T
-C TestStructCallForm_OpaqueStructStillPrivate@b2d0c40e
+C nonlitctor_008@b2d0c40e
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T   |
 T 1 | import secret
 T   |        ^^^^^^
 T
-C TestStructCallForm_RecordArgumentAccepted@2c925ec0
+C nonlitctor_009@2c925ec0
 A check main.nomi
 E 0
 N 0
@@ -320,7 +320,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@36abb610
+C nonlitctor_010@36abb610
 A check main.nomi
 E 0
 N 0
@@ -339,7 +339,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@89daf8aa
+C nonlitctor_011@89daf8aa
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@9d63e8e1
+C nonlitctor_012@9d63e8e1
 A check main.nomi
 E 0
 N 0
@@ -378,7 +378,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@bf2fd035
+C nonlitctor_013@bf2fd035
 A check main.nomi
 E 0
 N 0
@@ -401,7 +401,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@e2903e77
+C nonlitctor_014@e2903e77
 A check main.nomi
 E 0
 N 0
@@ -421,7 +421,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentAccepted@f19f8e60
+C nonlitctor_015@f19f8e60
 A check main.nomi
 E 0
 N 0
@@ -444,7 +444,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentDefaults@108bfbf7
+C nonlitctor_016@108bfbf7
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T   |
 T 8 |     P({a: 1})
 T   |       ^
 T
-C TestStructCallForm_RecordArgumentDefaults@41a23a68
+C nonlitctor_017@41a23a68
 A check main.nomi
 E 1
 N 0
@@ -496,7 +496,7 @@ T    |
 T 12 |     P(rec())
 T    |       ^^^^^
 T
-C TestStructCallForm_RecordArgumentDefaults@c52eb6e8
+C nonlitctor_018@c52eb6e8
 A check main.nomi
 E 0
 N 0
@@ -515,7 +515,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentDefaults@dda67542
+C nonlitctor_019@dda67542
 A check main.nomi
 E 0
 N 0
@@ -538,7 +538,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructCallForm_RecordArgumentFieldFaults@28835908
+C nonlitctor_020@28835908
 A check main.nomi
 E 1
 N 0
@@ -562,7 +562,7 @@ T   |
 T 8 |     P({a: "n", b: "x"})
 T   |           ^^^
 T
-C TestStructCallForm_RecordArgumentFieldFaults@2ccdf8d7
+C nonlitctor_021@2ccdf8d7
 A check main.nomi
 E 1
 N 0
@@ -590,7 +590,7 @@ T    |
 T 12 |     P(rec())
 T    |       ^^^^^
 T
-C TestStructCallForm_RecordArgumentFieldFaults@7b37854b
+C nonlitctor_022@7b37854b
 A check main.nomi
 E 1
 N 0
@@ -614,7 +614,7 @@ T   |
 T 8 |     P({a: 1, b: "x", c: 2})
 T   |                      ^
 T
-C TestStructCallForm_RecordArgumentFieldFaults@8090eee9
+C nonlitctor_023@8090eee9
 A check main.nomi
 E 1
 N 0
@@ -642,7 +642,7 @@ T    |
 T 12 |     P(rec())
 T    |       ^^^^^
 T
-C TestStructCallForm_StillRefusesNonRecordArguments@23a2c2cf
+C nonlitctor_024@23a2c2cf
 A check main.nomi
 E 1
 N 0
@@ -670,7 +670,7 @@ T    |
 T 12 |     P(rec())
 T    |       ^^^^^
 T
-C TestStructCallForm_StillRefusesNonRecordArguments@2d4a9dbe
+C nonlitctor_025@2d4a9dbe
 A check main.nomi
 E 1
 N 0
@@ -694,7 +694,7 @@ T   |
 T 8 |     P(7)
 T   |       ^
 T
-C TestStructCallForm_StillRefusesNonRecordArguments@3dd6f6fc
+C nonlitctor_026@3dd6f6fc
 A check main.nomi
 E 1
 N 0
@@ -723,7 +723,7 @@ T    |
 T 13 |     P(Q{a: 1, b: "x"})
 T    |       ^^^^^^^^^^^^^^^
 T
-C TestStructCallForm_StillRefusesNonRecordArguments@93bf8e71
+C nonlitctor_027@93bf8e71
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestInterfaceBranchJoin_ABranchOutsideTheInterfaceIsTheMismatch@6407ba58
+C branch_join_001@6407ba58
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T    |
 T 27 |   s: Shape = if up then Circle{r: 1.0} else 3
 T    |                                             ^
 T
-C TestInterfaceBranchJoin_AWrittenInterfaceJoinsTheBranches@f08f2d70
+C branch_join_002@f08f2d70
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceBranchJoin_AnUnwrittenInterfaceIsTheMismatch@98b2a5cb
+C branch_join_003@98b2a5cb
 A check main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T    |
 T 43 |   c = if up then Circle{r: 1.0} else Square{s: 2.0}
 T    |                                      ^^^^^^^^^^^^^^
 T
-C TestInterfaceBranchJoin_AnUnwrittenInterfaceIsTheMismatch@9ac79ae6
+C branch_join_004@9ac79ae6
 A check main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T   |
 T 4 |   c = if up then 1 else "one"
 T   |                         ^^^^^
 T
-C TestInterfaceBranchJoin_AnUnwrittenInterfaceIsTheMismatch@b133ce76
+C branch_join_005@b133ce76
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T 29 |     False -> Square{s: 2.0}
 T    |              ^^^^^^^^^^^^^^
 T    = help: both implement Shape, and two types join as an interface only where the value's type is written as one: annotate it `: Shape`, or declare the function's result as `Shape`
 T
-C TestInterfaceBranchJoin_AnUnwrittenInterfaceIsTheMismatch@f3d5885f
+C branch_join_006@f3d5885f
 A check main.nomi
 E 1
 N 0
@@ -316,7 +316,7 @@ T 27 |   c = if up then Circle{r: 1.0} else Square{s: 2.0}
 T    |                                      ^^^^^^^^^^^^^^
 T    = help: both implement Shape, and two types join as an interface only where the value's type is written as one: annotate it `: Shape`, or declare the function's result as `Shape`
 T
-C TestIterBranchJoin_APipeHeadJoinsAtTheStagesParameter@7ef2f39a
+C branch_join_007@7ef2f39a
 A check main.nomi
 E 0
 N 0
@@ -336,7 +336,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterBranchJoin_APipeHeadOfANonIterStageIsTheMismatch@aecb310f
+C branch_join_008@aecb310f
 A check main.nomi
 E 1
 N 0
@@ -367,7 +367,7 @@ T 7 |   _ = (if up then 1..4 else [3, 2, 1]) |> take()
 T   |                                           ^^^^
 T   = note: the piped value is a Range<Int>: main.nomi:7:8
 T
-C TestIterBranchJoin_AWrittenIterJoinsTheBranches@048da55b
+C branch_join_009@048da55b
 A check main.nomi
 E 0
 N 0
@@ -395,7 +395,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterBranchJoin_AnUnwrittenIterIsTheMismatch@6b753cca
+C branch_join_010@6b753cca
 A check main.nomi
 E 1
 N 0
@@ -419,7 +419,7 @@ T 5 |     False -> [3, 2, 1]
 T   |              ^^^^^^^^^
 T   = help: both are an Iter<Int>, and two kinds of Iter join only where the value's type is written as one: annotate it `: Iter<Int>`, or declare the function's result as `Iter<Int>`
 T
-C TestIterBranchJoin_AnUnwrittenIterIsTheMismatch@c2b76538
+C branch_join_011@c2b76538
 A check main.nomi
 E 1
 N 0

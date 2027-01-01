@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestStdSubtypeArguments_AComputedValueGoesThroughOptionFrom@86d65bf8
+C stdsubtype_args_001@86d65bf8
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ T (None, Some(1))
 T (None, Some({"id" => 7}))
 T "1.2"
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@08d224f6
+C stdsubtype_args_002@08d224f6
 A run main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T 4 |     dbg Bits.field(Bits"10xx", 8)
 T   |                        ^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FieldBits.option_from(...)`, an `Option<FieldBits>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@103cdc3e
+C stdsubtype_args_003@103cdc3e
 A run main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 2 |     dbg Decimal.format(1.5d, Locale"en", fraction: 2..=1)
 T   |                                                    ^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@237a7c47
+C stdsubtype_args_004@237a7c47
 A run main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T 2 |     dbg Float.format(1.5, Locale"en", 3..=1)
 T   |                                       ^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@29863d3a
+C stdsubtype_args_005@29863d3a
 A run main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 4 |     dbg csv.decode("a", csv.Options{comment: Some('\n')})
 T   |                                                   ^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@2fb876a5
+C stdsubtype_args_006@2fb876a5
 A run main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T 2 |     dbg Int.floor_div(7, 0)
 T   |                          ^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroInt.option_from(...)`, an `Option<NonZeroInt>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@334a1145
+C stdsubtype_args_007@334a1145
 A run main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T 2 |     dbg Float.format(1.5, Locale"en", 0..2)
 T   |                                       ^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@42f53508
+C stdsubtype_args_008@42f53508
 A run main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T 2 |     dbg Decimal.allocate(1d, [3, -1], 2)
 T   |                              ^^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@4bf60b6a
+C stdsubtype_args_009@4bf60b6a
 A run main.nomi
 E 1
 N 0
@@ -205,7 +205,7 @@ T 2 |     dbg Int.bit_count(-1)
 T   |                       ^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@6160dc35
+C stdsubtype_args_010@6160dc35
 A run main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T 4 |     _ = Generator.float(2.5..1.5)
 T   |                         ^^^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FiniteRange.option_from(...)`, an `Option<FiniteRange>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@79ee91a9
+C stdsubtype_args_011@79ee91a9
 A run main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T 4 |     dbg csv.decode("a", csv.Options{delimiter: '"'})
 T   |                                                ^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@7a111aae
+C stdsubtype_args_012@7a111aae
 A run main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T 2 |     dbg Decimal.allocate(1d, [0, 0], 2)
 T   |                              ^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@8060f156
+C stdsubtype_args_013@8060f156
 A run main.nomi
 E 1
 N 0
@@ -285,7 +285,7 @@ T 2 |     dbg Decimal.format_percent(0.5d, Locale"en", fraction: 2..=1)
 T   |                                                            ^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@82cd232f
+C stdsubtype_args_014@82cd232f
 A run main.nomi
 E 1
 N 0
@@ -306,7 +306,7 @@ T 4 |     dbg csv.encode([["a"]], csv.WriteOptions{delimiter: '\r'})
 T   |                                                         ^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@8433b0b8
+C stdsubtype_args_015@8433b0b8
 A run main.nomi
 E 1
 N 0
@@ -325,7 +325,7 @@ T 2 |     dbg Int.modulo(7, 0)
 T   |                       ^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroInt.option_from(...)`, an `Option<NonZeroInt>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@9207b539
+C stdsubtype_args_016@9207b539
 A run main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T 2 |     dbg Decimal.divide(1d, 0d, 2, .HalfEven)
 T   |                            ^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroDecimal.option_from(...)`, an `Option<NonZeroDecimal>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@a03bd2b5
+C stdsubtype_args_017@a03bd2b5
 A run main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T 2 |     dbg Float.format_percent(0.5, Locale"en", -2)
 T   |                                               ^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@a25eda0e
+C stdsubtype_args_018@a25eda0e
 A run main.nomi
 E 1
 N 0
@@ -382,7 +382,7 @@ T 2 |     dbg Int.format(7, Locale"en", min_digits: -1)
 T   |                                               ^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@ad5d9ead
+C stdsubtype_args_019@ad5d9ead
 A run main.nomi
 E 1
 N 0
@@ -401,7 +401,7 @@ T 2 |     dbg Decimal.divide_exact(1d, 0.00d)
 T   |                                  ^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroDecimal.option_from(...)`, an `Option<NonZeroDecimal>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@d85d02fb
+C stdsubtype_args_020@d85d02fb
 A run main.nomi
 E 1
 N 0
@@ -422,7 +422,7 @@ T 4 |     dbg Money.allocate(Money"1 EUR", [0])
 T   |                                      ^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
 T
-C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@fa16bf2f
+C stdsubtype_args_021@fa16bf2f
 A run main.nomi
 E 1
 N 0

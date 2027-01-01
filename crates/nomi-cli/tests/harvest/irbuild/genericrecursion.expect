@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestGenericLambda_ParamAtTheEnclosingTypeParameter@b34664f6
+C genericrecursion_001@b34664f6
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 T [1, 2, 1, 2, 1, 2]
 T "k"
 T
-C TestGenericLambda_ParamAtTheEnclosingTypeParameter@d4778132
+C genericrecursion_002@d4778132
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S
 T 8
 T 16
 T
-C TestGenericRecursion_PolymorphicIsRejected@c9541c6f
+C genericrecursion_003@c9541c6f
 A run main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T   |
 T 3 |   if n == 0 then 0 else f((x, x), n - 1)
 T   |                         ^
 T
-C TestGenericRecursion_RunsEveryForm@15b04a71
+C genericrecursion_004@15b04a71
 A run main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ T ["a", "c"]
 T 5000
 T p
 T
-C TestGenericRecursion_RunsEveryForm@16a21d32
+C genericrecursion_005@16a21d32
 A run main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ S
 T 3
 T 10000
 T
-C TestGenericRecursion_RunsEveryForm@3a0bc5f6
+C genericrecursion_006@3a0bc5f6
 A run main.nomi
 E 0
 N 0
@@ -163,7 +163,7 @@ S
 T 3
 T 1
 T
-C TestGenericRecursion_RunsEveryForm@eed6ed78
+C genericrecursion_007@eed6ed78
 A run main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ T 3
 T 2
 T 10000
 T
-C TestGenericRecursion_RunsEveryForm@f886f2b8
+C genericrecursion_008@f886f2b8
 A run main.nomi
 E 0
 N 0

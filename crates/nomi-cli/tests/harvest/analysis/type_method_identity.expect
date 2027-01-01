@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestTypeMethodIdentity_MismatchNamesBothDeclaringModules@dbb7ba7c
+C type_method_identity_001@dbb7ba7c
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T   |
 T 8 |   beta.Error.to_string(a)
 T   |                        ^
 T
-C TestTypeMethodIdentity_TwoModulesEachResolveTheirOwnMethod@329e89b4
+C type_method_identity_002@329e89b4
 A check main.nomi
 E 0
 N 0

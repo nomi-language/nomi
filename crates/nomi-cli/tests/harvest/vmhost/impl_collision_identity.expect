@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestImplCollision_AnEmbeddedTypeAndItsEnumRunTheirOwnImpls@10de80f3
+C impl_collision_identity_001@10de80f3
 A run main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ T shape
 T shape
 T wide
 T
-C TestImplCollision_SameNamedTypeArgumentsRunTheirOwnImpls@d947f845
+C impl_collision_identity_002@d947f845
 A run main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ T a x
 T b 7
 T b 5
 T
-C TestImplCollision_TwoDependenciesErrorsConvertApart@2e854aa9
+C impl_collision_identity_003@2e854aa9
 A run app/main.nomi
 E 0
 N 0

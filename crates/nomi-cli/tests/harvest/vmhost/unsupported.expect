@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestCheck_ALoweredProgramChecksClean@cae646a3
+C unsupported_001@cae646a3
 A run main.nomi
 E 0
 N 0
@@ -25,7 +25,7 @@ S
 S
 T 6
 T
-C TestCheck_ReportsADeclinedMainAtTheExpression@2681cb21
+C unsupported_002@2681cb21
 A run main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T 1
 T
-C TestCheck_ReportsARefusedSignatureAtItsType@dba8289a
+C unsupported_003@dba8289a
 A run main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T 1
 T
-C TestCheck_ReportsTheBodyThreeCallsDeep@c5234a64
+C unsupported_004@c5234a64
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T 7
 T
-C TestCheck_ReportsWhatTheCompilerCannotLower@f7e5c394
+C unsupported_005@f7e5c394
 A run main.nomi
 E 0
 N 0

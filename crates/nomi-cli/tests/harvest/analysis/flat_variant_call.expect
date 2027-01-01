@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestFlatVariantCall_InfersAsTheTupledForm@049dc262
+C flat_variant_call_001@049dc262
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@184ba3e5
+C flat_variant_call_002@184ba3e5
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@25b13ce9
+C flat_variant_call_003@25b13ce9
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@2860b602
+C flat_variant_call_004@2860b602
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@68b7f42e
+C flat_variant_call_005@68b7f42e
 A check main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@93a61c45
+C flat_variant_call_006@93a61c45
 A check main.nomi
 E 0
 N 0
@@ -250,7 +250,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@95ad5136
+C flat_variant_call_007@95ad5136
 A check main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@9f7e079f
+C flat_variant_call_008@9f7e079f
 A check main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@a87643bc
+C flat_variant_call_009@a87643bc
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@c4580337
+C flat_variant_call_010@c4580337
 A check main.nomi
 E 0
 N 0
@@ -411,7 +411,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@c65e2cc3
+C flat_variant_call_011@c65e2cc3
 A check main.nomi
 E 0
 N 0
@@ -451,7 +451,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@c6eb7f0f
+C flat_variant_call_012@c6eb7f0f
 A check main.nomi
 E 0
 N 0
@@ -491,7 +491,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@cd5bdf3b
+C flat_variant_call_013@cd5bdf3b
 A check main.nomi
 E 0
 N 0
@@ -531,7 +531,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@d98da3bd
+C flat_variant_call_014@d98da3bd
 A check main.nomi
 E 0
 N 0
@@ -570,7 +570,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@e13130bc
+C flat_variant_call_015@e13130bc
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_InfersAsTheTupledForm@e60071da
+C flat_variant_call_016@e60071da
 A check main.nomi
 E 0
 N 0
@@ -650,7 +650,7 @@ S
 S
 T ok main.nomi
 T
-C TestFlatVariantCall_ReportsTheWrongElement@7727deba
+C flat_variant_call_017@7727deba
 A check main.nomi
 E 1
 N 0
@@ -694,7 +694,7 @@ T   |
 T 4 |     t = shapes.Seg.Pair(1, 2)
 T   |                            ^
 T
-C TestFlatVariantCall_ReportsTheWrongElement@9f81c9e3
+C flat_variant_call_018@9f81c9e3
 A check main.nomi
 E 1
 N 0
@@ -738,7 +738,7 @@ T   |
 T 4 |     t: shapes.Two<Int, Int> = shapes.Two.Both(1, "x")
 T   |                                                  ^^^
 T
-C TestFlatVariantCall_ReportsTheWrongElement@d425c47c
+C flat_variant_call_019@d425c47c
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestTypeQualifiedCall_InherentBeatsInterfaceImplInEitherOrder@30a60917
+C checker_typed_literal_001@30a60917
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T    |
 T 18 |   n: Int = Pick.from_fragments([Fragment.Static("x")])
 T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestTypeQualifiedCall_InherentBeatsInterfaceImplInEitherOrder@d5d59409
+C checker_typed_literal_002@d5d59409
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T    |
 T 18 |   n: Int = Pick.from_fragments([Fragment.Static("x")])
 T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestTypedLiteral_ADistinctTagIsNotASecondImplOfStdsSameNamedType@f075df33
+C checker_typed_literal_003@f075df33
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T 12 |   s: Sql = Sql"select 1"
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypedLiteral_ASecondInterfaceNotDeclaringFromFragmentsIsNotARival@23afd6b0
+C checker_typed_literal_004@23afd6b0
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T    |
 T 20 |   fn from_fragments(fragments: List<Fragment<String>>) -> Int
 T    |      ^^^^^^^^^^^^^^
 T
-C TestTypedLiteral_ASecondInterfaceProviderIsRejected@c173393b
+C checker_typed_literal_005@c173393b
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T 16 |   fn from_fragments(fragments: List<Fragment<String>>) -> String
 T    |                     ^^^^^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTypedLiteral_ASecondInterfaceProviderIsRejected@cc51bf93
+C checker_typed_literal_006@cc51bf93
 A check main.nomi
 E 1
 N 0
@@ -354,7 +354,7 @@ T    |
 T 22 |   q = Pick"x"
 T    |       ^
 T
-C TestTypedLiteral_ASecondInterfaceProviderIsRejected@f1bd1eaf
+C checker_typed_literal_007@f1bd1eaf
 A check main.nomi
 E 1
 N 0
@@ -416,7 +416,7 @@ T 16 |   fn from_fragments(fragments: List<Fragment<String>>) -> Int
 T    |                     ^^^^^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTypedLiteral_ASecondInterfaceProviderIsRejected@f5703735
+C checker_typed_literal_008@f5703735
 A check main.nomi
 E 1
 N 0
@@ -475,7 +475,7 @@ T    |
 T 22 |   q = Pick"x"
 T    |       ^
 T
-C TestTypedLiteral_ASqlModuleOfTheProgramIsNotStdSql@6b256ede
+C checker_typed_literal_009@6b256ede
 A check main.nomi
 E 0
 N 0
@@ -510,7 +510,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypedLiteral_AmbiguousHandlerIsRejected@26218f24
+C checker_typed_literal_010@26218f24
 A check main.nomi
 E 1
 N 0
@@ -577,7 +577,7 @@ T    |
 T 18 |   q = Pick"x"
 T    |       ^
 T
-C TestTypedLiteral_AmbiguousHandlerIsRejected@27ccd714
+C checker_typed_literal_011@27ccd714
 A check main.nomi
 E 1
 N 0
@@ -644,7 +644,7 @@ T    |
 T 18 |   q = Pick"x"
 T    |       ^
 T
-C TestTypedLiteral_AmbiguousHandlerIsRejected@35b6886a
+C checker_typed_literal_012@35b6886a
 A check main.nomi
 E 1
 N 0
@@ -714,7 +714,7 @@ T 12 |   fn from_fragments(fragments: List<Fragment<String>>) -> Int
 T    |                     ^^^^^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTypedLiteral_AmbiguousHandlerIsRejected@58d13ce0
+C checker_typed_literal_013@58d13ce0
 A check main.nomi
 E 1
 N 0
@@ -784,7 +784,7 @@ T 12 |   pub fn from_fragments(fragments: List<Fragment<String>>) -> String
 T    |                         ^^^^^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestTypedLiteral_BlockFormTypeAttachedTag@9bd172a1
+C checker_typed_literal_014@9bd172a1
 A check main.nomi
 E 1
 N 0
@@ -830,7 +830,7 @@ T   |
 T 4 |   std::literals.Fragment.{Dynamic, Static}
 T   |                                    ^^^^^^
 T
-C TestTypedLiteral_ImportedTagType@2e071f43
+C checker_typed_literal_015@2e071f43
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T   |
 T 3 |   std::strings: String
 T   |                 ^^^^^^
 T
-C TestTypedLiteral_SameNamedTagsOfTwoModules@a3873e34
+C checker_typed_literal_016@a3873e34
 A check main.nomi
 E 1
 N 0
@@ -920,7 +920,7 @@ T 16 |   q: Tag = Tag"hello"
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypedLiteral_SlotOfAnotherInterfaceTypeIsRefused@d7f1667f
+C checker_typed_literal_017@d7f1667f
 A check main.nomi
 E 1
 N 0
@@ -962,7 +962,7 @@ T 26 |   _ = ShowTag"values: ${xs}"
 T    |                         ^^
 T    = help: an `Iter` is a lazy sequence; collect it with `Iter.to_list()` first
 T
-C TestTypedLiteral_SlotOfTheSlotInterfaceTypeIsAccepted@249498a2
+C checker_typed_literal_018@249498a2
 A check main.nomi
 E 0
 N 0
@@ -998,7 +998,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypedLiteral_SlotTypeDoesNotImplementInterface@dd3f65df
+C checker_typed_literal_019@dd3f65df
 A check main.nomi
 E 1
 N 0
@@ -1036,7 +1036,7 @@ T    |
 T 16 |   q = DisplayTag"value: ${helper}"
 T    |                           ^^^^^^
 T
-C TestTypedLiteral_TagIsAValueNotAType@aff8dd40
+C checker_typed_literal_020@aff8dd40
 A check main.nomi
 E 1
 N 0
@@ -1060,7 +1060,7 @@ T 2 |   q = Display"hi"
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypedLiteral_TagMustBeAType@bac99e42
+C checker_typed_literal_021@bac99e42
 A check main.nomi
 E 1
 N 0
@@ -1084,7 +1084,7 @@ T 2 |   q = NotAType"hi"
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypedLiteral_TagNotInScope@69ce91a6
+C checker_typed_literal_022@69ce91a6
 A check main.nomi
 E 1
 N 0
@@ -1108,7 +1108,7 @@ T 2 |   q = Nope"hi"
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTypedLiteral_TwoImplsForASqlModulesTypeAreADuplicate@d86b3f64
+C checker_typed_literal_023@d86b3f64
 A check main.nomi
 E 1
 N 0
@@ -1165,7 +1165,7 @@ T   |
 T 7 |   io.print(Display.to_string(Sql()))
 T   |                              ^^^
 T
-C TestTypedLiteral_TypeWithoutLiteralImpl@86dd8268
+C checker_typed_literal_024@86dd8268
 A check main.nomi
 E 1
 N 0
@@ -1192,7 +1192,7 @@ T   |
 T 5 |   q = Foo"hi"
 T   |       ^
 T
-C TestTypedLiteral_UnrivaledHandlerIsNotReportedAsItsOwnRival@4322168c
+C checker_typed_literal_025@4322168c
 A check main.nomi
 E 0
 N 0

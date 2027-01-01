@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestRun_ADispatchWhoseOnlyImplementationDeclinedIsBlocked@4badf8b0
+C dispatch_without_impl_001@4badf8b0
 A run main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 T start
 T cat 9
 T
-C TestRun_ADispatchWithNoImplementationAnywhereRuns@3250e528
+C dispatch_without_impl_002@3250e528
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T done
 T
-C TestRun_ADispatchWithNoImplementationAnywhereRuns@a9a312b6
+C dispatch_without_impl_003@a9a312b6
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T started
 T
-C TestRun_ADispatchWithNoImplementationAnywhereRuns@ae4de9db
+C dispatch_without_impl_004@ae4de9db
 A run main.nomi
 E 0
 N 0

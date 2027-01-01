@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestCheck_StructSpread_Accepts@47067f98
+C struct_spread_001@47067f98
 A check main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@4c9c354d
+C struct_spread_002@4c9c354d
 A check main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@4ff6e72f
+C struct_spread_003@4ff6e72f
 A check main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@793ddcfa
+C struct_spread_004@793ddcfa
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@84f38193
+C struct_spread_005@84f38193
 A check main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@affa3c87
+C struct_spread_006@affa3c87
 A check main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@ca01dd1a
+C struct_spread_007@ca01dd1a
 A check main.nomi
 E 0
 N 0
@@ -341,7 +341,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@cbad23bf
+C struct_spread_008@cbad23bf
 A check main.nomi
 E 0
 N 0
@@ -389,7 +389,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_Accepts@f0358a32
+C struct_spread_009@f0358a32
 A check main.nomi
 E 0
 N 0
@@ -437,7 +437,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructSpread_AnonymousHeadStaysAnonymous@3f20ae90
+C struct_spread_010@3f20ae90
 A check main.nomi
 E 1
 N 0
@@ -494,7 +494,7 @@ T    |
 T 41 |   _a = takes_point({..r, y: 7})
 T    |                    ^^^^^^^^^^^
 T
-C TestCheck_StructSpread_Refuses@11018c1f
+C struct_spread_011@11018c1f
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T    |
 T 37 |   _a = {..n, x: 1}
 T    |         ^^
 T
-C TestCheck_StructSpread_Refuses@80084357
+C struct_spread_012@80084357
 A check main.nomi
 E 1
 N 0
@@ -600,7 +600,7 @@ T    |
 T 37 |   _a = {..p, x: "s"}
 T    |                 ^^^
 T
-C TestCheck_StructSpread_Refuses@81866b74
+C struct_spread_013@81866b74
 A check main.nomi
 E 1
 N 0
@@ -653,7 +653,7 @@ T    |
 T 37 |   _a = {..p, z: 3}
 T    |              ^
 T
-C TestCheck_StructSpread_Refuses@9e5f14d7
+C struct_spread_014@9e5f14d7
 A check main.nomi
 E 1
 N 0
@@ -708,7 +708,7 @@ T    |                   ^^^^^^
 T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Speaker`
 T    = help: a brace without `..` is a whole new Speaker; to change only the fields written, write `{.., n: 2}`
 T
-C TestCheck_StructSpread_Refuses@e36b6233
+C struct_spread_015@e36b6233
 A check main.nomi
 E 1
 N 0
@@ -762,7 +762,7 @@ T    |
 T 38 |   _a = {..w, kg: n}
 T    |                  ^
 T
-C TestCheck_StructSpread_RejectsNoFields@4b546c07
+C struct_spread_016@4b546c07
 A check main.nomi
 E 1
 N 0
@@ -815,7 +815,7 @@ T    |
 T 37 |   _a = {..r}
 T    |         ^^
 T
-C TestCheck_StructSpread_RejectsNoFields@b04fbb96
+C struct_spread_017@b04fbb96
 A check main.nomi
 E 1
 N 0
@@ -867,7 +867,7 @@ T    |
 T 36 |   _a = {..Point{x: 1, y: 2}}
 T    |         ^^
 T
-C TestCheck_StructSpread_RejectsNoFields@dc8fa6af
+C struct_spread_018@dc8fa6af
 A check main.nomi
 E 1
 N 0
@@ -920,7 +920,7 @@ T    |
 T 37 |   _a = {..p}
 T    |         ^^
 T
-C TestCheck_StructSpread_ResultTakesTheHeadsType@abca919f
+C struct_spread_019@abca919f
 A check main.nomi
 E 0
 N 0

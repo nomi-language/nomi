@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDisplayRecord_AFailedBangRendersByItsRecord@172a9775
+C display_records_001@172a9775
 A run main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ S
 T --- stderr ---
 T line 40: `tup()` failed: (1, bad: t)
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@172ab1de
+C display_records_002@172ab1de
 A run main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ S
 T --- stderr ---
 T line 36: `r` failed: bad: no
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@189f3131
+C display_records_003@189f3131
 A run main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ S
 T --- stderr ---
 T line 40: `cp()` failed: q
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@2f4676b6
+C display_records_004@2f4676b6
 A run main.nomi
 E 1
 N 0
@@ -214,7 +214,7 @@ S
 T --- stderr ---
 T line 40: `odd()` failed: Odd{n: 3}
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@7d4214c2
+C display_records_005@7d4214c2
 A run main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ S
 T --- stderr ---
 T line 36: `r` failed: (1, bad: t)
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@8b797ebe
+C display_records_006@8b797ebe
 A run main.nomi
 E 1
 N 0
@@ -318,7 +318,7 @@ S
 T --- stderr ---
 T line 40: `bad()` failed: bad: no
 T
-C TestDisplayRecord_AFailedBangRendersByItsRecord@e7ed944c
+C display_records_007@e7ed944c
 A run main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ S
 T --- stderr ---
 T line 36: `r` failed: Odd{n: 3}
 T
-C TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord@32a3b72c
+C display_records_008@32a3b72c
 A run main.nomi
 E 1
 N 0

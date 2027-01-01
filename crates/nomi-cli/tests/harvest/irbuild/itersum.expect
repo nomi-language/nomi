@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIterSum_AtProgramTypes@dfa8a454
+C itersum_001@dfa8a454
 A run main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ T 9
 T 3
 T 0
 T
-C TestIterSum_AtStdTypesTheModuleDoesNotName@e45c41b1
+C itersum_002@e45c41b1
 A run main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ T 3.25
 T True
 T 0
 T
-C TestIterSum_OfEmptyLists@fb8d267a
+C itersum_003@fb8d267a
 A run main.nomi
 E 0
 N 0

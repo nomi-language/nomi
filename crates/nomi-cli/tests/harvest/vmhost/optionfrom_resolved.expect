@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestGenericAlias_TargetIsReadInTheDeclaringFile@b78343e7
+C optionfrom_resolved_001@b78343e7
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 T {"a" => Point{x: 1}}
 T Point{name: "b"}
 T
-C TestOptionFrom_AGenericValidatedRuleWithEffectsIsAnError@2b5113d1
+C optionfrom_resolved_002@2b5113d1
 A run main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 4 |     when fn xs ->
 T   |     ^^^^
 T   = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
 T
-C TestOptionFrom_ARuleThatReadsValue@6c705ae0
+C optionfrom_resolved_003@6c705ae0
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 T Some(Under(4))
 T None
 T
-C TestOptionFrom_ATypeOverAnImportedAliasOfASubtype@8dfc9ba6
+C optionfrom_resolved_004@8dfc9ba6
 A run main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ T Some(5)
 T Some(Delay(2s))
 T None
 T
-C TestOptionFrom_ATypeOverAnotherFilesSubtypeImplementsIt@067b2894
+C optionfrom_resolved_005@067b2894
 A run main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ T None
 T Some(Bit(3))
 T Some(Wrapper(Plain(1)))
 T
-C TestOptionFrom_GenericValidatedTypesImplementIt@ada3c631
+C optionfrom_resolved_006@ada3c631
 A run main.nomi
 E 0
 N 0

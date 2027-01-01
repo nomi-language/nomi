@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@0974dafb
+C distinct_expected_args_001@0974dafb
 A check main.nomi
 E 0
 N 0
@@ -47,7 +47,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@0e5a1ecd
+C distinct_expected_args_002@0e5a1ecd
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@2816d438
+C distinct_expected_args_003@2816d438
 A check main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@322de4e4
+C distinct_expected_args_004@322de4e4
 A check main.nomi
 E 0
 N 0
@@ -171,7 +171,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@3faedbd3
+C distinct_expected_args_005@3faedbd3
 A check main.nomi
 E 0
 N 0
@@ -213,7 +213,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@4ed7eb92
+C distinct_expected_args_006@4ed7eb92
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@7eeabe39
+C distinct_expected_args_007@7eeabe39
 A check main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@9d5ce3d1
+C distinct_expected_args_008@9d5ce3d1
 A check main.nomi
 E 0
 N 0
@@ -336,7 +336,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bc8f36fe
+C distinct_expected_args_009@bc8f36fe
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bd62ded7
+C distinct_expected_args_010@bd62ded7
 A check main.nomi
 E 0
 N 0
@@ -418,7 +418,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bf118c88
+C distinct_expected_args_011@bf118c88
 A check main.nomi
 E 0
 N 0
@@ -459,7 +459,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@c75dadc4
+C distinct_expected_args_012@c75dadc4
 A check main.nomi
 E 0
 N 0
@@ -500,7 +500,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@cc60ed4e
+C distinct_expected_args_013@cc60ed4e
 A check main.nomi
 E 0
 N 0
@@ -541,7 +541,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@d7c829c8
+C distinct_expected_args_014@d7c829c8
 A check main.nomi
 E 0
 N 0
@@ -582,7 +582,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@0629f527
+C distinct_expected_args_015@0629f527
 A check main.nomi
 E 0
 N 0
@@ -617,7 +617,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@3bf65500
+C distinct_expected_args_016@3bf65500
 A check main.nomi
 E 0
 N 0
@@ -652,7 +652,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@5122658e
+C distinct_expected_args_017@5122658e
 A check main.nomi
 E 0
 N 0
@@ -687,7 +687,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@5d98eaac
+C distinct_expected_args_018@5d98eaac
 A check main.nomi
 E 0
 N 0
@@ -722,7 +722,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@7afe9c7b
+C distinct_expected_args_019@7afe9c7b
 A check main.nomi
 E 0
 N 0
@@ -757,7 +757,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@84e482f5
+C distinct_expected_args_020@84e482f5
 A check main.nomi
 E 0
 N 0
@@ -792,7 +792,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@8f302af0
+C distinct_expected_args_021@8f302af0
 A check main.nomi
 E 0
 N 0
@@ -827,7 +827,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@9688babc
+C distinct_expected_args_022@9688babc
 A check main.nomi
 E 0
 N 0
@@ -862,7 +862,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@a6248349
+C distinct_expected_args_023@a6248349
 A check main.nomi
 E 0
 N 0
@@ -897,7 +897,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@c062e607
+C distinct_expected_args_024@c062e607
 A check main.nomi
 E 0
 N 0
@@ -932,7 +932,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@d8b1817b
+C distinct_expected_args_025@d8b1817b
 A check main.nomi
 E 0
 N 0
@@ -967,7 +967,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@e32aebea
+C distinct_expected_args_026@e32aebea
 A check main.nomi
 E 0
 N 0
@@ -1002,7 +1002,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@e578631b
+C distinct_expected_args_027@e578631b
 A check main.nomi
 E 0
 N 0
@@ -1037,7 +1037,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@0fea3058
+C distinct_expected_args_028@0fea3058
 A check main.nomi
 E 1
 N 0
@@ -1077,7 +1077,7 @@ T    |
 T 24 |     _a: Kvs<String> = Kvs{"a" => 1}
 T    |                                  ^
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@1aaf65f1
+C distinct_expected_args_029@1aaf65f1
 A check main.nomi
 E 1
 N 0
@@ -1117,7 +1117,7 @@ T    |
 T 24 |     _a: Tags<String> = Tags[1]
 T    |                             ^
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@418a64a8
+C distinct_expected_args_030@418a64a8
 A check main.nomi
 E 1
 N 0
@@ -1157,7 +1157,7 @@ T    |
 T 24 |     _a: Ids<String> = Ids[1]
 T    |                           ^
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@7233bf6b
+C distinct_expected_args_031@7233bf6b
 A check main.nomi
 E 1
 N 0
@@ -1198,7 +1198,7 @@ T 24 |     Ids[n]
 T    |         ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@96ac957a
+C distinct_expected_args_032@96ac957a
 A check main.nomi
 E 1
 N 0
@@ -1238,7 +1238,7 @@ T    |
 T 24 |     _a: Path<String> = Path[1]
 T    |                             ^
 T
-C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@27511664
+C distinct_expected_args_033@27511664
 A check main.nomi
 E 1
 N 0
@@ -1284,7 +1284,7 @@ T    |
 T 30 |     _a: Tagged<String> = Tagged(("n", 1))
 T    |                                 ^^^^^^^^
 T
-C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@2c602bae
+C distinct_expected_args_034@2c602bae
 A check main.nomi
 E 1
 N 0
@@ -1331,7 +1331,7 @@ T 30 |     Ids([n])
 T    |          ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@3d0f2e01
+C distinct_expected_args_035@3d0f2e01
 A check main.nomi
 E 1
 N 0
@@ -1377,7 +1377,7 @@ T    |
 T 30 |     _a: Tagged<String> = Tagged("n", 1)
 T    |                                      ^
 T
-C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@b2d12a6c
+C distinct_expected_args_036@b2d12a6c
 A check main.nomi
 E 1
 N 0
@@ -1423,7 +1423,7 @@ T    |
 T 30 |     _a: Short<String> = Short([1])
 T    |                                ^
 T
-C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@d32b5787
+C distinct_expected_args_037@d32b5787
 A check main.nomi
 E 1
 N 0

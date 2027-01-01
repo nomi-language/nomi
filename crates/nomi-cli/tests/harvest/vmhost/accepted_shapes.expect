@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestRun_BlockLocalTypeInAnnotations@1c309b42
+C accepted_shapes_001@1c309b42
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ T Meters(2)
 T Pt{x: 4}
 T Meters(9)
 T
-C TestRun_LambdaTypedByTheCallsExpectedType@4ca2171e
+C accepted_shapes_002@4ca2171e
 A run main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S
 T 2
 T 3
 T
-C TestRun_NoneInALambdaPassedToAGeneric@5fbc45a7
+C accepted_shapes_003@5fbc45a7
 A run main.nomi
 E 0
 N 0

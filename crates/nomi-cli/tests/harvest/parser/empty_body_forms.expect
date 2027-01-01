@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestEmptyImportBlockOnOneLineIsABlock@7877c03b
+C empty_body_forms_001@7877c03b
 A check main.nomi
 E 0
 N 0
@@ -18,7 +18,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmptyImportBlockOnOneLineIsABlock@d330a06a
+C empty_body_forms_002@d330a06a
 A check main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T ok main.nomi
 T
-C TestGroupAloneAtTheEndOfTheInputIsAGroup@4c63881c
+C empty_body_forms_003@4c63881c
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 1 | group
 T   | ^^^^^
 T
-C TestGroupAloneAtTheEndOfTheInputIsAGroup@98b99bdd
+C empty_body_forms_004@98b99bdd
 A check main.nomi
 E 1
 N 0

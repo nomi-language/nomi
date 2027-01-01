@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestBareVariantBraces_IsAnErrorAtTheLiteral@6a8cdf12
+C bare_variant_call_001@6a8cdf12
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T    |
 T 14 |   _ = Shape.Dot()
 T    |       ^^^^^^^^^
 T
-C TestBareVariantCall_IsAnErrorAtTheCallee@d0bcfb46
+C bare_variant_call_002@d0bcfb46
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T    |
 T 15 |   m: Option<Int> = None(1)
 T    |                    ^^^^
 T
-C TestPayloadVariantBraces_IsAnErrorAtTheLiteral@989b7a38
+C bare_variant_call_003@989b7a38
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T 19 |   _ = Shape.Id{}
 T    |       ^^^^^^^^^^
 T    = help: write `Shape.Id(...)`
 T
-C TestUnresolvedVariantPayload_ReportsOnlyTheType@195af3ee
+C bare_variant_call_004@195af3ee
 A check main.nomi
 E 1
 N 0

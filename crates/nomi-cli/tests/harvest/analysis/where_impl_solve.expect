@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestWhereBound_SolvesAParameterFromTheSubjectsImpl@529f2187
+C where_impl_solve_001@529f2187
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 16 |   fn combine(lhs: Day, rhs: Weeks) -> Weeks
 T    |              ^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestWhereBound_SolvesAParameterFromTheSubjectsImpl@7a8438a0
+C where_impl_solve_002@7a8438a0
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T 16 |   fn combine(lhs: Day, rhs: Weeks) -> Weeks
 T    |              ^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestWhereBound_SolvesAParameterFromTheSubjectsImpl@bbeba767
+C where_impl_solve_003@bbeba767
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T 16 |   fn combine(lhs: Day, rhs: Weeks) -> Weeks
 T    |              ^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestWhereBound_SolvesAParameterFromTheSubjectsImpl@cda9f004
+C where_impl_solve_004@cda9f004
 A check main.nomi
 E 1
 N 0

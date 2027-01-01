@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestDefaultSelfResult_ExistentialCallIsAnError@17e95848
+C default_self_result_001@17e95848
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@2d7b93e1
+C default_self_result_002@2d7b93e1
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@4a515b0e
+C default_self_result_003@4a515b0e
 A run main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T 25 |     Sized.size(Sized.same(e))
 T    |                           ^
 T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@519e9d57
+C default_self_result_004@519e9d57
 A run main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 25 |     e |> Sized.same() |> Sized.size()
 T    |     ^
 T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@56f1651b
+C default_self_result_005@56f1651b
 A run main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@63b09020
+C default_self_result_006@63b09020
 A run main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T 25 |     Sized.both(a, b)
 T    |                ^
 T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Int where T: Sized`
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@887167ee
+C default_self_result_007@887167ee
 A run main.nomi
 E 1
 N 0
@@ -310,7 +310,7 @@ T 25 |     Sized.size(Sized.make(1))
 T    |                ^^^^^
 T    = help: call it on the implementing type (`Type.make(...)`), or on a type parameter bounded by Sized (`T.make(...)` with `where T: Sized`)
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@b0e591e1
+C default_self_result_008@b0e591e1
 A run main.nomi
 E 0
 N 0
@@ -350,7 +350,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@b1a4223e
+C default_self_result_009@b1a4223e
 A run main.nomi
 E 1
 N 0
@@ -397,7 +397,7 @@ T 25 |     (a, _) = Sized.pair(e)
 T    |                         ^
 T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@bca00e0f
+C default_self_result_010@bca00e0f
 A run main.nomi
 E 0
 N 0
@@ -437,7 +437,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@bddda8b7
+C default_self_result_011@bddda8b7
 A run main.nomi
 E 0
 N 0
@@ -478,7 +478,7 @@ S
 S
 T 1
 T
-C TestDefaultSelfResult_ExistentialCallIsAnError@d40d4e38
+C default_self_result_012@d40d4e38
 A run main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T 25 |     Sized.sum(e, [])
 T    |               ^
 T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
 T
-C TestDefaultSelfResult_Runs@c0ff280e
+C default_self_result_013@c0ff280e
 A run main.nomi
 E 0
 N 0
@@ -640,7 +640,7 @@ T 4
 T showing pot 9
 T 9
 T
-C TestDefaultSelfResult_RunsFromAnotherFile@d317a1fb
+C default_self_result_014@d317a1fb
 A run main.nomi
 E 0
 N 0

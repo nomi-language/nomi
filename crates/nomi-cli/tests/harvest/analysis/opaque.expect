@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestInlineOpaque_AllowsPrivateRepresentation@6f908b3b
+C opaque_001@6f908b3b
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestInlineOpaque_SymbolFlagSet@a18a08e8
+C opaque_002@a18a08e8
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S pub opaque type UserId Int end
 S
 T ok main.nomi
 T
-C TestOpaqueInline_AcceptedOnEnumBody@fef216f2
+C opaque_003@fef216f2
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S end
 S
 T ok main.nomi
 T
-C TestOpaqueInline_AcceptedOnStructBody@d487cc43
+C opaque_004@d487cc43
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S end
 S
 T ok main.nomi
 T
-C TestOpaqueInline_PrivateOpaqueAccepted@a7fa1708
+C opaque_005@a7fa1708
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S opaque type UserId Int end
 S
 T ok main.nomi
 T
-C TestOpaqueInline_PrivateOpaqueAcceptedOnStructBody@5d51f77b
+C opaque_006@5d51f77b
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S end
 S
 T ok main.nomi
 T
-C TestOpaqueInline_RejectedOnZeroSizedDistinct@0eeeee87
+C opaque_007@0eeeee87
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T   |
 T 1 | pub opaque type Marker end
 T   |                 ^^^^^^
 T
-C TestOpaque_AllowsPrivateRepresentation@6fea4f12
+C opaque_008@6fea4f12
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S end
 S
 T ok main.nomi
 T
-C TestOpaque_NonOpaqueSymbolFlagFalse@dbb057ee
+C opaque_009@dbb057ee
 A check main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S pub type Foo Int end
 S
 T ok main.nomi
 T
-C TestOpaque_SymbolFlagSet@c639be96
+C opaque_010@c639be96
 A check main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S pub opaque type PosCount Int end
 S
 T ok main.nomi
 T
-C TestVisibility_NonOpaquePublicTypeStillRequiresPublicRepresentation@8df0cc1d
+C opaque_011@8df0cc1d
 A check main.nomi
 E 1
 N 0

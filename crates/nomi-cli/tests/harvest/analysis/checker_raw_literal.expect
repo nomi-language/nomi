@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType@067a369e
+C checker_raw_literal_001@067a369e
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T 4 |   a: Result<Regex<Unit>, String> = Regex`\d+`
 T   |                                         ^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<Unit>`), not a `Result<Regex<Unit>, String>`
 T
-C TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType@675b970a
+C checker_raw_literal_002@675b970a
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T 5 |   a: Regex<List<Option<String>>> = Regex"${w}"
 T   |                                         ^^^^^^
 T   = help: a typed literal is what `Regex`'s `Literal` impl builds (`Result<Regex<List<Option<String>>>, String>`), not a `Regex<List<Option<String>>>`
 T
-C TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType@a8e21101
+C checker_raw_literal_003@a8e21101
 A check main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType@ed0d1ec2
+C checker_raw_literal_004@ed0d1ec2
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T 4 |   a: Result<Regex<Unit>, String> = Regex"\\d+"
 T   |                                         ^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<Unit>`), not a `Result<Regex<Unit>, String>`
 T
-C TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint@012cc536
+C checker_raw_literal_005@012cc536
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T 4 |   digits = try Regex"\\d+"
 T   |            ^^^
 T   = help: a typed literal without slots is checked at compile time, so this one is already a Regex<Unit>: remove the `try`
 T
-C TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint@4dfb5dcd
+C checker_raw_literal_006@4dfb5dcd
 A check main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint@fe6edf6c
+C checker_raw_literal_007@fe6edf6c
 A check main.nomi
 E 1
 N 0

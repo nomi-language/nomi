@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestNonStructLiteral_IsRejected@0cad120f
+C nonstruct_literal_001@0cad120f
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 6 |     _a = I{v: 1}
 T   |          ^
 T
-C TestNonStructLiteral_IsRejected@63300735
+C nonstruct_literal_002@63300735
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T 6 |     _a = Port{n: 1}
 T   |          ^^^^
 T   = help: its literal is an Int's: write `Port(...)` on one, or check a value with `Port.option_from(...)`
 T
-C TestNonStructLiteral_IsRejected@639c12f4
+C nonstruct_literal_003@639c12f4
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T 4 |     c = Dynamic{}
 T   |         ^^^^^^^
 T   = help: `Dynamic` has no fields to fill in; its values come from its own functions or literals
 T
-C TestNonStructLiteral_IsRejected@7b885a70
+C nonstruct_literal_004@7b885a70
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T 6 |     s = Shape{}
 T   |         ^^^^^
 T   = help: build one of its variants, as `Shape.Variant{...}` or `Shape.Variant(...)`
 T
-C TestNonStructLiteral_IsRejected@92e6f82f
+C nonstruct_literal_005@92e6f82f
 A check main.nomi
 E 1
 N 0

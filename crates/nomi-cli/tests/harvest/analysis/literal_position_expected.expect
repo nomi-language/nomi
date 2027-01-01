@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestBraceLiteral_ANestedLambdaTakesNoParameterTypeFromOutside@bb011894
+C literal_position_expected_001@bb011894
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 22 |     x: Box<Int> = case (Box{item: fn s -> String.length(s), n: 1}, "ab")
 T    |                                      ^
 T    = help: annotate the parameter with its type, as in `fn s: T -> ...`; a later use of the lambda does not give it one
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@2b175e93
+C literal_position_expected_002@2b175e93
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@2cb4bcd6
+C literal_position_expected_003@2cb4bcd6
 A check main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@6c4915d0
+C literal_position_expected_004@6c4915d0
 A check main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@7b9bffa2
+C literal_position_expected_005@7b9bffa2
 A check main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@7ee89631
+C literal_position_expected_006@7ee89631
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@8d629173
+C literal_position_expected_007@8d629173
 A check main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@d74ea02f
+C literal_position_expected_008@d74ea02f
 A check main.nomi
 E 0
 N 0
@@ -296,7 +296,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@dbc9eca6
+C literal_position_expected_009@dbc9eca6
 A check main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@eec3f474
+C literal_position_expected_010@eec3f474
 A check main.nomi
 E 0
 N 0
@@ -364,7 +364,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@297f302f
+C literal_position_expected_011@297f302f
 A check main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@324df70c
+C literal_position_expected_012@324df70c
 A check main.nomi
 E 0
 N 0
@@ -409,7 +409,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@76d85d98
+C literal_position_expected_013@76d85d98
 A check main.nomi
 E 0
 N 0
@@ -429,7 +429,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@899db817
+C literal_position_expected_014@899db817
 A check main.nomi
 E 0
 N 0
@@ -451,7 +451,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@8e53802b
+C literal_position_expected_015@8e53802b
 A check main.nomi
 E 0
 N 0
@@ -473,7 +473,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@ec8f72a4
+C literal_position_expected_016@ec8f72a4
 A check main.nomi
 E 0
 N 0
@@ -492,7 +492,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@f52ef817
+C literal_position_expected_017@f52ef817
 A check main.nomi
 E 0
 N 0
@@ -514,7 +514,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@fc888850
+C literal_position_expected_018@fc888850
 A check main.nomi
 E 0
 N 0
@@ -534,7 +534,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@fe45cbdc
+C literal_position_expected_019@fe45cbdc
 A check main.nomi
 E 0
 N 0
@@ -554,7 +554,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypedLiteral_ANestedLiteralKeepsTheTypeOfItsText@87193b2c
+C literal_position_expected_020@87193b2c
 A check main.nomi
 E 1
 N 0

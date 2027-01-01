@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestLambdaParamUninferable_AnnotatedCallsCheck@cf426011
+C lambda_param_uninferable_001@cf426011
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T 13 |   ("a", "b")
 T    |   ^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:12:22
 T
-C TestLambdaParamUninferable_HintShowsTheAnnotation@f948deef
+C lambda_param_uninferable_002@f948deef
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T 3 |   is_divisible = fn n -> Int.remainder(year, n) == 0
 T   |                     ^
 T   = help: annotate the parameter with its type, as in `fn n: T -> ...`; a later use of the lambda does not give it one
 T
-C TestLambdaParamUninferable_NoMismatchOverACall@943ebf40
+C lambda_param_uninferable_003@943ebf40
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 28 |   twice = fn x -> x * 2
 T    |              ^
 T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T
-C TestLambdaParamUninferable_WhereNoTypeIsExpected@cc3e4f6b
+C lambda_param_uninferable_004@cc3e4f6b
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestCheck_EmptyConstructorHintIsOnlyForStd@8bec3f5d
+C empty_collection_hint_001@8bec3f5d
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 5 |   _b = Bag.empty()
 T   |            ^^^^^
 T
-C TestCheck_EmptyConstructorNamesTheLiteral@1c8b1db7
+C empty_collection_hint_002@1c8b1db7
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T 2 |   _v: Vector<Int> = Vector.empty()
 T   |                            ^^^^^
 T   = help: write the empty vector as Vector[]
 T
-C TestCheck_EmptyConstructorNamesTheLiteral@50dad648
+C empty_collection_hint_003@50dad648
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T 2 |   _m: Map<String, Int> = Map.empty()
 T   |                              ^^^^^
 T   = help: write the empty map as {}
 T
-C TestCheck_EmptyConstructorNamesTheLiteral@d6f1395b
+C empty_collection_hint_004@d6f1395b
 A check main.nomi
 E 1
 N 0

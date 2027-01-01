@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestNamedArgToConstructor_ImportedVariant@915e0899
+C named_arg_constructor_001@915e0899
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 5 |   Sq(n: 1)
 T   |      ^
 T   = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_ImportedVariant@9a4e853f
+C named_arg_constructor_002@9a4e853f
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 4 |   shapes.Shape.Sq(n: 1)
 T   |                   ^
 T   = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_ImportedVariant@d87ae7af
+C named_arg_constructor_003@d87ae7af
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 5 |   Square(n: 1)
 T   |          ^
 T   = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@02b63006
+C named_arg_constructor_004@02b63006
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 22 |   Shape.Id(n: 3)
 T    |            ^
 T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
 T
-C TestNamedArgToConstructor_IsAnError@0a23e851
+C named_arg_constructor_005@0a23e851
 A check main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 22 |   fn x -> Some(l: x)
 T    |                ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@1d86caa4
+C named_arg_constructor_006@1d86caa4
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T 22 |   Shape.Pair(a: (1, 2))
 T    |              ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@1f7ef434
+C named_arg_constructor_007@1f7ef434
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 22 |   Ok(v: 1)
 T    |      ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@1fa77e7c
+C named_arg_constructor_008@1fa77e7c
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T 22 |   Point(p: {x: 1})
 T    |         ^
 T    = help: a struct's call form takes one record with the fields in it; write Point({...}) or Point{...}
 T
-C TestNamedArgToConstructor_IsAnError@30df9afc
+C named_arg_constructor_009@30df9afc
 A check main.nomi
 E 1
 N 0
@@ -338,7 +338,7 @@ T 22 |   Two(t: (1, "x"))
 T    |       ^
 T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
 T
-C TestNamedArgToConstructor_IsAnError@39067108
+C named_arg_constructor_010@39067108
 A check main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T 31 |       Some(l: AssertionDetails{
 T    |            ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@68938f17
+C named_arg_constructor_011@68938f17
 A check main.nomi
 E 1
 N 0
@@ -431,7 +431,7 @@ T 22 |   Box.Full(v: 1)
 T    |            ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@76c4ee58
+C named_arg_constructor_012@76c4ee58
 A check main.nomi
 E 1
 N 0
@@ -471,7 +471,7 @@ T 22 |   .Sq(n: 1)
 T    |       ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@7b8cafba
+C named_arg_constructor_013@7b8cafba
 A check main.nomi
 E 1
 N 0
@@ -511,7 +511,7 @@ T 22 |   1 |> then fn x -> Some(l: x)
 T    |                          ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@86b40185
+C named_arg_constructor_014@86b40185
 A check main.nomi
 E 1
 N 0
@@ -551,7 +551,7 @@ T 22 |   Id(n: 5)
 T    |      ^
 T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
 T
-C TestNamedArgToConstructor_IsAnError@930e5ad1
+C named_arg_constructor_015@930e5ad1
 A check main.nomi
 E 1
 N 0
@@ -591,7 +591,7 @@ T 22 |   Err(e: "x")
 T    |       ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@aff3df1b
+C named_arg_constructor_016@aff3df1b
 A check main.nomi
 E 1
 N 0
@@ -631,7 +631,7 @@ T 22 |   Some(l: 1)
 T    |        ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@b0547d69
+C named_arg_constructor_017@b0547d69
 A check main.nomi
 E 1
 N 0
@@ -671,7 +671,7 @@ T 22 |   Shape.Pair(a: 1, 2)
 T    |              ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@e2592e22
+C named_arg_constructor_018@e2592e22
 A check main.nomi
 E 1
 N 0
@@ -711,7 +711,7 @@ T 22 |   Shape.Sq(n: 1)
 T    |            ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_IsAnError@f5e37fc7
+C named_arg_constructor_019@f5e37fc7
 A check main.nomi
 E 1
 N 0
@@ -752,7 +752,7 @@ T 22 |   x = Some(l: 1)
 T    |            ^
 T    = help: a variant's payload is positional and has no name; pass it by position
 T
-C TestNamedArgToConstructor_PositionalStillChecks@d51dd7fe
+C named_arg_constructor_020@d51dd7fe
 A check main.nomi
 E 0
 N 0
@@ -796,7 +796,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedArgToConstructor_StructVariantNamesItsForms@c0da425c
+C named_arg_constructor_021@c0da425c
 A check main.nomi
 E 1
 N 0
@@ -835,7 +835,7 @@ T    |
 T 22 |   Shape.Rect(w: 1, h: 2)
 T    |         ^^^^
 T
-C TestNamedArgToInterfaceFunction_ChecksTheName@0af79ddf
+C named_arg_constructor_022@0af79ddf
 A check main.nomi
 E 1
 N 0
@@ -880,7 +880,7 @@ T    |
 T 22 |   Display.to_string(v: 1)
 T    |                     ^
 T
-C TestNamedArgToInterfaceFunction_ChecksTheName@1b41a0be
+C named_arg_constructor_023@1b41a0be
 A check main.nomi
 E 1
 N 0
@@ -925,7 +925,7 @@ T    |
 T 22 |   Struct.update(p, patch: {x: 2})
 T    |                    ^^^^^
 T
-C TestNamedArgToInterfaceFunction_ChecksTheName@8a1ff6ad
+C named_arg_constructor_024@8a1ff6ad
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T    |
 T 22 |   T.to_string(v: x)
 T    |               ^
 T
-C TestNamedArgToInterfaceFunction_ChecksTheName@92232c40
+C named_arg_constructor_025@92232c40
 A check main.nomi
 E 0
 N 0

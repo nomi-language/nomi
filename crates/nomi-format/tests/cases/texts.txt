@@ -32373,7 +32373,7 @@ out
 |internal / irbuild / testdata / dbg_shapes.nomi
 |
 == test tracked files 3
-source 'writes a wide list one element per line, which nomi fmt packs onto two, and TestDbg_MultiLineShapeIsExercised reads the line numbers its `dbg`s print'
+source 'writes a wide list one element per line, which nomi fmt packs onto two, and its record holds the line numbers that its `dbg`s print'
 err 'line 1, col 10: unexpected `wide` in a `writes` declaration; it is `writes name(params) -> Type `body``, each part after the name optional'
 == test tracked files 4
 source 'internal/irbuild/testdata/normalize.nomi'

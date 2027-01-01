@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestOnce_NestedInFunctionBody_Rejected@983fbe2e
+C shadowing_001@983fbe2e
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 4 |   x
 T   |   ^
 T
-C TestRedeclaration_FileScope_DuplicateFn_Rejected@f3df7618
+C shadowing_002@f3df7618
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T   |    ^^^^^^
 T   = help: pick a different name
 T   = note: 'helper' is first defined here: main.nomi:2:4
 T
-C TestRedeclaration_FileScope_DuplicateOnce_Rejected@658b7225
+C shadowing_003@658b7225
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |      ^
 T   = help: pick a different name
 T   = note: 'x' is first defined here: main.nomi:2:6
 T
-C TestRedeclaration_FileScope_DuplicateStruct_Rejected@e8b93b56
+C shadowing_004@e8b93b56
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |        ^^^^
 T   = help: pick a different name
 T   = note: 'User' is first defined here: main.nomi:2:8
 T
-C TestShadowing_DoesNotHideRealTypeErrors@132626ab
+C shadowing_005@132626ab
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 8 |   need_string(x)
 T   |               ^
 T
-C TestShadowing_LambdaParameter_Allowed@362583b6
+C shadowing_006@362583b6
 A check main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T ok main.nomi
 T
-C TestShadowing_ModuleOnce_Allowed@44c94220
+C shadowing_007@44c94220
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T ok main.nomi
 T
-C TestShadowing_NestedFunctionBinding_Allowed@00261242
+C shadowing_008@00261242
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T 3 |   x = 1
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestShadowing_Parameter_Allowed@a505ac5c
+C shadowing_009@a505ac5c
 A check main.nomi
 E 0
 N 0
@@ -209,7 +209,7 @@ S
 S
 T ok main.nomi
 T
-C TestShadowing_SameScopeBinding_Allowed@4b4d919c
+C shadowing_010@4b4d919c
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T 3 |   x = 1
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestShadowing_TypeChanging_Allowed@2b88b77a
+C shadowing_011@2b88b77a
 A check main.nomi
 E 1
 N 0

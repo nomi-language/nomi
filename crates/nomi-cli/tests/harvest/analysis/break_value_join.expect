@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestBreakValue_ClosedTypeAgainstTheTailRejected@92394c94
+C break_value_join_001@92394c94
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 4 |       if x > 2 then break "s"
 T   |                     ^^^^^
 T
-C TestBreakValue_ClosedTypeAgreeingWithTheTail@43aa05b1
+C break_value_join_002@43aa05b1
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBreakValue_ClosedTypesDisagreeRejected@2d3e93fe
+C break_value_join_003@2d3e93fe
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T   |
 T 5 |       if x > 1 then break True
 T   |                     ^^^^^
 T
-C TestBreakValue_EmptyListAgainstAnotherResultRejected@d981a0e8
+C break_value_join_004@d981a0e8
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 4 |       if x > 2 then break []
 T   |                     ^^^^^
 T
-C TestBreakValue_EmptyListTakesTheCallbacksResult@69c10f56
+C break_value_join_005@69c10f56
 A check main.nomi
 E 1
 N 0

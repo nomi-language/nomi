@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 4
 failing 1
-C TestReach_AReturnedBlockReachesItsDebug@647e15f1
+C reachtyped_001@647e15f1
 A test --all --timeout 0 returned_test.nomi
 E 1
 N 4
@@ -114,7 +114,7 @@ T     returned:
 T       Err(Failed(3))
 T test result: FAILED. 0 passed, 4 failed
 T
-C TestReach_TableEdgesFollowTheOperandsType@14798032
+C reachtyped_002@14798032
 A run main.nomi
 E 0
 N 0
@@ -229,7 +229,7 @@ S
 S
 T one
 T
-C TestReach_TableEdgesFollowTheOperandsType@2386d6df
+C reachtyped_003@2386d6df
 A run main.nomi
 E 0
 N 0
@@ -344,7 +344,7 @@ S
 S
 T ({a => [p1]}, 0)
 T
-C TestReach_TableEdgesFollowTheOperandsType@298d0450
+C reachtyped_004@298d0450
 A run main.nomi
 E 0
 N 0
@@ -458,7 +458,7 @@ S
 S
 T [p3]
 T
-C TestReach_TableEdgesFollowTheOperandsType@4f760c06
+C reachtyped_005@4f760c06
 A run main.nomi
 E 0
 N 0
@@ -573,7 +573,7 @@ S
 S
 T False
 T
-C TestReach_TableEdgesFollowTheOperandsType@6e80bf10
+C reachtyped_006@6e80bf10
 A run main.nomi
 E 1
 N 0
@@ -697,7 +697,7 @@ T     values:
 T       xs
 T         = [Key{n: 1}]
 T
-C TestReach_TableEdgesFollowTheOperandsType@6f4a3a63
+C reachtyped_007@6f4a3a63
 A run main.nomi
 E 1
 N 0
@@ -822,7 +822,7 @@ T         = shown 1
 T       Shown{n: 2}
 T         = shown 2
 T
-C TestReach_TableEdgesFollowTheOperandsType@70840c2f
+C reachtyped_008@70840c2f
 A run main.nomi
 E 0
 N 0
@@ -936,7 +936,7 @@ S
 S
 T p2
 T
-C TestReach_TableEdgesFollowTheOperandsType@ce8c3605
+C reachtyped_009@ce8c3605
 A run main.nomi
 E 0
 N 0
@@ -1050,7 +1050,7 @@ S
 S
 T Plain{x: 4, p: p5}
 T
-C TestReach_TableEdgesFollowTheOperandsType@df825f4b
+C reachtyped_010@df825f4b
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 200
 declared-cases 0
 failing 0
-C TestInfiniteIterCheckAgreesWithTheRuntime@019c6663
+C infinite_iter_agreement_001@019c6663
 A run main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T 9 |     _ = Iter.from(0) |> Iter.sort()
 T   |                         ^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@0616a955
+C infinite_iter_agreement_002@0616a955
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@07ae66b8
+C infinite_iter_agreement_003@07ae66b8
 A run main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@08b5c7e2
+C infinite_iter_agreement_004@08b5c7e2
 A run main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@0aacfae4
+C infinite_iter_agreement_005@0aacfae4
 A run main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ S
 T --- stderr ---
 T line 9: `Iter.product` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@0c68431e
+C infinite_iter_agreement_006@0c68431e
 A run main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_set` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@0e38254d
+C infinite_iter_agreement_007@0e38254d
 A run main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@0f7b0fa1
+C infinite_iter_agreement_008@0f7b0fa1
 A run main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@12932b76
+C infinite_iter_agreement_009@12932b76
 A run main.nomi
 E 0
 N 0
@@ -198,7 +198,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@12e942d9
+C infinite_iter_agreement_010@12e942d9
 A run main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T 9 |     _ = Range.from(-1) |> Iter.to_list()
 T   |                           ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1439399c
+C infinite_iter_agreement_011@1439399c
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@154a69c2
+C infinite_iter_agreement_012@154a69c2
 A run main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@16767784
+C infinite_iter_agreement_013@16767784
 A run main.nomi
 E 1
 N 0
@@ -285,7 +285,7 @@ S
 T --- stderr ---
 T line 9: `Iter.min_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@16dfd139
+C infinite_iter_agreement_014@16dfd139
 A run main.nomi
 E 1
 N 0
@@ -306,7 +306,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_vector` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1b580189
+C infinite_iter_agreement_015@1b580189
 A run main.nomi
 E 0
 N 0
@@ -325,7 +325,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1b683a37
+C infinite_iter_agreement_016@1b683a37
 A run main.nomi
 E 0
 N 0
@@ -344,7 +344,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1bc71deb
+C infinite_iter_agreement_017@1bc71deb
 A run main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ S
 T --- stderr ---
 T line 9: `Iter.each` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1bdc42dc
+C infinite_iter_agreement_018@1bdc42dc
 A run main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.count()
 T   |                           ^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1c7b1b75
+C infinite_iter_agreement_019@1c7b1b75
 A run main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T 9 |     _ = Iter.repeat(0) |> Iter.product_by(fn x -> x + 1)
 T   |                           ^^^^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1dc2901f
+C infinite_iter_agreement_020@1dc2901f
 A run main.nomi
 E 1
 N 0
@@ -438,7 +438,7 @@ S
 T --- stderr ---
 T line 9: `Iter.reduce` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1f7f32a9
+C infinite_iter_agreement_021@1f7f32a9
 A run main.nomi
 E 0
 N 0
@@ -457,7 +457,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@1ff53e32
+C infinite_iter_agreement_022@1ff53e32
 A run main.nomi
 E 1
 N 0
@@ -478,7 +478,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@206a0779
+C infinite_iter_agreement_023@206a0779
 A run main.nomi
 E 1
 N 0
@@ -499,7 +499,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@220d1918
+C infinite_iter_agreement_024@220d1918
 A run main.nomi
 E 0
 N 0
@@ -518,7 +518,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@220de973
+C infinite_iter_agreement_025@220de973
 A run main.nomi
 E 1
 N 0
@@ -539,7 +539,7 @@ S
 T --- stderr ---
 T line 9: `Iter.min` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@228237a4
+C infinite_iter_agreement_026@228237a4
 A run main.nomi
 E 1
 N 0
@@ -560,7 +560,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@23c38554
+C infinite_iter_agreement_027@23c38554
 A run main.nomi
 E 0
 N 0
@@ -585,7 +585,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@24edf7df
+C infinite_iter_agreement_028@24edf7df
 A run main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T 9 |     _ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_
 T   |                                                                   ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@259b2eef
+C infinite_iter_agreement_029@259b2eef
 A run main.nomi
 E 1
 N 0
@@ -632,7 +632,7 @@ S
 T --- stderr ---
 T line 9: `Iter.frequencies` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@26c0b45c
+C infinite_iter_agreement_030@26c0b45c
 A run main.nomi
 E 0
 N 0
@@ -657,7 +657,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@2a4a8da0
+C infinite_iter_agreement_031@2a4a8da0
 A run main.nomi
 E 0
 N 0
@@ -676,7 +676,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@2a63bab8
+C infinite_iter_agreement_032@2a63bab8
 A run main.nomi
 E 1
 N 0
@@ -697,7 +697,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@2f182a2b
+C infinite_iter_agreement_033@2f182a2b
 A run main.nomi
 E 0
 N 0
@@ -716,7 +716,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@2fad1f52
+C infinite_iter_agreement_034@2fad1f52
 A run main.nomi
 E 1
 N 0
@@ -742,7 +742,7 @@ T 9 |     _ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()
 T   |                                                    ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@2fdd7afc
+C infinite_iter_agreement_035@2fdd7afc
 A run main.nomi
 E 1
 N 0
@@ -763,7 +763,7 @@ S
 T --- stderr ---
 T line 9: `Iter.map_reduce` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@366f2f59
+C infinite_iter_agreement_036@366f2f59
 A run main.nomi
 E 0
 N 0
@@ -788,7 +788,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@371717f8
+C infinite_iter_agreement_037@371717f8
 A run main.nomi
 E 0
 N 0
@@ -807,7 +807,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@374323c6
+C infinite_iter_agreement_038@374323c6
 A run main.nomi
 E 1
 N 0
@@ -833,7 +833,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.reduce(0, fn total, x -> total + x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@376eb2bb
+C infinite_iter_agreement_039@376eb2bb
 A run main.nomi
 E 0
 N 0
@@ -852,7 +852,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3865c1ba
+C infinite_iter_agreement_040@3865c1ba
 A run main.nomi
 E 0
 N 0
@@ -873,7 +873,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3d963ffb
+C infinite_iter_agreement_041@3d963ffb
 A run main.nomi
 E 1
 N 0
@@ -894,7 +894,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3dd7261c
+C infinite_iter_agreement_042@3dd7261c
 A run main.nomi
 E 1
 N 0
@@ -915,7 +915,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3e46dbe4
+C infinite_iter_agreement_043@3e46dbe4
 A run main.nomi
 E 1
 N 0
@@ -941,7 +941,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.max()
 T   |                           ^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3e77e19a
+C infinite_iter_agreement_044@3e77e19a
 A run main.nomi
 E 1
 N 0
@@ -967,7 +967,7 @@ T 9 |     _ = Range.naturals() |> Iter.count()
 T   |                             ^^^^^^^^^^
 T   = note: `Range.naturals` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@3fa1ca55
+C infinite_iter_agreement_045@3fa1ca55
 A run main.nomi
 E 1
 N 0
@@ -993,7 +993,7 @@ T 9 |     _ = Iter.from(0) |> Iter.map_reduce(0, fn s, x -> (s + x, x))
 T   |                         ^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4124efd6
+C infinite_iter_agreement_046@4124efd6
 A run main.nomi
 E 1
 N 0
@@ -1019,7 +1019,7 @@ T 9 |     _ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()
 T   |                                                   ^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@42f1c8dc
+C infinite_iter_agreement_047@42f1c8dc
 A run main.nomi
 E 1
 N 0
@@ -1040,7 +1040,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4344b461
+C infinite_iter_agreement_048@4344b461
 A run main.nomi
 E 0
 N 0
@@ -1059,7 +1059,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@45199f50
+C infinite_iter_agreement_049@45199f50
 A run main.nomi
 E 1
 N 0
@@ -1085,7 +1085,7 @@ T 9 |     _ = [1, 2] |> Iter.cycle() |> Iter.to_list()
 T   |                                   ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:9:19
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4625b3f1
+C infinite_iter_agreement_050@4625b3f1
 A run main.nomi
 E 1
 N 0
@@ -1111,7 +1111,7 @@ T 9 |     _ = Set[1] |> Iter.cycle() |> Iter.to_list()
 T   |                                   ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:9:19
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@46c346c5
+C infinite_iter_agreement_051@46c346c5
 A run main.nomi
 E 1
 N 0
@@ -1137,7 +1137,7 @@ T 9 |     _ = Iter.repeat("a") |> String.join(", ")
 T   |                             ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@494749af
+C infinite_iter_agreement_052@494749af
 A run main.nomi
 E 0
 N 0
@@ -1156,7 +1156,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4a042479
+C infinite_iter_agreement_053@4a042479
 A run main.nomi
 E 1
 N 0
@@ -1182,7 +1182,7 @@ T 9 |     _ = Iter.from(0) |> Iter.to_vector()
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4a56b00c
+C infinite_iter_agreement_054@4a56b00c
 A run main.nomi
 E 1
 N 0
@@ -1203,7 +1203,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4bc03874
+C infinite_iter_agreement_055@4bc03874
 A run main.nomi
 E 1
 N 0
@@ -1224,7 +1224,7 @@ S
 T --- stderr ---
 T line 9: `Iter.combinations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4cf438c3
+C infinite_iter_agreement_056@4cf438c3
 A run main.nomi
 E 1
 N 0
@@ -1245,7 +1245,7 @@ S
 T --- stderr ---
 T line 9: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4e748e54
+C infinite_iter_agreement_057@4e748e54
 A run main.nomi
 E 1
 N 0
@@ -1266,7 +1266,7 @@ S
 T --- stderr ---
 T line 9: `Iter.mean_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4f1d6b70
+C infinite_iter_agreement_058@4f1d6b70
 A run main.nomi
 E 0
 N 0
@@ -1285,7 +1285,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@4f2d66a0
+C infinite_iter_agreement_059@4f2d66a0
 A run main.nomi
 E 0
 N 0
@@ -1304,7 +1304,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@50bef816
+C infinite_iter_agreement_060@50bef816
 A run main.nomi
 E 0
 N 0
@@ -1329,7 +1329,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@53804289
+C infinite_iter_agreement_061@53804289
 A run main.nomi
 E 1
 N 0
@@ -1355,7 +1355,7 @@ T 9 |     _ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@55cfad4f
+C infinite_iter_agreement_062@55cfad4f
 A run main.nomi
 E 0
 N 0
@@ -1374,7 +1374,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5924dc38
+C infinite_iter_agreement_063@5924dc38
 A run main.nomi
 E 0
 N 0
@@ -1393,7 +1393,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@59b4e559
+C infinite_iter_agreement_064@59b4e559
 A run main.nomi
 E 1
 N 0
@@ -1414,7 +1414,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5a2956a1
+C infinite_iter_agreement_065@5a2956a1
 A run main.nomi
 E 1
 N 0
@@ -1440,7 +1440,7 @@ T 9 |     _ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5c45747b
+C infinite_iter_agreement_066@5c45747b
 A run main.nomi
 E 0
 N 0
@@ -1459,7 +1459,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5e91c6dc
+C infinite_iter_agreement_067@5e91c6dc
 A run main.nomi
 E 1
 N 0
@@ -1480,7 +1480,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5f07384e
+C infinite_iter_agreement_068@5f07384e
 A run main.nomi
 E 1
 N 0
@@ -1506,7 +1506,7 @@ T 9 |     _ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()
 T   |                                                       ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@5fd26517
+C infinite_iter_agreement_069@5fd26517
 A run main.nomi
 E 1
 N 0
@@ -1527,7 +1527,7 @@ S
 T --- stderr ---
 T line 9: `Iter.partition` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6105ec40
+C infinite_iter_agreement_070@6105ec40
 A run main.nomi
 E 1
 N 0
@@ -1548,7 +1548,7 @@ S
 T --- stderr ---
 T line 9: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@611649d3
+C infinite_iter_agreement_071@611649d3
 A run main.nomi
 E 1
 N 0
@@ -1569,7 +1569,7 @@ S
 T --- stderr ---
 T line 9: `Iter.product_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@62146282
+C infinite_iter_agreement_072@62146282
 A run main.nomi
 E 1
 N 0
@@ -1595,7 +1595,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.chunk_equal() |> Iter.to_list()
 T   |                                                 ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@625ba2d2
+C infinite_iter_agreement_073@625ba2d2
 A run main.nomi
 E 0
 N 0
@@ -1614,7 +1614,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@63c162df
+C infinite_iter_agreement_074@63c162df
 A run main.nomi
 E 0
 N 0
@@ -1633,7 +1633,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6774ccdf
+C infinite_iter_agreement_075@6774ccdf
 A run main.nomi
 E 1
 N 0
@@ -1654,7 +1654,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6779a850
+C infinite_iter_agreement_076@6779a850
 A run main.nomi
 E 0
 N 0
@@ -1679,7 +1679,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6885ef7d
+C infinite_iter_agreement_077@6885ef7d
 A run main.nomi
 E 1
 N 0
@@ -1700,7 +1700,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6932c052
+C infinite_iter_agreement_078@6932c052
 A run main.nomi
 E 1
 N 0
@@ -1721,7 +1721,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6a41727f
+C infinite_iter_agreement_079@6a41727f
 A run main.nomi
 E 0
 N 0
@@ -1740,7 +1740,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6c2d8a5e
+C infinite_iter_agreement_080@6c2d8a5e
 A run main.nomi
 E 1
 N 0
@@ -1761,7 +1761,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6c8aa905
+C infinite_iter_agreement_081@6c8aa905
 A run main.nomi
 E 1
 N 0
@@ -1787,7 +1787,7 @@ T 9 |     _ = Iter.from(0) |> Iter.reject(fn x -> x > 3) |> Iter.to_list()
 T   |                                                       ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6cfe0856
+C infinite_iter_agreement_082@6cfe0856
 A run main.nomi
 E 0
 N 0
@@ -1808,7 +1808,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6d6d4368
+C infinite_iter_agreement_083@6d6d4368
 A run main.nomi
 E 1
 N 0
@@ -1829,7 +1829,7 @@ S
 T --- stderr ---
 T line 9: `Iter.sum_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6e1dc5ef
+C infinite_iter_agreement_084@6e1dc5ef
 A run main.nomi
 E 0
 N 0
@@ -1848,7 +1848,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6ed5501e
+C infinite_iter_agreement_085@6ed5501e
 A run main.nomi
 E 1
 N 0
@@ -1874,7 +1874,7 @@ T 9 |     _ = Iter.from(0) |> Iter.to_set()
 T   |                         ^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@6f83ddff
+C infinite_iter_agreement_086@6f83ddff
 A run main.nomi
 E 1
 N 0
@@ -1895,7 +1895,7 @@ S
 T --- stderr ---
 T line 9: `Iter.mean` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@70632ac2
+C infinite_iter_agreement_087@70632ac2
 A run main.nomi
 E 1
 N 0
@@ -1921,7 +1921,7 @@ T 9 |     _ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()
 T   |                                                           ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@7332f247
+C infinite_iter_agreement_088@7332f247
 A run main.nomi
 E 1
 N 0
@@ -1947,7 +1947,7 @@ T 9 |     _ = Iter.zip(Iter.from(0), Iter.repeat("a")) |> Iter.to_list()
 T   |                                                     ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:18
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@7366b0a0
+C infinite_iter_agreement_089@7366b0a0
 A run main.nomi
 E 1
 N 0
@@ -1973,7 +1973,7 @@ T 9 |     _ = Range.from(100_000_000_000_000_000_000) |> Iter.to_list()
 T   |                                                    ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@73fc636a
+C infinite_iter_agreement_090@73fc636a
 A run main.nomi
 E 0
 N 0
@@ -1992,7 +1992,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@76066cec
+C infinite_iter_agreement_091@76066cec
 A run main.nomi
 E 0
 N 0
@@ -2011,7 +2011,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@76b13a68
+C infinite_iter_agreement_092@76b13a68
 A run main.nomi
 E 1
 N 0
@@ -2037,7 +2037,7 @@ T 9 |     _ = Iter.from(0) |> Iter.count_by(fn x -> x > 3)
 T   |                         ^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@770ead2f
+C infinite_iter_agreement_093@770ead2f
 A run main.nomi
 E 1
 N 0
@@ -2063,7 +2063,7 @@ T 9 |     _ = Vector[1] |> Iter.cycle() |> Iter.to_list()
 T   |                                      ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:9:22
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@77578367
+C infinite_iter_agreement_094@77578367
 A run main.nomi
 E 1
 N 0
@@ -2091,7 +2091,7 @@ T 11 |     _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter
 T    |                                                                      ^^^^^^^^^^^^
 T    = note: `Iter.repeat` never ends: main.nomi:11:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@794304aa
+C infinite_iter_agreement_095@794304aa
 A run main.nomi
 E 1
 N 0
@@ -2114,7 +2114,7 @@ S
 T --- stderr ---
 T line 11: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@79e2165d
+C infinite_iter_agreement_096@79e2165d
 A run main.nomi
 E 1
 N 0
@@ -2135,7 +2135,7 @@ S
 T --- stderr ---
 T line 9: `Iter.run` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@8046b6d4
+C infinite_iter_agreement_097@8046b6d4
 A run main.nomi
 E 0
 N 0
@@ -2154,7 +2154,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@80ed00f5
+C infinite_iter_agreement_098@80ed00f5
 A run main.nomi
 E 1
 N 0
@@ -2175,7 +2175,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@81b31870
+C infinite_iter_agreement_099@81b31870
 A run main.nomi
 E 1
 N 0
@@ -2201,7 +2201,7 @@ T 9 |     _ = Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1) |> Ite
 T   |                                                                        ^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:9:51
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@82082e71
+C infinite_iter_agreement_100@82082e71
 A run main.nomi
 E 1
 N 0
@@ -2222,7 +2222,7 @@ S
 T --- stderr ---
 T line 9: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@822d7fc2
+C infinite_iter_agreement_101@822d7fc2
 A run main.nomi
 E 1
 N 0
@@ -2243,7 +2243,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@83203d0a
+C infinite_iter_agreement_102@83203d0a
 A run main.nomi
 E 1
 N 0
@@ -2269,7 +2269,7 @@ T 9 |     _ = Iter.repeat(ok) |> Result.partition()
 T   |                            ^^^^^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@83eb7a62
+C infinite_iter_agreement_103@83eb7a62
 A run main.nomi
 E 0
 N 0
@@ -2288,7 +2288,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@879fbac0
+C infinite_iter_agreement_104@879fbac0
 A run main.nomi
 E 1
 N 0
@@ -2314,7 +2314,7 @@ T 9 |     _ = Iter.from(0) |> Iter.sum()
 T   |                         ^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@88eed086
+C infinite_iter_agreement_105@88eed086
 A run main.nomi
 E 0
 N 0
@@ -2333,7 +2333,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@897fa94e
+C infinite_iter_agreement_106@897fa94e
 A run main.nomi
 E 0
 N 0
@@ -2354,7 +2354,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@898dcbaa
+C infinite_iter_agreement_107@898dcbaa
 A run main.nomi
 E 0
 N 0
@@ -2375,7 +2375,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@8ee40469
+C infinite_iter_agreement_108@8ee40469
 A run main.nomi
 E 1
 N 0
@@ -2401,7 +2401,7 @@ T 9 |     _ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()
 T   |                                                            ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@8f1775d0
+C infinite_iter_agreement_109@8f1775d0
 A run main.nomi
 E 1
 N 0
@@ -2427,7 +2427,7 @@ T 9 |     _ = Iter.from(0) |> Iter.frequencies()
 T   |                         ^^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@8f37371c
+C infinite_iter_agreement_110@8f37371c
 A run main.nomi
 E 1
 N 0
@@ -2453,7 +2453,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.each(fn _x -> Unit)
 T   |                           ^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@95e2c5c9
+C infinite_iter_agreement_111@95e2c5c9
 A run main.nomi
 E 1
 N 0
@@ -2479,7 +2479,7 @@ T 9 |     _ = Iter.from(0) |> Iter.combinations(2)
 T   |                         ^^^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@962644ea
+C infinite_iter_agreement_112@962644ea
 A run main.nomi
 E 1
 N 0
@@ -2505,7 +2505,7 @@ T 9 |     _ = Range.from(9_223_090_561_878_065_151) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@986f0828
+C infinite_iter_agreement_113@986f0828
 A run main.nomi
 E 1
 N 0
@@ -2531,7 +2531,7 @@ T 9 |     _ = Range.from(9_223_372_036_854_775_800) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@9948ad0b
+C infinite_iter_agreement_114@9948ad0b
 A run main.nomi
 E 1
 N 0
@@ -2557,7 +2557,7 @@ T 9 |     _ = Iter.from(0) |> Iter.sum_by(fn x -> x + 1)
 T   |                         ^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@9b5454f8
+C infinite_iter_agreement_115@9b5454f8
 A run main.nomi
 E 1
 N 0
@@ -2583,7 +2583,7 @@ T 9 |     _ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()
 T   |                                                  ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:9:29
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@9c8b2240
+C infinite_iter_agreement_116@9c8b2240
 A run main.nomi
 E 1
 N 0
@@ -2604,7 +2604,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@9d18df7b
+C infinite_iter_agreement_117@9d18df7b
 A run main.nomi
 E 1
 N 0
@@ -2625,7 +2625,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a007cb93
+C infinite_iter_agreement_118@a007cb93
 A run main.nomi
 E 1
 N 0
@@ -2646,7 +2646,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a012a944
+C infinite_iter_agreement_119@a012a944
 A run main.nomi
 E 0
 N 0
@@ -2665,7 +2665,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a0640948
+C infinite_iter_agreement_120@a0640948
 A run main.nomi
 E 1
 N 0
@@ -2691,7 +2691,7 @@ T 9 |     _ = Iter.iterate(1, fn x -> x + 1) |> Iter.to_list()
 T   |                                           ^^^^^^^^^^^^
 T   = note: `Iter.iterate` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a1486caa
+C infinite_iter_agreement_121@a1486caa
 A run main.nomi
 E 1
 N 0
@@ -2717,7 +2717,7 @@ T 9 |     _ = Iter.from(0) |> Iter.min()
 T   |                         ^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a1ff0ddf
+C infinite_iter_agreement_122@a1ff0ddf
 A run main.nomi
 E 1
 N 0
@@ -2743,7 +2743,7 @@ T 9 |     _ = {1 => 2} |> Iter.cycle() |> Iter.to_list()
 T   |                                     ^^^^^^^^^^^^
 T   = note: `Iter.cycle` never ends: main.nomi:9:21
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a3d8029d
+C infinite_iter_agreement_123@a3d8029d
 A run main.nomi
 E 1
 N 0
@@ -2764,7 +2764,7 @@ S
 T --- stderr ---
 T line 9: `Iter.count` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a4feb979
+C infinite_iter_agreement_124@a4feb979
 A run main.nomi
 E 0
 N 0
@@ -2783,7 +2783,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a5a6c2cc
+C infinite_iter_agreement_125@a5a6c2cc
 A run main.nomi
 E 1
 N 0
@@ -2804,7 +2804,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a69bdb75
+C infinite_iter_agreement_126@a69bdb75
 A run main.nomi
 E 1
 N 0
@@ -2825,7 +2825,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a6e9b3bf
+C infinite_iter_agreement_127@a6e9b3bf
 A run main.nomi
 E 1
 N 0
@@ -2851,7 +2851,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.run()
 T   |                           ^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a86f78f3
+C infinite_iter_agreement_128@a86f78f3
 A run main.nomi
 E 1
 N 0
@@ -2877,7 +2877,7 @@ T 9 |     _ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:9:27
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a8dcef4f
+C infinite_iter_agreement_129@a8dcef4f
 A run main.nomi
 E 1
 N 0
@@ -2903,7 +2903,7 @@ T 9 |     _ = Iter.from(0) |> Iter.mean()
 T   |                         ^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a92c52b0
+C infinite_iter_agreement_130@a92c52b0
 A run main.nomi
 E 1
 N 0
@@ -2924,7 +2924,7 @@ S
 T --- stderr ---
 T line 9: `Iter.group_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@a968c632
+C infinite_iter_agreement_131@a968c632
 A run main.nomi
 E 1
 N 0
@@ -2945,7 +2945,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ab49cc93
+C infinite_iter_agreement_132@ab49cc93
 A run main.nomi
 E 1
 N 0
@@ -2966,7 +2966,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@aec7e1e9
+C infinite_iter_agreement_133@aec7e1e9
 A run main.nomi
 E 1
 N 0
@@ -2992,7 +2992,7 @@ T 9 |     _ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()
 T   |                                           ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b1452dbc
+C infinite_iter_agreement_134@b1452dbc
 A run main.nomi
 E 1
 N 0
@@ -3018,7 +3018,7 @@ T 9 |     _ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else
 T   |                                                                                     ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b325158a
+C infinite_iter_agreement_135@b325158a
 A run main.nomi
 E 0
 N 0
@@ -3037,7 +3037,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b387aec7
+C infinite_iter_agreement_136@b387aec7
 A run main.nomi
 E 1
 N 0
@@ -3058,7 +3058,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b420fc91
+C infinite_iter_agreement_137@b420fc91
 A run main.nomi
 E 0
 N 0
@@ -3077,7 +3077,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b427f341
+C infinite_iter_agreement_138@b427f341
 A run main.nomi
 E 1
 N 0
@@ -3098,7 +3098,7 @@ S
 T --- stderr ---
 T line 9: `Iter.sort` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b54721a4
+C infinite_iter_agreement_139@b54721a4
 A run main.nomi
 E 1
 N 0
@@ -3124,7 +3124,7 @@ T 9 |     _ = Iter.repeat([1]) |> Iter.transpose()
 T   |                             ^^^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b6478a02
+C infinite_iter_agreement_140@b6478a02
 A run main.nomi
 E 0
 N 0
@@ -3149,7 +3149,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b725ccff
+C infinite_iter_agreement_141@b725ccff
 A run main.nomi
 E 1
 N 0
@@ -3175,7 +3175,7 @@ T 9 |     _ = Iter.from(0) |> Iter.permutations()
 T   |                         ^^^^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b949b6dc
+C infinite_iter_agreement_142@b949b6dc
 A run main.nomi
 E 1
 N 0
@@ -3201,7 +3201,7 @@ T 9 |     _ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()
 T   |                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@b9b9119f
+C infinite_iter_agreement_143@b9b9119f
 A run main.nomi
 E 0
 N 0
@@ -3220,7 +3220,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bbb48933
+C infinite_iter_agreement_144@bbb48933
 A run main.nomi
 E 0
 N 0
@@ -3245,7 +3245,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bc173246
+C infinite_iter_agreement_145@bc173246
 A run main.nomi
 E 1
 N 0
@@ -3271,7 +3271,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.product()
 T   |                           ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bc2df715
+C infinite_iter_agreement_146@bc2df715
 A run main.nomi
 E 0
 N 0
@@ -3296,7 +3296,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bd04da60
+C infinite_iter_agreement_147@bd04da60
 A run main.nomi
 E 1
 N 0
@@ -3319,7 +3319,7 @@ S
 T --- stderr ---
 T line 11: `Iter.to_list` of an infinite iterator (`Spawned`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bd7702fd
+C infinite_iter_agreement_148@bd7702fd
 A run main.nomi
 E 1
 N 0
@@ -3340,7 +3340,7 @@ S
 T --- stderr ---
 T line 9: `Iter.max` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bdd9157a
+C infinite_iter_agreement_149@bdd9157a
 A run main.nomi
 E 1
 N 0
@@ -3366,7 +3366,7 @@ T 9 |     _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()
 T   |                                               ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@be8d98ff
+C infinite_iter_agreement_150@be8d98ff
 A run main.nomi
 E 0
 N 0
@@ -3385,7 +3385,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@bede4941
+C infinite_iter_agreement_151@bede4941
 A run main.nomi
 E 1
 N 0
@@ -3411,7 +3411,7 @@ T 9 |     _ = Iter.from(0) |> Iter.map(fn x -> (x, x)) |> Iter.to_map()
 T   |                                                     ^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@beffc649
+C infinite_iter_agreement_152@beffc649
 A run main.nomi
 E 1
 N 0
@@ -3437,7 +3437,7 @@ T 9 |     _ = Range.from(1) |> Iter.to_list()
 T   |                          ^^^^^^^^^^^^
 T   = note: `Range.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c089a7db
+C infinite_iter_agreement_153@c089a7db
 A run main.nomi
 E 1
 N 0
@@ -3458,7 +3458,7 @@ S
 T --- stderr ---
 T line 9: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c09946bc
+C infinite_iter_agreement_154@c09946bc
 A run main.nomi
 E 1
 N 0
@@ -3484,7 +3484,7 @@ T 9 |     _ = Iter.from(0) |> Iter.partition(fn x -> x > 1)
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c240b12d
+C infinite_iter_agreement_155@c240b12d
 A run main.nomi
 E 1
 N 0
@@ -3505,7 +3505,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c36d8343
+C infinite_iter_agreement_156@c36d8343
 A run main.nomi
 E 1
 N 0
@@ -3526,7 +3526,7 @@ S
 T --- stderr ---
 T line 9: `Iter.sort_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c38cf675
+C infinite_iter_agreement_157@c38cf675
 A run main.nomi
 E 1
 N 0
@@ -3552,7 +3552,7 @@ T 9 |     _ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()
 T   |                                                          ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c5c17066
+C infinite_iter_agreement_158@c5c17066
 A run main.nomi
 E 0
 N 0
@@ -3577,7 +3577,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c6e733b5
+C infinite_iter_agreement_159@c6e733b5
 A run main.nomi
 E 0
 N 0
@@ -3596,7 +3596,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c8c05a75
+C infinite_iter_agreement_160@c8c05a75
 A run main.nomi
 E 1
 N 0
@@ -3617,7 +3617,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@c8e525f6
+C infinite_iter_agreement_161@c8e525f6
 A run main.nomi
 E 1
 N 0
@@ -3638,7 +3638,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ca3c4dd8
+C infinite_iter_agreement_162@ca3c4dd8
 A run main.nomi
 E 1
 N 0
@@ -3659,7 +3659,7 @@ S
 T --- stderr ---
 T line 9: `Iter.permutations` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@cba0f782
+C infinite_iter_agreement_163@cba0f782
 A run main.nomi
 E 1
 N 0
@@ -3680,7 +3680,7 @@ S
 T --- stderr ---
 T line 9: `Iter.reverse` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@cdd07e05
+C infinite_iter_agreement_164@cdd07e05
 A run main.nomi
 E 1
 N 0
@@ -3706,7 +3706,7 @@ T 9 |     _ = Iter.from(0) |> Iter.windows(2) |> Iter.to_list()
 T   |                                            ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ce8d7688
+C infinite_iter_agreement_165@ce8d7688
 A run main.nomi
 E 0
 N 0
@@ -3725,7 +3725,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d0e1790d
+C infinite_iter_agreement_166@d0e1790d
 A run main.nomi
 E 1
 N 0
@@ -3751,7 +3751,7 @@ T 9 |     _ = Iter.from(0) |> Iter.intersperse(-1) |> Iter.to_list()
 T   |                                                 ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d1c24091
+C infinite_iter_agreement_167@d1c24091
 A run main.nomi
 E 1
 N 0
@@ -3777,7 +3777,7 @@ T 9 |     _ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))
 T   |                         ^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d1cb18f2
+C infinite_iter_agreement_168@d1cb18f2
 A run main.nomi
 E 1
 N 0
@@ -3798,7 +3798,7 @@ S
 T --- stderr ---
 T line 9: `Iter.transpose` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d2605c74
+C infinite_iter_agreement_169@d2605c74
 A run main.nomi
 E 1
 N 0
@@ -3819,7 +3819,7 @@ S
 T --- stderr ---
 T line 9: `Iter.max_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d2f38978
+C infinite_iter_agreement_170@d2f38978
 A run main.nomi
 E 0
 N 0
@@ -3838,7 +3838,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d48588d6
+C infinite_iter_agreement_171@d48588d6
 A run main.nomi
 E 1
 N 0
@@ -3859,7 +3859,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@d4da592b
+C infinite_iter_agreement_172@d4da592b
 A run main.nomi
 E 0
 N 0
@@ -3878,7 +3878,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@da160ad6
+C infinite_iter_agreement_173@da160ad6
 A run main.nomi
 E 1
 N 0
@@ -3899,7 +3899,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@db124d42
+C infinite_iter_agreement_174@db124d42
 A run main.nomi
 E 1
 N 0
@@ -3920,7 +3920,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@dcd079f4
+C infinite_iter_agreement_175@dcd079f4
 A run main.nomi
 E 0
 N 0
@@ -3939,7 +3939,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@dd325857
+C infinite_iter_agreement_176@dd325857
 A run main.nomi
 E 1
 N 0
@@ -3960,7 +3960,7 @@ S
 T --- stderr ---
 T line 9: `Iter.count` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@dd4a68b5
+C infinite_iter_agreement_177@dd4a68b5
 A run main.nomi
 E 1
 N 0
@@ -3981,7 +3981,7 @@ S
 T --- stderr ---
 T line 9: `Iter.last` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ddeee7e4
+C infinite_iter_agreement_178@ddeee7e4
 A run main.nomi
 E 1
 N 0
@@ -4007,7 +4007,7 @@ T 9 |     _ = Iter.concat([1], Iter.from(0)) |> Iter.to_list()
 T   |                                           ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:26
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@df01ed30
+C infinite_iter_agreement_179@df01ed30
 A run main.nomi
 E 1
 N 0
@@ -4033,7 +4033,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.max_by(fn x -> x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@e1e6aace
+C infinite_iter_agreement_180@e1e6aace
 A run main.nomi
 E 1
 N 0
@@ -4059,7 +4059,7 @@ T 9 |     _ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()
 T   |                                                ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:9:27
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@e2636578
+C infinite_iter_agreement_181@e2636578
 A run main.nomi
 E 1
 N 0
@@ -4087,7 +4087,7 @@ T 11 |     _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err(
 T    |         ^^^^^^^^^^^
 T    = note: `Iter.repeat` never ends: main.nomi:11:21
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@e4a81b34
+C infinite_iter_agreement_182@e4a81b34
 A run main.nomi
 E 1
 N 0
@@ -4108,7 +4108,7 @@ S
 T --- stderr ---
 T line 9: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ea427bec
+C infinite_iter_agreement_183@ea427bec
 A run main.nomi
 E 1
 N 0
@@ -4134,7 +4134,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.to_list()
 T   |                           ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ec2682f9
+C infinite_iter_agreement_184@ec2682f9
 A run main.nomi
 E 1
 N 0
@@ -4160,7 +4160,7 @@ T 9 |     _ = Iter.from(0) |> Iter.reverse()
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ec2e54e3
+C infinite_iter_agreement_185@ec2e54e3
 A run main.nomi
 E 1
 N 0
@@ -4186,7 +4186,7 @@ T 9 |     _ = Iter.from(0) |> Iter.last()
 T   |                         ^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@ec83c6b4
+C infinite_iter_agreement_186@ec83c6b4
 A run main.nomi
 E 1
 N 0
@@ -4212,7 +4212,7 @@ T 9 |     _ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()
 T   |                                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f0e48814
+C infinite_iter_agreement_187@f0e48814
 A run main.nomi
 E 1
 N 0
@@ -4233,7 +4233,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f1c26772
+C infinite_iter_agreement_188@f1c26772
 A run main.nomi
 E 1
 N 0
@@ -4254,7 +4254,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_map` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f1cc04b6
+C infinite_iter_agreement_189@f1cc04b6
 A run main.nomi
 E 1
 N 0
@@ -4280,7 +4280,7 @@ T 9 |     _ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()
 T   |                                              ^^^^^^^^^^^^
 T   = note: `Range.step_by` never ends: main.nomi:9:26
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f2002bc5
+C infinite_iter_agreement_190@f2002bc5
 A run main.nomi
 E 1
 N 0
@@ -4306,7 +4306,7 @@ T 9 |     _ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()
 T   |                                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f256e1f3
+C infinite_iter_agreement_191@f256e1f3
 A run main.nomi
 E 0
 N 0
@@ -4325,7 +4325,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f258d17b
+C infinite_iter_agreement_192@f258d17b
 A run main.nomi
 E 1
 N 0
@@ -4351,7 +4351,7 @@ T 9 |     _ = Iter.from(0) |> Iter.sort_with(Int.compare)
 T   |                         ^^^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f361a26c
+C infinite_iter_agreement_193@f361a26c
 A run main.nomi
 E 1
 N 0
@@ -4377,7 +4377,7 @@ T 9 |     _ = Iter.repeat(1) |> Iter.min_by(fn x -> x)
 T   |                           ^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f45b008a
+C infinite_iter_agreement_194@f45b008a
 A run main.nomi
 E 0
 N 0
@@ -4396,7 +4396,7 @@ S end
 S
 S
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f51b5295
+C infinite_iter_agreement_195@f51b5295
 A run main.nomi
 E 1
 N 0
@@ -4417,7 +4417,7 @@ S
 T --- stderr ---
 T line 9: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f573b556
+C infinite_iter_agreement_196@f573b556
 A run main.nomi
 E 1
 N 0
@@ -4443,7 +4443,7 @@ T 9 |     _ = Iter.from(0) |> Iter.to_list()
 T   |                         ^^^^^^^^^^^^
 T   = note: `Iter.from` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f93f5b61
+C infinite_iter_agreement_197@f93f5b61
 A run main.nomi
 E 1
 N 0
@@ -4464,7 +4464,7 @@ S
 T --- stderr ---
 T line 9: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@f96ec2de
+C infinite_iter_agreement_198@f96ec2de
 A run main.nomi
 E 1
 N 0
@@ -4485,7 +4485,7 @@ S
 T --- stderr ---
 T line 9: `Iter.count_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@fc221898
+C infinite_iter_agreement_199@fc221898
 A run main.nomi
 E 1
 N 0
@@ -4511,7 +4511,7 @@ T 9 |     _ = Iter.repeat(1.5) |> Iter.mean_by(fn x -> x * 2.0)
 T   |                             ^^^^^^^^^^^^
 T   = note: `Iter.repeat` never ends: main.nomi:9:9
 T
-C TestInfiniteIterCheckAgreesWithTheRuntime@fcaa1ec6
+C infinite_iter_agreement_200@fcaa1ec6
 A run main.nomi
 E 0
 N 0

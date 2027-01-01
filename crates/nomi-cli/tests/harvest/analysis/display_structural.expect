@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@3a46b6ae
+C display_structural_001@3a46b6ae
 A check main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@419a8958
+C display_structural_002@419a8958
 A check main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@6ebb72b5
+C display_structural_003@6ebb72b5
 A check main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@ca5b46e5
+C display_structural_004@ca5b46e5
 A check main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@e280c98a
+C display_structural_005@e280c98a
 A check main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesAdmitsDisplayParts@e59aa618
+C display_structural_006@e59aa618
 A check main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ T 1 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@0149dcc9
+C display_structural_007@0149dcc9
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 14 |   show((1, inc))
 T    |   ^^^^
 T    = help: `(Int, (Int) -> Int)` is Display when each part is, and `(Int) -> Int` is not: a function value has no `Display`
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@17b3fb45
+C display_structural_008@17b3fb45
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T    |
 T 14 |   "${(1, inc)}"
 T    |      ^
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@4420a69c
+C display_structural_009@4420a69c
 A check main.nomi
 E 1
 N 0
@@ -242,7 +242,7 @@ T 14 |   show((1, Q{a: 1}))
 T    |   ^^^^
 T    = help: `(Int, Q)` is Display when each part is, and `Q` is not: add `derive Display` to `Q` or write an `impl Display for Q` block with `fn to_string(value: Q) -> String`
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@8d0839f8
+C display_structural_010@8d0839f8
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T 14 |   "${[Q{a: 1}]}"
 T    |      ^
 T    = help: add `derive Display` to `Q` or write an `impl Display for Q` block
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@d486f748
+C display_structural_011@d486f748
 A check main.nomi
 E 1
 N 0
@@ -304,7 +304,7 @@ T 14 |   "${{q: Q{a: 1}}}"
 T    |      ^
 T    = help: add `derive Display` to `Q` or write an `impl Display for Q` block
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@d4ee3fb8
+C display_structural_012@d4ee3fb8
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T    |
 T 14 |   "${inc}"
 T    |      ^^^
 T
-C TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay@f74b7f54
+C display_structural_013@f74b7f54
 A check main.nomi
 E 1
 N 0

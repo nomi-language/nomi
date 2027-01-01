@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestStrayDocComment_DeclarationsStillTakeDocs@16848674
+C stray_doc_comment_001@16848674
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayDocComment_DeclarationsStillTakeDocs@a3171e6a
+C stray_doc_comment_002@a3171e6a
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayDocComment_DeclarationsStillTakeDocs@fa1dbbb6
+C stray_doc_comment_003@fa1dbbb6
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T ok main.nomi
 T
-C TestStrayDocComment_IsAnError@403d0e32
+C stray_doc_comment_004@403d0e32
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 5 | /// Stray.
 T   | ^
 T
-C TestStrayDocComment_IsAnError@63fcb2b5
+C stray_doc_comment_005@63fcb2b5
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 1 | /// Explains the imports.
 T   | ^
 T
-C TestStrayDocComment_IsAnError@e12060c0
+C stray_doc_comment_006@e12060c0
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T   |
 T 1 | /// Explains the test.
 T   | ^
 T
-C TestStrayDocComment_ResilientParseReportsIt@26dfd929
+C stray_doc_comment_007@26dfd929
 A check main.nomi
 E 1
 N 0

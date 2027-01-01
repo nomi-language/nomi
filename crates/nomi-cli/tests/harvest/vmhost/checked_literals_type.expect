@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@307b3d25
+C checked_literals_type_001@307b3d25
 A run main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T    |
 T 45 |     a: Pat<String> = "bad"
 T    |                      ^^^^^
 T
-C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@4ee6fdfb
+C checked_literals_type_002@4ee6fdfb
 A run main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T    |
 T 45 |     a: Pat<Int> = "nope"
 T    |                     ^
 T
-C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@6632facb
+C checked_literals_type_003@6632facb
 A run main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T    |
 T 45 |     a: Pat<Int> = Pat"nope"
 T    |                        ^
 T
-C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@7fcdb2e8
+C checked_literals_type_004@7fcdb2e8
 A run main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 T hello
 T there
 T
-C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@9fbc9ace
+C checked_literals_type_005@9fbc9ace
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 36
 declared-cases 0
 failing 0
-C TestDotVariant_AQualifiedFirstRowResolvesTheTable@e3de1b2c
+C dot_variant_earlier_element_001@e3de1b2c
 A check main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_AVariantAgainstANonEnumIsStillReported@b87fdbf6
+C dot_variant_earlier_element_002@b87fdbf6
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T    |
 T 12 |   cases = [(.Small, 1), (.Large, Int.abs(.Red))]
 T    |                                          ^
 T
-C TestDotVariant_AnUnresolvedFirstRowIsReportedOnce@341ac448
+C dot_variant_earlier_element_003@341ac448
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T 13 |     (.Small, [Color.Red]),
 T    |      ^
 T    = help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum
 T
-C TestDotVariant_AnUnresolvedFirstRowIsReportedOnce@d9fc30d3
+C dot_variant_earlier_element_004@d9fc30d3
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T 12 |   cases = [(.Small, [Color.Red]), (.Large, [.Blue])]
 T    |             ^
 T    = help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum
 T
-C TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce@e2f7f20a
+C dot_variant_earlier_element_005@e2f7f20a
 A check .nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 13 |     ("a", .Small, [Color.Red]),
 T    |           ^
 T    = help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum
 T
-C TestDotVariant_BareFirstElementKeepsItsError@d87f7e7a
+C dot_variant_earlier_element_006@d87f7e7a
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T 17 |   xs = [.A, N.C]
 T    |         ^
 T    = help: qualify the first element of the literal, and the bare variants after it take its enum
 T
-C TestDotVariant_EarlierElementSetsTheEnum@252aa7a1
+C dot_variant_earlier_element_007@252aa7a1
 A check main.nomi
 E 0
 N 0
@@ -230,7 +230,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@2531b488
+C dot_variant_earlier_element_008@2531b488
 A check main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@269cf1b3
+C dot_variant_earlier_element_009@269cf1b3
 A check main.nomi
 E 0
 N 0
@@ -288,7 +288,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@39f76038
+C dot_variant_earlier_element_010@39f76038
 A check main.nomi
 E 0
 N 0
@@ -317,7 +317,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@4be6b44f
+C dot_variant_earlier_element_011@4be6b44f
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@562ae065
+C dot_variant_earlier_element_012@562ae065
 A check main.nomi
 E 0
 N 0
@@ -375,7 +375,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@577174d5
+C dot_variant_earlier_element_013@577174d5
 A check main.nomi
 E 0
 N 0
@@ -404,7 +404,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@5f8c67b4
+C dot_variant_earlier_element_014@5f8c67b4
 A check main.nomi
 E 0
 N 0
@@ -433,7 +433,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@61dd07a5
+C dot_variant_earlier_element_015@61dd07a5
 A check main.nomi
 E 0
 N 0
@@ -463,7 +463,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@8932f6b8
+C dot_variant_earlier_element_016@8932f6b8
 A check main.nomi
 E 0
 N 0
@@ -492,7 +492,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@899f9f90
+C dot_variant_earlier_element_017@899f9f90
 A check main.nomi
 E 0
 N 0
@@ -521,7 +521,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@95039017
+C dot_variant_earlier_element_018@95039017
 A check main.nomi
 E 0
 N 0
@@ -550,7 +550,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@c45570aa
+C dot_variant_earlier_element_019@c45570aa
 A check main.nomi
 E 0
 N 0
@@ -579,7 +579,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@cc560636
+C dot_variant_earlier_element_020@cc560636
 A check main.nomi
 E 0
 N 0
@@ -608,7 +608,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@d546fde2
+C dot_variant_earlier_element_021@d546fde2
 A check main.nomi
 E 0
 N 0
@@ -637,7 +637,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@dc38859f
+C dot_variant_earlier_element_022@dc38859f
 A check main.nomi
 E 0
 N 0
@@ -666,7 +666,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnum@ee24b5a8
+C dot_variant_earlier_element_023@ee24b5a8
 A check main.nomi
 E 0
 N 0
@@ -695,7 +695,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementSetsTheEnumInASubtestsTable@13d6d32a
+C dot_variant_earlier_element_024@13d6d32a
 A check main.nomi
 E 0
 N 0
@@ -734,7 +734,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_EarlierElementWithoutAnEnumSetsNothing@98f784ef
+C dot_variant_earlier_element_025@98f784ef
 A check main.nomi
 E 1
 N 0
@@ -768,7 +768,7 @@ T    |
 T 17 |   xs = [1, .C]
 T    |            ^
 T
-C TestDotVariant_EarlierElementsEnumLacksTheVariant@a8be2b47
+C dot_variant_earlier_element_026@a8be2b47
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T    |
 T 17 |   xs = [N.A, .Z]
 T    |              ^
 T
-C TestDotVariant_EarlierOksEnumLacksTheVariant@6599fd86
+C dot_variant_earlier_element_027@6599fd86
 A check main.nomi
 E 1
 N 0
@@ -836,7 +836,7 @@ T    |
 T 17 |   rs = [Ok(N.A), Ok(.Z), Err("x")]
 T    |                     ^
 T
-C TestDotVariant_EmptyFirstRowInAOnce@ef7db2f5
+C dot_variant_earlier_element_028@ef7db2f5
 A check main.nomi
 E 0
 N 0
@@ -866,7 +866,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_ExpectedTypeWinsOverTheFirstElement@ef52be90
+C dot_variant_earlier_element_029@ef52be90
 A check main.nomi
 E 1
 N 0
@@ -900,7 +900,7 @@ T    |
 T 17 |   xs: List<M> = [N.A, .Z]
 T    |                  ^^^
 T
-C TestStructLit_EarlierElementSetsTheStruct@2a088b7d
+C dot_variant_earlier_element_030@2a088b7d
 A check main.nomi
 E 0
 N 0
@@ -919,7 +919,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructLit_EarlierElementSetsTheStruct@8975b474
+C dot_variant_earlier_element_031@8975b474
 A check main.nomi
 E 0
 N 0
@@ -938,7 +938,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructLit_EarlierElementSetsTheStruct@99cf1314
+C dot_variant_earlier_element_032@99cf1314
 A check main.nomi
 E 0
 N 0
@@ -957,7 +957,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructLit_EarlierElementSetsTheStruct@ce302e29
+C dot_variant_earlier_element_033@ce302e29
 A check main.nomi
 E 0
 N 0
@@ -976,7 +976,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructLit_EarlierElementSetsTheStruct@e52d3b9a
+C dot_variant_earlier_element_034@e52d3b9a
 A check main.nomi
 E 0
 N 0
@@ -995,7 +995,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructLit_EarlierElementStillChecksTheFields@25607576
+C dot_variant_earlier_element_035@25607576
 A check main.nomi
 E 1
 N 0
@@ -1025,7 +1025,7 @@ T   |
 T 7 |   xs = [Key{a: 1, b: 2}, {a: 3, c: 4}]
 T   |                          ^
 T
-C TestStructLit_EarlierElementStillChecksTheFields@3f0b5be9
+C dot_variant_earlier_element_036@3f0b5be9
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestIRDefaults_EachHoleRunsOnce@1e900485
+C irtaskscope_001@1e900485
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T dbg line 11: one?() = True
 T
-C TestIRDefaults_EachHoleRunsOnce@5229aed5
+C irtaskscope_002@5229aed5
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ T b
 T d
 T 28
 T
-C TestIRTaskScope_CompletePrograms@33c23363
+C irtaskscope_003@33c23363
 A run main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ T dbg line 11: Option.with_default(half(7), -1) = -1
 T dbg line 12: Result.with_default(parse(5), 0) = 5
 T dbg line 13: Result.with_default(parse(-5), 0) = 0
 T
-C TestIRTaskScope_CompletePrograms@69ec2809
+C irtaskscope_004@69ec2809
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T dbg line 27: "awaited" = "awaited"
 T dbg line 30: flushed = Ok(Unit)
 T dbg line 31: App.label = "app"
 T
-C TestIRTaskScope_CompletePrograms@6e5d96e0
+C irtaskscope_005@6e5d96e0
 A run main.nomi
 E 0
 N 0
@@ -199,7 +199,7 @@ T dbg line 45: handle_order(1) = "order 1 accepted"
 T dbg line 46: handle_order(2) = "order 2 accepted"
 T dbg line 50: audited_total() = 3
 T
-C TestIRTaskScope_CompletePrograms@9d00f477
+C irtaskscope_006@9d00f477
 A run main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ T dbg line 46: describe(Task.outcome(u)) = "canceled"
 T dbg line 49: Task.outcome(u) != done = True
 T dbg line 50: Task.outcome(u) == canceled = True
 T
-C TestIRTaskScope_CompletePrograms@c4496748
+C irtaskscope_007@c4496748
 A run main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ S
 T dbg line 8: noon() = Ok(12:00:00)
 T dbg line 9: Time.new(9, 30, 15) = Ok(09:30:15)
 T
-C TestIRTaskScope_CompletePrograms@d5ebd9a5
+C irtaskscope_008@d5ebd9a5
 A run main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 T dbg line 15: App.settings.label = "x"
 T dbg line 16: App.settings.n + 1 = 3
 T
-C TestIRTaskScope_CompletePrograms@df015549
+C irtaskscope_009@df015549
 A run main.nomi
 E 0
 N 0
@@ -363,7 +363,7 @@ S
 S
 T dbg line 36: total(2) = 3
 T
-C TestIRTaskScope_CompletePrograms@e68b507e
+C irtaskscope_010@e68b507e
 A run main.nomi
 E 0
 N 0
@@ -413,7 +413,7 @@ S
 S
 T dbg line 38: total(3) = 6
 T
-C TestIRTaskScope_UnitPayloadDebug@c143e3d2
+C irtaskscope_011@c143e3d2
 A run main.nomi
 E 0
 N 0

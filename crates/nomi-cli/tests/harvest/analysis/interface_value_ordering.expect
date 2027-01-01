@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestInterfaceValueOrdering_CallFormAndGenericForm@42fe4b0b
+C interface_value_ordering_001@42fe4b0b
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 2 |     Comparable.compare(a, b)
 T   |                        ^
 T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Ordering where T: Comparable and Display`
 T
-C TestInterfaceValueOrdering_CallFormAndGenericForm@735a9aa3
+C interface_value_ordering_002@735a9aa3
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueOrdering_IsRejected@08b1447f
+C interface_value_ordering_003@08b1447f
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 2 |     a < b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
 T
-C TestInterfaceValueOrdering_IsRejected@18449fb7
+C interface_value_ordering_004@18449fb7
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T 2 |     a > b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@191e75e4
+C interface_value_ordering_005@191e75e4
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T 2 |     a < 1
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@24f81317
+C interface_value_ordering_006@24f81317
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T 2 |     a <= b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
 T
-C TestInterfaceValueOrdering_IsRejected@3d48f1e4
+C interface_value_ordering_007@3d48f1e4
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T 2 |     1 > a
 T   |         ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@46c45adf
+C interface_value_ordering_008@46c45adf
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T 2 |     a >= 1
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@4c995f3b
+C interface_value_ordering_009@4c995f3b
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T 2 |     a >= b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@4fb549c3
+C interface_value_ordering_010@4fb549c3
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T 2 |     a <= 1
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@5049bbcf
+C interface_value_ordering_011@5049bbcf
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T 2 |     a > b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
 T
-C TestInterfaceValueOrdering_IsRejected@6d2a8129
+C interface_value_ordering_012@6d2a8129
 A check main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T 2 |     a > 1
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@6e0b86eb
+C interface_value_ordering_013@6e0b86eb
 A check main.nomi
 E 1
 N 0
@@ -251,7 +251,7 @@ T 2 |     1 < a
 T   |         ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@816bf160
+C interface_value_ordering_014@816bf160
 A check main.nomi
 E 1
 N 0
@@ -270,7 +270,7 @@ T 2 |     a <= b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@862dc377
+C interface_value_ordering_015@862dc377
 A check main.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T 2 |     a < b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@969a91c6
+C interface_value_ordering_016@969a91c6
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T 2 |     1 <= a
 T   |          ^
 T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`
 T
-C TestInterfaceValueOrdering_IsRejected@b3b7cf2d
+C interface_value_ordering_017@b3b7cf2d
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T 2 |     a >= b
 T   |     ^
 T   = help: take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`
 T
-C TestInterfaceValueOrdering_IsRejected@c4085428
+C interface_value_ordering_018@c4085428
 A check main.nomi
 E 1
 N 0

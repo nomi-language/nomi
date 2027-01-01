@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestDispatchedCall_InterfaceInstancesAndModuleQualified@c7a0f698
+C dispatchedcall_001@c7a0f698
 A run main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ T box 2
 T 30
 T 5
 T
-C TestDispatchedCall_InterfaceValueReceivers@532d9e89
+C dispatchedcall_002@532d9e89
 A run main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ T Rex, the cat Kit
 T 3
 T the cat Tom
 T
-C TestDispatchedCall_StdInterfaceThroughItsModuleWhereTheNameIsShadowed@2d785cba
+C dispatchedcall_003@2d785cba
 A run main.nomi
 E 0
 N 0
@@ -207,7 +207,7 @@ S
 T 5
 T p1
 T
-C TestDispatchedCall_StdInterfaceValue@17d7a482
+C dispatchedcall_004@17d7a482
 A run main.nomi
 E 0
 N 0

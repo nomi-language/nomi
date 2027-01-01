@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestCaseExhaustiveBareBinding@245cadba
+C pattern_exhaustiveness_001@245cadba
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 6 |     other -> 0
 T   |     ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCaseExhaustiveBool@6ef5ab03
+C pattern_exhaustiveness_002@6ef5ab03
 A check main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustiveNestedVariantInsideVariant@523b718d
+C pattern_exhaustiveness_003@523b718d
 A check main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustiveOptionAllVariants@71fd77ae
+C pattern_exhaustiveness_004@71fd77ae
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustiveResult@d05afb2c
+C pattern_exhaustiveness_005@d05afb2c
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustiveWildcard@953453ba
+C pattern_exhaustiveness_006@953453ba
 A check main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustivenessSkipsAdHoc@8bb46bdd
+C pattern_exhaustiveness_007@8bb46bdd
 A check main.nomi
 E 0
 N 0
@@ -129,7 +129,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustivenessSkipsNonEnum@623d54bc
+C pattern_exhaustiveness_008@623d54bc
 A check main.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseGuardNotExhaustive@bea81ac7
+C pattern_exhaustiveness_009@bea81ac7
 A check main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T 4 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseLiteralPayloadNotExhaustive@1e124acb
+C pattern_exhaustiveness_010@1e124acb
 A check main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T 4 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseNonExhaustiveBoolMissingFalse@6e7085ee
+C pattern_exhaustiveness_011@6e7085ee
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T 2 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseNonExhaustiveOptionMissingNone@c8144f75
+C pattern_exhaustiveness_012@c8144f75
 A check main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T 4 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseNonExhaustiveOptionMissingSome@191cfd6a
+C pattern_exhaustiveness_013@191cfd6a
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T 4 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseNonExhaustiveResult@e628dc81
+C pattern_exhaustiveness_014@e628dc81
 A check main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T 4 |   case x
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestCaseNonExhaustiveUserEnum@8f11c305
+C pattern_exhaustiveness_015@8f11c305
 A check main.nomi
 E 1
 N 0

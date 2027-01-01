@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestSkippedDefault_AFieldOfAValueFillsItsOwnSlot@bbd6ac15
+C skipped_default_001@bbd6ac15
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes@19b35320
+C skipped_default_002@19b35320
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes@4625dd61
+C skipped_default_003@4625dd61
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes@85c69739
+C skipped_default_004@85c69739
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes@981c8c45
+C skipped_default_005@981c8c45
 A check main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes@a57e7ec0
+C skipped_default_006@a57e7ec0
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@10a0b69b
+C skipped_default_007@10a0b69b
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@2b9bcfad
+C skipped_default_008@2b9bcfad
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@926177a4
+C skipped_default_009@926177a4
 A check main.nomi
 E 0
 N 0
@@ -285,7 +285,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@9e2c68bc
+C skipped_default_010@9e2c68bc
 A check main.nomi
 E 0
 N 0
@@ -316,7 +316,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@a1de44c5
+C skipped_default_011@a1de44c5
 A check main.nomi
 E 0
 N 0
@@ -347,7 +347,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@a84d0d9e
+C skipped_default_012@a84d0d9e
 A check main.nomi
 E 0
 N 0
@@ -378,7 +378,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean@e97dbf51
+C skipped_default_013@e97dbf51
 A check main.nomi
 E 0
 N 0
@@ -409,7 +409,7 @@ S
 S
 T ok main.nomi
 T
-C TestSkippedDefault_PositionalCannotSkipANonTrailingDefault@bffb7ae2
+C skipped_default_014@bffb7ae2
 A check main.nomi
 E 1
 N 0
@@ -445,7 +445,7 @@ T    |
 T 20 |   1 |> middle(2)
 T    |        ^^^^^^^^^
 T
-C TestSkippedDefault_PositionalCannotSkipANonTrailingDefault@c4bf52a8
+C skipped_default_015@c4bf52a8
 A check main.nomi
 E 1
 N 0
@@ -481,7 +481,7 @@ T    |
 T 20 |   middle(1, 2)
 T    |   ^^^^^^^^^^^^
 T
-C TestSkippedDefault_PositionalCannotSkipANonTrailingDefault@f68df1c7
+C skipped_default_016@f68df1c7
 A check main.nomi
 E 1
 N 0

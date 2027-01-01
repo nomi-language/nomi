@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@0d4d57ff
+C json_derive_gaps_001@0d4d57ff
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 27 |   m: Map<Hashable, Int>
 T    |   ^
 T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@285b9406
+C json_derive_gaps_002@285b9406
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@387137db
+C json_derive_gaps_003@387137db
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T 27 |   _ = FromJson.from_json<Map<Int, Int>>(Json.Null)
 T    |                                        ^
 T    = help: only std can implement `FromJson` for `Map<Int, Int>`; wrap it in a type of your own that implements `FromJson`
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@90c9698d
+C json_derive_gaps_004@90c9698d
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T 26 | struct W
 T    |        ^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `FromJson`
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@914ad0f7
+C json_derive_gaps_005@914ad0f7
 A check main.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T 26 | struct W
 T    |        ^
 T    = help: only std can implement `FromJson` for `Map<Int, Int>`; wrap it in a type of your own that implements `FromJson`
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@9b825627
+C json_derive_gaps_006@9b825627
 A check main.nomi
 E 0
 N 0
@@ -313,7 +313,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@b87c632f
+C json_derive_gaps_007@b87c632f
 A check main.nomi
 E 1
 N 0
@@ -374,7 +374,7 @@ T 26 | struct W
 T    |        ^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `FromJson`
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@c9526c14
+C json_derive_gaps_008@c9526c14
 A check main.nomi
 E 1
 N 0
@@ -418,7 +418,7 @@ T 27 |   _ = ToJson.to_json((1, 2))
 T    |                     ^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe
+C json_derive_gaps_009@e422dfbe
 A check main.nomi
 E 1
 N 0
@@ -466,7 +466,7 @@ T 29 |   a: List<Map<Pt, Int>>
 T    |   ^
 T    = help: std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String
 T
-C TestJsonRejectsTuplesAndMapsWithOtherKeys@eff97818
+C json_derive_gaps_010@eff97818
 A check main.nomi
 E 1
 N 0

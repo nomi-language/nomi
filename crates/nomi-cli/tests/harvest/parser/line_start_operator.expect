@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 55
 declared-cases 0
 failing 0
-C TestBinaryOperatorStartingALine@107036e2
+C line_start_operator_001@107036e2
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 3 |         + 2
 T   |         ^
 T   = help: put `+` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@25d38c1d
+C line_start_operator_002@25d38c1d
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 3 |         / 2)
 T   |         ^
 T   = help: put `/` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@2d22b0be
+C line_start_operator_003@2d22b0be
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 3 |     + 2
 T   |     ^
 T   = help: put `+` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@5a4a868c
+C line_start_operator_004@5a4a868c
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 3 |         / 2
 T   |         ^
 T   = help: put `/` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@6cda82e2
+C line_start_operator_005@6cda82e2
 A check main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T 3 |         / 2
 T   |         ^
 T   = help: put `/` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@6ff60cf2
+C line_start_operator_006@6ff60cf2
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 3 |         + 2)
 T   |         ^
 T   = help: put `+` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@74148504
+C line_start_operator_007@74148504
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T 3 |         + 2
 T   |         ^
 T   = help: put `+` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@7894572f
+C line_start_operator_008@7894572f
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T 3 |         * 2)
 T   |         ^
 T   = help: put `*` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@89c7b1f6
+C line_start_operator_009@89c7b1f6
 A check main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T 3 |     / 2
 T   |     ^
 T   = help: put `/` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@a18a74c0
+C line_start_operator_010@a18a74c0
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T 3 |         * 2
 T   |         ^
 T   = help: put `*` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@c90bfab0
+C line_start_operator_011@c90bfab0
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T 3 |         * 2
 T   |         ^
 T   = help: put `*` at the end of the previous line, so the expression continues onto this one
 T
-C TestBinaryOperatorStartingALine@d310bf64
+C line_start_operator_012@d310bf64
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T 3 |     * 2
 T   |     ^
 T   = help: put `*` at the end of the previous line, so the expression continues onto this one
 T
-C TestComparisonOrBooleanOperatorContinuesALine@07459400
+C line_start_operator_013@07459400
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@0b4f9a40
+C line_start_operator_014@0b4f9a40
 A check main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@0c6ff36f
+C line_start_operator_015@0c6ff36f
 A check main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@0fcf365d
+C line_start_operator_016@0fcf365d
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@185f4d03
+C line_start_operator_017@185f4d03
 A check main.nomi
 E 0
 N 0
@@ -321,7 +321,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@186044dc
+C line_start_operator_018@186044dc
 A check main.nomi
 E 1
 N 0
@@ -345,7 +345,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@1b20a939
+C line_start_operator_019@1b20a939
 A check main.nomi
 E 1
 N 0
@@ -364,7 +364,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@1bd76dac
+C line_start_operator_020@1bd76dac
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@1c0da40d
+C line_start_operator_021@1c0da40d
 A check main.nomi
 E 1
 N 0
@@ -407,7 +407,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@34da1408
+C line_start_operator_022@34da1408
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@3b7e895d
+C line_start_operator_023@3b7e895d
 A check main.nomi
 E 0
 N 0
@@ -433,7 +433,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@43370975
+C line_start_operator_024@43370975
 A check main.nomi
 E 1
 N 0
@@ -458,7 +458,7 @@ T   |
 T 3 |         or 2
 T   |            ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@4491039f
+C line_start_operator_025@4491039f
 A check main.nomi
 E 1
 N 0
@@ -477,7 +477,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@6b8214fa
+C line_start_operator_026@6b8214fa
 A check main.nomi
 E 1
 N 0
@@ -496,7 +496,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@7221dc3c
+C line_start_operator_027@7221dc3c
 A check main.nomi
 E 1
 N 0
@@ -515,7 +515,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@747c7211
+C line_start_operator_028@747c7211
 A check main.nomi
 E 1
 N 0
@@ -539,7 +539,7 @@ T   |
 T 3 |         or 2)
 T   |            ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@7b00359b
+C line_start_operator_029@7b00359b
 A check main.nomi
 E 1
 N 0
@@ -564,7 +564,7 @@ T   |
 T 3 |         or 2
 T   |            ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@83c8f8a5
+C line_start_operator_030@83c8f8a5
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@88565ee0
+C line_start_operator_031@88565ee0
 A check main.nomi
 E 0
 N 0
@@ -596,7 +596,7 @@ S end
 S
 T ok main.nomi
 T
-C TestComparisonOrBooleanOperatorContinuesALine@88638b26
+C line_start_operator_032@88638b26
 A check main.nomi
 E 1
 N 0
@@ -620,7 +620,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@9abff7cf
+C line_start_operator_033@9abff7cf
 A check main.nomi
 E 1
 N 0
@@ -645,7 +645,7 @@ T   |
 T 3 |         and 2
 T   |             ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@9e86dfda
+C line_start_operator_034@9e86dfda
 A check main.nomi
 E 1
 N 0
@@ -664,7 +664,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@addeeb75
+C line_start_operator_035@addeeb75
 A check main.nomi
 E 1
 N 0
@@ -688,7 +688,7 @@ T   |
 T 3 |         and 2)
 T   |             ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@b05227b6
+C line_start_operator_036@b05227b6
 A check main.nomi
 E 1
 N 0
@@ -707,7 +707,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@b47527cb
+C line_start_operator_037@b47527cb
 A check main.nomi
 E 1
 N 0
@@ -726,7 +726,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@bb22dd8a
+C line_start_operator_038@bb22dd8a
 A check main.nomi
 E 1
 N 0
@@ -745,7 +745,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@bea53df8
+C line_start_operator_039@bea53df8
 A check main.nomi
 E 1
 N 0
@@ -770,7 +770,7 @@ T   |
 T 3 |         and 2
 T   |             ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@c7e4d7d6
+C line_start_operator_040@c7e4d7d6
 A check main.nomi
 E 1
 N 0
@@ -806,7 +806,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@d7aac6d4
+C line_start_operator_041@d7aac6d4
 A check main.nomi
 E 1
 N 0
@@ -842,7 +842,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@ddba3a8f
+C line_start_operator_042@ddba3a8f
 A check main.nomi
 E 1
 N 0
@@ -866,7 +866,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@e6d65e3a
+C line_start_operator_043@e6d65e3a
 A check main.nomi
 E 1
 N 0
@@ -885,7 +885,7 @@ T   |
 T 2 |     x = g(1)
 T   |         ^
 T
-C TestComparisonOrBooleanOperatorContinuesALine@f24f02c2
+C line_start_operator_044@f24f02c2
 A check main.nomi
 E 1
 N 0
@@ -904,7 +904,7 @@ T   |
 T 2 |     x = g(1) // first
 T   |         ^
 T
-C TestNameStartingWithAndOrOrStartsAStatement@3bac5774
+C line_start_operator_045@3bac5774
 A check main.nomi
 E 1
 N 0
@@ -923,7 +923,7 @@ T 2 |     x = 1
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNameStartingWithAndOrOrStartsAStatement@7f2674c9
+C line_start_operator_046@7f2674c9
 A check main.nomi
 E 1
 N 0
@@ -942,7 +942,7 @@ T 2 |     x = 1
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNameStartingWithAndOrOrStartsAStatement@a82afda5
+C line_start_operator_047@a82afda5
 A check main.nomi
 E 1
 N 0
@@ -966,7 +966,7 @@ T   |
 T 3 |     or_else(x)
 T   |     ^^^^^^^
 T
-C TestOperatorEndingALineAndPipeStartingOneParse@82fcc649
+C line_start_operator_048@82fcc649
 A check main.nomi
 E 0
 N 0
@@ -979,7 +979,7 @@ S end
 S
 T ok main.nomi
 T
-C TestOperatorEndingALineAndPipeStartingOneParse@bf089bb4
+C line_start_operator_049@bf089bb4
 A check main.nomi
 E 1
 N 0
@@ -1003,7 +1003,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestUnexpectedTokensAreShownAsWritten@14f1f125
+C line_start_operator_050@14f1f125
 A check main.nomi
 E 1
 N 0
@@ -1020,7 +1020,7 @@ T   |
 T 2 |     x = )
 T   |         ^
 T
-C TestUnexpectedTokensAreShownAsWritten@29fa1199
+C line_start_operator_051@29fa1199
 A check main.nomi
 E 1
 N 0
@@ -1037,7 +1037,7 @@ T   |
 T 2 |     ,
 T   |     ^
 T
-C TestUnexpectedTokensAreShownAsWritten@97137a0a
+C line_start_operator_052@97137a0a
 A check main.nomi
 E 1
 N 0
@@ -1055,7 +1055,7 @@ T   |
 T 2 |     x = "a${)}"
 T   |             ^
 T
-C TestUnexpectedTokensAreShownAsWritten@a0fa31a7
+C line_start_operator_053@a0fa31a7
 A check main.nomi
 E 1
 N 0
@@ -1072,7 +1072,7 @@ T   |
 T 2 |     x = == 2
 T   |         ^^
 T
-C TestUnexpectedTokensAreShownAsWritten@a9b1a808
+C line_start_operator_054@a9b1a808
 A check main.nomi
 E 1
 N 0
@@ -1091,7 +1091,7 @@ T   |
 T 3 |         => 1
 T   |         ^^
 T
-C TestUnexpectedTokensAreShownAsWritten@c96c5d74
+C line_start_operator_055@c96c5d74
 A check main.nomi
 E 1
 N 0

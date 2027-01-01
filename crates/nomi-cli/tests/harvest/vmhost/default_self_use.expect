@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestDefaultSelf_CrossFileDefaultRuns@69f13712
+C default_self_use_001@69f13712
 A run main.nomi
 E 0
 N 0
@@ -67,7 +67,7 @@ T grams=2 g
 T grams=3 g
 T grams=4 g
 T
-C TestDefaultSelf_CrossFileDefaultRuns@796d680e
+C default_self_use_002@796d680e
 A run main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ T [2 g]
 T [3 g]
 T [4 g]
 T
-C TestDefaultSelf_IntoAGenericFunctionRuns@1decb21a
+C default_self_use_003@1decb21a
 A run main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ T 1Cups(4),2Cups(4)
 T 5 g
 T no display
 T
-C TestDefaultSelf_IntoAnInterfaceTypeRuns@6b163e67
+C default_self_use_004@6b163e67
 A run main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ T grams=250 g
 T 5 g,1
 T 4 g
 T
-C TestDefaultSelf_OnlyABoundedSelfEntersAnInterfaceType@2aeb2372
+C default_self_use_005@2aeb2372
 A run main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T   |
 T 7 |         shown(other)
 T   |               ^^^^^
 T
-C TestDefaultSelf_OnlyABoundedSelfEntersAnInterfaceType@6e044bff
+C default_self_use_006@6e044bff
 A run main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T   |
 T 7 |         shown(scale)
 T   |               ^^^^^
 T
-C TestDefaultSelf_OnlyABoundedSelfEntersAnInterfaceType@dfc10636
+C default_self_use_007@dfc10636
 A run main.nomi
 E 1
 N 0

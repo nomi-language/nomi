@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestStdlibCheck_RunsBesideALowering@0555ec8b
+C stdlib_check_lock_001@0555ec8b
 A run main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T http://www.w3.org/XML/1998/namespace
 T
-C TestStdlibCheck_RunsBesideALowering@59541302
+C stdlib_check_lock_002@59541302
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T Ok([[a, b], [1, 2]])
 T
-C TestStdlibCheck_RunsBesideALowering@5be43f96
+C stdlib_check_lock_003@5be43f96
 A run main.nomi
 E 0
 N 0

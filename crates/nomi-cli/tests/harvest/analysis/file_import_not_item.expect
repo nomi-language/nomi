@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestImportingTheFileDirectlyIsAccepted@3f2a466b
+C file_import_not_item_001@3f2a466b
 A check main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T ok main.nomi
 T
-C TestSelectingAnotherFilesImportIsRejected@25f82a9a
+C file_import_not_item_002@25f82a9a
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 1 | import facade.{leaf as l}
 T   |                ^^^^
 T
-C TestSelectingAnotherFilesImportIsRejected@c227af38
+C file_import_not_item_003@c227af38
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T   |
 T 1 | import facade.{leaf}
 T   |                ^^^^
 T
-C TestSelectingAnotherFilesImportIsRejected@f799af4c
+C file_import_not_item_004@f799af4c
 A check main.nomi
 E 1
 N 0

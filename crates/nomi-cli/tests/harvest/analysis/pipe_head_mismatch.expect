@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestPipeHeadMismatch_AMatchingStageIsAccepted@0e881c05
+C pipe_head_mismatch_001@0e881c05
 A check main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@07b1ca6b
+C pipe_head_mismatch_002@07b1ca6b
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T    |              ^^^
 T    = help: to get the Decimal inside, destructure the Celsius: `Celsius(inner) = cel`
 T    = note: the piped value is a Celsius: main.nomi:41:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@13998c45
+C pipe_head_mismatch_003@13998c45
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T    |                                       ^^^^^^^^^^^^^^^^
 T    = help: Fahrenheit implements Display; add `|> Display.to_string()` before this stage
 T    = note: the piped value is a Fahrenheit: main.nomi:41:12
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@159618ab
+C pipe_head_mismatch_004@159618ab
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T    |              ^^^^^^^^^^^^^
 T    = help: a Result may be an Err; handle it before this stage: give a fallback with `|> Result.with_default(...)`, match it with `case`, or propagate it with `try` in a function that returns a Result
 T    = note: the piped value is a Result<Int, String>: main.nomi:41:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@2d1ae153
+C pipe_head_mismatch_005@2d1ae153
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T    |                                 ^^^^^^^^^^^^^
 T    = help: an Option may be None; handle it before this stage: give a fallback with `|> Option.with_default(...)`, match it with `case`, or propagate it with `try` in a function that returns an Option
 T    = note: the piped value is an Option<Int>: main.nomi:40:14
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@36a14131
+C pipe_head_mismatch_006@36a14131
 A check main.nomi
 E 1
 N 0
@@ -354,7 +354,7 @@ T 40 |   _ = Plain{x: 1} |> String.trim()
 T    |                      ^^^^^^^^^^^
 T    = note: the piped value is a Plain: main.nomi:40:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@3fdf0f71
+C pipe_head_mismatch_007@3fdf0f71
 A check main.nomi
 E 1
 N 0
@@ -412,7 +412,7 @@ T    |                                         ^^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T    = note: the piped value is an Iter<Int>: main.nomi:40:14
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@5d8e0d7a
+C pipe_head_mismatch_008@5d8e0d7a
 A check main.nomi
 E 1
 N 0
@@ -470,7 +470,7 @@ T    |                     ^^^^
 T    = help: convert the Int first with `|> Int.to_float()`
 T    = note: the piped value is an Int: main.nomi:40:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@77113ba4
+C pipe_head_mismatch_009@77113ba4
 A check main.nomi
 E 1
 N 0
@@ -528,7 +528,7 @@ T    |                                         ^^^^^
 T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
 T    = note: the piped value is an Iter<Int>: main.nomi:40:14
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@968a2205
+C pipe_head_mismatch_010@968a2205
 A check main.nomi
 E 1
 N 0
@@ -586,7 +586,7 @@ T    |             ^^^^
 T    = help: convert the Decimal first with `|> Decimal.to_float()`
 T    = note: the piped value is a Decimal: main.nomi:40:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@d8ea8c75
+C pipe_head_mismatch_011@d8ea8c75
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T 40 |   _ = 1.5 |> Int.to_string()
 T    |              ^^^^^^^^^^^^^
 T    = note: the piped value is a Float: main.nomi:40:7
 T
-C TestPipeHeadMismatch_IsReportedAtTheStage@f34bfc1a
+C pipe_head_mismatch_012@f34bfc1a
 A check main.nomi
 E 1
 N 0

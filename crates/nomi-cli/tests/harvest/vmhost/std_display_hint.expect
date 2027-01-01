@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestStdTypeWithoutDisplay_HintSaysWhatToDoInstead@3c768836
+C std_display_hint_001@3c768836
 A run main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 6 |     io.print("${book}")
 T   |                 ^^^^
 T   = help: a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`
 T
-C TestStdTypeWithoutDisplay_HintSaysWhatToDoInstead@58eb4f76
+C std_display_hint_002@58eb4f76
 A run main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T 7 |     io.print("${Collator.new(Locale"sv")}")
 T   |                             ^
 T   = help: only std can implement `Display` for `Collator`; wrap it in a type of your own that implements `Display`
 T
-C TestStdTypeWithoutDisplay_HintSaysWhatToDoInstead@80125906
+C std_display_hint_003@80125906
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 1
 failing 0
-C TestIRLoopInInitializer_BootAndOtherFileDefaults@80aaf159
+C irloopinit_001@80aaf159
 A run main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ T 32
 T 24
 T 12
 T
-C TestIRLoopInInitializer_GroupBootAndSetup@3bf03009
+C irloopinit_002@3bf03009
 A test --all --timeout 0 loop_test.nomi
 E 0
 N 1
@@ -127,7 +127,7 @@ T ok loop_test.nomi :: loops in boot and setup / reads both
 T   setup 11
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRLoopInInitializer_OnceRunsOnceUnderTasks@75fcabed
+C irloopinit_003@75fcabed
 A run main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ T 214
 T 10
 T 80
 T
-C TestIRLoopInInitializer_OnceSpecProgram@ecb2f3ec
+C irloopinit_004@ecb2f3ec
 A run main.nomi
 E 0
 N 0
@@ -200,7 +200,7 @@ S
 S
 T 40
 T
-C TestIRLoopInInitializer_SameFileDefaults@c62f51a2
+C irloopinit_005@c62f51a2
 A run main.nomi
 E 0
 N 0

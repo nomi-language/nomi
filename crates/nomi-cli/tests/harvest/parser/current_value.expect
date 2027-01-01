@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestParseCurrentValue_NotAnOperand@0d2de7a8
+C current_value_001@0d2de7a8
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | ..5
 T   | ^^
 T
-C TestParseCurrentValue_NotAnOperand@eb33efa0
+C current_value_002@eb33efa0
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | f(..x)
 T   |   ^^
 T
-C TestParseCurrentValue_OnePerLiteral@597d498a
+C current_value_003@597d498a
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 1 | Vector[.., 1, ..]
 T   |               ^^
 T
-C TestParseCurrentValue_OnePerLiteral@9fdf7bc1
+C current_value_004@9fdf7bc1
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 1 | {.., "a" => 1, ..}
 T   |                ^^
 T
-C TestParseCurrentValue_OnePerLiteral@e3e7fed9
+C current_value_005@e3e7fed9
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |
 T 1 | [.., 1, ..]
 T   |         ^^
 T
-C TestParseCurrentValue_OnlyFirstInStruct@801914b4
+C current_value_006@801914b4
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T   |
 T 1 | {a: 1, ..}
 T   |        ^^
 T
-C TestParseDotDotOperand_IsAnError@00c1faad
+C current_value_007@00c1faad
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T 1 | f(..)
 T   |   ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@0101418b
+C current_value_008@0101418b
 A check main.nomi
 E 1
 N 0
@@ -128,7 +128,7 @@ T 1 | [.. |> List.reverse()]
 T   |  ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@39d14886
+C current_value_009@39d14886
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T 1 | {..p, visits: ..-1}
 T   |               ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@5752cdca
+C current_value_010@5752cdca
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T 1 | {..p, n: ..}
 T   |          ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@7d5cacdd
+C current_value_011@7d5cacdd
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T 1 | {..p, visits: .. + 1}
 T   |               ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@93098e30
+C current_value_012@93098e30
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T 1 | {..m, "k" => .. + 1}
 T   |              ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@b0640150
+C current_value_013@b0640150
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 1 | x = .. + 1
 T   |     ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@c6f16638
+C current_value_014@c6f16638
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T 1 | {..p, name: String.trim(..)}
 T   |                         ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseDotDotOperand_IsAnError@f4670bc6
+C current_value_015@f4670bc6
 A check main.nomi
 E 1
 N 0

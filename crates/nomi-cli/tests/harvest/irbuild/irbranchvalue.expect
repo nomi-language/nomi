@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRLambda_BranchBindings@09de7cad
+C irbranchvalue_001@09de7cad
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 T left
 T right
 T
-C TestIRLambda_BranchBindings@52a475f2
+C irbranchvalue_002@52a475f2
 A run main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ T 14
 T 3
 T 14
 T
-C TestIRLambda_BranchBindings@9322392d
+C irbranchvalue_003@9322392d
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ T 27
 T right
 T 26
 T
-C TestIRLambda_BranchBindings@b6dfad3f
+C irbranchvalue_004@b6dfad3f
 A run main.nomi
 E 0
 N 0
@@ -121,7 +121,7 @@ T 21
 T 14
 T 14
 T
-C TestIRLambda_BranchBindings@f3c5b66a
+C irbranchvalue_005@f3c5b66a
 A run main.nomi
 E 0
 N 0

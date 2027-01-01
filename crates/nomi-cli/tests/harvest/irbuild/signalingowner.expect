@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestSignalingCallback_ReadsTheOwnerTheRecordNames@72305509
+C signalingowner_001@72305509
 A run entry.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T 30
 T
-C TestSignalingCallback_ReadsTheOwnerTheRecordNames@e4f9e23e
+C signalingowner_002@e4f9e23e
 A run entry.nomi
 E 0
 N 0

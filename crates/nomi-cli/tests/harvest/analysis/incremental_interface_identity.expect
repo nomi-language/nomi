@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIncrementalMatchesFullWhenAnInterfaceNameMeansAnother@a4292724
+C incremental_interface_identity_001@a4292724
 A check main.nomi
 E 0
 N 0
@@ -67,7 +67,7 @@ S
 S
 T ok main.nomi
 T
-C TestIncrementalMatchesFullWhenAnInterfaceNameMeansAnother@c16ce8f0
+C incremental_interface_identity_002@c16ce8f0
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T 10 |     Show.show(u) + a.Show.show(u)
 T    |              ^
 T    = help: write an `impl b.Show for User` block
 T
-C TestIncrementalMatchesFullWhenAnInterfaceNameMeansAnother@fac7fbe6
+C incremental_interface_identity_003@fac7fbe6
 A check main.nomi
 E 1
 N 0

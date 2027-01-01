@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTypeQualMember_SurvivorPreconditionsStillHold@036f61ce
+C tqsurvivors_001@036f61ce
 A run main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 2 |   xs - ys
 T   |      ^
 T   = help: write an `impl Subtract<Rhs, Out> for List` block with `fn subtract(lhs: List, rhs: Rhs) -> Out`
 T
-C TestTypeQualMember_SurvivorPreconditionsStillHold@0d822837
+C tqsurvivors_002@0d822837
 A run main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 5 | impl Equatable for P
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:11:8
 T
-C TestTypeQualMember_SurvivorPreconditionsStillHold@c356e4dc
+C tqsurvivors_003@c356e4dc
 A run main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T   |
 T 5 | impl Equatable for P
 T   | ^^^^^^^^^^^^^^^^^^^^
 T
-C TestTypeQualMember_SurvivorPreconditionsStillHold@d55cacd6
+C tqsurvivors_004@d55cacd6
 A run main.nomi
 E 1
 N 0

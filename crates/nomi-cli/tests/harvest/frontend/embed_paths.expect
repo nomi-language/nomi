@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 46
 declared-cases 0
 failing 0
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@1e24bf03
+C embed_paths_001@1e24bf03
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@24121f19
+C embed_paths_002@24121f19
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@251e515e
+C embed_paths_003@251e515e
 A check main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@25d02745
+C embed_paths_004@25d02745
 A check main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@5154a0ca
+C embed_paths_005@5154a0ca
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@529a17e8
+C embed_paths_006@529a17e8
 A check main.nomi
 E 0
 N 0
@@ -276,7 +276,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@655932a5
+C embed_paths_007@655932a5
 A check main.nomi
 E 0
 N 0
@@ -321,7 +321,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@66a11419
+C embed_paths_008@66a11419
 A check main.nomi
 E 0
 N 0
@@ -366,7 +366,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@6e569551
+C embed_paths_009@6e569551
 A check main.nomi
 E 0
 N 0
@@ -411,7 +411,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@839037c0
+C embed_paths_010@839037c0
 A check main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@8eff306a
+C embed_paths_011@8eff306a
 A check main.nomi
 E 0
 N 0
@@ -501,7 +501,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@9110ea48
+C embed_paths_012@9110ea48
 A check main.nomi
 E 0
 N 0
@@ -546,7 +546,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@9273a477
+C embed_paths_013@9273a477
 A check main.nomi
 E 0
 N 0
@@ -591,7 +591,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@9b84b5af
+C embed_paths_014@9b84b5af
 A check main.nomi
 E 0
 N 0
@@ -636,7 +636,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@a1777357
+C embed_paths_015@a1777357
 A check main.nomi
 E 0
 N 0
@@ -681,7 +681,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@a6373176
+C embed_paths_016@a6373176
 A check main.nomi
 E 0
 N 0
@@ -726,7 +726,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@baef4098
+C embed_paths_017@baef4098
 A check main.nomi
 E 0
 N 0
@@ -771,7 +771,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@bdc92fb5
+C embed_paths_018@bdc92fb5
 A check main.nomi
 E 0
 N 0
@@ -816,7 +816,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@c60e0b93
+C embed_paths_019@c60e0b93
 A check main.nomi
 E 0
 N 0
@@ -861,7 +861,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@d0f94850
+C embed_paths_020@d0f94850
 A check main.nomi
 E 0
 N 0
@@ -906,7 +906,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@e0698499
+C embed_paths_021@e0698499
 A check main.nomi
 E 0
 N 0
@@ -951,7 +951,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks@f920b108
+C embed_paths_022@f920b108
 A check main.nomi
 E 0
 N 0
@@ -996,7 +996,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@17be0e43
+C embed_paths_023@17be0e43
 A check main.nomi
 E 1
 N 0
@@ -1046,7 +1046,7 @@ T    |
 T 10 |     _ = Files.walk(site, "public")
 T    |                          ^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@1a951776
+C embed_paths_024@1a951776
 A check main.nomi
 E 1
 N 0
@@ -1096,7 +1096,7 @@ T    |
 T 10 |     _ = Files.read(site, "nope.bin")
 T    |                          ^^^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@2b7b5b7a
+C embed_paths_025@2b7b5b7a
 A check main.nomi
 E 1
 N 0
@@ -1147,7 +1147,7 @@ T 10 |     _ = Files.list(site, "static/cs")
 T    |                          ^^^^^^^^^^^
 T    = help: did you mean `static/css`?
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@307875b3
+C embed_paths_026@307875b3
 A check main.nomi
 E 1
 N 0
@@ -1198,7 +1198,7 @@ T 10 |     _ = Files.read_text(site, "static/indx.html")
 T    |                               ^^^^^^^^^^^^^^^^^^
 T    = help: did you mean `static/index.html`?
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@4d7a30c6
+C embed_paths_027@4d7a30c6
 A check main.nomi
 E 1
 N 0
@@ -1249,7 +1249,7 @@ T 10 |     _ = site |> Files.read_text("pages.html")
 T    |                                 ^^^^^^^^^^^^
 T    = help: did you mean `page.html`?
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@568aed5b
+C embed_paths_028@568aed5b
 A check main.nomi
 E 1
 N 0
@@ -1299,7 +1299,7 @@ T    |
 T 10 |     _ = Files.read(site, "static")
 T    |                          ^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@6a9c9aea
+C embed_paths_029@6a9c9aea
 A check main.nomi
 E 1
 N 0
@@ -1349,7 +1349,7 @@ T    |
 T 10 |     _ = Files.list(must Files.sub(must Files.sub(site, "static"), "docs"), "zz")
 T    |                                                                            ^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@84c20527
+C embed_paths_030@84c20527
 A check main.nomi
 E 1
 N 0
@@ -1399,7 +1399,7 @@ T    |
 T 10 |     _ = Files.read_text(site, "../page.html")
 T    |                               ^^^^^^^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@899b64d5
+C embed_paths_031@899b64d5
 A check main.nomi
 E 1
 N 0
@@ -1449,7 +1449,7 @@ T    |
 T 10 |     _ = site |> must Files.sub("static") |> Files.read("site.css")
 T    |                                                        ^^^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@9c601ac8
+C embed_paths_032@9c601ac8
 A check main.nomi
 E 1
 N 0
@@ -1500,7 +1500,7 @@ T 10 |     _ = Files.read_text(pages.assets, "static/index.htm")
 T    |                                       ^^^^^^^^^^^^^^^^^^
 T    = help: did you mean `static/index.html`?
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a3a7884a
+C embed_paths_033@a3a7884a
 A check main.nomi
 E 1
 N 0
@@ -1551,7 +1551,7 @@ T 10 |     _ = Files.metadata(site, "statc")
 T    |                              ^^^^^^^
 T    = help: did you mean `static`?
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a74aec5d
+C embed_paths_034@a74aec5d
 A check main.nomi
 E 1
 N 0
@@ -1601,7 +1601,7 @@ T    |
 T 10 |     _ = Files.list(site, "page.html")
 T    |                          ^^^^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@a7c25f82
+C embed_paths_035@a7c25f82
 A check main.nomi
 E 1
 N 0
@@ -1651,7 +1651,7 @@ T    |
 T 10 |     _ = Files.read_text(must Files.sub(site, "static"), "static/index.html")
 T    |                                                         ^^^^^^^^^^^^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@d1f737d0
+C embed_paths_036@d1f737d0
 A check main.nomi
 E 1
 N 0
@@ -1701,7 +1701,7 @@ T    |
 T 10 |     _ = Files.sub(site, "assets")
 T    |                         ^^^^^^^^
 T
-C TestEmbedPaths_ALiteralNamingWhatIsNotEmbeddedIsRefused@db67e1bd
+C embed_paths_037@db67e1bd
 A check main.nomi
 E 1
 N 0
@@ -1751,7 +1751,7 @@ T    |
 T 10 |     _ = Files.read_text(site, "/page.html")
 T    |                               ^^^^^^^^^^^^
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@174c8a52
+C embed_paths_038@174c8a52
 A check main.nomi
 E 1
 N 0
@@ -1801,7 +1801,7 @@ T    |
 T 10 |     _ = Files.list(site, "public")
 T    |                          ^^^^^^^^
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@2d623d36
+C embed_paths_039@2d623d36
 A check main.nomi
 E 0
 N 0
@@ -1853,7 +1853,7 @@ T 6 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@3a85c94e
+C embed_paths_040@3a85c94e
 A check main.nomi
 E 0
 N 0
@@ -1905,7 +1905,7 @@ T 6 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@77d3a8d9
+C embed_paths_041@77d3a8d9
 A check main.nomi
 E 0
 N 0
@@ -1957,7 +1957,7 @@ T 6 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@7ccf0032
+C embed_paths_042@7ccf0032
 A check main.nomi
 E 0
 N 0
@@ -2009,7 +2009,7 @@ T 6 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@96ab58c8
+C embed_paths_043@96ab58c8
 A check main.nomi
 E 1
 N 0
@@ -2060,7 +2060,7 @@ T 10 |     _ = Files.read_text(site, "static/indx.html")
 T    |                               ^^^^^^^^^^^^^^^^^^
 T    = help: did you mean `static/index.html`?
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@993f19f1
+C embed_paths_044@993f19f1
 A check main.nomi
 E 1
 N 0
@@ -2110,7 +2110,7 @@ T    |
 T 10 |     _ = Files.read(site, "web")
 T    |                          ^^^^^
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@9cf29b63
+C embed_paths_045@9cf29b63
 A check main.nomi
 E 0
 N 0
@@ -2162,7 +2162,7 @@ T 6 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbedPaths_APathUnderABaseThatDoesNotExistIsNotChecked@d1a55490
+C embed_paths_046@d1a55490
 A check main.nomi
 E 0
 N 0

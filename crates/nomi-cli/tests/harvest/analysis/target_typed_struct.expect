@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 44
 declared-cases 0
 failing 0
-C TestTargetTypedStruct_DoesNotGuess@26f21d68
+C target_typed_struct_001@26f21d68
 A check main.nomi
 E 1
 N 0
@@ -49,7 +49,7 @@ T    |
 T 27 |   _m: Option<Address> = {street: "s", city: "c"}
 T    |                         ^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestTargetTypedStruct_DoesNotGuess@2f29d2cb
+C target_typed_struct_002@2f29d2cb
 A check main.nomi
 E 1
 N 0
@@ -93,7 +93,7 @@ T 27 |   _d: Comparable = {street: "s", city: "c"}
 T    |                    ^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: only std can implement `Comparable` for `{street: String, city: String}`; wrap it in a type of your own that implements `Comparable`
 T
-C TestTargetTypedStruct_DoesNotGuess@a5afeae2
+C target_typed_struct_003@a5afeae2
 A check main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_DoesNotGuess@bbfab6de
+C target_typed_struct_004@bbfab6de
 A check main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_DoesNotGuess@dbad9274
+C target_typed_struct_005@dbad9274
 A check main.nomi
 E 0
 N 0
@@ -209,7 +209,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@11a6ad07
+C target_typed_struct_006@11a6ad07
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T    |
 T 27 |   _b: Box<Int> = {item: "s"}
 T    |                         ^^^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@272c50a3
+C target_typed_struct_007@272c50a3
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T    |
 T 27 |   _a: Address = {city: "Bath"}
 T    |                 ^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@5cdf17d9
+C target_typed_struct_008@5cdf17d9
 A check main.nomi
 E 1
 N 0
@@ -338,7 +338,7 @@ T    |
 T 27 |   _p = Person{name: "Ada", address: {city: "NYC"}}
 T    |                                     ^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@624ad5a3
+C target_typed_struct_009@624ad5a3
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T    |
 T 27 |   _a: Address = {street: "s", city: "c", postcode: "z"}
 T    |                                          ^^^^^^^^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@63eec100
+C target_typed_struct_010@63eec100
 A check main.nomi
 E 1
 N 0
@@ -424,7 +424,7 @@ T    |
 T 27 |   _l: List<Address> = [{city: "NYC"}]
 T    |                        ^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@8ec88091
+C target_typed_struct_011@8ec88091
 A check main.nomi
 E 1
 N 0
@@ -467,7 +467,7 @@ T    |
 T 27 |   _a: Address = {street: "s", city: 3}
 T    |                                     ^
 T
-C TestTargetTypedStruct_ErrorsNameTheNominalType@c8037984
+C target_typed_struct_012@c8037984
 A check main.nomi
 E 1
 N 0
@@ -510,7 +510,7 @@ T    |
 T 27 |   _s = show({city: "NYC"})
 T    |             ^
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@52bdee8a
+C target_typed_struct_013@52bdee8a
 A check main.nomi
 E 0
 N 0
@@ -531,7 +531,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@92f1a651
+C target_typed_struct_014@92f1a651
 A check main.nomi
 E 0
 N 0
@@ -549,7 +549,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@bdd8546b
+C target_typed_struct_015@bdd8546b
 A check main.nomi
 E 0
 N 0
@@ -567,7 +567,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@d921a253
+C target_typed_struct_016@d921a253
 A check main.nomi
 E 0
 N 0
@@ -589,7 +589,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@f3125ae3
+C target_typed_struct_017@f3125ae3
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayload@fc5dbf03
+C target_typed_struct_018@fc5dbf03
 A check main.nomi
 E 0
 N 0
@@ -628,7 +628,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_GenericStructThroughAPayloadNamesAWrongField@347c0d0a
+C target_typed_struct_019@347c0d0a
 A check main.nomi
 E 1
 N 0
@@ -660,7 +660,7 @@ T   |
 T 8 |     [x, ..rest] -> Some((x, {a: rest, c: []}))
 T   |                             ^
 T
-C TestTargetTypedStruct_OpaqueFromOutsideIsRefused@161b81bc
+C target_typed_struct_020@161b81bc
 A check main.nomi
 E 1
 N 0
@@ -721,7 +721,7 @@ T   |
 T 4 |   {value: -999, increments: 0}
 T   |   ^
 T
-C TestTargetTypedStruct_OpaqueInsideItsFileIsBuilt@df009423
+C target_typed_struct_021@df009423
 A check main.nomi
 E 0
 N 0
@@ -740,7 +740,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@066f1f74
+C target_typed_struct_022@066f1f74
 A check main.nomi
 E 0
 N 0
@@ -778,7 +778,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@162a9826
+C target_typed_struct_023@162a9826
 A check main.nomi
 E 0
 N 0
@@ -817,7 +817,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@18db52b2
+C target_typed_struct_024@18db52b2
 A check main.nomi
 E 0
 N 0
@@ -855,7 +855,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@2ccb2aa3
+C target_typed_struct_025@2ccb2aa3
 A check main.nomi
 E 0
 N 0
@@ -893,7 +893,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@36468b0a
+C target_typed_struct_026@36468b0a
 A check main.nomi
 E 0
 N 0
@@ -931,7 +931,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@39d0583f
+C target_typed_struct_027@39d0583f
 A check main.nomi
 E 0
 N 0
@@ -975,7 +975,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@4288a667
+C target_typed_struct_028@4288a667
 A check main.nomi
 E 0
 N 0
@@ -1013,7 +1013,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@477f3764
+C target_typed_struct_029@477f3764
 A check main.nomi
 E 0
 N 0
@@ -1052,7 +1052,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@4f8c71b3
+C target_typed_struct_030@4f8c71b3
 A check main.nomi
 E 0
 N 0
@@ -1090,7 +1090,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@80fb426b
+C target_typed_struct_031@80fb426b
 A check main.nomi
 E 0
 N 0
@@ -1134,7 +1134,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@9401c883
+C target_typed_struct_032@9401c883
 A check main.nomi
 E 0
 N 0
@@ -1175,7 +1175,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@adcd5d44
+C target_typed_struct_033@adcd5d44
 A check main.nomi
 E 0
 N 0
@@ -1213,7 +1213,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@b6073e33
+C target_typed_struct_034@b6073e33
 A check main.nomi
 E 0
 N 0
@@ -1252,7 +1252,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@c431c1df
+C target_typed_struct_035@c431c1df
 A check main.nomi
 E 0
 N 0
@@ -1290,7 +1290,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@ddddc7c7
+C target_typed_struct_036@ddddc7c7
 A check main.nomi
 E 0
 N 0
@@ -1329,7 +1329,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@eded1e0f
+C target_typed_struct_037@eded1e0f
 A check main.nomi
 E 0
 N 0
@@ -1370,7 +1370,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@f3c37b97
+C target_typed_struct_038@f3c37b97
 A check main.nomi
 E 0
 N 0
@@ -1409,7 +1409,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_Positions@fcaaa290
+C target_typed_struct_039@fcaaa290
 A check main.nomi
 E 0
 N 0
@@ -1447,7 +1447,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_RecordsTheNominalType@620a2d6f
+C target_typed_struct_040@620a2d6f
 A check main.nomi
 E 0
 N 0
@@ -1485,7 +1485,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_ReturnPositionMissingField@bf8e765e
+C target_typed_struct_041@bf8e765e
 A check main.nomi
 E 1
 N 0
@@ -1531,7 +1531,7 @@ T    |
 T 27 |     {city: "York"}
 T    |     ^
 T
-C TestTargetTypedStruct_SpreadPatchWins@783df083
+C target_typed_struct_042@783df083
 A check main.nomi
 E 0
 N 0
@@ -1570,7 +1570,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_SpreadValueAtAField@e59c31c6
+C target_typed_struct_043@e59c31c6
 A check main.nomi
 E 0
 N 0
@@ -1611,7 +1611,7 @@ S
 S
 T ok main.nomi
 T
-C TestTargetTypedStruct_TransparentFromOutsideIsBuilt@185351a6
+C target_typed_struct_044@185351a6
 A check main.nomi
 E 0
 N 0

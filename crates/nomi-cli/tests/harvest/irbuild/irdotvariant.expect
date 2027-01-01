@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRDotVariant_BareAndPositionalValues@0d99e912
+C irdotvariant_001@0d99e912
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ T payload
 T 7
 T 0
 T
-C TestIRDotVariant_ImportedDeclarationIdentity@f72f7cdb
+C irdotvariant_002@f72f7cdb
 A run main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 T up
 T down
 T
-C TestIRDotVariant_StdEnumFromTheCallee@bdfeef5a
+C irdotvariant_003@bdfeef5a
 A run main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ T [1,null]
 T [Less, Greater]
 T Descending
 T
-C TestIRDotVariant_StdStructVariantFromTheField@9ab49dfb
+C irdotvariant_004@9ab49dfb
 A run main.nomi
 E 0
 N 0

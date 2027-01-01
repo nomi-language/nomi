@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOperatorCallOnATypeParameter_ReadsItsBound@25909bab
+C operator_bound_call_001@25909bab
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |   Add.add(a, b)
 T   |   ^^^
 T
-C TestOperatorCallOnATypeParameter_ReadsItsBound@cfb8c28c
+C operator_bound_call_002@cfb8c28c
 A check main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorCallOnATypeParameter_ReadsItsBound@ee670670
+C operator_bound_call_003@ee670670
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestIRNestedFn_RunsInEveryExpressionPosition@2dbaebab
+C irnestedfnposition_001@2dbaebab
 A run main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 T twice
 T 12
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@35945e86
+C irnestedfnposition_002@35945e86
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T ("t", 3)
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@35c74460
+C irnestedfnposition_003@35c74460
 A run main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 S
 T Point{x: 4, y: 5}
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@5ca39870
+C irnestedfnposition_004@5ca39870
 A run main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S
 S
 T 3
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@6109848e
+C irnestedfnposition_005@6109848e
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T [9]
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@69111e92
+C irnestedfnposition_006@69111e92
 A run main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T v=w
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@69a27dde
+C irnestedfnposition_007@69a27dde
 A run main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T [11]
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@a694afe5
+C irnestedfnposition_008@a694afe5
 A run main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S
 S
 T 6
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@a83ea67a
+C irnestedfnposition_009@a83ea67a
 A run main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T 7
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@a97e7806
+C irnestedfnposition_010@a97e7806
 A run main.nomi
 E 0
 N 0
@@ -225,7 +225,7 @@ S
 S
 T 42
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@ba708ad4
+C irnestedfnposition_011@ba708ad4
 A run main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S
 S
 T 16
 T
-C TestIRNestedFn_RunsInEveryExpressionPosition@fb5a2bb9
+C irnestedfnposition_012@fb5a2bb9
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal@2278c8ef
+C nested_call_form_001@2278c8ef
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T    |                       ^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal@ae39ace1
+C nested_call_form_002@ae39ace1
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T    |                       ^^^^^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal@c68a878a
+C nested_call_form_003@c68a878a
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T    |                       ^^^^^^^^^^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@188abbe7
+C nested_call_form_004@188abbe7
 A check main.nomi
 E 1
 N 0
@@ -246,7 +246,7 @@ T    |                ^^^^^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@3281acaa
+C nested_call_form_005@3281acaa
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T    |                   ^^^^^^^^
 T    = help: check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T    = help: or test it with the pattern `Smallest(name)`: in a `case` arm, as `if Smallest(name) = value`, or as `value is Smallest(_)`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@501b6180
+C nested_call_form_006@501b6180
 A check main.nomi
 E 1
 N 0
@@ -378,7 +378,7 @@ T 38 |     _a = Span(rec())
 T    |               ^^^^^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@51f2b98a
+C nested_call_form_007@51f2b98a
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T 38 |     _a = Amount.Percent(Small(m))
 T    |                         ^^^^^^^^
 T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@61b038f1
+C nested_call_form_008@61b038f1
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T    |
 T 38 |     _a = Amount.Span(span())
 T    |                      ^^^^^^
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@76982ef4
+C nested_call_form_009@76982ef4
 A check main.nomi
 E 1
 N 0
@@ -570,7 +570,7 @@ T 38 |     _a = Percent(Small(m))
 T    |                  ^^^^^^^^
 T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@cbf0d793
+C nested_call_form_010@cbf0d793
 A check main.nomi
 E 1
 N 0
@@ -639,7 +639,7 @@ T 38 |     _a = Percent(pct())
 T    |                  ^^^^^
 T    = help: remove `Percent(...)` and use `pct()` as it is
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@cccf083e
+C nested_call_form_011@cccf083e
 A check main.nomi
 E 1
 N 0
@@ -708,7 +708,7 @@ T 38 |     _a = Amount.Span(rec())
 T    |                      ^^^^^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@f50bd868
+C nested_call_form_012@f50bd868
 A check main.nomi
 E 1
 N 0
@@ -770,7 +770,7 @@ T 38 |     _a = m |> Small() |> Percent()
 T    |          ^^^^^^^^^^^^
 T    = help: check the value with `Percent.option_from(m |> Small())`, an `Option<Percent>`
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@f7641bbc
+C nested_call_form_013@f7641bbc
 A check main.nomi
 E 1
 N 0
@@ -838,7 +838,7 @@ T    |
 T 38 |     _a = Amount.Percent(pct())
 T    |                         ^^^^^
 T
-C TestNestedCallForm_ARefusalStandsOnTheWholeArgument@fd4ef3b5
+C nested_call_form_014@fd4ef3b5
 A check main.nomi
 E 1
 N 0
@@ -907,7 +907,7 @@ T 38 |     _a = Span(span())
 T    |               ^^^^^^
 T    = help: remove `Span(...)` and use `span()` as it is
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@0b9b132b
+C nested_call_form_015@0b9b132b
 A check main.nomi
 E 1
 N 0
@@ -967,7 +967,7 @@ T    |
 T 44 |     _a = Point(bad())
 T    |                ^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@3c2abf03
+C nested_call_form_016@3c2abf03
 A check main.nomi
 E 1
 N 0
@@ -1028,7 +1028,7 @@ T 44 |     _a = Admin(-5)
 T    |                ^^
 T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@52c1f0b7
+C nested_call_form_017@52c1f0b7
 A check main.nomi
 E 1
 N 0
@@ -1088,7 +1088,7 @@ T    |
 T 44 |     _a = name() |> Id()
 T    |          ^^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@6b550dcd
+C nested_call_form_018@6b550dcd
 A check main.nomi
 E 1
 N 0
@@ -1148,7 +1148,7 @@ T    |
 T 44 |     _a = Point(more())
 T    |                ^^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@b5095241
+C nested_call_form_019@b5095241
 A check main.nomi
 E 1
 N 0
@@ -1208,7 +1208,7 @@ T    |
 T 44 |     _a = Point(onlyx())
 T    |                ^^^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@bd5cc26f
+C nested_call_form_020@bd5cc26f
 A check main.nomi
 E 1
 N 0
@@ -1268,7 +1268,7 @@ T    |
 T 44 |     _a = Amount.Point(num())
 T    |                       ^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@ce6f9b46
+C nested_call_form_021@ce6f9b46
 A check main.nomi
 E 1
 N 0
@@ -1328,7 +1328,7 @@ T    |
 T 44 |     _a = Id(name())
 T    |             ^^^^^^
 T
-C TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument@d474f2f5
+C nested_call_form_022@d474f2f5
 A check main.nomi
 E 1
 N 0
@@ -1388,7 +1388,7 @@ T    |
 T 44 |     _a = Asc([1, 2])
 T    |              ^^^^^^
 T
-C TestNestedCallForm_TheInnerCallFormAloneIsAdmittedOrItsOneError@90cc2ee8
+C nested_call_form_023@90cc2ee8
 A check main.nomi
 E 1
 N 0
@@ -1443,7 +1443,7 @@ T    |                         ^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_TheInnerCallFormAloneIsAdmittedOrItsOneError@9ffd75e1
+C nested_call_form_024@9ffd75e1
 A check main.nomi
 E 1
 N 0
@@ -1498,7 +1498,7 @@ T    |                ^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_TheInnerCallFormAloneIsAdmittedOrItsOneError@a52c9544
+C nested_call_form_025@a52c9544
 A check main.nomi
 E 1
 N 0
@@ -1553,7 +1553,7 @@ T    |                        ^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_TheInnerCallFormAloneIsAdmittedOrItsOneError@c9238f31
+C nested_call_form_026@c9238f31
 A check main.nomi
 E 1
 N 0
@@ -1608,7 +1608,7 @@ T    |                               ^
 T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
 T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
 T
-C TestNestedCallForm_TheInnerCallFormAloneIsAdmittedOrItsOneError@d69ac359
+C nested_call_form_027@d69ac359
 A check main.nomi
 E 0
 N 0

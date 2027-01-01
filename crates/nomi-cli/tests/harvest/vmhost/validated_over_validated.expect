@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 40
 declared-cases 0
 failing 0
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@3fe91f70
+C validated_over_validated_001@3fe91f70
 A run main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 14 |     dbg Ids(Few[1, 2, 3])
 T    |             ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@46b45ab9
+C validated_over_validated_002@46b45ab9
 A run main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T 14 |     dbg Ids(Few([1, 2, 3]))
 T    |             ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@76f05461
+C validated_over_validated_003@76f05461
 A run main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T 14 |     dbg Ids([1, 2, 3])
 T    |             ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@1e0b006f
+C validated_over_validated_004@1e0b006f
 A run main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T    |
 T 20 |     dbg Mine(lib.Secret([1]))
 T    |                  ^^^^^^
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@414c1785
+C validated_over_validated_005@414c1785
 A run main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T 20 |     dbg Mine([1])
 T    |              ^^^
 T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@58b98bed
+C validated_over_validated_006@58b98bed
 A run main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T    |
 T 20 |     dbg Held(lib.Hidden(1, "x"))
 T    |                  ^^^^^^
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@a2583c43
+C validated_over_validated_007@a2583c43
 A run main.nomi
 E 1
 N 0
@@ -304,7 +304,7 @@ T    |
 T 20 |     dbg Coded(lib.Code(5))
 T    |                   ^^^^
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@b4c609e0
+C validated_over_validated_008@b4c609e0
 A run main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T    |
 T 20 |     dbg Mine(lib.Secret[1])
 T    |              ^^^
 T
-C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@d682eaf0
+C validated_over_validated_009@d682eaf0
 A run main.nomi
 E 0
 N 0
@@ -401,7 +401,7 @@ S
 S
 T dbg line 20: (Narrow(lib.Open(5)), Coded.option_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@1015263a
+C validated_over_validated_010@1015263a
 A run main.nomi
 E 1
 N 0
@@ -512,7 +512,7 @@ T 94 |     dbg Smaller(Small(500))
 T    |                 ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smaller.option_from(...)`, an `Option<Smaller>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@30949880
+C validated_over_validated_011@30949880
 A run main.nomi
 E 1
 N 0
@@ -623,7 +623,7 @@ T 94 |     dbg Root(UserId(0))
 T    |              ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@36768173
+C validated_over_validated_012@36768173
 A run main.nomi
 E 1
 N 0
@@ -734,7 +734,7 @@ T 94 |     dbg Chief(UserId(50))
 T    |               ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Chief.option_from(...)`, an `Option<Chief>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@3be0d62c
+C validated_over_validated_013@3be0d62c
 A run main.nomi
 E 1
 N 0
@@ -845,7 +845,7 @@ T 94 |     dbg Held.Outer(Inner(50))
 T    |                    ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@3dc594ff
+C validated_over_validated_014@3dc594ff
 A run main.nomi
 E 1
 N 0
@@ -956,7 +956,7 @@ T 94 |     dbg Tight(Ordered(1, 9))
 T    |               ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@4eee1660
+C validated_over_validated_015@4eee1660
 A run main.nomi
 E 1
 N 0
@@ -1067,7 +1067,7 @@ T 94 |     dbg Tight(Ordered(2, 1))
 T    |               ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@543f87de
+C validated_over_validated_016@543f87de
 A run main.nomi
 E 1
 N 0
@@ -1178,7 +1178,7 @@ T 94 |     dbg Tight(Ordered((2, 1)))
 T    |               ^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@56aa1ed3
+C validated_over_validated_017@56aa1ed3
 A run main.nomi
 E 1
 N 0
@@ -1289,7 +1289,7 @@ T 94 |     dbg Smallest(Smaller(Small(70)))
 T    |                  ^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@5e013d40
+C validated_over_validated_018@5e013d40
 A run main.nomi
 E 1
 N 0
@@ -1400,7 +1400,7 @@ T 94 |     dbg Stock(Few([1, 2, 3]))
 T    |               ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Stock.option_from(...)`, an `Option<Stock>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@5ed61cad
+C validated_over_validated_019@5ed61cad
 A run main.nomi
 E 1
 N 0
@@ -1511,7 +1511,7 @@ T 94 |     dbg Smallest(Smaller(Small(20)))
 T    |                  ^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@6e5dc244
+C validated_over_validated_020@6e5dc244
 A run main.nomi
 E 1
 N 0
@@ -1622,7 +1622,7 @@ T 94 |     dbg ShortPath(Path(Vector[1, 2, 3]))
 T    |                   ^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ShortPath.option_from(...)`, an `Option<ShortPath>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@6f8b3d2f
+C validated_over_validated_021@6f8b3d2f
 A run main.nomi
 E 1
 N 0
@@ -1733,7 +1733,7 @@ T 94 |     dbg OneKv(Kvs({"a" => 1, "b" => 2, "c" => 3}))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `OneKv.option_from(...)`, an `Option<OneKv>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@73ee6b68
+C validated_over_validated_022@73ee6b68
 A run main.nomi
 E 1
 N 0
@@ -1844,7 +1844,7 @@ T 94 |     dbg FewTags(Tags(Set["a", "b", "c"]))
 T    |                 ^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewTags.option_from(...)`, an `Option<FewTags>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@8bd1896f
+C validated_over_validated_023@8bd1896f
 A run main.nomi
 E 1
 N 0
@@ -1955,7 +1955,7 @@ T 94 |     dbg OneKv(Kvs({"a" => 1, "b" => 2}))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `OneKv.option_from(...)`, an `Option<OneKv>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@901ff31f
+C validated_over_validated_024@901ff31f
 A run main.nomi
 E 1
 N 0
@@ -2066,7 +2066,7 @@ T 94 |     dbg Team{lead: Root(UserId(0))}
 T    |                         ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@a3056d29
+C validated_over_validated_025@a3056d29
 A run main.nomi
 E 1
 N 0
@@ -2177,7 +2177,7 @@ T 94 |     dbg Smallest(Smaller(Small(700)))
 T    |                  ^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@b05e6f86
+C validated_over_validated_026@b05e6f86
 A run main.nomi
 E 1
 N 0
@@ -2288,7 +2288,7 @@ T 94 |     dbg Stock(Few([]))
 T    |               ^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Stock.option_from(...)`, an `Option<Stock>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@bb344c78
+C validated_over_validated_027@bb344c78
 A run main.nomi
 E 1
 N 0
@@ -2399,7 +2399,7 @@ T 94 |     dbg Full(Box(["a", "b"]))
 T    |              ^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Full.option_from(...)`, an `Option<Full<String>>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@bff3c767
+C validated_over_validated_028@bff3c767
 A run main.nomi
 E 1
 N 0
@@ -2510,7 +2510,7 @@ T 94 |     dbg Outer(Inner(50))
 T    |               ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ccc2142c
+C validated_over_validated_029@ccc2142c
 A run main.nomi
 E 1
 N 0
@@ -2621,7 +2621,7 @@ T 94 |     dbg Root(UserId(50))
 T    |              ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ec7acbf9
+C validated_over_validated_030@ec7acbf9
 A run main.nomi
 E 1
 N 0
@@ -2732,7 +2732,7 @@ T 94 |     dbg Root(UserId(500))
 T    |              ^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
 T
-C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ed59f793
+C validated_over_validated_031@ed59f793
 A run main.nomi
 E 1
 N 0
@@ -2843,7 +2843,7 @@ T 94 |     dbg Smaller(Small(70))
 T    |                 ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smaller.option_from(...)`, an `Option<Smaller>`
 T
-C TestValidatedOverType_EveryLiteralFormRuns@cd6acabc
+C validated_over_validated_032@cd6acabc
 A run main.nomi
 E 0
 N 0
@@ -2974,7 +2974,7 @@ T dbg line 105: Team{lead: Root(UserId(1))} = Team{lead: Root(UserId(1)), spare:
 T dbg line 107: all = [Outer(Inner(1)), Outer(Inner(2))]
 T dbg line 108: (Outer.option_from(Inner(50)), Smallest.option_from(Smaller(Small(20))), o == Outer(Inner(5))) = (None, None, True)
 T
-C TestValidatedOverValidated_LiteralsThatKeepBothRulesRun@f3e7b47c
+C validated_over_validated_033@f3e7b47c
 A run main.nomi
 E 0
 N 0
@@ -3022,7 +3022,7 @@ T F(E([8]))
 T None
 T Some(B(A([5])))
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@6ce6a0f8
+C validated_over_validated_034@6ce6a0f8
 A run main.nomi
 E 1
 N 0
@@ -3061,7 +3061,7 @@ T 22 |     dbg B(A[1, 2, 3])
 T    |           ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@77455ee1
+C validated_over_validated_035@77455ee1
 A run main.nomi
 E 1
 N 0
@@ -3100,7 +3100,7 @@ T 22 |     dbg F([1, 2, 3, 4, 5])
 T    |           ^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@932b683e
+C validated_over_validated_036@932b683e
 A run main.nomi
 E 1
 N 0
@@ -3139,7 +3139,7 @@ T 22 |     dbg F([])
 T    |           ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@aae13058
+C validated_over_validated_037@aae13058
 A run main.nomi
 E 1
 N 0
@@ -3178,7 +3178,7 @@ T 22 |     dbg B([])
 T    |           ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@abd07ae4
+C validated_over_validated_038@abd07ae4
 A run main.nomi
 E 1
 N 0
@@ -3217,7 +3217,7 @@ T 22 |     dbg F([7])
 T    |           ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@ac5ea1c0
+C validated_over_validated_039@ac5ea1c0
 A run main.nomi
 E 1
 N 0
@@ -3256,7 +3256,7 @@ T 22 |     dbg B([1, 2, 3])
 T    |           ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
 T
-C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@ea2da21a
+C validated_over_validated_040@ea2da21a
 A run main.nomi
 E 1
 N 0

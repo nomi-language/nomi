@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestIRStruct_TheVMKeysFieldsByTheDeclaredName@d929935a
+C irstruct_identity_001@d929935a
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@0bc491fa
+C irstruct_identity_002@0bc491fa
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@115b1fd7
+C irstruct_identity_003@115b1fd7
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@4113e57e
+C irstruct_identity_004@4113e57e
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@43e9fac3
+C irstruct_identity_005@43e9fac3
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@5ba8879f
+C irstruct_identity_006@5ba8879f
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@76d599d3
+C irstruct_identity_007@76d599d3
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@77420310
+C irstruct_identity_008@77420310
 A check main.nomi
 E 0
 N 0
@@ -169,7 +169,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@9b57240a
+C irstruct_identity_009@9b57240a
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@aca29fe3
+C irstruct_identity_010@aca29fe3
 A check main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@af927d8f
+C irstruct_identity_011@af927d8f
 A check main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@b1d7a529
+C irstruct_identity_012@b1d7a529
 A check main.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@cb44426c
+C irstruct_identity_013@cb44426c
 A check main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@ea55dde4
+C irstruct_identity_014@ea55dde4
 A check main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ S
 S
 T ok main.nomi
 T
-C TestIRStruct_WhichShapesAreRetained@f7e7cdfd
+C irstruct_identity_015@f7e7cdfd
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@4f5f4abb
+C default_type_args_endless_001@4f5f4abb
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 3 | pub struct Other<U = Box>
 T   |                  ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8
+C default_type_args_endless_002@749153b8
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 3 | pub struct Box<T = Other>
 T   |                ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@220406fc
+C default_type_args_endless_003@220406fc
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 5 | struct Box<T = Wrap<Box>>
 T   |            ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@2e83299a
+C default_type_args_endless_004@2e83299a
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T   |
 T 1 | struct Box<T = List<Box>>
 T   |            ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@3bb44c53
+C default_type_args_endless_005@3bb44c53
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T   |
 T 5 | struct Other<U = Box>
 T   |              ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@4a04ef5d
+C default_type_args_endless_006@4a04ef5d
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T   |
 T 1 | struct Box<T = Box>
 T   |            ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@55aeac16
+C default_type_args_endless_007@55aeac16
 A check main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T   |
 T 6 | type Ids<U = Box> List<U> end
 T   |          ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@7dc04ad8
+C default_type_args_endless_008@7dc04ad8
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 5 | struct Box<T = Other>
 T   |            ^
 T
-C TestDefaultTypeArgs_EndlessDefaultsAreRefused@bd51e056
+C default_type_args_endless_009@bd51e056
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T   |
 T 1 | struct Box<A = Int, T = Box<Int>>
 T   |                     ^
 T
-C TestDefaultTypeArgs_SelfReferenceWithEveryArgumentIsAccepted@0b513de4
+C default_type_args_endless_010@0b513de4
 A check main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T ok main.nomi
 T
-C TestDefaultTypeArgs_SelfReferenceWithEveryArgumentIsAccepted@d854311f
+C default_type_args_endless_011@d854311f
 A check main.nomi
 E 0
 N 0
@@ -327,7 +327,7 @@ S
 S
 T ok main.nomi
 T
-C TestDefaultTypeArgs_SelfReferenceWithEveryArgumentIsAccepted@fc00f966
+C default_type_args_endless_012@fc00f966
 A check main.nomi
 E 0
 N 0

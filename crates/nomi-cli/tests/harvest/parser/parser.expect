@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 242
 declared-cases 0
 failing 0
-C TestDecimalLiteralMisplacedSeparator@0ae7d26f
+C parser_001@0ae7d26f
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     1.5__0d -> 1
 T   |     ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@1afb8449
+C parser_002@1afb8449
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T   |
 T 2 |     -1.5_d -> 1
 T   |      ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@23014ea2
+C parser_003@23014ea2
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T   |
 T 2 |     1_.5d -> 1
 T   |     ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@3332b06d
+C parser_004@3332b06d
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 |     1__0.5d -> 1
 T   |     ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@3f467054
+C parser_005@3f467054
 A check main.nomi
 E 1
 N 0
@@ -93,7 +93,7 @@ T   |
 T 1 | x = 1_d
 T   |     ^^^
 T
-C TestDecimalLiteralMisplacedSeparator@55e28172
+C parser_006@55e28172
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 2 |     [1__0.5d, _] -> 1
 T   |      ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@61ca7e4a
+C parser_007@61ca7e4a
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 1 | x = 1.5__0d
 T   |     ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@6724709b
+C parser_008@6724709b
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T   |
 T 1 | x = 1_.5d
 T   |     ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@7c268cee
+C parser_009@7c268cee
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 1 | x = 1__0.5d
 T   |     ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@7c78587d
+C parser_010@7c78587d
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T   |
 T 2 |     -1.5__0d -> 1
 T   |      ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@7ed7e986
+C parser_011@7ed7e986
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 2 |     1_d -> 1
 T   |     ^^^
 T
-C TestDecimalLiteralMisplacedSeparator@894b812e
+C parser_012@894b812e
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T   |
 T 2 |     [1_.5d, _] -> 1
 T   |      ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@a62f9992
+C parser_013@a62f9992
 A check main.nomi
 E 1
 N 0
@@ -228,7 +228,7 @@ T   |
 T 2 |     -1_.5d -> 1
 T   |      ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@b778a53f
+C parser_014@b778a53f
 A check main.nomi
 E 1
 N 0
@@ -246,7 +246,7 @@ T   |
 T 2 |     -1__0.5d -> 1
 T   |      ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@baad662d
+C parser_015@baad662d
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T   |
 T 2 |     [1.5__0d, _] -> 1
 T   |      ^^^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@cc10be65
+C parser_016@cc10be65
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T   |
 T 2 |     [1_d, _] -> 1
 T   |      ^^^
 T
-C TestDecimalLiteralMisplacedSeparator@d279fe3a
+C parser_017@d279fe3a
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T   |
 T 1 | x = 1.5_d
 T   |     ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@d568323d
+C parser_018@d568323d
 A check main.nomi
 E 1
 N 0
@@ -315,7 +315,7 @@ T   |
 T 2 |     [1.5_d, _] -> 1
 T   |      ^^^^^
 T
-C TestDecimalLiteralMisplacedSeparator@db568a16
+C parser_019@db568a16
 A check main.nomi
 E 1
 N 0
@@ -333,7 +333,7 @@ T   |
 T 2 |     -1_d -> 1
 T   |      ^^^
 T
-C TestDecimalLiteralMisplacedSeparator@e3815c09
+C parser_020@e3815c09
 A check main.nomi
 E 1
 N 0
@@ -351,7 +351,7 @@ T   |
 T 2 |     1.5_d -> 1
 T   |     ^^^^^
 T
-C TestEmptyInput@666a7eb6
+C parser_021@666a7eb6
 A check main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumDefPublic@942955d6
+C parser_022@942955d6
 A check main.nomi
 E 0
 N 0
@@ -375,7 +375,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEnumTypeParams@ff1b719c
+C parser_023@ff1b719c
 A check main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestExternFunc@9a914534
+C parser_024@9a914534
 A check main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - print	(entry:1:13)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestExternFuncNoParams@9e703fce
+C parser_025@9e703fce
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T   |
 T 1 | host fn ReadLine() -> String
 T   |         ^^^^^^^^
 T
-C TestExternFuncWhereClause@cc3af93a
+C parser_026@cc3af93a
 A check main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - sorted	(entry:1:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestExternFuncWithDocComment@7ff00b2a
+C parser_027@7ff00b2a
 A check main.nomi
 E 1
 N 0
@@ -451,7 +451,7 @@ T   |
 T 3 | host fn Print(value: String) -> Unit
 T   |         ^^^^^
 T
-C TestExternType@05a018c9
+C parser_028@05a018c9
 A check main.nomi
 E 1
 N 0
@@ -466,7 +466,7 @@ T   |
 T 1 | pub host type Int end
 T   |               ^^^
 T
-C TestFuncDefColumnTracking@65e4cddc
+C parser_029@65e4cddc
 A check main.nomi
 E 1
 N 0
@@ -483,7 +483,7 @@ T   |
 T 1 | fn Add(x: Int) -> Int
 T   |    ^^^
 T
-C TestFuncDefDocCommentBlankAndTrailingSpace@1f46f170
+C parser_030@1f46f170
 A check main.nomi
 E 1
 N 0
@@ -503,7 +503,7 @@ T   |
 T 4 | fn Probe() -> Int
 T   |    ^^^^^
 T
-C TestFuncDefDocCommentPreservesIndent@230c77b1
+C parser_031@230c77b1
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T   |
 T 5 | fn Probe() -> Int
 T   |    ^^^^^
 T
-C TestFuncDefWhereClause@f0cfb7a9
+C parser_032@f0cfb7a9
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T   | 	^
 T   = help: only std can implement `Iter` for `Range<T>`; wrap it in a type of your own that implements `Iter`
 T   = note: the return type is declared here: main.nomi:4:6
 T
-C TestFuncDefWithDocComment@abcd4aad
+C parser_033@abcd4aad
 A check main.nomi
 E 1
 N 0
@@ -565,7 +565,7 @@ T   |
 T 2 | fn Add(x: Int, y: Int) -> Int
 T   |    ^^^
 T
-C TestFuncTypeParams@363ac638
+C parser_034@363ac638
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T 2 |     list
 T   |     ^^^^
 T   = note: the return type is declared here: main.nomi:1:31
 T
-C TestGenericTypeAnnotation@f44db502
+C parser_035@f44db502
 A check main.nomi
 E 1
 N 0
@@ -601,7 +601,7 @@ T 2 |     x
 T   |     ^
 T   = note: the return type is declared here: main.nomi:1:25
 T
-C TestGroupRowLabels@269d02b8
+C parser_036@269d02b8
 A check main.nomi
 E 1
 N 0
@@ -642,7 +642,7 @@ T   |
 T 2 |   subtests [1, -2, 2.5, 1.0, True], v
 T   |                              ^^^^
 T
-C TestGroupRowLabels@67d6a066
+C parser_037@67d6a066
 A check main.nomi
 E 1
 N 0
@@ -665,7 +665,7 @@ T 2 |   subtests [(1, "one"), (2, "two")], (n, word), word
 T   |                                       ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestGroupRowLabels@9a1ff48a
+C parser_038@9a1ff48a
 A check main.nomi
 E 1
 N 0
@@ -688,7 +688,7 @@ T 2 |   subtests ["memory", "sqlite"], s
 T   |                                  ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestGroupRowLabels@a96087f9
+C parser_039@a96087f9
 A check main.nomi
 E 1
 N 0
@@ -718,7 +718,7 @@ T 2 |   subtests [("a", 1), ("b\"c", 2)], (s, n)
 T   |                                         ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestImportBlock_CommaRejected@3f109fac
+C parser_040@3f109fac
 A check main.nomi
 E 1
 N 0
@@ -733,7 +733,7 @@ T   |
 T 1 | import { std::lists: List, std::maps: Map }
 T   | ^^^^^^
 T
-C TestImportBlock_NewlineSeparated@d0c17cc2
+C parser_041@d0c17cc2
 A check main.nomi
 E 1
 N 0
@@ -769,7 +769,7 @@ T   |
 T 3 |   std::maps: Map
 T   |              ^^^
 T
-C TestImportFileNamespace@c31f63cc
+C parser_042@c31f63cc
 A check main.nomi
 E 1
 N 0
@@ -784,7 +784,7 @@ T   |
 T 1 | import std::io
 T   |             ^^
 T
-C TestImportFileNamespaceAlias@ca9ad92c
+C parser_043@ca9ad92c
 A check main.nomi
 E 1
 N 0
@@ -799,7 +799,7 @@ T   |
 T 1 | import std::lists as l
 T   |                      ^
 T
-C TestImportNestedModule@e9f1547f
+C parser_044@e9f1547f
 A check main.nomi
 E 1
 N 0
@@ -814,7 +814,7 @@ T   |
 T 1 | import Http.Request
 T   |        ^^^^
 T
-C TestImportRelativeParentModule@05b171f5
+C parser_045@05b171f5
 A check main.nomi
 E 1
 N 0
@@ -835,7 +835,7 @@ T   |
 T 1 | import ..::test_helpers: TestHelpers
 T   |        ^^
 T
-C TestImportSelective@84bf5639
+C parser_046@84bf5639
 A check main.nomi
 E 1
 N 0
@@ -850,7 +850,7 @@ T   |
 T 1 | import Http.{Request, Response}
 T   |        ^^^^
 T
-C TestImportSelectiveAlias@7f7f7171
+C parser_047@7f7f7171
 A check main.nomi
 E 1
 N 0
@@ -895,7 +895,7 @@ T   |
 T 1 | import std::option.{Option as Opt, Some as Just, None}
 T   |                                                  ^^^^
 T
-C TestImportSelfMarker_DrillThrough@576b887e
+C parser_048@576b887e
 A check main.nomi
 E 1
 N 0
@@ -940,7 +940,7 @@ T   |
 T 1 | import std::option.Option.{self, None, Some}
 T   |                            ^^^^
 T
-C TestImportSelfMarker_FileNamespace@567ac4d3
+C parser_049@567ac4d3
 A check main.nomi
 E 1
 N 0
@@ -967,7 +967,7 @@ T   |
 T 1 | import std::option.{self, Option}
 T   |                           ^^^^^^
 T
-C TestImportSelfMarker_RejectsAlias@aa404ce5
+C parser_050@aa404ce5
 A check main.nomi
 E 1
 N 0
@@ -982,7 +982,7 @@ T   |
 T 1 | import std::foo.{self as bar}
 T   |                       ^^
 T
-C TestImportSpecific@e9e4784e
+C parser_051@e9e4784e
 A check main.nomi
 E 1
 N 0
@@ -997,7 +997,7 @@ T   |
 T 1 | import Users.User
 T   |        ^^^^^
 T
-C TestInlineGenericBoundsRejected@fc07d9d3
+C parser_052@fc07d9d3
 A check main.nomi
 E 1
 N 0
@@ -1012,7 +1012,7 @@ T   |
 T 1 | fn first<T: Display>(value: T) -> T { value }
 T   |           ^
 T
-C TestInterfaceDef@201a7cbe
+C parser_053@201a7cbe
 A check main.nomi
 E 1
 N 0
@@ -1029,7 +1029,7 @@ T   |
 T 1 | interface Display
 T   |           ^^^^^^^
 T
-C TestInterfaceDefPublic@7cac6a9a
+C parser_054@7cac6a9a
 A check main.nomi
 E 1
 N 0
@@ -1046,7 +1046,7 @@ T   |
 T 1 | pub interface Display
 T   |               ^^^^^^^
 T
-C TestInterfaceDefWithDefault@0393e08e
+C parser_055@0393e08e
 A check main.nomi
 E 0
 N 0
@@ -1061,7 +1061,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceMethodWhereClause@7c43934e
+C parser_056@7c43934e
 A check main.nomi
 E 1
 N 0
@@ -1080,7 +1080,7 @@ T   |
 T 3 | 		source
 T   | 		^^^^^^
 T
-C TestInterfaceMethodWhereClauseMultiple@54a854da
+C parser_057@54a854da
 A check main.nomi
 E 1
 N 0
@@ -1099,7 +1099,7 @@ T   |
 T 3 | 		source
 T   | 		^^^^^^
 T
-C TestInterfaceMethodWhereClauseOnRequiredMethod@18dbdaf6
+C parser_058@18dbdaf6
 A check main.nomi
 E 0
 N 0
@@ -1111,7 +1111,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceMethodWhereSelf@e12756db
+C parser_059@e12756db
 A check main.nomi
 E 0
 N 0
@@ -1125,7 +1125,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceTypeParams@441843d9
+C parser_060@441843d9
 A check main.nomi
 E 0
 N 0
@@ -1137,7 +1137,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterface_AcceptsFnKeyword@e2d4e285
+C parser_061@e2d4e285
 A check main.nomi
 E 0
 N 0
@@ -1151,7 +1151,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterface_RequiresFnKeyword@8be8fc60
+C parser_062@8be8fc60
 A check main.nomi
 E 1
 N 0
@@ -1170,7 +1170,7 @@ T   |
 T 3 |     speak(value: self): String
 T   |     ^^^^^
 T
-C TestNestedGenericTypeAnnotation@f164000f
+C parser_063@f164000f
 A check main.nomi
 E 1
 N 0
@@ -1187,7 +1187,7 @@ T   |
 T 1 | fn foo(x: Map<String, List<Int>>) -> Result<List<String>, Error>
 T   |                                                           ^^^^^
 T
-C TestParseAttachedBlockTestOnFunction@5ad0d9ca
+C parser_064@5ad0d9ca
 A check main.nomi
 E 0
 N 0
@@ -1203,7 +1203,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedCommentBlockTestOnFunction@622614ea
+C parser_065@622614ea
 A check main.nomi
 E 0
 N 0
@@ -1221,7 +1221,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedTestAllowsAnnotatedBindingInBlock@80d4ac01
+C parser_066@80d4ac01
 A check main.nomi
 E 0
 N 0
@@ -1236,7 +1236,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedTestMergesSurroundingDocComments@863ac3a2
+C parser_067@863ac3a2
 A check main.nomi
 E 0
 N 0
@@ -1252,7 +1252,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedTestOnFunction@8c9c3454
+C parser_068@8c9c3454
 A check main.nomi
 E 0
 N 0
@@ -1266,19 +1266,19 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedTestOnTypeBodyExternFunction@94089638
+C parser_069@94089638
 A check main.nomi
 E 1
 N 0
 H e45b6b848fe483ba844e97a6b569aca499734587267e4733d770bbfb430b7ed3
-S -- main.nomi 213 --
+S -- main.nomi 207 --
 S host type Int end
 S
 S impl Display for Int
 S   /// Converts an int.
 S   //! assert Int.to_string(42) == "42"
 S   /// Matches interpolation.
-S   // Host implementation lives in Go.
+S   // The host answers this one.
 S   host fn to_string(n: self) -> String
 S end
 S
@@ -1303,7 +1303,7 @@ T   |
 T 8 |   host fn to_string(n: self) -> String
 T   |           ^^^^^^^^^
 T
-C TestParseAttachedTestPreservesBlankDocAfter@de9f55b8
+C parser_070@de9f55b8
 A check main.nomi
 E 0
 N 0
@@ -1320,7 +1320,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseAttachedTestPreservesTrailingPromptBlank@c80a663f
+C parser_071@c80a663f
 A check main.nomi
 E 0
 N 0
@@ -1335,7 +1335,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseBareControlFollowedByComment@101a4eca
+C parser_072@101a4eca
 A check main.nomi
 E 1
 N 0
@@ -1352,7 +1352,7 @@ T   |
 T 2 |     continue // done
 T   |     ^^^^^^^^
 T
-C TestParseBareControlFollowedByComment@a6d75375
+C parser_073@a6d75375
 A check main.nomi
 E 1
 N 0
@@ -1369,7 +1369,7 @@ T   |
 T 2 |     break // done
 T   |     ^^^^^
 T
-C TestParseBareControlFollowedByComment@a7533802
+C parser_074@a7533802
 A check main.nomi
 E 1
 N 0
@@ -1387,7 +1387,7 @@ T 2 |     return // done
 T   |     ^^^^^^
 T   = help: remove it; if the function isn't written yet, write `todo` instead
 T
-C TestParseCommentSeparatedAttachedTestBlocksOnFunction@5fd977fc
+C parser_075@5fd977fc
 A check main.nomi
 E 0
 N 0
@@ -1403,7 +1403,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseCommentSeparatedAttachedTestBlocksOnFunction@90e8b132
+C parser_076@90e8b132
 A check main.nomi
 E 0
 N 0
@@ -1419,7 +1419,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseDeriveOptions@96a92ff9
+C parser_077@96a92ff9
 A check main.nomi
 E 1
 N 0
@@ -1434,7 +1434,7 @@ T   |
 T 1 | derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel}
 T   | ^^^^^^
 T
-C TestParseDeriveOptionsBeforeWhereClause@248c597b
+C parser_078@248c597b
 A check main.nomi
 E 1
 N 0
@@ -1449,7 +1449,7 @@ T   |
 T 1 | derive ToJson for Box<T> with ToJson.Options{rename_all: Json.Case.Camel} where T: ToJson
 T   | ^^^^^^
 T
-C TestParseDeriveWhereClause@568e10df
+C parser_079@568e10df
 A check main.nomi
 E 1
 N 0
@@ -1464,7 +1464,7 @@ T   |
 T 1 | derive Display for Box<T> where T: Display
 T   | ^^^^^^
 T
-C TestParseEnumStructVariant@601056d4
+C parser_080@601056d4
 A check main.nomi
 E 0
 N 0
@@ -1477,7 +1477,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseEnumStructVariantWithDefaults@a198f8b2
+C parser_081@a198f8b2
 A check main.nomi
 E 1
 N 0
@@ -1496,7 +1496,7 @@ T 2 |     HttpError{status: Int, message: String, retryable: Bool = false}
 T   |                                                               ^^^^^
 T   = help: the Bool literal is 'False'
 T
-C TestParseError@8db8ea6f
+C parser_082@8db8ea6f
 A check main.nomi
 E 1
 N 0
@@ -1511,7 +1511,7 @@ T   |
 T 1 | + 1
 T   | ^
 T
-C TestParseFnNotPubByDefault@d20b4c74
+C parser_083@d20b4c74
 A check main.nomi
 E 0
 N 0
@@ -1523,7 +1523,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseFuncDef@cb8b5462
+C parser_084@cb8b5462
 A check main.nomi
 E 1
 N 0
@@ -1548,7 +1548,7 @@ T 1 | fn add(x, y)
 T   |           ^
 T   = help: write `y: Type`; only a lambda's parameter types may be left out
 T
-C TestParseFuncDefDefault@db3c9d85
+C parser_085@db3c9d85
 A check main.nomi
 E 1
 N 0
@@ -1572,7 +1572,7 @@ T   |
 T 2 |     greeting + " " + name
 T   |     ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestParseFuncDefPublic@5b89f411
+C parser_086@5b89f411
 A check main.nomi
 E 1
 N 0
@@ -1597,7 +1597,7 @@ T 1 | pub fn add(x, y)
 T   |               ^
 T   = help: write `y: Type`; only a lambda's parameter types may be left out
 T
-C TestParseGroupLinesInAnyOrder@62e692e0
+C parser_087@62e692e0
 A check main.nomi
 E 1
 N 0
@@ -1645,7 +1645,7 @@ T 3 |       assert true
 T   |              ^^^^
 T   = help: the Bool literal is 'True'
 T
-C TestParseGroupLinesInAnyOrder@85549a2a
+C parser_088@85549a2a
 A check main.nomi
 E 1
 N 0
@@ -1713,7 +1713,7 @@ T 11 |       assert true
 T    |              ^^^^
 T    = help: the Bool literal is 'True'
 T
-C TestParseGroupLinesInAnyOrder@97626744
+C parser_089@97626744
 A check main.nomi
 E 1
 N 0
@@ -1761,7 +1761,7 @@ T 6 |       assert true
 T   |              ^^^^
 T   = help: the Bool literal is 'True'
 T
-C TestParseGroupRejects@19f777b7
+C parser_090@19f777b7
 A check main.nomi
 E 1
 N 0
@@ -1789,7 +1789,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseGroupRejects@4375a4af
+C parser_091@4375a4af
 A check main.nomi
 E 1
 N 0
@@ -1817,7 +1817,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseGroupRejects@55839050
+C parser_092@55839050
 A check main.nomi
 E 1
 N 0
@@ -1839,7 +1839,7 @@ T   |
 T 6 |   setup 2
 T   |   ^^^^^
 T
-C TestParseGroupRejects@7d9764d4
+C parser_093@7d9764d4
 A check main.nomi
 E 1
 N 0
@@ -1866,7 +1866,7 @@ T   |
 T 6 | end
 T   | ^^^
 T
-C TestParseGroupRejects@a74cfc82
+C parser_094@a74cfc82
 A check main.nomi
 E 1
 N 0
@@ -1894,7 +1894,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseGroupRejects@e81cff53
+C parser_095@e81cff53
 A check main.nomi
 E 1
 N 0
@@ -1922,7 +1922,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseGroupRejects@f5153cfc
+C parser_096@f5153cfc
 A check main.nomi
 E 1
 N 0
@@ -1952,7 +1952,7 @@ T   |
 T 9 | end
 T   | ^^^
 T
-C TestParseGroupSubtestsBlock@bf14c771
+C parser_097@bf14c771
 A check main.nomi
 E 1
 N 0
@@ -1992,7 +1992,7 @@ T   |
 T 3 |     boot server.boot(st(n))
 T   |     ^^^^
 T
-C TestParseGroupSubtestsRefusals@3243c56c
+C parser_098@3243c56c
 A check main.nomi
 E 1
 N 0
@@ -2022,7 +2022,7 @@ T   |
 T 7 |     end
 T   |     ^^^
 T
-C TestParseGroupSubtestsRefusals@3a85d20d
+C parser_099@3a85d20d
 A check main.nomi
 E 1
 N 0
@@ -2053,7 +2053,7 @@ T   |
 T 9 |   end
 T   |   ^^^
 T
-C TestParseGroupSubtestsRefusals@44044451
+C parser_100@44044451
 A check main.nomi
 E 1
 N 0
@@ -2081,7 +2081,7 @@ T   |
 T 6 |   end
 T   |   ^^^
 T
-C TestParseGroupSubtestsRefusals@539dfec8
+C parser_101@539dfec8
 A check main.nomi
 E 1
 N 0
@@ -2114,7 +2114,7 @@ T    |
 T 11 |   end
 T    |   ^^^
 T
-C TestParseGroupSubtestsRefusals@e26ddd9b
+C parser_102@e26ddd9b
 A check main.nomi
 E 1
 N 0
@@ -2137,7 +2137,7 @@ T   |
 T 7 |   setup 1
 T   |   ^^^^^
 T
-C TestParseImplBlock_AtImplRejected@6aa32fac
+C parser_103@6aa32fac
 A check main.nomi
 E 1
 N 0
@@ -2161,7 +2161,7 @@ T   |
 T 3 |   fn to_string(m: self) -> String { "$" }
 T   |                                   ^
 T
-C TestParseImplBlock_EmptyInterfaceImplAccepted@2216b667
+C parser_104@2216b667
 A check main.nomi
 E 1
 N 0
@@ -2183,7 +2183,7 @@ T   |
 T 1 | impl Display for Money end
 T   | ^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestParseImplBlock_EmptyInterfaceImplAccepted@c7dbed91
+C parser_105@c7dbed91
 A check main.nomi
 E 1
 N 0
@@ -2198,7 +2198,7 @@ T   |
 T 1 | impl Display for Money
 T   |                  ^^^^^
 T
-C TestParseImplBlock_EmptyInterfaceImplWhereAccepted@4581d5d2
+C parser_106@4581d5d2
 A check main.nomi
 E 1
 N 0
@@ -2225,7 +2225,7 @@ T   |
 T 1 | impl Marker for Box<T> where T: Hashable end
 T   |                     ^
 T
-C TestParseImplBlock_ExternFn@67f592a6
+C parser_107@67f592a6
 A check main.nomi
 E 1
 N 0
@@ -2248,7 +2248,7 @@ T   |
 T 2 |   host fn known_count(list: self) -> Option<Int>
 T   |                             ^^^^
 T
-C TestParseImplBlock_FieldItemRejected@e436be28
+C parser_108@e436be28
 A check main.nomi
 E 1
 N 0
@@ -2265,7 +2265,7 @@ T   |
 T 2 |   field cents: Int
 T   |   ^^^^^
 T
-C TestParseImplBlock_Generic@a8942b4f
+C parser_109@a8942b4f
 A check main.nomi
 E 1
 N 0
@@ -2308,7 +2308,7 @@ T   |
 T 1 | impl Iter for Box<T>
 T   | ^^^^^^^^^^^^^^^^^^^^
 T
-C TestParseImplBlock_InterfaceTypeArgsAccepted@c095646d
+C parser_110@c095646d
 A check main.nomi
 E 1
 N 0
@@ -2345,7 +2345,7 @@ T   |
 T 1 | impl iter<T> for Box<T>
 T   |           ^
 T
-C TestParseImplBlock_InvalidHeaderRejected@b04114d3
+C parser_111@b04114d3
 A check main.nomi
 E 1
 N 0
@@ -2368,7 +2368,7 @@ T   |
 T 2 |   fn to_string(m: self) -> String { "$" }
 T   |                                   ^
 T
-C TestParseImplBlock_NestedConformanceRejected@07891cc1
+C parser_112@07891cc1
 A check main.nomi
 E 1
 N 0
@@ -2385,7 +2385,7 @@ T   |
 T 2 |   impl Comparable
 T   |   ^^^^
 T
-C TestParseImplBlock_PubMethodRejected@486d89cc
+C parser_113@486d89cc
 A check main.nomi
 E 1
 N 0
@@ -2410,7 +2410,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestParseImplBlock_PubMethodRejected@8a2b5b42
+C parser_114@8a2b5b42
 A check main.nomi
 E 1
 N 0
@@ -2433,7 +2433,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseImplBlock_Simple@48a14490
+C parser_115@48a14490
 A check main.nomi
 E 1
 N 0
@@ -2465,7 +2465,7 @@ T 1 | impl Display for Money
 T   |                  ^^^^^
 T   = help: import `std::money.Money`
 T
-C TestParseImplBlock_TwoBlocks@6657c736
+C parser_116@6657c736
 A check main.nomi
 E 1
 N 0
@@ -2536,7 +2536,7 @@ T   |
 T 9 |       Ordering.Eq
 T   |                ^^
 T
-C TestParseImplBlock_UnclosedInherentImplRejected@64245f90
+C parser_117@64245f90
 A check main.nomi
 E 1
 N 0
@@ -2551,7 +2551,7 @@ T   |
 T 1 | impl Money
 T   |      ^^^^^
 T
-C TestParseImplBlock_WhereClause@f8118e18
+C parser_118@f8118e18
 A check main.nomi
 E 1
 N 0
@@ -2594,7 +2594,7 @@ T   |
 T 1 | impl iter for Box<T> where T: Display and Debug
 T   |                   ^
 T
-C TestParseImplHeader_AtImplRejected@26a9c0ee
+C parser_119@26a9c0ee
 A check main.nomi
 E 1
 N 0
@@ -2618,7 +2618,7 @@ T   |
 T 3 |   fn to_string(f: self) -> String { "x" }
 T   |                                   ^
 T
-C TestParseImplHeader_ConformanceTypeArgsRejected@69b16f54
+C parser_120@69b16f54
 A check main.nomi
 E 1
 N 0
@@ -2635,7 +2635,7 @@ T   |
 T 2 |   impl iter<T>
 T   |   ^^^^
 T
-C TestParseImplHeader_DeriveConformanceBodyRejected@080f1d6a
+C parser_121@080f1d6a
 A check main.nomi
 E 1
 N 0
@@ -2660,7 +2660,7 @@ T   |
 T 3 |     fn equals?(a: Foo, b: Foo) -> Bool { True }
 T   |                                        ^
 T
-C TestParseImplHeader_DeriveDecoratorRejected@dcf4f849
+C parser_122@dcf4f849
 A check main.nomi
 E 1
 N 0
@@ -2678,7 +2678,7 @@ T   |
 T 1 | @derive Equatable, Hashable
 T   |  ^^^^^^
 T
-C TestParseImplHeader_HostFn@996dc3a4
+C parser_123@996dc3a4
 A check main.nomi
 E 1
 N 0
@@ -2711,7 +2711,7 @@ T   |
 T 1 | pub host type List<T> end
 T   |               ^^^^
 T
-C TestParseImplHeader_InlineImplementsBodyRejected@0612b85e
+C parser_124@0612b85e
 A check main.nomi
 E 1
 N 0
@@ -2738,7 +2738,7 @@ T   |
 T 5 |     fn to_string(p: self) -> String { "pt" }
 T   |                                     ^
 T
-C TestParseImplHeader_PlainImplMethodNames@095e1e28
+C parser_125@095e1e28
 A check main.nomi
 E 1
 N 0
@@ -2775,7 +2775,7 @@ T    |
 T 10 | impl Debug for Point end
 T    | ^^^^^^^^^^^^^^^^^^^^
 T
-C TestParseImplHeader_QualifiedImplBlock@cd5a72c3
+C parser_126@cd5a72c3
 A check main.nomi
 E 1
 N 0
@@ -2804,7 +2804,7 @@ T   |
 T 4 |   fn to_string(_p: self) -> String
 T   |                    ^^^^
 T
-C TestParseImplHeader_QualifiedPlainFunctionRejected@b92d3754
+C parser_127@b92d3754
 A check main.nomi
 E 1
 N 0
@@ -2831,7 +2831,7 @@ T   |
 T 4 |   fn Display.to_string(p: self) -> String
 T   |              ^^^^^^^^^
 T
-C TestParseImplHeader_StructBody@65f1b9c2
+C parser_128@65f1b9c2
 A check main.nomi
 E 1
 N 0
@@ -2859,7 +2859,7 @@ T   |
 T 9 |   fn to_string(_p: self) -> String
 T   |                    ^^^^
 T
-C TestParseImplHeader_TagBeforeConformanceRejected@bc405aa6
+C parser_129@bc405aa6
 A check main.nomi
 E 1
 N 0
@@ -2879,7 +2879,7 @@ T   |
 T 4 |   @impl Display
 T   |    ^^^^
 T
-C TestParseImplHeader_TagBeforeEnumVariantRejected@e11ee01c
+C parser_130@e11ee01c
 A check main.nomi
 E 1
 N 0
@@ -2897,7 +2897,7 @@ T   |
 T 2 |   @impl Display
 T   |    ^^^^
 T
-C TestParseImplHeader_TagBeforeStructFieldRejected@18ac5e21
+C parser_131@18ac5e21
 A check main.nomi
 E 1
 N 0
@@ -2915,7 +2915,7 @@ T   |
 T 2 |   @impl Display
 T   |    ^^^^
 T
-C TestParseImplHeader_TopLevelImplementsForRejected@aaa198d0
+C parser_132@aaa198d0
 A check main.nomi
 E 1
 N 0
@@ -2938,7 +2938,7 @@ T   |
 T 2 |   fn to_string(m: self) -> String { "$" }
 T   |                                   ^
 T
-C TestParseImplHeader_TypeBodyImplRejected@4a2927fb
+C parser_133@4a2927fb
 A check main.nomi
 E 1
 N 0
@@ -2963,7 +2963,7 @@ T   |
 T 3 |     fn to_string(f: Bar) -> String { "x" }
 T   |                                    ^
 T
-C TestParseImportAllowsDottedDrillThrough@5cfbcb55
+C parser_134@5cfbcb55
 A check main.nomi
 E 1
 N 0
@@ -2997,7 +2997,7 @@ T   |
 T 1 | import std::option.Option.{Some, None}
 T   |                                  ^^^^
 T
-C TestParseImportAllowsDottedSelectorInsideOwnerBrace@7f191b92
+C parser_135@7f191b92
 A check main.nomi
 E 1
 N 0
@@ -3018,7 +3018,7 @@ T   |
 T 1 | import std::json: Json.{self, Case.Camel}
 T   |                         ^^^^
 T
-C TestParseImportAllowsDottedSingleSelective@751a6920
+C parser_136@751a6920
 A check main.nomi
 E 1
 N 0
@@ -3034,7 +3034,7 @@ T   |
 T 1 | import models.User
 T   |        ^^^^^^
 T
-C TestParseImportAllowsKeywordPathSegment@1469cba9
+C parser_137@1469cba9
 A check main.nomi
 E 1
 N 0
@@ -3050,7 +3050,7 @@ T   |
 T 1 | import std::defer: Defer
 T   |        ^^^^^^^^^^
 T
-C TestParseImportAllowsWrappedSelectorList@2c7174ba
+C parser_138@2c7174ba
 A check main.nomi
 E 1
 N 0
@@ -3082,7 +3082,7 @@ T   |
 T 4 |   Error
 T   |   ^^^^^
 T
-C TestParseImportColonSelectorList@1aefc2c7
+C parser_139@1aefc2c7
 A check main.nomi
 E 1
 N 0
@@ -3104,7 +3104,7 @@ T   |
 T 1 | import api: PublicApi.{self, some_child}, InternalApi.{self, another_child}
 T   |        ^^^
 T
-C TestParseImportRejectsDottedKeywordPathSegment@cf489241
+C parser_140@cf489241
 A check main.nomi
 E 1
 N 0
@@ -3120,7 +3120,7 @@ T   |
 T 1 | import std.defer: Defer
 T   |        ^^^
 T
-C TestParseImportSlashPaths@41b56abb
+C parser_141@41b56abb
 A check main.nomi
 E 1
 N 0
@@ -3135,7 +3135,7 @@ T   |
 T 1 | import std::lists
 T   |             ^^^^^
 T
-C TestParseImportSlashPaths@57c4e53e
+C parser_142@57c4e53e
 A check main.nomi
 E 1
 N 0
@@ -3156,7 +3156,7 @@ T   |
 T 1 | import std::lists.{head, tail}
 T   |                          ^^^^
 T
-C TestParseImportSlashPaths@881335dc
+C parser_143@881335dc
 A check main.nomi
 E 1
 N 0
@@ -3171,7 +3171,7 @@ T   |
 T 1 | import std::io.print
 T   |                ^^^^^
 T
-C TestParseImportSlashPaths@bd011d43
+C parser_144@bd011d43
 A check main.nomi
 E 1
 N 0
@@ -3204,7 +3204,7 @@ T   |
 T 1 | import std::option.Option.{Some, None}
 T   |                                  ^^^^
 T
-C TestParseImportSlashPaths@dddec4be
+C parser_145@dddec4be
 A check main.nomi
 E 1
 N 0
@@ -3219,7 +3219,7 @@ T   |
 T 1 | import models::users.User
 T   |        ^^^^^^^^^^^^^
 T
-C TestParseImportTreatsDotAsSelector@315c9ed8
+C parser_146@315c9ed8
 A check main.nomi
 E 1
 N 0
@@ -3236,7 +3236,7 @@ T 1 | import std.io
 T   |        ^^^
 T   = help: did you mean `import std::io`?
 T
-C TestParseOnce_NoAnnotation@58c4b86a
+C parser_147@58c4b86a
 A check main.nomi
 E 0
 N 0
@@ -3246,7 +3246,7 @@ S once max_retries = 3
 S
 T ok main.nomi
 T
-C TestParseOnce_WithAnnotation@ac0b5cb3
+C parser_148@ac0b5cb3
 A check main.nomi
 E 0
 N 0
@@ -3256,7 +3256,7 @@ S once default_port: Int = 8080
 S
 T ok main.nomi
 T
-C TestParsePipeDbgFinalStageBeforeNextStatement@81de33b1
+C parser_149@81de33b1
 A check main.nomi
 E 1
 N 0
@@ -3277,7 +3277,7 @@ T 5 |   value = 4
 T   |   ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestParsePubBeforeUnsupportedTokenErrors@cfab9ff2
+C parser_150@cfab9ff2
 A check main.nomi
 E 1
 N 0
@@ -3292,7 +3292,7 @@ T   |
 T 1 | pub 42
 T   | ^^^
 T
-C TestParsePubExternFn@374751a2
+C parser_151@374751a2
 A check main.nomi
 E 1
 N 0
@@ -3305,7 +3305,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - println	(entry:1:13)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestParsePubExternType@5f4c26b6
+C parser_152@5f4c26b6
 A check main.nomi
 E 0
 N 0
@@ -3315,7 +3315,7 @@ S pub host type Regex end
 S
 T ok main.nomi
 T
-C TestParsePubFn@62ec3b9f
+C parser_153@62ec3b9f
 A check main.nomi
 E 0
 N 0
@@ -3327,7 +3327,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParsePubInterface@6d8d8b9c
+C parser_154@6d8d8b9c
 A check main.nomi
 E 1
 N 0
@@ -3344,7 +3344,7 @@ T   |
 T 1 | pub interface Display
 T   |               ^^^^^^^
 T
-C TestParsePubTypeDistinct@c302d119
+C parser_155@c302d119
 A check main.nomi
 E 0
 N 0
@@ -3354,7 +3354,7 @@ S pub type UserId Int end
 S
 T ok main.nomi
 T
-C TestParsePubTypeEnum@a8507f2e
+C parser_156@a8507f2e
 A check main.nomi
 E 0
 N 0
@@ -3367,7 +3367,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParsePubTypeStruct@e5b01375
+C parser_157@e5b01375
 A check main.nomi
 E 0
 N 0
@@ -3380,7 +3380,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParsePubTypealias@68666f13
+C parser_158@68666f13
 A check main.nomi
 E 0
 N 0
@@ -3390,7 +3390,7 @@ S pub typealias Id String
 S
 T ok main.nomi
 T
-C TestParseRange_FullFormIsNoValue@c23dc457
+C parser_159@c23dc457
 A check main.nomi
 E 1
 N 0
@@ -3406,7 +3406,7 @@ T 1 | (..)
 T   |  ^^
 T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
 T
-C TestParseRange_NoEndRejected@e26043c5
+C parser_160@e26043c5
 A check main.nomi
 E 1
 N 0
@@ -3421,7 +3421,7 @@ T   |
 T 1 | (1..)
 T   |   ^^
 T
-C TestParseRange_NoStartInclusiveRejected@5c07c2ce
+C parser_161@5c07c2ce
 A check main.nomi
 E 1
 N 0
@@ -3436,7 +3436,7 @@ T   |
 T 1 | ..=5
 T   | ^^^
 T
-C TestParseRejectsAttachedTestWithoutAssertion@7cbffd7c
+C parser_162@7cbffd7c
 A check main.nomi
 E 1
 N 0
@@ -3459,7 +3459,7 @@ T   |
 T 2 | fn answer() -> Int { 42 }
 T   |                    ^
 T
-C TestParseRejectsGroupWithoutAssertion@683387bd
+C parser_163@683387bd
 A check main.nomi
 E 1
 N 0
@@ -3479,7 +3479,7 @@ T   |
 T 2 |   test "only setup"
 T   |   ^^^^
 T
-C TestParseRejectsSingleElementTuple@f8e01072
+C parser_164@f8e01072
 A check main.nomi
 E 1
 N 0
@@ -3494,7 +3494,7 @@ T   |
 T 1 | (42,)
 T   | ^
 T
-C TestParseRejectsTestWithoutAssertion@c148ad94
+C parser_165@c148ad94
 A check main.nomi
 E 1
 N 0
@@ -3512,7 +3512,7 @@ T   |
 T 1 | test "only setup"
 T   | ^^^^
 T
-C TestParseReturn@88b827a1
+C parser_166@88b827a1
 A check main.nomi
 E 1
 N 0
@@ -3531,7 +3531,7 @@ T 1 | fn f(x)
 T   |      ^
 T   = help: write `x: Type`; only a lambda's parameter types may be left out
 T
-C TestParseReturnBare@ee17f7ad
+C parser_167@ee17f7ad
 A check main.nomi
 E 1
 N 0
@@ -3549,7 +3549,7 @@ T 2 |     return
 T   |     ^^^^^^
 T   = help: remove it; if the function isn't written yet, write `todo` instead
 T
-C TestParseSourceDeriveRejectedOnTypeDecls@21ce35fa
+C parser_168@21ce35fa
 A check main.nomi
 E 1
 N 0
@@ -3571,7 +3571,7 @@ T   |
 T 2 | struct Point { x: Int; y: Int }
 T   |              ^
 T
-C TestParseSourceDeriveRejectedOnTypeDecls@2c66771d
+C parser_169@2c66771d
 A check main.nomi
 E 1
 N 0
@@ -3593,7 +3593,7 @@ T   |
 T 2 | enum Color { Red; Green; Blue }
 T   |            ^
 T
-C TestParseSourceDeriveRejectedOnTypeDecls@dfc90ab8
+C parser_170@dfc90ab8
 A check main.nomi
 E 1
 N 0
@@ -3609,7 +3609,7 @@ T   |
 T 1 | @derive Hashable
 T   |  ^^^^^^
 T
-C TestParseStdlibDeclarations@5935e18c
+C parser_171@5935e18c
 A check main.nomi
 E 1
 N 0
@@ -3632,7 +3632,7 @@ T   |
 T 5 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestParseStripsBlankLineBetweenAttachedTestAndDeclaration@073e9138
+C parser_172@073e9138
 A check main.nomi
 E 0
 N 0
@@ -3647,7 +3647,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseStripsBlankLineBetweenAttachedTestBlocks@719c8f5d
+C parser_173@719c8f5d
 A check main.nomi
 E 0
 N 0
@@ -3664,7 +3664,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTestsBootExpression@ce316d5d
+C parser_174@ce316d5d
 A check main.nomi
 E 1
 N 0
@@ -3719,7 +3719,7 @@ T   |
 T 7 |     assert AppEnv.label == "test"
 T   |            ^^^^^^
 T
-C TestParseTestsSetupExpression@b58f64ad
+C parser_175@b58f64ad
 A check main.nomi
 E 1
 N 0
@@ -3747,7 +3747,7 @@ T   |
 T 4 |   test "reads setup", {name:}
 T   |                       ^
 T
-C TestParseTopLevelInherentImplAccepted@9e3c3313
+C parser_176@9e3c3313
 A check main.nomi
 E 1
 N 0
@@ -3785,7 +3785,7 @@ T   |
 T 4 |       panic("x")
 T   |       ^^^^^
 T
-C TestParseTypeAlias@845b92e7
+C parser_177@845b92e7
 A check main.nomi
 E 0
 N 0
@@ -3795,7 +3795,7 @@ S pub typealias Name String
 S
 T ok main.nomi
 T
-C TestParseTypeAliasPrivate@d1e6d61e
+C parser_178@d1e6d61e
 A check main.nomi
 E 1
 N 0
@@ -3810,7 +3810,7 @@ T   |
 T 1 | typealias name String
 T   |           ^^^^
 T
-C TestParseTypeAlias_EqualsSignIsReportedAtIt@56648679
+C parser_179@56648679
 A check main.nomi
 E 1
 N 0
@@ -3825,7 +3825,7 @@ T   |
 T 1 | typealias X = Int
 T   |             ^
 T
-C TestParseTypeAlias_EqualsSignIsReportedAtIt@72a2e9e2
+C parser_180@72a2e9e2
 A check main.nomi
 E 1
 N 0
@@ -3840,7 +3840,7 @@ T   |
 T 1 | pub typealias Handler = (String) -> String
 T   |                       ^
 T
-C TestParseTypeAlias_EqualsSignIsReportedAtIt@7fd2718f
+C parser_181@7fd2718f
 A check main.nomi
 E 1
 N 0
@@ -3855,7 +3855,7 @@ T   |
 T 1 | type X = Int
 T   |        ^
 T
-C TestParseTypeAlias_EqualsSignIsReportedAtIt@d8a9b470
+C parser_182@d8a9b470
 A check main.nomi
 E 1
 N 0
@@ -3870,7 +3870,7 @@ T   |
 T 1 | type Tagged<T> = (String, T) end
 T   |                ^
 T
-C TestParseTypeAlias_HasNoRule@02d2cba9
+C parser_183@02d2cba9
 A check main.nomi
 E 1
 N 0
@@ -3886,7 +3886,7 @@ T   |
 T 1 | typealias Small Int when fn n -> n < 10
 T   |                     ^^^^
 T
-C TestParseTypeAlias_MultiBound@a26c9352
+C parser_184@a26c9352
 A check main.nomi
 E 1
 N 0
@@ -3907,7 +3907,7 @@ T   |
 T 1 | typealias Foo A and B
 T   |                     ^
 T
-C TestParseTypeAlias_MultiBound_ThreeWay@79a06ab1
+C parser_185@79a06ab1
 A check main.nomi
 E 1
 N 0
@@ -3934,7 +3934,7 @@ T   |
 T 1 | typealias Foo A and B and C
 T   |                           ^
 T
-C TestParseTypeAlias_SingleType_StillWorks@ed1ab8f8
+C parser_186@ed1ab8f8
 A check main.nomi
 E 0
 N 0
@@ -3944,7 +3944,7 @@ S typealias Name String
 S
 T ok main.nomi
 T
-C TestParseTypeAlias_TakesTypeParametersAndABound@7f9ed651
+C parser_187@7f9ed651
 A check main.nomi
 E 1
 N 0
@@ -3962,7 +3962,7 @@ T   |
 T 3 | typealias Tagged<T> (T, Priced and Costed)
 T   |                         ^^^^^^
 T
-C TestParseTypeDeclarations_WhereClause@c5c2c1b1
+C parser_188@c5c2c1b1
 A check main.nomi
 E 0
 N 0
@@ -3986,7 +3986,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeDef@7d6480e6
+C parser_189@7d6480e6
 A check main.nomi
 E 0
 N 0
@@ -3996,7 +3996,7 @@ S type Id Int end
 S
 T ok main.nomi
 T
-C TestParseTypeDefZeroSized@e2e9a358
+C parser_190@e2e9a358
 A check main.nomi
 E 0
 N 0
@@ -4006,7 +4006,7 @@ S type Expired end
 S
 T ok main.nomi
 T
-C TestParseTypeExpr_Generic@bedfdec4
+C parser_191@bedfdec4
 A check main.nomi
 E 1
 N 0
@@ -4024,7 +4024,7 @@ T 2 |     x
 T   |     ^
 T   = note: the return type is declared here: main.nomi:1:25
 T
-C TestParseTypeExpr_Simple@c31ccb72
+C parser_192@c31ccb72
 A check main.nomi
 E 0
 N 0
@@ -4036,7 +4036,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseWithRecovery_MultipleFunctions@06a68fb7
+C parser_193@06a68fb7
 A check main.nomi
 E 1
 N 0
@@ -4057,7 +4057,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseWithRecovery_NoErrors@49bb455a
+C parser_194@49bb455a
 A check main.nomi
 E 1
 N 0
@@ -4074,7 +4074,7 @@ T   |
 T 1 | fn Add(x: Int, y: Int) -> Int
 T   |    ^^^
 T
-C TestParseWithRecovery_SkipsToNextDeclaration@8fe2aca6
+C parser_195@8fe2aca6
 A check main.nomi
 E 1
 N 0
@@ -4095,7 +4095,7 @@ T   |
 T 1 | type { invalid }
 T   | ^^^^
 T
-C TestParser_AnonStructTypeInFunctionParam@c25aa34f
+C parser_196@c25aa34f
 A check main.nomi
 E 0
 N 0
@@ -4108,7 +4108,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_AnonStructTypeInGenericArg@7391c909
+C parser_197@7391c909
 A check main.nomi
 E 0
 N 0
@@ -4121,7 +4121,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_AnonStructTypeInTuple@aacf5c14
+C parser_198@aacf5c14
 A check main.nomi
 E 0
 N 0
@@ -4132,7 +4132,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_AnonStructType_RequiresSeparatorBetweenFields@c87f24bd
+C parser_199@c87f24bd
 A check main.nomi
 E 1
 N 0
@@ -4148,7 +4148,7 @@ T   |
 T 1 | fn f(p: {a: Int b: Int}) -> Int { p.a }
 T   |                 ^
 T
-C TestParser_EnumDef_EmbedsVariant@2b055278
+C parser_200@2b055278
 A check main.nomi
 E 1
 N 0
@@ -4166,7 +4166,7 @@ T   |
 T 2 |     embeds Circle
 T   |            ^^^^^^
 T
-C TestParser_EnumDef_EmptyBodyRejected@a733ceff
+C parser_201@a733ceff
 A check main.nomi
 E 1
 N 0
@@ -4181,7 +4181,7 @@ T   |
 T 1 | enum Foo {}
 T   |          ^
 T
-C TestParser_EnumDef_Generic@70c5790f
+C parser_202@70c5790f
 A check main.nomi
 E 1
 N 0
@@ -4199,7 +4199,7 @@ T   |
 T 1 | pub enum Option<T>
 T   |          ^^^^^^
 T
-C TestParser_EnumDef_SingleVariant@a17b0ee1
+C parser_203@a17b0ee1
 A check main.nomi
 E 0
 N 0
@@ -4211,7 +4211,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_EnumDef_StructPayloadVariant@a0c0b008
+C parser_204@a0c0b008
 A check main.nomi
 E 0
 N 0
@@ -4224,7 +4224,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_EnumSingleVariant@ab4d9816
+C parser_205@ab4d9816
 A check main.nomi
 E 0
 N 0
@@ -4236,7 +4236,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Enum_AllVariantKinds@e409b7b6
+C parser_206@e409b7b6
 A check main.nomi
 E 1
 N 0
@@ -4256,7 +4256,7 @@ T   |
 T 5 |   embeds Polygon
 T   |          ^^^^^^^
 T
-C TestParser_Enum_CommaRejected@57d24d59
+C parser_207@57d24d59
 A check main.nomi
 E 1
 N 0
@@ -4271,7 +4271,7 @@ T   |
 T 1 | enum Shape { Circle, Square }
 T   |            ^
 T
-C TestParser_Enum_PipeAlternationRejected@240dec56
+C parser_208@240dec56
 A check main.nomi
 E 1
 N 0
@@ -4286,7 +4286,7 @@ T   |
 T 1 | enum Shape { Circle | Square }
 T   |            ^
 T
-C TestParser_LiteralAttach_ModuleQualifiedHeadLeavesMemberAccessAlone@98bc4bbc
+C parser_209@98bc4bbc
 A check main.nomi
 E 1
 N 0
@@ -4304,7 +4304,7 @@ T   |
 T 2 |   a.b.Outer{v: 1}
 T   |            ^
 T
-C TestParser_StructDef_Basic@1924b3e3
+C parser_210@1924b3e3
 A check main.nomi
 E 0
 N 0
@@ -4317,7 +4317,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_StructDef_FieldDefault@0075dc5b
+C parser_211@0075dc5b
 A check main.nomi
 E 0
 N 0
@@ -4329,7 +4329,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_StructDef_Generic@1918515c
+C parser_212@1918515c
 A check main.nomi
 E 0
 N 0
@@ -4341,7 +4341,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_StructDef_Private@03961608
+C parser_213@03961608
 A check main.nomi
 E 0
 N 0
@@ -4353,7 +4353,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_StructKeyword@a641e5a1
+C parser_214@a641e5a1
 A check main.nomi
 E 0
 N 0
@@ -4366,7 +4366,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Struct_TypeIdentFieldRejected@a97a6a87
+C parser_215@a97a6a87
 A check main.nomi
 E 1
 N 0
@@ -4381,7 +4381,7 @@ T   |
 T 1 | struct Shape { Circle | Square }
 T   |              ^
 T
-C TestParser_TypeAlias_BoundAlias_NoEqualsSign@1248ae91
+C parser_216@1248ae91
 A check main.nomi
 E 1
 N 0
@@ -4402,7 +4402,7 @@ T   |
 T 1 | typealias ShowAndTag Showable and Tagged
 T   |                                   ^^^^^^
 T
-C TestParser_TypeAlias_NoEqualsSign@3e285a26
+C parser_217@3e285a26
 A check main.nomi
 E 0
 N 0
@@ -4412,7 +4412,7 @@ S pub typealias Handler (String, String) -> Result<String, String>
 S
 T ok main.nomi
 T
-C TestParser_TypeAlias_OldFormRejected@5e299b98
+C parser_218@5e299b98
 A check main.nomi
 E 1
 N 0
@@ -4427,7 +4427,7 @@ T   |
 T 1 | typealias Handler = (String, String) -> Result<String, String>
 T   |                   ^
 T
-C TestParser_Variant_BareUnchanged@c393382b
+C parser_219@c393382b
 A check main.nomi
 E 0
 N 0
@@ -4439,7 +4439,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_EmbedUnchanged@86cf158d
+C parser_220@86cf158d
 A check main.nomi
 E 1
 N 0
@@ -4456,7 +4456,7 @@ T   |
 T 2 |     embeds Rect
 T   |            ^^^^
 T
-C TestParser_Variant_NoMultiPositionalViaSpace@4cddc352
+C parser_221@4cddc352
 A check main.nomi
 E 1
 N 0
@@ -4471,7 +4471,7 @@ T   |
 T 1 | enum Token { Foo Int Int }
 T   |            ^
 T
-C TestParser_Variant_OldDoubleParens_StillParses@f00e7f14
+C parser_222@f00e7f14
 A check main.nomi
 E 0
 N 0
@@ -4483,7 +4483,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_OldMultiArgParens_NowParses@115fa400
+C parser_223@115fa400
 A check main.nomi
 E 0
 N 0
@@ -4495,7 +4495,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_OldParenForm_StillParses@1a96e877
+C parser_224@1a96e877
 A check main.nomi
 E 0
 N 0
@@ -4507,7 +4507,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_PayloadTypeExpr_Function@87737ebb
+C parser_225@87737ebb
 A check main.nomi
 E 0
 N 0
@@ -4519,7 +4519,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_PayloadTypeExpr_Generic@05c59126
+C parser_226@05c59126
 A check main.nomi
 E 0
 N 0
@@ -4531,7 +4531,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_PayloadTypeExpr_Map@43e6ffc1
+C parser_227@43e6ffc1
 A check main.nomi
 E 0
 N 0
@@ -4543,7 +4543,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_PayloadTypeExpr_Primitive@133a641b
+C parser_228@133a641b
 A check main.nomi
 E 0
 N 0
@@ -4555,7 +4555,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_PayloadTypeExpr_Tuple@5044f54b
+C parser_229@5044f54b
 A check main.nomi
 E 0
 N 0
@@ -4567,7 +4567,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParser_Variant_StructPayload_HasSpace@20f8d959
+C parser_230@20f8d959
 A check main.nomi
 E 0
 N 0
@@ -4579,7 +4579,7 @@ S end
 S
 T ok main.nomi
 T
-C TestPatternAssertionBindingEnumPattern@c6c1819f
+C parser_231@c6c1819f
 A check main.nomi
 E 1
 N 0
@@ -4595,7 +4595,7 @@ T 1 | assert Error.InvalidFormat(_) = error
 T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: bind each value with its own `once name = ...`, or move the binding into a function
 T
-C TestQualifiedGenericType@c5adc9f1
+C parser_232@c5adc9f1
 A check main.nomi
 E 1
 N 0
@@ -4612,7 +4612,7 @@ T   |
 T 1 | fn foo(xs: io.List<Int>)
 T   |               ^^^^^^^
 T
-C TestQualifiedTypeAnnotation@587dfb29
+C parser_233@587dfb29
 A check main.nomi
 E 1
 N 0
@@ -4635,7 +4635,7 @@ T   |
 T 1 | fn foo(r: io.Reader) -> io.Writer
 T   |                         ^^
 T
-C TestQualifiedTypeDeclarationAndDestructure@5eb615a8
+C parser_234@5eb615a8
 A check main.nomi
 E 0
 N 0
@@ -4652,7 +4652,7 @@ S
 S
 T ok main.nomi
 T
-C TestSelfPatternsAndConstruction@53df26e0
+C parser_235@53df26e0
 A check main.nomi
 E 1
 N 0
@@ -4672,7 +4672,7 @@ T   |
 T 3 |     self -> 1
 T   |     ^^^^
 T
-C TestSelfPatternsAndConstruction@a55ef6e0
+C parser_236@a55ef6e0
 A check main.nomi
 E 0
 N 0
@@ -4691,7 +4691,7 @@ S end
 S
 T ok main.nomi
 T
-C TestStructDefPrivate@82f5cc2e
+C parser_237@82f5cc2e
 A check main.nomi
 E 0
 N 0
@@ -4703,7 +4703,7 @@ S end
 S
 T ok main.nomi
 T
-C TestStructDefPublic@e1cd389c
+C parser_238@e1cd389c
 A check main.nomi
 E 0
 N 0
@@ -4715,7 +4715,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTrailingPositionalAfterNamed@1bad7ad8
+C parser_239@1bad7ad8
 A check main.nomi
 E 1
 N 0
@@ -4730,7 +4730,7 @@ T   |
 T 1 | connect(port: 3000, "localhost", 30)
 T   | ^^^^^^^
 T
-C TestTrailingPositionalAfterNamed@858fa80c
+C parser_240@858fa80c
 A check main.nomi
 E 1
 N 0
@@ -4745,7 +4745,7 @@ T   |
 T 1 | each_with(max: 8, [1, 2], double)
 T   | ^^^^^^^^^
 T
-C TestUnmatchedParen@1ac16792
+C parser_241@1ac16792
 A check main.nomi
 E 1
 N 0
@@ -4760,7 +4760,7 @@ T   |
 T 1 | (1 + 2
 T   |       ^
 T
-C TestWhereClause_OrBoundIsRefused@048c0e08
+C parser_242@048c0e08
 A check main.nomi
 E 1
 N 0

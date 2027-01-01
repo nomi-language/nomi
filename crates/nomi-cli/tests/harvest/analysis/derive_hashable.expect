@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@1bd84b8a
+C derive_hashable_001@1bd84b8a
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 9 | derive Hashable for K
 T   |        ^^^^^^^^
 T   = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@6c4c8798
+C derive_hashable_002@6c4c8798
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T 12 | derive Hashable for K
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K<P>` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@7ab522a2
+C derive_hashable_003@7ab522a2
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 11 | derive Hashable for K
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@abfedaca
+C derive_hashable_004@abfedaca
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T 12 | derive Hashable for K
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@b0fa57c3
+C derive_hashable_005@b0fa57c3
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T 11 | derive Hashable for K
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@ba88fd40
+C derive_hashable_006@ba88fd40
 A check main.nomi
 E 1
 N 0
@@ -169,7 +169,7 @@ T 12 | derive Hashable for K<P> where P: Hashable
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K<P>` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_BesideAWrittenEquatableIsAnError@c6759dc9
+C derive_hashable_007@c6759dc9
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T 12 | derive Hashable for K
 T    |        ^^^^^^^^
 T    = help: write `impl Hashable for K<P>` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_TheEquatableIsInAnotherFile@e25651da
+C derive_hashable_008@e25651da
 A check main.nomi
 E 1
 N 0
@@ -238,7 +238,7 @@ T 5 | derive Hashable for K
 T   |        ^^^^^^^^
 T   = help: write `impl Hashable for K` whose `hash` reads only what `equal?` compares, in place of the derive
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@1003b551
+C derive_hashable_009@1003b551
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@16b231a4
+C derive_hashable_010@16b231a4
 A check main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@299c3164
+C derive_hashable_011@299c3164
 A check main.nomi
 E 0
 N 0
@@ -299,7 +299,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@3594b5e5
+C derive_hashable_012@3594b5e5
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@69632b4a
+C derive_hashable_013@69632b4a
 A check main.nomi
 E 0
 N 0
@@ -334,7 +334,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveHashable_TheOtherPairsAreAccepted@b7cb62e0
+C derive_hashable_014@b7cb62e0
 A check main.nomi
 E 0
 N 0

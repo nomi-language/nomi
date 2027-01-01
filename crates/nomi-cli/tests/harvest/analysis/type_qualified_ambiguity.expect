@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestTypeQualifiedCall_ASameNamedTypeElsewhereIsNoRival@2534ec9e
+C type_qualified_ambiguity_001@2534ec9e
 A check main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@1d637d6a
+C type_qualified_ambiguity_002@1d637d6a
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@30c9678f
+C type_qualified_ambiguity_003@30c9678f
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@3d843efe
+C type_qualified_ambiguity_004@3d843efe
 A check main.nomi
 E 0
 N 0
@@ -229,7 +229,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@44e24a0f
+C type_qualified_ambiguity_005@44e24a0f
 A check main.nomi
 E 0
 N 0
@@ -267,7 +267,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@5a658cb9
+C type_qualified_ambiguity_006@5a658cb9
 A check main.nomi
 E 1
 N 0
@@ -310,7 +310,7 @@ T    |
 T 27 |     _x: Int = String.uppercase("abc")
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@5b98ee4f
+C type_qualified_ambiguity_007@5b98ee4f
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@609bd398
+C type_qualified_ambiguity_008@609bd398
 A check main.nomi
 E 1
 N 0
@@ -438,7 +438,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@75748429
+C type_qualified_ambiguity_009@75748429
 A check main.nomi
 E 1
 N 0
@@ -499,7 +499,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@77f923c7
+C type_qualified_ambiguity_010@77f923c7
 A check main.nomi
 E 0
 N 0
@@ -537,7 +537,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@83f364eb
+C type_qualified_ambiguity_011@83f364eb
 A check main.nomi
 E 1
 N 0
@@ -580,7 +580,7 @@ T    |
 T 27 |     _x: String = List.length([1, 2])
 T    |                  ^^^^^^^^^^^^^^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@99b1c5ae
+C type_qualified_ambiguity_012@99b1c5ae
 A check main.nomi
 E 0
 N 0
@@ -618,7 +618,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@a9b3d1dc
+C type_qualified_ambiguity_013@a9b3d1dc
 A check main.nomi
 E 1
 N 0
@@ -679,7 +679,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@acf766cd
+C type_qualified_ambiguity_014@acf766cd
 A check main.nomi
 E 1
 N 0
@@ -734,7 +734,7 @@ T   |
 T 3 |     shouty.{Shouty, Sized}
 T   |                     ^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@aebe2672
+C type_qualified_ambiguity_015@aebe2672
 A check main.nomi
 E 0
 N 0
@@ -772,7 +772,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@b3e8e55a
+C type_qualified_ambiguity_016@b3e8e55a
 A check main.nomi
 E 1
 N 0
@@ -821,7 +821,7 @@ T   |
 T 3 |     shouty.{Shouty, Sized}
 T   |             ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@bb7d0097
+C type_qualified_ambiguity_017@bb7d0097
 A check main.nomi
 E 0
 N 0
@@ -859,7 +859,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@c0604b26
+C type_qualified_ambiguity_018@c0604b26
 A check main.nomi
 E 0
 N 0
@@ -897,7 +897,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@d80c2cbe
+C type_qualified_ambiguity_019@d80c2cbe
 A check main.nomi
 E 1
 N 0
@@ -958,7 +958,7 @@ T   |
 T 2 |     shouty
 T   |     ^^^^^^
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@e6bcbba1
+C type_qualified_ambiguity_020@e6bcbba1
 A check main.nomi
 E 0
 N 0
@@ -996,7 +996,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeQualifiedCall_ATypesOwnFunctionBeatsAProgramsImpl@f4e1d7d9
+C type_qualified_ambiguity_021@f4e1d7d9
 A check main.nomi
 E 1
 N 0
@@ -1045,7 +1045,7 @@ T   |
 T 3 |     shouty.{Shouty, Sized}
 T   |                     ^^^^^
 T
-C TestTypeQualifiedCall_AmbiguousThroughAnImplTheCallerCannotSee@e76130f9
+C type_qualified_ambiguity_022@e76130f9
 A check main.nomi
 E 1
 N 0

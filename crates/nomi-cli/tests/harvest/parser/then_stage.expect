@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestThen_Errors@0aeb9686
+C then_stage_001@0aeb9686
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | x = if then 1
 T   |        ^^^^
 T
-C TestThen_Errors@2dd6f477
+C then_stage_002@2dd6f477
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | x = 5 |> then
 T   |          ^^^^
 T
-C TestThen_Errors@68c37711
+C then_stage_003@68c37711
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 1 | x = then fn v -> v
 T   |     ^^^^
 T
-C TestThen_Errors@bd47aacf
+C then_stage_004@bd47aacf
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 1 | x = 5 |> then f
 T   |          ^^^^
 T   = help: write `|> f()` for a function by name
 T
-C TestThen_FunctionByNameIsACall@c4d6c5f8
+C then_stage_005@c4d6c5f8
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 1 | x = 5 |> then 42
 T   |          ^^^^
 T
-C TestThen_FunctionByNameIsACall@ca001a58
+C then_stage_006@ca001a58
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 1 | x = 5 |> then io.print
 T   |          ^^^^
 T   = help: write `|> io.print()` for a function by name
 T
-C TestThen_FunctionByNameIsACall@fcb57b77
+C then_stage_007@fcb57b77
 A check main.nomi
 E 1
 N 0

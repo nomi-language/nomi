@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestFragmentIdentityIsNotAName@682f13d0
+C fragment_001@682f13d0
 A run frag_shadow.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S end
 S
 S
 T
-C TestFragmentIdentityIsNotAName@b4c4e446
+C fragment_002@b4c4e446
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S end
 S
 S
 T
-C TestFragmentInternKeyCarriesTheTypeArguments@de41927a
+C fragment_003@de41927a
 A run prelude_probe.nomi
 E 0
 N 0

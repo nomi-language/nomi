@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestIRTupleDebug_CompletePrograms@0bd83ec3
+C irtupledebug_001@0bd83ec3
 A run main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 T pair
 T (42, "x")
 T
-C TestIRTupleDebug_CompletePrograms@1d176402
+C irtupledebug_002@1d176402
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T dbg line 5: pair = ("Ada", 37)
 T ("Ada", 37)
 T
-C TestIRTupleDebug_CompletePrograms@2af224fb
+C irtupledebug_003@2af224fb
 A run main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ T start
 T dbg line 6: pair = (1, Email("a@b.com"))
 T (1, Email("a@b.com"))
 T
-C TestIRTupleDebug_CompletePrograms@5d1d4164
+C irtupledebug_004@5d1d4164
 A run main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S end
 S
 T ((1, True), ["a", "b"], (2.5, "c"))
 T
-C TestIRTupleDebug_CompletePrograms@aaa672b4
+C irtupledebug_005@aaa672b4
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S end
 S
 T ("a\nb", "a\"b", "a\\b")
 T
-C TestIRTupleDebug_CompletePrograms@ad60e8ab
+C irtupledebug_006@ad60e8ab
 A run main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ T (Coord(1, 2), Unknown)
 T {a: Meters(4), b: 5ft}
 T dbg line 20: (Meters(1), Feet(2)) = (Meters(1), 2ft)
 T
-C TestIRTupleDebug_CompletePrograms@f1428589
+C irtupledebug_007@f1428589
 A run main.nomi
 E 0
 N 0

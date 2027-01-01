@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestPercentLiteralRefusals@261a5971
+C percent_001@261a5971
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | x = 0xFF%
 T   |     ^^^^^
 T
-C TestPercentLiteralRefusals@a21a0544
+C percent_002@a21a0544
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | x = 1__0%
 T   |     ^^^^^
 T
-C TestPercentLiteralRefusals@ae92d8bc
+C percent_003@ae92d8bc
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 1 | x = 250 % 2
 T   |         ^
 T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestPercentLiteralRefusals@b8245d95
+C percent_004@b8245d95
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 1 | x = 1e3%
 T   |     ^^^^
 T
-C TestPercentLiteralRefusals@e5334252
+C percent_005@e5334252
 A check main.nomi
 E 1
 N 0

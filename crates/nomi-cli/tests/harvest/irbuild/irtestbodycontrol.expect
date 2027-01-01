@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 27
 failing 5
-C TestIRTestBody_AssertionOperandLeavesAFunction@eec0d65f
+C irtestbodycontrol_001@eec0d65f
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 T leaving
 T Ok(7)
 T
-C TestIRTestBody_ControlFlowAndConstructorsAgree@e2d3a2c6
+C irtestbodycontrol_002@e2d3a2c6
 A test --all --timeout 0 control_test.nomi
 E 1
 N 10
@@ -231,7 +231,7 @@ T       word
 T         = "three"
 T test result: FAILED. 3 passed, 7 failed
 T
-C TestIRTestBody_RangeRowsAreStructural@0fd13290
+C irtestbodycontrol_003@0fd13290
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -265,7 +265,7 @@ T       Iter.count(r)
 T         = 5
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestIRTestBody_RangeRowsAreStructural@bfae7776
+C irtestbodycontrol_004@bfae7776
 A test --all --timeout 0 control_test.nomi
 E 1
 N 4
@@ -321,7 +321,7 @@ T   1..4
 T   [1..=2, 3..4]
 T test result: FAILED. 1 passed, 3 failed
 T
-C TestIRTestBody_ReturnArmInAssertionSubject@c50a430e
+C irtestbodycontrol_005@c50a430e
 A test --all --timeout 0 control_test.nomi
 E 1
 N 4
@@ -398,7 +398,7 @@ T ok control_test.nomi :: a subject's operand that leaves
 T   operand left
 T test result: FAILED. 3 passed, 1 failed
 T
-C TestIRTestBody_WalkOnlyBoundaries@d9cd47ad
+C irtestbodycontrol_006@d9cd47ad
 A test --all --timeout 0 boundary_test.nomi
 E 0
 N 2
@@ -419,7 +419,7 @@ T ok boundary_test.nomi :: two vectors compared with ==
 T ok boundary_test.nomi :: two lists of a distinct compared with ==
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRTestBody_WalkOnlyCasesKeepDeclarationOrder@bb7139c3
+C irtestbodycontrol_007@bb7139c3
 A test --all --timeout 0 control_test.nomi
 E 1
 N 5

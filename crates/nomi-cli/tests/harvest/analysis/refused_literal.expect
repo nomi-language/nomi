@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 41
 declared-cases 0
 failing 0
-C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@56fa1c25
+C refused_literal_001@56fa1c25
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T    |
 T 68 |     _a: String = takes("x")
 T    |                  ^^^^^^^^^^
 T
-C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@c0ed7b9b
+C refused_literal_002@c0ed7b9b
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T    |
 T 68 |     _a: String = Port(5)
 T    |                  ^^^^^^^
 T
-C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@ef27d465
+C refused_literal_003@ef27d465
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T    |
 T 68 |     _a: String = Few([1])
 T    |                  ^^^^^^^^
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@0e10662e
+C refused_literal_004@0e10662e
 A check main.nomi
 E 1
 N 0
@@ -356,7 +356,7 @@ T 68 |     _a = Stock(Few(xs))
 T    |                    ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@176d69a0
+C refused_literal_005@176d69a0
 A check main.nomi
 E 1
 N 0
@@ -448,7 +448,7 @@ T 68 |     _a: List<One> = [Few(xs)]
 T    |                          ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@5d1c53e4
+C refused_literal_006@5d1c53e4
 A check main.nomi
 E 1
 N 0
@@ -540,7 +540,7 @@ T 68 |     _a = One(Few(xs))
 T    |                  ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@71e40c69
+C refused_literal_007@71e40c69
 A check main.nomi
 E 1
 N 0
@@ -632,7 +632,7 @@ T 68 |     _a: Near = Ordered(1, n)
 T    |                           ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@790c0ad0
+C refused_literal_008@790c0ad0
 A check main.nomi
 E 1
 N 0
@@ -724,7 +724,7 @@ T 68 |     _a: Option<One> = Some(Few(xs))
 T    |                                ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@7a1cc8d6
+C refused_literal_009@7a1cc8d6
 A check main.nomi
 E 1
 N 0
@@ -816,7 +816,7 @@ T 68 |     _a = takes(Few(xs))
 T    |                    ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@969edd05
+C refused_literal_010@969edd05
 A check main.nomi
 E 1
 N 0
@@ -908,7 +908,7 @@ T 68 |     _a = Smallest(Smaller(Small(n)))
 T    |                                 ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a2b2c1ac
+C refused_literal_011@a2b2c1ac
 A check main.nomi
 E 1
 N 0
@@ -1000,7 +1000,7 @@ T 68 |     _a = Span{low: Small(n), high: Small(2)}
 T    |                          ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a38bf8ef
+C refused_literal_012@a38bf8ef
 A check main.nomi
 E 1
 N 0
@@ -1092,7 +1092,7 @@ T 68 |     _a: Smalls = [Small(n)]
 T    |                         ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a4882ce9
+C refused_literal_013@a4882ce9
 A check main.nomi
 E 1
 N 0
@@ -1184,7 +1184,7 @@ T 68 |     _a = Tight(Ordered(1, n))
 T    |                           ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@b47d4b33
+C refused_literal_014@b47d4b33
 A check main.nomi
 E 1
 N 0
@@ -1276,7 +1276,7 @@ T 68 |     _a: One = xs |> Few()
 T    |               ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@e2ac2c6e
+C refused_literal_015@e2ac2c6e
 A check main.nomi
 E 1
 N 0
@@ -1368,7 +1368,7 @@ T 68 |     _a = Team{lead: Few(xs)}
 T    |                         ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f0560e86
+C refused_literal_016@f0560e86
 A check main.nomi
 E 1
 N 0
@@ -1460,7 +1460,7 @@ T 68 |     _a = Duo(1, Small(n))
 T    |                       ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f59d34a6
+C refused_literal_017@f59d34a6
 A check main.nomi
 E 1
 N 0
@@ -1552,7 +1552,7 @@ T 68 |     _a = Squad([Small(n)])
 T    |                       ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f8e8fb61
+C refused_literal_018@f8e8fb61
 A check main.nomi
 E 1
 N 0
@@ -1644,7 +1644,7 @@ T 68 |     Few(xs)
 T    |         ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@fafe808b
+C refused_literal_019@fafe808b
 A check main.nomi
 E 1
 N 0
@@ -1736,7 +1736,7 @@ T 68 |     _a: One = Few(xs)
 T    |                   ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@185363d5
+C refused_literal_020@185363d5
 A check main.nomi
 E 1
 N 0
@@ -1770,7 +1770,7 @@ T    |
 T 18 |     _a: Narrow = {low: 1, step: 1}
 T    |                  ^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@428a0a6a
+C refused_literal_021@428a0a6a
 A check main.nomi
 E 1
 N 0
@@ -1804,7 +1804,7 @@ T    |
 T 18 |     _a: Reach = {low: 1, step: 1}
 T    |                 ^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@751d288e
+C refused_literal_022@751d288e
 A check main.nomi
 E 1
 N 0
@@ -1838,7 +1838,7 @@ T    |
 T 18 |     _a = Narrow{low: 1, step: 1}
 T    |          ^^^^^^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@8a40677d
+C refused_literal_023@8a40677d
 A check main.nomi
 E 1
 N 0
@@ -1873,7 +1873,7 @@ T 18 |     _a = Reach{low: 1, high: 2}
 T    |          ^^^^^
 T    = help: build a Reach from values known only when the program runs with `Reach.option_from({...})`, an `Option<Reach>`, which checks `fn r -> r.low <= r.high`
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@ada8c772
+C refused_literal_024@ada8c772
 A check main.nomi
 E 1
 N 0
@@ -1907,7 +1907,7 @@ T    |
 T 18 |     _a = Reach{low: 1, step: 1}
 T    |          ^^^^^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@ae9292b9
+C refused_literal_025@ae9292b9
 A check main.nomi
 E 1
 N 0
@@ -1941,7 +1941,7 @@ T    |
 T 18 |     _a = Narrow(Reach{low: 1, step: 1})
 T    |                 ^^^^^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@be9c8a9e
+C refused_literal_026@be9c8a9e
 A check main.nomi
 E 1
 N 0
@@ -1975,7 +1975,7 @@ T    |
 T 18 |     _a = Kept.Reach{low: 1, step: 1}
 T    |               ^^^^^
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@e03ab531
+C refused_literal_027@e03ab531
 A check main.nomi
 E 0
 N 0
@@ -2005,7 +2005,7 @@ S
 S
 T ok main.nomi
 T
-C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@f2d39e05
+C refused_literal_028@f2d39e05
 A check main.nomi
 E 1
 N 0
@@ -2039,7 +2039,7 @@ T    |
 T 18 |     _a = Reach({low: 1, step: 1})
 T    |                ^
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@07bf31f7
+C refused_literal_029@07bf31f7
 A check main.nomi
 E 1
 N 0
@@ -2158,7 +2158,7 @@ T 95 |     _a = keeps(Held.Small(n))
 T    |                           ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@140c609d
+C refused_literal_030@140c609d
 A check main.nomi
 E 1
 N 0
@@ -2277,7 +2277,7 @@ T 95 |     _a: Low = n |> Held.Small()
 T    |               ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@21d28489
+C refused_literal_031@21d28489
 A check main.nomi
 E 1
 N 0
@@ -2395,7 +2395,7 @@ T    |
 T 95 |     _a: String = Held.Small(5)
 T    |                  ^^^^^^^^^^^^^
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@32052011
+C refused_literal_032@32052011
 A check main.nomi
 E 1
 N 0
@@ -2514,7 +2514,7 @@ T 95 |     _a = Low(Held.Few(xs))
 T    |                       ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@3cf5fc88
+C refused_literal_033@3cf5fc88
 A check main.nomi
 E 1
 N 0
@@ -2633,7 +2633,7 @@ T 95 |     _a = Box{held: Held.Small(n)}
 T    |                               ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@41b65c0b
+C refused_literal_034@41b65c0b
 A check main.nomi
 E 1
 N 0
@@ -2752,7 +2752,7 @@ T 95 |     _a: Crew = [.Small(n), .Plain(1)]
 T    |                        ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@a4a6e0a6
+C refused_literal_035@a4a6e0a6
 A check main.nomi
 E 1
 N 0
@@ -2871,7 +2871,7 @@ T 95 |     _a = Kept(Held.Small(n))
 T    |                          ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b0b804ef
+C refused_literal_036@b0b804ef
 A check main.nomi
 E 1
 N 0
@@ -2990,7 +2990,7 @@ T 95 |     _a: Low = .Small(n)
 T    |                      ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b7ad294f
+C refused_literal_037@b7ad294f
 A check main.nomi
 E 1
 N 0
@@ -3109,7 +3109,7 @@ T 95 |     _a: String = Held.Small(n)
 T    |                             ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@d13c345c
+C refused_literal_038@d13c345c
 A check main.nomi
 E 1
 N 0
@@ -3228,7 +3228,7 @@ T 95 |     _a: Crew = [Held.Small(n)]
 T    |                            ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@dbfe0893
+C refused_literal_039@dbfe0893
 A check main.nomi
 E 1
 N 0
@@ -3340,7 +3340,7 @@ T 95 |     _a: Low = Held.Plain(n)
 T    |               ^^^^^^^^^^^^^
 T    = help: Low is a subtype of Held; check the value with `Low.option_from(...)`, which is `Some` when it satisfies `fn _ -> True` and `None` when not
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@eb12c4bd
+C refused_literal_040@eb12c4bd
 A check main.nomi
 E 1
 N 0
@@ -3459,7 +3459,7 @@ T 95 |     _a = n |> Held.Small() |> keeps()
 T    |          ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@f4cca1ea
+C refused_literal_041@f4cca1ea
 A check main.nomi
 E 1
 N 0

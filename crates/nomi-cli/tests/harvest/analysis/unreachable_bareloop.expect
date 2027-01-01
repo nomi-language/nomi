@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestUnreachable_BareLoopResolvedBySymbol@5172b035
+C unreachable_bareloop_001@5172b035
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 17 |   _ = 3
 T    |   ^
 T    = help: remove it, or give the loop a `break` that ends it
 T
-C TestUnreachable_LocalFunctionNamedLoopIsACall@4a3fbc23
+C unreachable_bareloop_002@4a3fbc23
 A check main.nomi
 E 0
 N 0

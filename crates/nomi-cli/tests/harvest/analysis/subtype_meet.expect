@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 74
 declared-cases 0
 failing 0
-C TestSubtypeMeet_AComparedLiteralIsItsBases@07ad4d19
+C subtype_meet_001@07ad4d19
 A check main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@0cb0ac0e
+C subtype_meet_002@0cb0ac0e
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@0e631fbf
+C subtype_meet_003@0e631fbf
 A check main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@2baabd38
+C subtype_meet_004@2baabd38
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@544c52a2
+C subtype_meet_005@544c52a2
 A check main.nomi
 E 0
 N 0
@@ -176,7 +176,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@7845e28d
+C subtype_meet_006@7845e28d
 A check main.nomi
 E 0
 N 0
@@ -210,7 +210,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@abf56c75
+C subtype_meet_007@abf56c75
 A check main.nomi
 E 0
 N 0
@@ -244,7 +244,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@afef1821
+C subtype_meet_008@afef1821
 A check main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@f148f11e
+C subtype_meet_009@f148f11e
 A check main.nomi
 E 0
 N 0
@@ -312,7 +312,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@f20b6a2b
+C subtype_meet_010@f20b6a2b
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@f492b72e
+C subtype_meet_011@f492b72e
 A check main.nomi
 E 0
 N 0
@@ -380,7 +380,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_AComparedLiteralIsItsBases@f9493de3
+C subtype_meet_012@f9493de3
 A check main.nomi
 E 0
 N 0
@@ -414,7 +414,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@036ca7aa
+C subtype_meet_013@036ca7aa
 A check main.nomi
 E 0
 N 0
@@ -448,7 +448,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@0400ec27
+C subtype_meet_014@0400ec27
 A check main.nomi
 E 0
 N 0
@@ -482,7 +482,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@050daa79
+C subtype_meet_015@050daa79
 A check main.nomi
 E 0
 N 0
@@ -516,7 +516,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@081acde9
+C subtype_meet_016@081acde9
 A check main.nomi
 E 0
 N 0
@@ -550,7 +550,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@108cff31
+C subtype_meet_017@108cff31
 A check main.nomi
 E 0
 N 0
@@ -584,7 +584,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@110367fd
+C subtype_meet_018@110367fd
 A check main.nomi
 E 0
 N 0
@@ -618,7 +618,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@15228993
+C subtype_meet_019@15228993
 A check main.nomi
 E 0
 N 0
@@ -652,7 +652,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@1cd0e0ad
+C subtype_meet_020@1cd0e0ad
 A check main.nomi
 E 0
 N 0
@@ -689,7 +689,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@1d39bcae
+C subtype_meet_021@1d39bcae
 A check main.nomi
 E 0
 N 0
@@ -723,7 +723,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@21841734
+C subtype_meet_022@21841734
 A check main.nomi
 E 0
 N 0
@@ -757,7 +757,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@2350f850
+C subtype_meet_023@2350f850
 A check main.nomi
 E 0
 N 0
@@ -791,7 +791,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@26ee9405
+C subtype_meet_024@26ee9405
 A check main.nomi
 E 0
 N 0
@@ -825,7 +825,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@318bd719
+C subtype_meet_025@318bd719
 A check main.nomi
 E 0
 N 0
@@ -859,7 +859,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@31aaf145
+C subtype_meet_026@31aaf145
 A check main.nomi
 E 0
 N 0
@@ -893,7 +893,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@328e4f80
+C subtype_meet_027@328e4f80
 A check main.nomi
 E 0
 N 0
@@ -927,7 +927,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@37f71baf
+C subtype_meet_028@37f71baf
 A check main.nomi
 E 0
 N 0
@@ -961,7 +961,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@391be34c
+C subtype_meet_029@391be34c
 A check main.nomi
 E 0
 N 0
@@ -995,7 +995,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@3ec04a25
+C subtype_meet_030@3ec04a25
 A check main.nomi
 E 0
 N 0
@@ -1029,7 +1029,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@51273ed0
+C subtype_meet_031@51273ed0
 A check main.nomi
 E 0
 N 0
@@ -1063,7 +1063,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@562b3c70
+C subtype_meet_032@562b3c70
 A check main.nomi
 E 0
 N 0
@@ -1097,7 +1097,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@5d69310e
+C subtype_meet_033@5d69310e
 A check main.nomi
 E 0
 N 0
@@ -1131,7 +1131,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@61531806
+C subtype_meet_034@61531806
 A check main.nomi
 E 0
 N 0
@@ -1168,7 +1168,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@7073e272
+C subtype_meet_035@7073e272
 A check main.nomi
 E 0
 N 0
@@ -1202,7 +1202,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@73393dad
+C subtype_meet_036@73393dad
 A check main.nomi
 E 0
 N 0
@@ -1236,7 +1236,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@751d51f5
+C subtype_meet_037@751d51f5
 A check main.nomi
 E 0
 N 0
@@ -1270,7 +1270,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@75351b16
+C subtype_meet_038@75351b16
 A check main.nomi
 E 0
 N 0
@@ -1304,7 +1304,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@7550f81a
+C subtype_meet_039@7550f81a
 A check main.nomi
 E 0
 N 0
@@ -1338,7 +1338,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@7aa86c11
+C subtype_meet_040@7aa86c11
 A check main.nomi
 E 0
 N 0
@@ -1372,7 +1372,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@7bf2b77d
+C subtype_meet_041@7bf2b77d
 A check main.nomi
 E 0
 N 0
@@ -1406,7 +1406,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@7d28e567
+C subtype_meet_042@7d28e567
 A check main.nomi
 E 0
 N 0
@@ -1440,7 +1440,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@8060ade8
+C subtype_meet_043@8060ade8
 A check main.nomi
 E 0
 N 0
@@ -1474,7 +1474,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@8137b489
+C subtype_meet_044@8137b489
 A check main.nomi
 E 0
 N 0
@@ -1508,7 +1508,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@863c4225
+C subtype_meet_045@863c4225
 A check main.nomi
 E 0
 N 0
@@ -1542,7 +1542,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@8663ec2f
+C subtype_meet_046@8663ec2f
 A check main.nomi
 E 0
 N 0
@@ -1576,7 +1576,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@876f81c2
+C subtype_meet_047@876f81c2
 A check main.nomi
 E 0
 N 0
@@ -1610,7 +1610,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@8b1d8a71
+C subtype_meet_048@8b1d8a71
 A check main.nomi
 E 0
 N 0
@@ -1644,7 +1644,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@93aca614
+C subtype_meet_049@93aca614
 A check main.nomi
 E 0
 N 0
@@ -1678,7 +1678,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@a0b97000
+C subtype_meet_050@a0b97000
 A check main.nomi
 E 0
 N 0
@@ -1712,7 +1712,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@a0ecf4f1
+C subtype_meet_051@a0ecf4f1
 A check main.nomi
 E 0
 N 0
@@ -1746,7 +1746,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@a49a310d
+C subtype_meet_052@a49a310d
 A check main.nomi
 E 0
 N 0
@@ -1780,7 +1780,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@a75784bb
+C subtype_meet_053@a75784bb
 A check main.nomi
 E 0
 N 0
@@ -1814,7 +1814,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@aaa87080
+C subtype_meet_054@aaa87080
 A check main.nomi
 E 0
 N 0
@@ -1848,7 +1848,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@aaff033d
+C subtype_meet_055@aaff033d
 A check main.nomi
 E 0
 N 0
@@ -1882,7 +1882,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@ae799551
+C subtype_meet_056@ae799551
 A check main.nomi
 E 0
 N 0
@@ -1916,7 +1916,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@b33ff847
+C subtype_meet_057@b33ff847
 A check main.nomi
 E 0
 N 0
@@ -1950,7 +1950,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@b6052bbf
+C subtype_meet_058@b6052bbf
 A check main.nomi
 E 0
 N 0
@@ -1984,7 +1984,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@b67c8e64
+C subtype_meet_059@b67c8e64
 A check main.nomi
 E 0
 N 0
@@ -2018,7 +2018,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@bb9c16e0
+C subtype_meet_060@bb9c16e0
 A check main.nomi
 E 0
 N 0
@@ -2052,7 +2052,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@bd4243cf
+C subtype_meet_061@bd4243cf
 A check main.nomi
 E 0
 N 0
@@ -2086,7 +2086,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@c4d5c60d
+C subtype_meet_062@c4d5c60d
 A check main.nomi
 E 0
 N 0
@@ -2120,7 +2120,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@c594e953
+C subtype_meet_063@c594e953
 A check main.nomi
 E 0
 N 0
@@ -2154,7 +2154,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@d04568fa
+C subtype_meet_064@d04568fa
 A check main.nomi
 E 0
 N 0
@@ -2188,7 +2188,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@d1a8e500
+C subtype_meet_065@d1a8e500
 A check main.nomi
 E 0
 N 0
@@ -2222,7 +2222,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@d6710a02
+C subtype_meet_066@d6710a02
 A check main.nomi
 E 0
 N 0
@@ -2256,7 +2256,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@d84e3368
+C subtype_meet_067@d84e3368
 A check main.nomi
 E 0
 N 0
@@ -2290,7 +2290,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@dae0fa5c
+C subtype_meet_068@dae0fa5c
 A check main.nomi
 E 0
 N 0
@@ -2324,7 +2324,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@dd0995c9
+C subtype_meet_069@dd0995c9
 A check main.nomi
 E 0
 N 0
@@ -2358,7 +2358,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@df622cce
+C subtype_meet_070@df622cce
 A check main.nomi
 E 0
 N 0
@@ -2392,7 +2392,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@e49ba14c
+C subtype_meet_071@e49ba14c
 A check main.nomi
 E 0
 N 0
@@ -2426,7 +2426,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@e7a05e07
+C subtype_meet_072@e7a05e07
 A check main.nomi
 E 0
 N 0
@@ -2460,7 +2460,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@e7c4e497
+C subtype_meet_073@e7c4e497
 A check main.nomi
 E 0
 N 0
@@ -2494,7 +2494,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeMeet_TheJoinInEitherOrder@f86c5726
+C subtype_meet_074@f86c5726
 A check main.nomi
 E 0
 N 0

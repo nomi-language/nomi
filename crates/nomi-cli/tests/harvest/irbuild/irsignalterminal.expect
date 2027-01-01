@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRSignal_AnyAllCallbacks@1a2ca652
+C irsignalterminal_001@1a2ca652
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ T all break True: True
 T all break False: False
 T all over a map: True
 T
-C TestIRSignal_BreakReachesTheConsumingTerminal@83c40d70
+C irsignalterminal_002@83c40d70
 A run main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ T flat_map break reaches any: False
 T drop_while break reaches any: False
 T map continue then all: True
 T
-C TestIRSignal_DropWhileAndFlatMapCallbacks@d0dee7c0
+C irsignalterminal_003@d0dee7c0
 A run main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ T flat_map lazy inner: [1, 2, 2, 2]
 T flat_map over a map: [b, 2]
 T flat_map bounds an unbounded source: [1, 1, 2, 2]
 T
-C TestIRSignal_FindCallbacks@17cb7339
+C irsignalterminal_004@17cb7339
 A run main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ T find named: Some(3)
 T find named piped: Some(3)
 T find bounds an unbounded source: None
 T
-C TestIRSignal_MapTransformCallbacks@aa073e2d
+C irsignalterminal_005@aa073e2d
 A run main.nomi
 E 0
 N 0

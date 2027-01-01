@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestPatternBindingElse_ParseErrors@35d25f2d
+C pattern_binding_else_001@35d25f2d
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T   |
 T 1 | Some(x) = m else
 T   |             ^^^^
 T
-C TestPatternBindingElse_ParseErrors@4d20d55e
+C pattern_binding_else_002@4d20d55e
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T   |
 T 1 | Some(x) = m else
 T   |             ^^^^
 T
-C TestPatternBindingElse_ParseErrors@64c4f268
+C pattern_binding_else_003@64c4f268
 A check main.nomi
 E 1
 N 0

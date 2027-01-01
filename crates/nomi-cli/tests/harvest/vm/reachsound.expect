@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestReach_EveryEnteredFunctionIsReached@83453174
+C reachsound_001@83453174
 A run b146/main.nomi
 E 0
 N 0
@@ -5667,7 +5667,7 @@ S
 T dbg line 2: Range.contains?("a".."m", "h") = True
 T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
 T
-C TestReach_EveryEnteredFunctionIsReached@8646399a
+C reachsound_002@8646399a
 A run b142/main.nomi
 E 0
 N 0
@@ -11295,7 +11295,7 @@ S
 T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
 T dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
 T
-C TestReach_EveryEnteredFunctionIsReached@d1b1f6f2
+C reachsound_003@d1b1f6f2
 A run b143/main.nomi
 E 0
 N 0

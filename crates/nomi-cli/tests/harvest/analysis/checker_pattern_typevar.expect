@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestChecker_PatternMismatchThroughATypeVariableIsRejected@7e7e2cca
+C checker_pattern_typevar_001@7e7e2cca
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T    |
 T 19 |     .Has((s, t)) -> s + String.length(t)
 T    |          ^
 T
-C TestChecker_PatternMismatchThroughATypeVariableIsRejected@81486012
+C checker_pattern_typevar_002@81486012
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T    |
 T 19 |     .Has((a, b, c)) -> a
 T    |          ^
 T
-C TestChecker_PatternMismatchThroughATypeVariableIsRejected@901673eb
+C checker_pattern_typevar_003@901673eb
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T    |
 T 19 |     .Has(Pt{x:, y:}) -> x
 T    |          ^^
 T
-C TestChecker_PatternMismatchThroughATypeVariableIsRejected@9408f777
+C checker_pattern_typevar_004@9408f777
 A check main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T    |
 T 19 |     .Has([a, ..rest]) -> a + Iter.count(rest)
 T    |          ^
 T
-C TestChecker_PatternMismatchThroughATypeVariableIsRejected@dac388a5
+C checker_pattern_typevar_005@dac388a5
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T    |
 T 19 |     .Has(.Has(n)) -> n
 T    |          ^
 T
-C TestChecker_PatternsResolveABoundTypeVariable@36e0facf
+C checker_pattern_typevar_006@36e0facf
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_PatternsResolveABoundTypeVariable@6c47d475
+C checker_pattern_typevar_007@6c47d475
 A check main.nomi
 E 0
 N 0
@@ -280,7 +280,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_PatternsResolveABoundTypeVariable@711e43e7
+C checker_pattern_typevar_008@711e43e7
 A check main.nomi
 E 0
 N 0
@@ -313,7 +313,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_PatternsResolveABoundTypeVariable@77ba09c7
+C checker_pattern_typevar_009@77ba09c7
 A check main.nomi
 E 0
 N 0
@@ -345,7 +345,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_PatternsResolveABoundTypeVariable@a0119fe7
+C checker_pattern_typevar_010@a0119fe7
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_PatternsResolveABoundTypeVariable@ffab3cbd
+C checker_pattern_typevar_011@ffab3cbd
 A check main.nomi
 E 0
 N 0

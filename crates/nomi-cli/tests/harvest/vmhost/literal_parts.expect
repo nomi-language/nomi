@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@1322901a
+C literal_parts_001@1322901a
 A run main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 63 |     dbg Duo(UserId(1), Small(500))
 T    |                              ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Small.option_from(...)`, an `Option<Small>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@7bdcb542
+C literal_parts_002@7bdcb542
 A run main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 63 |     dbg Outer(Squad([UserId(1), UserId(2), UserId(3)]))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@8197d75f
+C literal_parts_003@8197d75f
 A run main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T 63 |     b: Book = {UserId(1) => Pair(1, "x"), UserId(2) => Pair(2, "y")}
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Book.option_from(...)`, an `Option<Book>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@988e421b
+C literal_parts_004@988e421b
 A run main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T 63 |     dbg Wide(UserId(1), UserId(1))
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Wide.option_from(...)`, an `Option<Wide>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b2be4128
+C literal_parts_005@b2be4128
 A run main.nomi
 E 1
 N 0
@@ -407,7 +407,7 @@ T 63 |     dbg Span{low: UserId(1), high: UserId(2), tags: [Small(500)]}
 T    |                                                            ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Small.option_from(...)`, an `Option<Small>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b578430e
+C literal_parts_006@b578430e
 A run main.nomi
 E 1
 N 0
@@ -488,7 +488,7 @@ T 63 |     t: Team = [UserId(1), UserId(2), UserId(3)]
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Team.option_from(...)`, an `Option<Team>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@b848d2db
+C literal_parts_007@b848d2db
 A run main.nomi
 E 1
 N 0
@@ -568,7 +568,7 @@ T 63 |     dbg Span{low: UserId(1), high: UserId(1), tags: []}
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@cefe4d46
+C literal_parts_008@cefe4d46
 A run main.nomi
 E 1
 N 0
@@ -649,7 +649,7 @@ T 63 |     d: Duo = (UserId(1), Small(0))
 T    |              ^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Duo.option_from(...)`, an `Option<Duo>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@e8b3d943
+C literal_parts_009@e8b3d943
 A run main.nomi
 E 1
 N 0
@@ -730,7 +730,7 @@ T 63 |     l: Lists = [Ids[1, 2], Ids([3]), [4]]
 T    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Lists.option_from(...)`, an `Option<Lists>`
 T
-C TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce@eada737c
+C literal_parts_010@eada737c
 A run main.nomi
 E 1
 N 0
@@ -810,7 +810,7 @@ T 63 |     dbg Squad[UserId(1), UserId(2), UserId(3)]
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Squad.option_from(...)`, an `Option<Squad>`
 T
-C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@1b5538e7
+C literal_parts_011@1b5538e7
 A run main.nomi
 E 1
 N 0
@@ -850,7 +850,7 @@ T 18 |     o: One = Few(xs)
 T    |                  ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@4ffafb98
+C literal_parts_012@4ffafb98
 A run main.nomi
 E 1
 N 0
@@ -889,7 +889,7 @@ T 18 |     dbg (One(Few(xs)), n)
 T    |                  ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestLiteralParts_ARefusedCallFormIsOneDiagnostic@7363d1c4
+C literal_parts_013@7363d1c4
 A run main.nomi
 E 1
 N 0
@@ -929,7 +929,7 @@ T 18 |     s: Smalls = [Small(n)]
 T    |                        ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestLiteralParts_ATypesCallFormRunsInEveryPosition@0a436bb4
+C literal_parts_014@0a436bb4
 A run main.nomi
 E 0
 N 0
@@ -1032,7 +1032,7 @@ T dbg line 80: l = [Ids([1, 2]), Ids([3])]
 T dbg line 81: (Wide(UserId(1), UserId(2)), Wide((UserId(3), UserId(4)))) = (Wide(UserId(1), UserId(2)), Wide(UserId(3), UserId(4)))
 T dbg line 82: Span{low: UserId(1), high: UserId(2), tags: [Small(1), Small(2)]} = Span{low: UserId(1), high: UserId(2), tags: [Small(1), Small(2)]}
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@067bfd95
+C literal_parts_015@067bfd95
 A run main.nomi
 E 0
 N 0
@@ -1087,7 +1087,7 @@ S
 T dbg line 38: (held, piped, tight) = (Small(5), Small(7), Span{low: 1, high: 2})
 T dbg line 43: f(1, Point{x: 1, y: 2}) = 3
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@820b7265
+C literal_parts_016@820b7265
 A run main.nomi
 E 1
 N 0
@@ -1142,7 +1142,7 @@ T    |
 T 35 |     if Other{x:, y:} = p then x + y + n else 0
 T    |        ^^^^^
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@923f48fd
+C literal_parts_017@923f48fd
 A run main.nomi
 E 1
 N 0
@@ -1198,7 +1198,7 @@ T    |
 T 35 |     dbg (Span{low: 1}, n, p)
 T    |          ^^^^
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@aaf1eee2
+C literal_parts_018@aaf1eee2
 A run main.nomi
 E 1
 N 0
@@ -1254,7 +1254,7 @@ T    |
 T 35 |     dbg (Tight{low: 1}, n, p)
 T    |          ^^^^^
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@c0da1bf4
+C literal_parts_019@c0da1bf4
 A run main.nomi
 E 1
 N 0
@@ -1310,7 +1310,7 @@ T    |
 T 35 |     Other{x:, y:} = p else return n
 T    |     ^^^^^
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@d010f457
+C literal_parts_020@d010f457
 A run main.nomi
 E 1
 N 0
@@ -1368,7 +1368,7 @@ T 35 |     l: Low = n |> Held.Small()
 T    |              ^
 T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
 T
-C TestLiteralParts_OneMistakeIsOneDiagnostic@e2f76290
+C literal_parts_021@e2f76290
 A run main.nomi
 E 1
 N 0

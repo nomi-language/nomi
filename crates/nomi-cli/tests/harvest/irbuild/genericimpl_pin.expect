@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestExpansiveImplMemberIsWithheldFromEachInstance@94882f87
+C genericimpl_pin_001@94882f87
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericInstanceKindsAreDistinctMapKeys@fd34f75a
+C genericimpl_pin_002@fd34f75a
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestOwnerFunctionsAreBuiltWithoutAnInstance@5e7e297c
+C genericimpl_pin_003@5e7e297c
 A check main.nomi
 E 0
 N 0

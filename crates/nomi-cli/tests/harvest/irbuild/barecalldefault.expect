@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 2
 failing 0
-C TestBareSiblingDefault_InATest@8321dc23
+C barecalldefault_001@8321dc23
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -33,7 +33,7 @@ S
 T ok control_test.nomi :: a default calls a sibling bare
 T test result: ok. 1 passed, 0 failed
 T
-C TestBareSiblingDefault_InATest@b4578e3d
+C barecalldefault_002@b4578e3d
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -68,7 +68,7 @@ S
 T ok control_test.nomi :: a default calls a sibling bare
 T test result: ok. 1 passed, 0 failed
 T
-C TestBareSiblingDefault_Interface@328f1fe5
+C barecalldefault_003@328f1fe5
 A run main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ T lambda 15
 T type parameter 15
 T erased 15
 T
-C TestBareSiblingDefault_Interface@35cf5086
+C barecalldefault_004@35cf5086
 A run main.nomi
 E 0
 N 0
@@ -176,7 +176,7 @@ T lambda 15
 T type parameter 15
 T erased 15
 T
-C TestBareSiblingDefault_Interface@8d9e772a
+C barecalldefault_005@8d9e772a
 A run main.nomi
 E 0
 N 0
@@ -213,7 +213,7 @@ S
 T 15
 T 16
 T
-C TestBareSiblingDefault_TypeBody@31ec684c
+C barecalldefault_006@31ec684c
 A run main.nomi
 E 0
 N 0
@@ -244,7 +244,7 @@ S
 T 15
 T 16
 T
-C TestBareSiblingDefault_TypeBody@c56905a2
+C barecalldefault_007@c56905a2
 A run main.nomi
 E 0
 N 0

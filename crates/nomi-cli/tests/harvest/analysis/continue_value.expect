@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestContinueValue_BareContinueIsAccepted@11e0d951
+C continue_value_001@11e0d951
 A check main.nomi
 E 0
 N 0
@@ -25,7 +25,7 @@ S
 S
 T ok main.nomi
 T
-C TestContinueValue_BareContinueIsAccepted@3142c592
+C continue_value_002@3142c592
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestContinueValue_BareContinueIsAccepted@a7bcc200
+C continue_value_003@a7bcc200
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T ok main.nomi
 T
-C TestContinueValue_IsRejectedWithTheWorkingForm@1c976ad9
+C continue_value_004@1c976ad9
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 7 |     continue (i + 1, s + i)
 T   |     ^^^^^^^^
 T
-C TestContinueValue_IsRejectedWithTheWorkingForm@dae10dfe
+C continue_value_005@dae10dfe
 A check main.nomi
 E 1
 N 0

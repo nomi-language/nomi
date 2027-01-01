@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestRegexLiteral_CapturesAnswerTheCaptureType@16f241a0
+C regex_literal_001@16f241a0
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 4 |   a: Option<List<Option<String>>> = String.captures("x", Regex`(\w)`)
 T   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestRegexLiteral_CapturesAnswerTheCaptureType@32e3e136
+C regex_literal_002@32e3e136
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T ok main.nomi
 T
-C TestRegexLiteral_CapturesAnswerTheCaptureType@5979f846
+C regex_literal_003@5979f846
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 4 |   a: Option<String> = String.captures("x", must Regex.compile("(x)"))
 T   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestRegexLiteral_CapturesAnswerTheCaptureType@f21a23e5
+C regex_literal_004@f21a23e5
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T   |
 T 4 |   a: Option<(String, String)> = String.captures("x", Regex`(\w)(\d)?`)
 T   |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestRegexLiteral_DisplayDoesNotDemandTheCaptureType@7a1b2868
+C regex_literal_005@7a1b2868
 A check main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 S
 T ok main.nomi
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@06208e9b
+C regex_literal_006@06208e9b
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 4 |   a: Int = Regex`(?P<Key>\w+)=(?P<value>\w+)`
 T   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, String)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@09f6de03
+C regex_literal_007@09f6de03
 A check main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T 4 |   a: Int = Regex"(?:(a))?(b)"
 T   |                 ^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(Option<String>, String)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@1f11f51f
+C regex_literal_008@1f11f51f
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T 4 |   a: Int = Regex`v(\d+)`
 T   |                 ^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<String>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@21d5969f
+C regex_literal_009@21d5969f
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 4 |   a: Int = Regex"a(b)?c"
 T   |                 ^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<Option<String>>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@22a67be9
+C regex_literal_010@22a67be9
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T 4 |   a: Int = Regex`(?P<year>\d{4})-(?P<month>\d\d)?`
 T   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<{year: String, month: Option<String>}>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@2905c503
+C regex_literal_011@2905c503
 A check main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T 4 |   a: Int = Regex"(${w})"
 T   |                 ^^^^^^^^
 T   = help: a typed literal is what `Regex`'s `Literal` impl builds (`Result<Regex<List<Option<String>>>, String>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@4cbcb001
+C regex_literal_012@4cbcb001
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T 4 |   a: Int = Regex`(\d+)-(\w+)?`
 T   |                 ^^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, Option<String>)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@501c8848
+C regex_literal_013@501c8848
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T 4 |   a: Int = Regex"(a)|(b)"
 T   |                 ^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(Option<String>, Option<String>)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@50ec7704
+C regex_literal_014@50ec7704
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T 4 |   a: Int = Regex"((a)?)"
 T   |                 ^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, Option<String>)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@6dcdd63e
+C regex_literal_015@6dcdd63e
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T 4 |   a: Int = Regex"(a)+(b)*"
 T   |                 ^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, Option<String>)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@b89362f1
+C regex_literal_016@b89362f1
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T 4 |   a: Int = Regex`(?P<year>\d{4})`
 T   |                 ^^^^^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<{year: String}>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@bc570d2c
+C regex_literal_017@bc570d2c
 A check main.nomi
 E 1
 N 0
@@ -450,7 +450,7 @@ T 4 |   a: Int = Regex"(\\d+)-(x)?"
 T   |                 ^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, Option<String>)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@d7d4ec78
+C regex_literal_018@d7d4ec78
 A check main.nomi
 E 1
 N 0
@@ -478,7 +478,7 @@ T   |
 T 4 |   a: Int = Regex.compile("(a)")
 T   |            ^^^^^^^^^^^^^^^^^^^^
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@e1ba68d7
+C regex_literal_019@e1ba68d7
 A check main.nomi
 E 1
 N 0
@@ -507,7 +507,7 @@ T 4 |   a: Int = Regex`(?P<key>\w+)=(\w+)`
 T   |                 ^^^^^^^^^^^^^^^^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<(String, String)>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@eb92e81a
+C regex_literal_020@eb92e81a
 A check main.nomi
 E 1
 N 0
@@ -536,7 +536,7 @@ T 4 |   a: Int = Regex"("
 T   |                 ^^^
 T   = help: a typed literal is its prefix's type (`Regex<List<Option<String>>>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@ef85db3a
+C regex_literal_021@ef85db3a
 A check main.nomi
 E 1
 N 0
@@ -565,7 +565,7 @@ T 4 |   a: Int = Regex`\d+`
 T   |                 ^^^^^
 T   = help: a typed literal is its prefix's type (`Regex<Unit>`), not an `Int`
 T
-C TestRegexLiteral_TypeNamesItsCaptureGroups@f090a05b
+C regex_literal_022@f090a05b
 A check main.nomi
 E 1
 N 0

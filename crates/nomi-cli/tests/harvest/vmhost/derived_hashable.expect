@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestDerivedHashable_IsTheKeyHash@a1897899
+C derived_hashable_001@a1897899
 A run main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ T 4
 T True True False
 T True 1
 T
-C TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused@0f2e1952
+C derived_hashable_002@0f2e1952
 A run main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 13 |     _ = Box.hash(Box{v: inc})
 T    |                 ^
 T    = help: `Box<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused@19d038b5
+C derived_hashable_003@19d038b5
 A run main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T 13 |     _ = Box.equal?(Box{v: inc}, Box{v: inc})
 T    |                   ^
 T    = help: `Box<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused@3867e35f
+C derived_hashable_004@3867e35f
 A run main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T 13 |     _ = Option.hash(Some(inc))
 T    |                    ^
 T    = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused@45be7cc8
+C derived_hashable_005@45be7cc8
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@104c929c
+C operator_position_001@104c929c
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     _ = 1 == "a"
 T   |           ^^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@6a2d0c82
+C operator_position_002@6a2d0c82
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 5 |     _ = Subtract.subtract(Instant.from_seconds(15), 5)
 T   |         ^^^^^^^^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@bd53051e
+C operator_position_003@bd53051e
 A check main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T   |
 T 2 |     _ = (1 + 2) or True
 T   |         ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@c61baf9f
+C operator_position_004@c61baf9f
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T   |
 T 2 |     _ = -"x"
 T   |         ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@d4b2105f
+C operator_position_005@d4b2105f
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T   |
 T 2 |     _ = True and 3
 T   |                  ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@d9ece110
+C operator_position_006@d9ece110
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T   |
 T 2 |     _ = 1 + "a"
 T   |           ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@e1c790bc
+C operator_position_007@e1c790bc
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T   |
 T 2 |     _ = {a: 1} < {a: 2}
 T   |                ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@e794815c
+C operator_position_008@e794815c
 A check main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T   |
 T 2 |     _ = 1 < "a"
 T   |           ^
 T
-C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@f9e2db51
+C operator_position_009@f9e2db51
 A check main.nomi
 E 1
 N 0

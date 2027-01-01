@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 35
 declared-cases 0
 failing 0
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@0c47e144
+C literal_parts_001@0c47e144
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T    |                                   ^
 T    = help: build a Book from values known only when the program runs with `Book.option_from(...)`, an `Option<Book>`, which checks `fn m -> Map.size(m) < 3`
 T    = help: or test a value with the pattern `Book(name)`: in a `case` arm, as `if Book(name) = value`, or as `value is Book(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@1ec1b901
+C literal_parts_002@1ec1b901
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T    |                                ^
 T    = help: build a Line from values known only when the program runs with `Line.option_from(...)`, an `Option<Line>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Line(name)`: in a `case` arm, as `if Line(name) = value`, or as `value is Line(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@421836a6
+C literal_parts_003@421836a6
 A check main.nomi
 E 1
 N 0
@@ -329,7 +329,7 @@ T 76 |     _a = Squad[UserId(1), UserId(n)]
 T    |                                  ^
 T    = help: build a Squad from values known only when the program runs with `Squad.option_from(...)`, an `Option<Squad>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@45f5313e
+C literal_parts_004@45f5313e
 A check main.nomi
 E 1
 N 0
@@ -437,7 +437,7 @@ T    |                        ^
 T    = help: build a Team from values known only when the program runs with `Team.option_from(...)`, an `Option<Team>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Team(name)`: in a `case` arm, as `if Team(name) = value`, or as `value is Team(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@4d3d4caf
+C literal_parts_005@4d3d4caf
 A check main.nomi
 E 1
 N 0
@@ -545,7 +545,7 @@ T    |                    ^
 T    = help: build a Line from values known only when the program runs with `Line.option_from(...)`, an `Option<Line>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Line(name)`: in a `case` arm, as `if Line(name) = value`, or as `value is Line(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@6ac0c78d
+C literal_parts_006@6ac0c78d
 A check main.nomi
 E 1
 N 0
@@ -652,7 +652,7 @@ T 76 |     _a = Wide(UserId(1), UserId(n))
 T    |                                 ^
 T    = help: build a Wide from values known only when the program runs with `Wide.option_from(...)`, an `Option<Wide>`, which checks `fn p -> p.first != p.second`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@73a83d64
+C literal_parts_007@73a83d64
 A check main.nomi
 E 1
 N 0
@@ -760,7 +760,7 @@ T    |                        ^
 T    = help: build a Book from values known only when the program runs with `Book.option_from(...)`, an `Option<Book>`, which checks `fn m -> Map.size(m) < 3`
 T    = help: or test a value with the pattern `Book(name)`: in a `case` arm, as `if Book(name) = value`, or as `value is Book(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@a0687563
+C literal_parts_008@a0687563
 A check main.nomi
 E 1
 N 0
@@ -868,7 +868,7 @@ T    |                          ^
 T    = help: build a Lists from values known only when the program runs with `Lists.option_from(...)`, an `Option<Lists>`, which checks `fn xs -> List.length(xs) < 4`
 T    = help: or test a value with the pattern `Lists(name)`: in a `case` arm, as `if Lists(name) = value`, or as `value is Lists(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@a3580136
+C literal_parts_009@a3580136
 A check main.nomi
 E 1
 N 0
@@ -975,7 +975,7 @@ T 76 |     _a = Span{low: UserId(n), high: UserId(2), tags: []}
 T    |                          ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low != s.high`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@b013ecaf
+C literal_parts_010@b013ecaf
 A check main.nomi
 E 1
 N 0
@@ -1083,7 +1083,7 @@ T    |                              ^^
 T    = help: build a Team from values known only when the program runs with `Team.option_from(...)`, an `Option<Team>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Team(name)`: in a `case` arm, as `if Team(name) = value`, or as `value is Team(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@cd2684de
+C literal_parts_011@cd2684de
 A check main.nomi
 E 1
 N 0
@@ -1198,7 +1198,7 @@ T    |                   ^
 T    = help: build a Team from values known only when the program runs with `Team.option_from(...)`, an `Option<Team>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Team(name)`: in a `case` arm, as `if Team(name) = value`, or as `value is Team(_)`
 T
-C TestLiteralParts_APartThatIsNoLiteralIsNamed@fca77146
+C literal_parts_012@fca77146
 A check main.nomi
 E 1
 N 0
@@ -1306,7 +1306,7 @@ T    |                          ^
 T    = help: build a Pairs from values known only when the program runs with `Pairs.option_from(...)`, an `Option<Pairs>`, which checks `fn xs -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `Pairs(name)`: in a `case` arm, as `if Pairs(name) = value`, or as `value is Pairs(_)`
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@081cfbdd
+C literal_parts_013@081cfbdd
 A check main.nomi
 E 0
 N 0
@@ -1393,7 +1393,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@081d8ab8
+C literal_parts_014@081d8ab8
 A check main.nomi
 E 0
 N 0
@@ -1480,7 +1480,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@0e9ae170
+C literal_parts_015@0e9ae170
 A check main.nomi
 E 0
 N 0
@@ -1567,7 +1567,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@188945ac
+C literal_parts_016@188945ac
 A check main.nomi
 E 0
 N 0
@@ -1654,7 +1654,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@2054864b
+C literal_parts_017@2054864b
 A check main.nomi
 E 0
 N 0
@@ -1741,7 +1741,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@207963a7
+C literal_parts_018@207963a7
 A check main.nomi
 E 0
 N 0
@@ -1828,7 +1828,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@2400df14
+C literal_parts_019@2400df14
 A check main.nomi
 E 0
 N 0
@@ -1915,7 +1915,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@2f229a76
+C literal_parts_020@2f229a76
 A check main.nomi
 E 0
 N 0
@@ -2002,7 +2002,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@34b27534
+C literal_parts_021@34b27534
 A check main.nomi
 E 0
 N 0
@@ -2089,7 +2089,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@41fe01a1
+C literal_parts_022@41fe01a1
 A check main.nomi
 E 0
 N 0
@@ -2176,7 +2176,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@479cebd9
+C literal_parts_023@479cebd9
 A check main.nomi
 E 0
 N 0
@@ -2263,7 +2263,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@544efcce
+C literal_parts_024@544efcce
 A check main.nomi
 E 0
 N 0
@@ -2350,7 +2350,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@7163c6d6
+C literal_parts_025@7163c6d6
 A check main.nomi
 E 0
 N 0
@@ -2437,7 +2437,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@812a1d75
+C literal_parts_026@812a1d75
 A check main.nomi
 E 0
 N 0
@@ -2524,7 +2524,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@8222a218
+C literal_parts_027@8222a218
 A check main.nomi
 E 0
 N 0
@@ -2611,7 +2611,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@9eee8000
+C literal_parts_028@9eee8000
 A check main.nomi
 E 0
 N 0
@@ -2698,7 +2698,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@b68bce4b
+C literal_parts_029@b68bce4b
 A check main.nomi
 E 0
 N 0
@@ -2785,7 +2785,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@b89333db
+C literal_parts_030@b89333db
 A check main.nomi
 E 0
 N 0
@@ -2872,7 +2872,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@c415b832
+C literal_parts_031@c415b832
 A check main.nomi
 E 0
 N 0
@@ -2959,7 +2959,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@de0d51db
+C literal_parts_032@de0d51db
 A check main.nomi
 E 0
 N 0
@@ -3046,7 +3046,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@ef1d16df
+C literal_parts_033@ef1d16df
 A check main.nomi
 E 0
 N 0
@@ -3133,7 +3133,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@fc3f815c
+C literal_parts_034@fc3f815c
 A check main.nomi
 E 0
 N 0
@@ -3220,7 +3220,7 @@ S
 S
 T ok main.nomi
 T
-C TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition@fcea44cd
+C literal_parts_035@fcea44cd
 A check main.nomi
 E 0
 N 0

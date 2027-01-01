@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDefer_ACanceledTasksCleanupCallsAnActor@533ea2b6
+C defer_unwind_001@533ea2b6
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T dbg line 29: Actor.get(log, fn seen -> seen) = Ok(["sent in defer", "call in defer"])
 T
-C TestDefer_ACanceledTasksCleanupCallsAnActor@869cb958
+C defer_unwind_002@869cb958
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T dbg line 29: Actor.get(log, fn seen -> seen) = Ok(["call in defer", "sent in defer"])
 T
-C TestDefer_ACanceledTasksCleanupSleepsAndThenWrites@54eb1256
+C defer_unwind_003@54eb1256
 A run main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S
 S
 T dbg line 25: Actor.get(log, fn seen -> seen) = Ok(["after the sleep"])
 T
-C TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning@01c12673
+C defer_unwind_004@01c12673
 A run main.nomi
 E 0
 N 0
@@ -181,7 +181,7 @@ S
 T main returned
 T cleanup waits
 T
-C TestDefer_ACleanupWaitNothingCanEndIsADeadlock@1ed8b379
+C defer_unwind_005@1ed8b379
 A run main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T   main waits for the tasks of its concurrent block to end at main.nomi:25
 T   the task spawned at std/concurrency.nomi:133 waits for a message to its actor
 T   the task spawned at main.nomi:26 waits for an actor to answer a call
 T
-C TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds@8096d7ec
+C defer_unwind_006@8096d7ec
 A run main.nomi
 E 0
 N 0
@@ -280,7 +280,7 @@ S
 T main returned
 T slept in cleanup
 T
-C TestDefer_ATrapInACanceledTasksCleanupLeavesEarlierOnesRunning@c63a4a77
+C defer_unwind_007@c63a4a77
 A run main.nomi
 E 0
 N 0
@@ -321,7 +321,7 @@ S
 T earlier ran
 T dbg line 27: Task.outcome(t) = Canceled
 T
-C TestDefer_AWithdrawnCallsChangeCleanupFinishes@b1d4bcf1
+C defer_unwind_008@b1d4bcf1
 A run main.nomi
 E 0
 N 0

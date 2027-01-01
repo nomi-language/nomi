@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRCollectionsEnterAConjunctionIter_Runs@50d2b854
+C iterviewerased_001@50d2b854
 A run entry.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ T p1=1
 T p2=2
 T p3=3
 T
-C TestIRIterRelabelsIntoAnInterfaceIter_Runs@2e626bb6
+C iterviewerased_002@2e626bb6
 A run entry.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 T ["1", "1"]
 T ["3", "6"]
 T
-C TestIRSetEntersAnInterfaceIter_Runs@00777b65
+C iterviewerased_003@00777b65
 A run entry.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ T a,b
 T p3
 T p4
 T
-C TestIRViewBelowTheTopOfAType_Runs@4ea1b21d
+C iterviewerased_004@4ea1b21d
 A run entry.nomi
 E 0
 N 0
@@ -300,7 +300,7 @@ T err a,b
 T err 1,2
 T err 1
 T
-C TestIRViewEntersAnInterfaceIter_Runs@d68952e0
+C iterviewerased_005@d68952e0
 A run entry.nomi
 E 0
 N 0

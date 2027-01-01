@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestPositionalStructLit_Errors@09c10827
+C positional_struct_lit_001@09c10827
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 20 |   s = Student{"x"}
 T    |       ^^^^^^^
 T    = help: its fields are `name` and `score`; write each value as `field: value`
 T
-C TestPositionalStructLit_Errors@1daccccb
+C positional_struct_lit_002@1daccccb
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T    |
 T 20 |   s = Nope{1}
 T    |       ^^^^
 T
-C TestPositionalStructLit_Errors@208aacbf
+C positional_struct_lit_003@208aacbf
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T    |
 T 20 |   s = Shape.Rect{1.0, 2.0}
 T    |       ^^^^^
 T
-C TestPositionalStructLit_Errors@5387e4e5
+C positional_struct_lit_004@5387e4e5
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T    |
 T 20 |   s = apply(("a", 1), fn x -> Student{x.first, x.second})
 T    |                               ^^^^^^^
 T
-C TestPositionalStructLit_Errors@99c74f03
+C positional_struct_lit_005@99c74f03
 A check main.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 S
 T ok main.nomi
 T
-C TestPositionalStructLit_Errors@a0be4099
+C positional_struct_lit_006@a0be4099
 A check main.nomi
 E 1
 N 0
@@ -230,7 +230,7 @@ T    |
 T 20 |   s = Opt{1}
 T    |       ^^^
 T
-C TestPositionalStructLit_Errors@a26a4166
+C positional_struct_lit_007@a26a4166
 A check main.nomi
 E 0
 N 0
@@ -262,7 +262,7 @@ S
 S
 T ok main.nomi
 T
-C TestPositionalStructLit_Errors@d1ce347a
+C positional_struct_lit_008@d1ce347a
 A check main.nomi
 E 1
 N 0
@@ -300,7 +300,7 @@ T 20 |   s = Opt{1, 2, 3}
 T    |       ^^^
 T    = help: its fields are `a` and `b` (with a default); write each value as `field: value`
 T
-C TestPositionalStructLit_Errors@e5200938
+C positional_struct_lit_009@e5200938
 A check main.nomi
 E 0
 N 0
@@ -332,7 +332,7 @@ S
 S
 T ok main.nomi
 T
-C TestPositionalStructLit_Errors@f5349275
+C positional_struct_lit_010@f5349275
 A check main.nomi
 E 1
 N 0

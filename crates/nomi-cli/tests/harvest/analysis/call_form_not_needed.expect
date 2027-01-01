@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@1855cc95
+C call_form_not_needed_001@1855cc95
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@1d929cb1
+C call_form_not_needed_002@1d929cb1
 A check main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@3898b3d2
+C call_form_not_needed_003@3898b3d2
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@83a05fe2
+C call_form_not_needed_004@83a05fe2
 A check main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@a8682296
+C call_form_not_needed_005@a8682296
 A check main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@d8c6d26a
+C call_form_not_needed_006@d8c6d26a
 A check main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_ASubtypeTakesAValueAlreadyOfIt@df94f4b5
+C call_form_not_needed_007@df94f4b5
 A check main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@2f5d4be5
+C call_form_not_needed_008@2f5d4be5
 A check main.nomi
 E 1
 N 0
@@ -412,7 +412,7 @@ T 39 |     _a = Short(s)
 T    |                ^
 T    = help: remove `Short(...)` and use `s` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@30b49b6f
+C call_form_not_needed_009@30b49b6f
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T 39 |     _a = Span(s)
 T    |               ^
 T    = help: remove `Span(...)` and use `s` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@5519d128
+C call_form_not_needed_010@5519d128
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T 39 |     _a = Few[1] |> Few()
 T    |          ^^^^^^
 T    = help: remove `|> Few()` and use `Few[1]` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@5e1286c0
+C call_form_not_needed_011@5e1286c0
 A check main.nomi
 E 1
 N 0
@@ -580,7 +580,7 @@ T 39 |     _a = Span(Span{low: 1, high: 2})
 T    |               ^^^^^^^^^^^^^^^^^^^^^
 T    = help: remove `Span(...)` and use `Span{low: 1, high: 2}` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@6d6af8f1
+C call_form_not_needed_012@6d6af8f1
 A check main.nomi
 E 1
 N 0
@@ -636,7 +636,7 @@ T 39 |     _a = Few(Few([1]))
 T    |              ^^^^^^^^
 T    = help: remove `Few(...)` and use `Few([1])` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@6fcecb4f
+C call_form_not_needed_013@6fcecb4f
 A check main.nomi
 E 1
 N 0
@@ -692,7 +692,7 @@ T 39 |     _a = UserId(u)
 T    |                 ^
 T    = help: remove `UserId(...)` and use `u` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@909f5bc6
+C call_form_not_needed_014@909f5bc6
 A check main.nomi
 E 1
 N 0
@@ -748,7 +748,7 @@ T 39 |     _a = Few(Few[1])
 T    |              ^^^^^^
 T    = help: remove `Few(...)` and use `Few[1]` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cbf77a30
+C call_form_not_needed_015@cbf77a30
 A check main.nomi
 E 1
 N 0
@@ -804,7 +804,7 @@ T 39 |     _a = u |> UserId()
 T    |          ^
 T    = help: remove `|> UserId()` and use `u` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cd683c70
+C call_form_not_needed_016@cd683c70
 A check main.nomi
 E 1
 N 0
@@ -859,7 +859,7 @@ T    |
 T 39 |     _a = Amount.Percent(p)
 T    |                         ^
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@cdd451da
+C call_form_not_needed_017@cdd451da
 A check main.nomi
 E 1
 N 0
@@ -915,7 +915,7 @@ T 39 |     _a = Few(f)
 T    |              ^
 T    = help: remove `Few(...)` and use `f` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dcea9d4b
+C call_form_not_needed_018@dcea9d4b
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T    |
 T 39 |     _a = p |> Amount.Percent()
 T    |          ^
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@dd4f3994
+C call_form_not_needed_019@dd4f3994
 A check main.nomi
 E 1
 N 0
@@ -1025,7 +1025,7 @@ T    |
 T 39 |     _a = Amount.Span(s)
 T    |                      ^
 T
-C TestCallForm_AValueAlreadyOfTheTypeIsNotBuiltAgain@edfd44a1
+C call_form_not_needed_020@edfd44a1
 A check main.nomi
 E 1
 N 0

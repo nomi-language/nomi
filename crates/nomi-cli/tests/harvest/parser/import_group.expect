@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestGroupedImportPath_IsAnErrorAtTheBrace@0243fbb8
+C import_group_001@0243fbb8
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T               std::io
 T               std::iter
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@240151c8
+C import_group_002@240151c8
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T               http::request as req
 T               http::response
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@4225214e
+C import_group_003@4225214e
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T               a::b::c
 T               a::b::d::e
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@56090ee8
+C import_group_004@56090ee8
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T               std::calendar.{Date, Months}
 T               std::io
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@57a47c11
+C import_group_005@57a47c11
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T               std::io
 T               std::regex.Regex
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@89e8ad98
+C import_group_006@89e8ad98
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T               std::io
 T               std::regex.Regex
 T           end
 T
-C TestGroupedImportPath_IsAnErrorAtTheBrace@f9de01ff
+C import_group_007@f9de01ff
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T           import
 T               std::calendar.{Date, Months}
 T           end
 T
-C TestGroupedImportPath_SelectorsStayValid@02844f37
+C import_group_008@02844f37
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 1 | import std::calendar.Disambiguation.{self, Earlier}
 T   |                                      ^^^^
 T
-C TestGroupedImportPath_SelectorsStayValid@478327db
+C import_group_009@478327db
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T   |
 T 3 |     std::regex.Regex
 T   |                ^^^^^
 T
-C TestGroupedImportPath_SelectorsStayValid@b336217d
+C import_group_010@b336217d
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 1 | import std::calendar.{Date, Months}
 T   |                             ^^^^^^
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@097c7b18
+C import_group_011@097c7b18
 A check main.nomi
 E 1
 N 0
@@ -256,7 +256,7 @@ T   |
 T 3 |     shapes.Shape.{Circle, Square}
 T   |     ^^^^^^
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@0c6399d7
+C import_group_012@0c6399d7
 A check main.nomi
 E 1
 N 0
@@ -281,7 +281,7 @@ T   |
 T 3 |     a::b.C.D.{E}
 T   |     ^^^^
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@1f73e10a
+C import_group_013@1f73e10a
 A check main.nomi
 E 1
 N 0
@@ -302,7 +302,7 @@ T               a::b.C
 T               a::b.C.D.{E}
 T           end
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@a18594c5
+C import_group_014@a18594c5
 A check main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T               nucleotide_count
 T               nucleotide_count.Nucleotide.{A, C, G, T}
 T           end
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@bb994f47
+C import_group_015@bb994f47
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T               shapes
 T               shapes.Shape.{Circle, Square}
 T           end
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@c3455ef3
+C import_group_016@c3455ef3
 A check main.nomi
 E 1
 N 0
@@ -374,7 +374,7 @@ T   |
 T 3 |     std::calendar.Weekday.{Monday as Mon}
 T   |                            ^^^^^^
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@d46df6c8
+C import_group_017@d46df6c8
 A check main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T               std::calendar.Date
 T               std::calendar.Weekday.{Monday as Mon}
 T           end
 T
-C TestNestedImportList_IsAnErrorAtTheInnerBrace@d5b71535
+C import_group_018@d5b71535
 A check main.nomi
 E 1
 N 0

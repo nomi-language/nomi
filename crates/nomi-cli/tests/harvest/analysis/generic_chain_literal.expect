@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 43
 declared-cases 0
 failing 0
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@1989317e
+C generic_chain_literal_001@1989317e
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@202c057e
+C generic_chain_literal_002@202c057e
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@62ac5f61
+C generic_chain_literal_003@62ac5f61
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@6b2509a7
+C generic_chain_literal_004@6b2509a7
 A check main.nomi
 E 0
 N 0
@@ -219,7 +219,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@7d0cb015
+C generic_chain_literal_005@7d0cb015
 A check main.nomi
 E 0
 N 0
@@ -272,7 +272,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@c3cfb3fe
+C generic_chain_literal_006@c3cfb3fe
 A check main.nomi
 E 1
 N 0
@@ -331,7 +331,7 @@ T 42 |     Held(xs)
 T    |          ^^
 T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<Int>>`
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@d92c454c
+C generic_chain_literal_007@d92c454c
 A check main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T 42 |     Held(inner) = Held(xs)
 T    |                        ^^
 T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<String>>`
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@e5ed340e
+C generic_chain_literal_008@e5ed340e
 A check main.nomi
 E 1
 N 0
@@ -451,7 +451,7 @@ T    |       ^^
 T    = help: check the value with `S.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 4` and `None` when not
 T    = help: or test it with the pattern `S(name)`: in a `case` arm, as `if S(name) = value`, or as `value is S(_)`
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@ea45d47f
+C generic_chain_literal_009@ea45d47f
 A check main.nomi
 E 0
 N 0
@@ -505,7 +505,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f4163bd5
+C generic_chain_literal_010@f4163bd5
 A check main.nomi
 E 0
 N 0
@@ -558,7 +558,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f60791af
+C generic_chain_literal_011@f60791af
 A check main.nomi
 E 0
 N 0
@@ -612,7 +612,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked@f9f793b5
+C generic_chain_literal_012@f9f793b5
 A check main.nomi
 E 0
 N 0
@@ -665,7 +665,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@0653bce1
+C generic_chain_literal_013@0653bce1
 A check main.nomi
 E 1
 N 0
@@ -724,7 +724,7 @@ T 42 |     _a = Flip(n)
 T    |               ^
 T    = help: check the value with `Flip.option_from(n)`, an `Option<Flip<_, _>>`
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@41d83bec
+C generic_chain_literal_014@41d83bec
 A check main.nomi
 E 1
 N 0
@@ -783,7 +783,7 @@ T 42 |     _a = S2(S(["a"]))
 T    |             ^^^^^^^^
 T    = help: S2 is a subtype of S<String>; check the value with `S2.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 3` and `None` when not
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@48b19e3e
+C generic_chain_literal_015@48b19e3e
 A check main.nomi
 E 1
 N 0
@@ -841,7 +841,7 @@ T    |
 T 42 |     _a = 5 |> S2()
 T    |          ^
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@4c82f8e9
+C generic_chain_literal_016@4c82f8e9
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T    |
 T 42 |     _a = S2(5)
 T    |             ^
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@62fdd0bf
+C generic_chain_literal_017@62fdd0bf
 A check main.nomi
 E 1
 N 0
@@ -958,7 +958,7 @@ T 42 |     _a = Tiny(xs)
 T    |               ^^
 T    = help: check the value with `Tiny.option_from(xs)`, an `Option<Tiny<String>>`
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@781618ad
+C generic_chain_literal_018@781618ad
 A check main.nomi
 E 1
 N 0
@@ -1017,7 +1017,7 @@ T 42 |     _a = xs |> Tiny()
 T    |          ^^
 T    = help: check the value with `Tiny.option_from(xs)`, an `Option<Tiny<String>>`
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@8d4cd9f0
+C generic_chain_literal_019@8d4cd9f0
 A check main.nomi
 E 1
 N 0
@@ -1076,7 +1076,7 @@ T 42 |     _a = Tiny([x])
 T    |                ^
 T    = help: check the value with `Tiny.option_from([x])`, an `Option<Tiny<String>>`
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@b65e8675
+C generic_chain_literal_020@b65e8675
 A check main.nomi
 E 1
 N 0
@@ -1135,7 +1135,7 @@ T 42 |     _a = Held(xs)
 T    |               ^^
 T    = help: check the value with `Held.option_from(xs)`, an `Option<Held<String>>`
 T
-C TestGenericChain_ARefusalNamesTheInstanceWritten@d8ee9118
+C generic_chain_literal_021@d8ee9118
 A check main.nomi
 E 1
 N 0
@@ -1193,7 +1193,7 @@ T    |
 T 42 |     _a = Tiny(5)
 T    |               ^
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@0f9d297d
+C generic_chain_literal_022@0f9d297d
 A check main.nomi
 E 0
 N 0
@@ -1246,7 +1246,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@10ed0fe6
+C generic_chain_literal_023@10ed0fe6
 A check main.nomi
 E 0
 N 0
@@ -1299,7 +1299,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@1daba6ca
+C generic_chain_literal_024@1daba6ca
 A check main.nomi
 E 0
 N 0
@@ -1352,7 +1352,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@589d3f42
+C generic_chain_literal_025@589d3f42
 A check main.nomi
 E 0
 N 0
@@ -1405,7 +1405,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@7e2e596c
+C generic_chain_literal_026@7e2e596c
 A check main.nomi
 E 0
 N 0
@@ -1458,7 +1458,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@7e90a8df
+C generic_chain_literal_027@7e90a8df
 A check main.nomi
 E 0
 N 0
@@ -1511,7 +1511,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@95e3c5e4
+C generic_chain_literal_028@95e3c5e4
 A check main.nomi
 E 0
 N 0
@@ -1564,7 +1564,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@9afd1aa7
+C generic_chain_literal_029@9afd1aa7
 A check main.nomi
 E 0
 N 0
@@ -1617,7 +1617,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@9e9e4f49
+C generic_chain_literal_030@9e9e4f49
 A check main.nomi
 E 0
 N 0
@@ -1670,7 +1670,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@abe94c21
+C generic_chain_literal_031@abe94c21
 A check main.nomi
 E 0
 N 0
@@ -1723,7 +1723,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@aed12c9b
+C generic_chain_literal_032@aed12c9b
 A check main.nomi
 E 0
 N 0
@@ -1776,7 +1776,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@bb12d3e5
+C generic_chain_literal_033@bb12d3e5
 A check main.nomi
 E 0
 N 0
@@ -1829,7 +1829,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@bb945b9a
+C generic_chain_literal_034@bb945b9a
 A check main.nomi
 E 0
 N 0
@@ -1882,7 +1882,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@bcc3b2c8
+C generic_chain_literal_035@bcc3b2c8
 A check main.nomi
 E 0
 N 0
@@ -1904,7 +1904,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@bdf1547f
+C generic_chain_literal_036@bdf1547f
 A check main.nomi
 E 0
 N 0
@@ -1957,7 +1957,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@d198c2b9
+C generic_chain_literal_037@d198c2b9
 A check main.nomi
 E 0
 N 0
@@ -2010,7 +2010,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@f39ecb08
+C generic_chain_literal_038@f39ecb08
 A check main.nomi
 E 0
 N 0
@@ -2063,7 +2063,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@fa3d8650
+C generic_chain_literal_039@fa3d8650
 A check main.nomi
 E 0
 N 0
@@ -2116,7 +2116,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_OneParameterNameIsTwoParameters@fc437786
+C generic_chain_literal_040@fc437786
 A check main.nomi
 E 0
 N 0
@@ -2169,7 +2169,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@247878fb
+C generic_chain_literal_041@247878fb
 A check main.nomi
 E 0
 N 0
@@ -2211,7 +2211,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@3c512507
+C generic_chain_literal_042@3c512507
 A check main.nomi
 E 0
 N 0
@@ -2253,7 +2253,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericChain_TheOrderOfTheDeclarationsChangesNothing@8945e617
+C generic_chain_literal_043@8945e617
 A check main.nomi
 E 0
 N 0

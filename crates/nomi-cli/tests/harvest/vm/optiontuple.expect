@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@00fddc64
+C optiontuple_001@00fddc64
 A run main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T 10210100
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@0ff26675
+C optiontuple_002@0ff26675
 A run main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T 20320100
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@17f1779c
+C optiontuple_003@17f1779c
 A run main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T 675825
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@4af6ce10
+C optiontuple_004@4af6ce10
 A run main.nomi
 E 0
 N 0
@@ -203,7 +203,7 @@ S
 S
 T 675800
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@4bc9e655
+C optiontuple_005@4bc9e655
 A run main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T 1223725
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@5a6fbd3c
+C optiontuple_006@5a6fbd3c
 A run main.nomi
 E 0
 N 0
@@ -303,7 +303,7 @@ S
 S
 T 1223725
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@6b842c89
+C optiontuple_007@6b842c89
 A run main.nomi
 E 0
 N 0
@@ -353,7 +353,7 @@ S
 S
 T 10210800
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@92a588a3
+C optiontuple_008@92a588a3
 A run main.nomi
 E 0
 N 0
@@ -403,7 +403,7 @@ S
 S
 T 19879900
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@9f2e2685
+C optiontuple_009@9f2e2685
 A run main.nomi
 E 0
 N 0
@@ -453,7 +453,7 @@ S
 S
 T 10210700
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@b4e5c47e
+C optiontuple_010@b4e5c47e
 A run main.nomi
 E 0
 N 0
@@ -503,7 +503,7 @@ S
 S
 T 1326275
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@bb07a85b
+C optiontuple_011@bb07a85b
 A run main.nomi
 E 0
 N 0
@@ -553,7 +553,7 @@ S
 S
 T 19879900
 T
-C TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing@ca445c52
+C optiontuple_012@ca445c52
 A run main.nomi
 E 0
 N 0
@@ -600,7 +600,7 @@ S
 S
 T 675650
 T
-C TestOptionTuple_AOptionReturnedInPartsAnswersAsTheRecordDid@d8e21e29
+C optiontuple_013@d8e21e29
 A run main.nomi
 E 0
 N 0
@@ -651,7 +651,7 @@ T 3541774862152233910272 s3 True
 T -1 -1
 T 0
 T
-C TestOptionTuple_ReturnsAndMatchesCompileToParts@b17b6f63
+C optiontuple_014@b17b6f63
 A run main.nomi
 E 0
 N 0

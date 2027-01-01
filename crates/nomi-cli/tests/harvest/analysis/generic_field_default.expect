@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestGenericFieldDefault_AnEmptyLiteralIsRecordedAtTheParameter@045ef61d
+C generic_field_default_001@045ef61d
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFieldDefault_AnEmptyLiteralIsRecordedAtTheParameter@a3483c93
+C generic_field_default_002@a3483c93
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFieldDefault_AnEmptyLiteralIsRecordedAtTheParameter@b3e6193f
+C generic_field_default_003@b3e6193f
 A check main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFieldDefault_AnEmptyLiteralIsRecordedAtTheParameter@c939876c
+C generic_field_default_004@c939876c
 A check main.nomi
 E 0
 N 0

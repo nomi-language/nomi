@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestParseFile_PreservesTrailingTopLevelComments@41e59b48
+C parser_trivia_001@41e59b48
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_AnonStructLit_TrailingComment_Preserved@f9abd565
+C parser_trivia_002@f9abd565
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T   |
 T 7 |   p
 T   |   ^
 T
-C TestParse_AnonStructType_InterFieldComment_Preserved@f2a05ae5
+C parser_trivia_003@f2a05ae5
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_AnonStructType_TrailingComment_Preserved@19e08e88
+C parser_trivia_004@19e08e88
 A check main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_AttachesLeadingCommentInsideBlock@1ea2601d
+C parser_trivia_005@1ea2601d
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 4 |   x
 T   |   ^
 T
-C TestParse_AttachesLeadingCommentInsideCaseArms@88ddfd86
+C parser_trivia_006@88ddfd86
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestParse_BlankCommentBetweenDocAndAttachedTest@b5f8af01
+C parser_trivia_007@b5f8af01
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_BlankCommentBetweenDocAndDeclaration@a4e98294
+C parser_trivia_008@a4e98294
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_DropsTrailingTopLevelComments@3a3287de
+C parser_trivia_009@3a3287de
 A check main.nomi
 E 0
 N 0
@@ -163,7 +163,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumBody_InterVariantComment_Preserved@e61ca5d6
+C parser_trivia_010@e61ca5d6
 A check main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumBody_TrailingComment_Preserved@766ba82e
+C parser_trivia_011@766ba82e
 A check main.nomi
 E 0
 N 0
@@ -195,7 +195,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_InterfaceBody_InterMemberComment_Preserved@e7fe3364
+C parser_trivia_012@e7fe3364
 A check main.nomi
 E 0
 N 0
@@ -210,7 +210,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_InterfaceBody_TrailingComment_Preserved@40cbab0e
+C parser_trivia_013@40cbab0e
 A check main.nomi
 E 0
 N 0
@@ -224,7 +224,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_ListLit_TrailingComment_Preserved@c1d5431c
+C parser_trivia_014@c1d5431c
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T   |
 T 7 |   l
 T   |   ^
 T
-C TestParse_ListPattern_TrailingComment_Preserved@b439285b
+C parser_trivia_015@b439285b
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestParse_MapLit_TrailingComment_Preserved@418c94df
+C parser_trivia_016@418c94df
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T   |
 T 6 |   m
 T   |   ^
 T
-C TestParse_MapPattern_TrailingComment_Preserved@6af87a9e
+C parser_trivia_017@6af87a9e
 A check main.nomi
 E 1
 N 0
@@ -320,7 +320,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestParse_RegularCommentBetweenDocComments_Rejected@db98c1fb
+C parser_trivia_018@db98c1fb
 A check main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T   |
 T 2 | // regular
 T   | ^
 T
-C TestParse_StructBody_InterFieldComment_Preserved@02bd8e6a
+C parser_trivia_019@02bd8e6a
 A check main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_StructBody_TrailingComment_Preserved@eb47ec7c
+C parser_trivia_020@eb47ec7c
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_StructLit_InterFieldComment_Preserved@df63eddc
+C parser_trivia_021@df63eddc
 A check main.nomi
 E 1
 N 0
@@ -394,7 +394,7 @@ T   |
 T 2 |   p = Point{
 T   |       ^^^^^
 T
-C TestParse_StructLit_TrailingComment_Preserved@3f82d8b8
+C parser_trivia_022@3f82d8b8
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T   |
 T 2 |   p = Point{
 T   |       ^^^^^
 T
-C TestParse_StructShapedVariant_InterFieldComment_Preserved@5a9ef024
+C parser_trivia_023@5a9ef024
 A check main.nomi
 E 0
 N 0
@@ -434,7 +434,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_StructShapedVariant_TrailingComment_Preserved@ad0a3cb3
+C parser_trivia_024@ad0a3cb3
 A check main.nomi
 E 0
 N 0

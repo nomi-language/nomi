@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDerive_JsonImportUsedOnlyByDerivedCodeIsUnused@1f91d8a5
+C derive_interface_only_001@1f91d8a5
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 3 |     std::json.{FromJson, Json, ToJson}
 T   |                          ^^^^
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@26dc507b
+C derive_interface_only_002@26dc507b
 A check main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@3237e5a6
+C derive_interface_only_003@3237e5a6
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@6b480fcc
+C derive_interface_only_004@6b480fcc
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@7db2d1a5
+C derive_interface_only_005@7db2d1a5
 A check main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@7f127a3c
+C derive_interface_only_006@7f127a3c
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@84b553aa
+C derive_interface_only_007@84b553aa
 A check main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ S
 S
 T ok main.nomi
 T
-C TestDerive_NeedsOnlyTheInterfaceInScope@dcfbaf4b
+C derive_interface_only_008@dcfbaf4b
 A check main.nomi
 E 0
 N 0

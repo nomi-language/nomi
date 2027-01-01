@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestReservedName_OneErrorWordedForTheDeclaration@1675a2a4
+C reserved_name_synth_001@1675a2a4
 A check .nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 1 | pub enum Unit
 T   |          ^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@1c609138
+C reserved_name_synth_002@1c609138
 A check .nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 1 | enum Ordering
 T   |      ^^^^^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@2548f476
+C reserved_name_synth_003@2548f476
 A check .nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 1 | typealias Unit Int
 T   |           ^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@2d0e74b4
+C reserved_name_synth_004@2d0e74b4
 A check .nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 1 | type String Float end
 T   |      ^^^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@3885dd0f
+C reserved_name_synth_005@3885dd0f
 A check .nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 1 | enum Option
 T   |      ^^^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@6e2590c8
+C reserved_name_synth_006@6e2590c8
 A check .nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T   |
 T 1 | struct Int
 T   |        ^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@9c15a4f6
+C reserved_name_synth_007@9c15a4f6
 A check .nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T   |
 T 1 | struct List
 T   |        ^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@ac0a6cbb
+C reserved_name_synth_008@ac0a6cbb
 A check .nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 1 | interface Display
 T   |           ^^^^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@af2d43d6
+C reserved_name_synth_009@af2d43d6
 A check .nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 1 | enum Unit
 T   |      ^^^^
 T
-C TestReservedName_OneErrorWordedForTheDeclaration@dcfe8923
+C reserved_name_synth_010@dcfe8923
 A check .nomi
 E 1
 N 0

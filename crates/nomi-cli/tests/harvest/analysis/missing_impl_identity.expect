@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestImplIdentity_ALiteralHandlerIsJudgedOnItsOwnTag@3e6a419d
+C missing_impl_identity_001@3e6a419d
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T    |
 T 21 |     _ = Quiet"a ${1} b"
 T    |         ^
 T
-C TestImplIdentity_ALiteralHandlerIsJudgedOnItsOwnTag@78e5a3d8
+C missing_impl_identity_002@78e5a3d8
 A check main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplIdentity_ALiteralHandlerIsJudgedOnItsOwnTag@ef25ae95
+C missing_impl_identity_003@ef25ae95
 A check main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplIdentity_AnInherentOperatorNameIsNotStdsImpl@152a2b6d
+C missing_impl_identity_004@152a2b6d
 A check main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@5268e2d6
+C missing_impl_identity_005@5268e2d6
 A check main.nomi
 E 1
 N 0
@@ -306,7 +306,7 @@ T 36 |     _ = Money{cents: 1} + Money{cents: 2}
 T    |                         ^
 T    = help: write an `impl Add<Rhs, Out> for main.Money` block with `fn add(lhs: main.Money, rhs: Rhs) -> Out`
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@5f0be226
+C missing_impl_identity_006@5f0be226
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T    |
 T 36 |     _ = Money{cents: 1} * 2
 T    |                         ^
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@a2709286
+C missing_impl_identity_007@a2709286
 A check main.nomi
 E 1
 N 0
@@ -530,7 +530,7 @@ T 36 |     day: Option<Weekday> = load(2)
 T    |                            ^^^^
 T    = help: write an `impl OptionFrom<Int> for main.Weekday` block with `fn option_from(value: Int) -> Option<main.Weekday>`
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@aa5f1729
+C missing_impl_identity_008@aa5f1729
 A check main.nomi
 E 1
 N 0
@@ -641,7 +641,7 @@ T    |
 T 36 |     _ = Tag"hello"
 T    |         ^
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@c2ce1064
+C missing_impl_identity_009@c2ce1064
 A check main.nomi
 E 1
 N 0
@@ -752,7 +752,7 @@ T    |
 T 36 |     _ = Weekday.option_from(2)
 T    |                 ^^^^^^^^^^^
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@f232b222
+C missing_impl_identity_010@f232b222
 A check main.nomi
 E 1
 N 0
@@ -864,7 +864,7 @@ T 36 |     _ = Duration{seconds: 1} + Duration{seconds: 2}
 T    |                              ^
 T    = help: write an `impl Add<Rhs, Out> for main.Duration` block with `fn add(lhs: main.Duration, rhs: Rhs) -> Out`
 T
-C TestMissingImpl_AGenericInterfacesImplIsItsReceiversOwn@f2e551aa
+C missing_impl_identity_011@f2e551aa
 A check main.nomi
 E 1
 N 0
@@ -976,7 +976,7 @@ T 36 |     _ = twice(Money{cents: 3})
 T    |         ^^^^^
 T    = help: write an `impl Scale<Int> for main.Money` block with `fn scale(x: main.Money, by: Int) -> main.Money`
 T
-C TestMissingImpl_AQualifiedReceiverIsTheOtherFilesType@608dd5b2
+C missing_impl_identity_012@608dd5b2
 A check main.nomi
 E 0
 N 0
@@ -1019,7 +1019,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AQualifiedReceiverIsTheOtherFilesType@bc6e27aa
+C missing_impl_identity_013@bc6e27aa
 A check main.nomi
 E 1
 N 0
@@ -1061,7 +1061,7 @@ T 20 |   io.print(Html.to_html(users.User{name: "ann"}))
 T    |                        ^
 T    = help: write an `impl Html for users.User` block
 T
-C TestMissingImpl_AnEntryImplIsNotMistakenForAnotherModules@54e0c723
+C missing_impl_identity_014@54e0c723
 A check main.nomi
 E 0
 N 0
@@ -1088,7 +1088,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplWithNoFunctionIsItsReceiversOwn@2d9595b4
+C missing_impl_identity_015@2d9595b4
 A check main.nomi
 E 0
 N 0
@@ -1124,7 +1124,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplWithNoFunctionIsItsReceiversOwn@43b69938
+C missing_impl_identity_016@43b69938
 A check main.nomi
 E 1
 N 0
@@ -1166,7 +1166,7 @@ T 16 |   io.print(take(Thing{n: 1}))
 T    |                 ^^^^^^^^^^^
 T    = help: write an `impl Marked for Thing` block
 T
-C TestMissingImpl_StdlibsOwnDemandsAreNotBlamedOnTheUser@b94b0092
+C missing_impl_identity_017@b94b0092
 A check main.nomi
 E 1
 N 0
@@ -1201,7 +1201,7 @@ T 18 |   io.print("equal: ${Equatable.equal?(mk("a"), mk("b"))}")
 T    |                                      ^
 T    = help: `main.Error` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for main.Error` block that leaves it out
 T
-C TestMissingImpl_TheOnlyVariableIsTheTypesName@daa21e82
+C missing_impl_identity_018@daa21e82
 A check main.nomi
 E 1
 N 0
@@ -1230,7 +1230,7 @@ T   |
 T 1 | import { std::io }
 T   | ^^^^^^
 T
-C TestMissingImpl_TheOnlyVariableIsTheTypesName@f1b8df3d
+C missing_impl_identity_019@f1b8df3d
 A check main.nomi
 E 1
 N 0

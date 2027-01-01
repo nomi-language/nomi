@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestPhrases_ACompleteProjectChecks@ea7cbba6
+C phrases_001@ea7cbba6
 A check main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ S
 S
 T ok main.nomi
 T
-C TestPhrases_ALocaleFallsBackToAListedAncestor@1d102260
+C phrases_002@1d102260
 A check main.nomi
 E 0
 N 0
@@ -233,7 +233,7 @@ S
 S
 T ok main.nomi
 T
-C TestPhrases_APartialLocaleMayLackOrBeStale@8e05efb0
+C phrases_003@8e05efb0
 A check main.nomi
 E 0
 N 0
@@ -340,7 +340,7 @@ S
 S
 T ok main.nomi
 T
-C TestPhrases_EachCheckRefuses@0f2abeee
+C phrases_004@0f2abeee
 A check main.nomi
 E 1
 N 0
@@ -482,7 +482,7 @@ T   |            ^^^^^^^^^^
 T   = help: write locales/pt-PT/cart.toml, with a `[cart_items]` entry holding its `source` and `text`
 T   = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
 T
-C TestPhrases_EachCheckRefuses@1f95605c
+C phrases_005@1f95605c
 A check main.nomi
 E 1
 N 0
@@ -589,7 +589,7 @@ T 8 | one {{{$cnt} produkt}}
 T   |        ^^^^
 T   = help: `cart_items` takes `$count`
 T
-C TestPhrases_EachCheckRefuses@320db5b9
+C phrases_006@320db5b9
 A check main.nomi
 E 1
 N 0
@@ -700,7 +700,7 @@ T 25 | [ghost]
 T    | ^^^^^^^
 T    = help: a catalog holds the translations of its Nomi file's `phrase` and `noun` declarations; remove the entry, or declare it
 T
-C TestPhrases_EachCheckRefuses@32378dd5
+C phrases_007@32378dd5
 A check main.nomi
 E 1
 N 0
@@ -872,7 +872,7 @@ T    |            ^^^^^^^^^^^^
 T    = help: write locales/pt-PT/cart.toml, with a `[order_status]` entry holding its `source` and `text`
 T    = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
 T
-C TestPhrases_EachCheckRefuses@3940a578
+C phrases_008@3940a578
 A check main.nomi
 E 1
 N 0
@@ -979,7 +979,7 @@ T           .match $count
 T           one {{{$count} item in your cart}}
 T           * {{{$count} items in your cart}}'''`, the text the translation was made from
 T
-C TestPhrases_EachCheckRefuses@50f540d6
+C phrases_009@50f540d6
 A check main.nomi
 E 1
 N 0
@@ -1084,7 +1084,7 @@ T   |            ^^^^^^^^^^
 T   = help: write locales/pt-PT/cart.toml, with a `[cart_items]` entry holding its `source` and `text`
 T   = help: or list pt-PT in `[i18n].partial_locales`, where a phrase may be left untranslated
 T
-C TestPhrases_EachCheckRefuses@600a88cf
+C phrases_010@600a88cf
 A check main.nomi
 E 1
 N 0
@@ -1191,7 +1191,7 @@ T    |
 T 25 | [order_status.extra]
 T    | ^^^^^^^^^^^^^^^^^^^^
 T
-C TestPhrases_EachCheckRefuses@6ef08bd1
+C phrases_011@6ef08bd1
 A check main.nomi
 E 1
 N 0
@@ -1304,7 +1304,7 @@ T 7 |     .input {$count :integer}
 T   |     ^^^^^^^^^^^^^^^^^^^^^^^^ (through line 10)
 T   = help: every parameter of a message appears in its source text, so a translator sees what it is for
 T
-C TestPhrases_EachCheckRefuses@91b6e001
+C phrases_012@91b6e001
 A check main.nomi
 E 1
 N 0
@@ -1409,7 +1409,7 @@ T    |
 T 20 | .match $status
 T    |        ^^^^^^^
 T
-C TestPhrases_EachCheckRefuses@9e6b35af
+C phrases_013@9e6b35af
 A check main.nomi
 E 1
 N 0
@@ -1517,7 +1517,7 @@ T 23 | Lost {{Zgubione}}
 T    | ^^^^
 T    = help: `Status` has `Pending` and `Shipped`
 T
-C TestPhrases_EachCheckRefuses@a6b7a192
+C phrases_014@a6b7a192
 A check main.nomi
 E 1
 N 0
@@ -1624,7 +1624,7 @@ T 8 | one {{{$count :nomi:noun}}}
 T   |               ^^^^^^^^^^
 T   = help: a `Noun` is the value a `noun` declaration names, passed as a parameter typed `Noun`
 T
-C TestPhrases_EachCheckRefuses@b4b9fbe8
+C phrases_015@b4b9fbe8
 A check main.nomi
 E 1
 N 0
@@ -1731,7 +1731,7 @@ T 6 | text = '''.input {$count :integer}
 T   |           ^^^^^^^^^^^^^^^^^^^^^^^^ (through line 11)
 T   = help: MessageFormat 2 requires one, even where the other arms cover every value: add `* {{...}}`
 T
-C TestPhrases_EachCheckRefuses@d0efd05a
+C phrases_016@d0efd05a
 A check main.nomi
 E 1
 N 0
@@ -1836,7 +1836,7 @@ T   |
 T 7 | .match $count
 T   |        ^^^^^^
 T
-C TestPhrases_EachCheckRefuses@e587143b
+C phrases_017@e587143b
 A check main.nomi
 E 1
 N 0
@@ -1949,7 +1949,7 @@ T 1 | [x]
 T   | ^
 T   = help: a catalog holds the translations of the Nomi file at its own path under the catalog directory
 T
-C TestPhrases_EachCheckRefuses@e9266bf5
+C phrases_018@e9266bf5
 A check main.nomi
 E 1
 N 0
@@ -2055,7 +2055,7 @@ T   |
 T 8 | one {{{$count produkt}}
 T   |               ^
 T
-C TestPhrases_EachCheckRefuses@fd05fde7
+C phrases_019@fd05fde7
 A check main.nomi
 E 1
 N 0
@@ -2170,7 +2170,7 @@ T   |
 T 1 | [cart_items]
 T   | ^
 T
-C TestPhrases_EachCheckRefuses@fd854b0a
+C phrases_020@fd854b0a
 A check main.nomi
 E 1
 N 0

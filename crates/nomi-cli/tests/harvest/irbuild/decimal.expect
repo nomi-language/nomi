@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestPinned_DecimalRendering@a9face07
+C decimal_001@a9face07
 A run decimal_render.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ T 1234567890123456789012345.00000
 T -9223372036854775808
 T -9223372036854775809
 T
-C TestVM_OptionDecimalEqual@24ae2a75
+C decimal_002@24ae2a75
 A run option_decimal_equal.nomi
 E 0
 N 0

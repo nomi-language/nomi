@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTurbofishChecker_ArityMismatch_Rejected@0d6dd979
+C checker_turbofish_001@0d6dd979
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 5 |   xs = empty<Int, String>(4)
 T   |        ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestTurbofishChecker_ConsistentUsage_Clean@6945c6d1
+C checker_turbofish_002@6945c6d1
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 5 |   xs: List<Int> = empty<Int>(4)
 T   |   ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTurbofishChecker_PinsReturnParam_ConflictRejected@12eb3bf9
+C checker_turbofish_003@12eb3bf9
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 5 |   xs: List<String> = empty<Int>(4)
 T   |                      ^^^^^^^^^^^^^
 T
-C TestTurbofishChecker_UnknownTypeArgument_Rejected@7c7b84fb
+C checker_turbofish_004@7c7b84fb
 A check main.nomi
 E 1
 N 0

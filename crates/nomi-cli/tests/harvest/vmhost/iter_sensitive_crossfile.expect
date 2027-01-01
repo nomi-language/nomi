@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIterSensitive_AnotherFilesFunctionAsACallback@7ee1d56a
+C iter_sensitive_crossfile_001@7ee1d56a
 A run main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 T [6, 8, 500]
 T 3
 T
-C TestIterSensitive_AnotherFilesFunctionCalledDirectlyIsRejected@13a56678
+C iter_sensitive_crossfile_002@13a56678
 A run main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T   |
 T 4 |   lib.keep(n) * 2
 T   |   ^^^^^^^^
 T
-C TestIterSensitive_AnotherFilesFunctionCalledDirectlyIsRejected@5762a726
+C iter_sensitive_crossfile_003@5762a726
 A run main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 7 |   io.inspect(Iter.map([1, 2], fn x -> lib.keep(x) + 1) |> Iter.to_list())
 T   |                                       ^^^^^^^^
 T   = help: to decide in this callback instead, return an `Option` or an enum from `lib.keep` and write `break` and `continue` here
 T
-C TestIterSensitive_AnotherFilesFunctionCalledDirectlyIsRejected@e6d3b54a
+C iter_sensitive_crossfile_004@e6d3b54a
 A run main.nomi
 E 1
 N 0

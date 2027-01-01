@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestWithEffects_AnEmbeddedRule@2b0d940b
+C effects_host_001@2b0d940b
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestWithEffects_AnEmbeddedRule@7ce24fa0
+C effects_host_002@7ce24fa0
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestWithEffects_AndTheManifestEachNarrow@20fb474f
+C effects_host_003@20fb474f
 A run main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ S
 T --- stderr ---
 T error: notes.txt: not found
 T
-C TestWithEffects_AndTheManifestEachNarrow@cb403b5c
+C effects_host_004@cb403b5c
 A run main.nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T   |                  ^^
 T   = help: reached from `main`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestWithEffects_CallIsHeld@7b03a25c
+C effects_host_005@7b03a25c
 A check rules.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |     ^^
 T   = help: reached from `loud`
 T   = help: add "std::io" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestWithEffects_NamesThatAreNotNames@c4f11f6c
+C effects_host_006@c4f11f6c
 A run main.nomi
 E 0
 N 0

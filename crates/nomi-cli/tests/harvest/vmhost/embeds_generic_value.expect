@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 2
 failing 0
-C TestEmbeddedValueInsideAGenericValue_RunsInTests@b06cef6e
+C embeds_generic_value_001@b06cef6e
 A test --all --timeout 0 embeds_test.nomi
 E 0
 N 2
@@ -46,7 +46,7 @@ T ok embeds_test.nomi :: an Option value against a wider construction
 T ok embeds_test.nomi :: a list value against a wider literal
 T test result: ok. 2 passed, 0 failed
 T
-C TestRun_ComparisonLiteralTakesTheWiderType@2d202bb9
+C embeds_generic_value_002@2d202bb9
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ T False
 T True
 T False
 T
-C TestRun_EmbeddedValueInsideAGenericValueIsRebuilt@fa56ae80
+C embeds_generic_value_003@fa56ae80
 A run main.nomi
 E 0
 N 0
@@ -269,7 +269,7 @@ T circle 1
 T False
 T Some(Some(Circle{r: 1}))
 T
-C TestRun_EmbeddedValueInsideARecursiveGenericValueIsRebuilt@3ebda9fc
+C embeds_generic_value_004@3ebda9fc
 A run main.nomi
 E 0
 N 0

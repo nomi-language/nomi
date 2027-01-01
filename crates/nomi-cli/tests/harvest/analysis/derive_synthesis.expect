@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestDeriveAllFourValidatesClean@0ca01c02
+C derive_synthesis_001@0ca01c02
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S derive Debug for Foo
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@0b78224a
+C derive_synthesis_002@0b78224a
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S derive Hashable for Expired
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@149aea15
+C derive_synthesis_003@149aea15
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S derive Display for Shape
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@16035996
+C derive_synthesis_004@16035996
 A check main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ S derive Debug for Point
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@1a603010
+C derive_synthesis_005@1a603010
 A check main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S derive Hashable for Id
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@1ab4c505
+C derive_synthesis_006@1ab4c505
 A check main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S derive Equatable for Tok
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@237f2735
+C derive_synthesis_007@237f2735
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S derive Hashable for Point
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@290a7237
+C derive_synthesis_008@290a7237
 A check main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S derive Equatable for Empty
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@2dcfb9e4
+C derive_synthesis_009@2dcfb9e4
 A check main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ S derive Equatable for Expired
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@2ea66d1e
+C derive_synthesis_010@2ea66d1e
 A check main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S derive Debug for Id
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@34b5c51c
+C derive_synthesis_011@34b5c51c
 A check main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ S derive Display for Id
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@4ffdacfc
+C derive_synthesis_012@4ffdacfc
 A check main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S derive Equatable for Box
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@5252c99d
+C derive_synthesis_013@5252c99d
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S derive Display for Box
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@59e4a3a7
+C derive_synthesis_014@59e4a3a7
 A check main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S derive Debug for Box
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@680583b8
+C derive_synthesis_015@680583b8
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S derive Display for Empty
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@6b66a9d7
+C derive_synthesis_016@6b66a9d7
 A check main.nomi
 E 0
 N 0
@@ -203,7 +203,7 @@ S derive Debug for Expired
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@a19e1e78
+C derive_synthesis_017@a19e1e78
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S derive Hashable for Tok
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@a54c1ec2
+C derive_synthesis_018@a54c1ec2
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S derive Hashable for Box
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@a72ca117
+C derive_synthesis_019@a72ca117
 A check main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ S derive Debug for Empty
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@a9d56b48
+C derive_synthesis_020@a9d56b48
 A check main.nomi
 E 0
 N 0
@@ -251,7 +251,7 @@ S derive Hashable for Empty
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@bcc44f9a
+C derive_synthesis_021@bcc44f9a
 A check main.nomi
 E 0
 N 0
@@ -262,7 +262,7 @@ S derive Display for Expired
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@c13ba2c8
+C derive_synthesis_022@c13ba2c8
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S derive Display for Tok
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@c4cca742
+C derive_synthesis_023@c4cca742
 A check main.nomi
 E 0
 N 0
@@ -288,7 +288,7 @@ S derive Hashable for Shape
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@e2164e07
+C derive_synthesis_024@e2164e07
 A check main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ S derive Display for Point
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@ec8122bb
+C derive_synthesis_025@ec8122bb
 A check main.nomi
 E 0
 N 0
@@ -316,7 +316,7 @@ S derive Equatable for Shape
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@f3b5c4c9
+C derive_synthesis_026@f3b5c4c9
 A check main.nomi
 E 0
 N 0
@@ -327,7 +327,7 @@ S derive Equatable for Id
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@f6a47e66
+C derive_synthesis_027@f6a47e66
 A check main.nomi
 E 0
 N 0
@@ -342,7 +342,7 @@ S derive Debug for Shape
 S
 T ok main.nomi
 T
-C TestDeriveByShapeWritesABlockWithNoFunction@f930a841
+C derive_synthesis_028@f930a841
 A check main.nomi
 E 0
 N 0
@@ -355,7 +355,7 @@ S derive Equatable for Point
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnDistinctTypeSynthesizes@c7b0f4eb
+C derive_synthesis_029@c7b0f4eb
 A check main.nomi
 E 0
 N 0
@@ -366,7 +366,7 @@ S derive Comparable for Id
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnEmptyStructIsEqual@22263e53
+C derive_synthesis_030@22263e53
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S derive Comparable for Empty
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnEnumSynthesizes@1748619b
+C derive_synthesis_031@1748619b
 A check main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S derive Comparable for Color
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnPositionalArity2VariantUsesNestedTuple@712e8a53
+C derive_synthesis_032@712e8a53
 A check main.nomi
 E 0
 N 0
@@ -406,7 +406,7 @@ S derive Comparable for Pair
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnStructSynthesizes@ce95c394
+C derive_synthesis_033@ce95c394
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S derive Comparable for Point
 S
 T ok main.nomi
 T
-C TestDeriveComparableOnZeroSizedDistinctIsEqual@d3418f21
+C derive_synthesis_034@d3418f21
 A check main.nomi
 E 0
 N 0
@@ -431,7 +431,7 @@ S derive Comparable for Expired
 S
 T ok main.nomi
 T
-C TestDeriveDuplicateInterfaceErrors@4de3b15d
+C derive_synthesis_035@4de3b15d
 A check main.nomi
 E 1
 N 0
@@ -450,7 +450,7 @@ T   |
 T 5 | derive Equatable for Foo
 T   |        ^^^^^^^^^
 T
-C TestDeriveOnGenericEnum@929d3086
+C derive_synthesis_036@929d3086
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestDeriveOnGenericStructAddsInterfaceBound@9dd8dbc4
+C derive_synthesis_037@9dd8dbc4
 A check main.nomi
 E 0
 N 0
@@ -482,7 +482,7 @@ S derive Comparable for Box<T>
 S
 T ok main.nomi
 T
-C TestDeriveOnMultiParamGenericStruct@42d4020a
+C derive_synthesis_038@42d4020a
 A check main.nomi
 E 0
 N 0
@@ -496,7 +496,7 @@ S derive Comparable for Pair<A, B>
 S
 T ok main.nomi
 T
-C TestDeriveUnsupportedInterfaceErrors@a33980db
+C derive_synthesis_039@a33980db
 A check main.nomi
 E 1
 N 0

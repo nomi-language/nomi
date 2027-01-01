@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOrphanRule_ProjectTypeShadowingStdlibInherentReceiver_NoFalsePositive@1727d1f5
+C orphan_rule_e2e_001@1727d1f5
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T 4 |   p = from_int(3)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOrphanRule_RejectsForeignIfaceForForeignType_E2E@a3efd349
+C orphan_rule_e2e_002@a3efd349
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 1 | // An orphan impl: `Display` is declared in std and `Pad` in the orphan_dep
 T   | ^
 T
-C TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E@c05d5a75
+C orphan_rule_e2e_003@c05d5a75
 A check main.nomi
 E 1
 N 0

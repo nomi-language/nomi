@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 40
 declared-cases 0
 failing 0
-C TestDeclarationOrderDoesNotChangeAProgram@0317bb81
+C declorder_001@0317bb81
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@04595611
+C declorder_002@04595611
 A run main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@09a89d89
+C declorder_003@09a89d89
 A run main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@0a2edbd2
+C declorder_004@0a2edbd2
 A run main.nomi
 E 0
 N 0
@@ -390,7 +390,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@0bdd7a0f
+C declorder_005@0bdd7a0f
 A run main.nomi
 E 0
 N 0
@@ -498,7 +498,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@208a9ed3
+C declorder_006@208a9ed3
 A run main.nomi
 E 0
 N 0
@@ -599,7 +599,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@2b22589d
+C declorder_007@2b22589d
 A run main.nomi
 E 0
 N 0
@@ -688,7 +688,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@35968e88
+C declorder_008@35968e88
 A run main.nomi
 E 0
 N 0
@@ -777,7 +777,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@3d1cef5a
+C declorder_009@3d1cef5a
 A run main.nomi
 E 0
 N 0
@@ -866,7 +866,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@3eb6807a
+C declorder_010@3eb6807a
 A run main.nomi
 E 0
 N 0
@@ -963,7 +963,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@421b7858
+C declorder_011@421b7858
 A run main.nomi
 E 0
 N 0
@@ -1064,7 +1064,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@591b44cf
+C declorder_012@591b44cf
 A run main.nomi
 E 0
 N 0
@@ -1153,7 +1153,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@68b7accb
+C declorder_013@68b7accb
 A run main.nomi
 E 0
 N 0
@@ -1242,7 +1242,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@6982485e
+C declorder_014@6982485e
 A run main.nomi
 E 0
 N 0
@@ -1331,7 +1331,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@6a8b3827
+C declorder_015@6a8b3827
 A run main.nomi
 E 0
 N 0
@@ -1420,7 +1420,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@6ffcc2aa
+C declorder_016@6ffcc2aa
 A run main.nomi
 E 0
 N 0
@@ -1520,7 +1520,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@7150a9c6
+C declorder_017@7150a9c6
 A run main.nomi
 E 0
 N 0
@@ -1609,7 +1609,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@72f345e7
+C declorder_018@72f345e7
 A run main.nomi
 E 0
 N 0
@@ -1698,7 +1698,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@77168633
+C declorder_019@77168633
 A run main.nomi
 E 0
 N 0
@@ -1787,7 +1787,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@81ceb246
+C declorder_020@81ceb246
 A run main.nomi
 E 0
 N 0
@@ -1897,7 +1897,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@82f4cb39
+C declorder_021@82f4cb39
 A run main.nomi
 E 0
 N 0
@@ -1986,7 +1986,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@8350f33c
+C declorder_022@8350f33c
 A run main.nomi
 E 0
 N 0
@@ -2075,7 +2075,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@85110bd7
+C declorder_023@85110bd7
 A run main.nomi
 E 0
 N 0
@@ -2164,7 +2164,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@86cd9b88
+C declorder_024@86cd9b88
 A run main.nomi
 E 0
 N 0
@@ -2253,7 +2253,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@88694e4d
+C declorder_025@88694e4d
 A run main.nomi
 E 0
 N 0
@@ -2354,7 +2354,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@9ad32985
+C declorder_026@9ad32985
 A run main.nomi
 E 0
 N 0
@@ -2443,7 +2443,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@aecd7662
+C declorder_027@aecd7662
 A run main.nomi
 E 0
 N 0
@@ -2552,7 +2552,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@b2c37fb4
+C declorder_028@b2c37fb4
 A run main.nomi
 E 0
 N 0
@@ -2656,7 +2656,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@bcdf6e4a
+C declorder_029@bcdf6e4a
 A run main.nomi
 E 0
 N 0
@@ -2745,7 +2745,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@bd6bab97
+C declorder_030@bd6bab97
 A run main.nomi
 E 0
 N 0
@@ -2850,7 +2850,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@ca5a1327
+C declorder_031@ca5a1327
 A run main.nomi
 E 0
 N 0
@@ -2939,7 +2939,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@cf6b1380
+C declorder_032@cf6b1380
 A run main.nomi
 E 0
 N 0
@@ -3028,7 +3028,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@d6cbfa22
+C declorder_033@d6cbfa22
 A run main.nomi
 E 0
 N 0
@@ -3117,7 +3117,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@dd581dde
+C declorder_034@dd581dde
 A run main.nomi
 E 0
 N 0
@@ -3218,7 +3218,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@dd92fb1b
+C declorder_035@dd92fb1b
 A run main.nomi
 E 0
 N 0
@@ -3319,7 +3319,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@ec26ee57
+C declorder_036@ec26ee57
 A run main.nomi
 E 0
 N 0
@@ -3408,7 +3408,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@ee9d8b33
+C declorder_037@ee9d8b33
 A run main.nomi
 E 0
 N 0
@@ -3517,7 +3517,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@f423071f
+C declorder_038@f423071f
 A run main.nomi
 E 0
 N 0
@@ -3618,7 +3618,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@fd42e173
+C declorder_039@fd42e173
 A run main.nomi
 E 0
 N 0
@@ -3707,7 +3707,7 @@ T Parent{t: Both{left: Pair{a: 2, b: Child{n: 3, m: Meters(5)}}, size: Meters(9)
 T both 2 3
 T mark
 T
-C TestDeclarationOrderDoesNotChangeAProgram@fe8a5af1
+C declorder_040@fe8a5af1
 A run main.nomi
 E 0
 N 0

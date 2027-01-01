@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 44
 declared-cases 0
 failing 0
-C TestCurrentValue_Admitted@2c54ce4e
+C current_value_001@2c54ce4e
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@35e6b182
+C current_value_002@35e6b182
 A check main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@453a58e7
+C current_value_003@453a58e7
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@458d9420
+C current_value_004@458d9420
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@462ee62d
+C current_value_005@462ee62d
 A check main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@4bb1d9bc
+C current_value_006@4bb1d9bc
 A check main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@5fd0cb6a
+C current_value_007@5fd0cb6a
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@71e8fc4d
+C current_value_008@71e8fc4d
 A check main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@7bfba4e3
+C current_value_009@7bfba4e3
 A check main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@8de7e06c
+C current_value_010@8de7e06c
 A check main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@98bbce48
+C current_value_011@98bbce48
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@bb63df98
+C current_value_012@bb63df98
 A check main.nomi
 E 0
 N 0
@@ -432,7 +432,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_Admitted@daeac901
+C current_value_013@daeac901
 A check main.nomi
 E 0
 N 0
@@ -467,7 +467,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValue_ComputedPatchHoldsWholeValues@3a36192e
+C current_value_014@3a36192e
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T    |
 T 25 |   _a = Struct.update(ada(), patch)
 T    |                             ^^^^^
 T
-C TestCurrentValue_Diagnostics@17699f12
+C current_value_015@17699f12
 A check main.nomi
 E 1
 N 0
@@ -549,7 +549,7 @@ T    |
 T 25 |   _a = Vector[..v]
 T    |               ^^^
 T
-C TestCurrentValue_Diagnostics@178b768d
+C current_value_016@178b768d
 A check main.nomi
 E 1
 N 0
@@ -590,7 +590,7 @@ T 24 |   _a = {.., name: "x"}
 T    |         ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@185dfcda
+C current_value_017@185dfcda
 A check main.nomi
 E 1
 N 0
@@ -631,7 +631,7 @@ T    |
 T 25 |   _a = Vector[..v, "x"]
 T    |                    ^^^
 T
-C TestCurrentValue_Diagnostics@19fa5b3b
+C current_value_018@19fa5b3b
 A check main.nomi
 E 1
 N 0
@@ -672,7 +672,7 @@ T    |
 T 25 |   _a = Set[..s]
 T    |            ^^^
 T
-C TestCurrentValue_Diagnostics@22c5000e
+C current_value_019@22c5000e
 A check main.nomi
 E 1
 N 0
@@ -713,7 +713,7 @@ T 24 |   _a = Vector[.., 1]
 T    |               ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@23ee197b
+C current_value_020@23ee197b
 A check main.nomi
 E 1
 N 0
@@ -753,7 +753,7 @@ T    |
 T 24 |   _a = Vector[..ada().recent]
 T    |               ^^^^^^^^^^^^^^
 T
-C TestCurrentValue_Diagnostics@2889578b
+C current_value_021@2889578b
 A check main.nomi
 E 1
 N 0
@@ -794,7 +794,7 @@ T 24 |   _a = Set[.., 1]
 T    |            ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@3244afd9
+C current_value_022@3244afd9
 A check main.nomi
 E 1
 N 0
@@ -835,7 +835,7 @@ T 24 |   _a = [1, ..]
 T    |            ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@343bd7c1
+C current_value_023@343bd7c1
 A check main.nomi
 E 1
 N 0
@@ -876,7 +876,7 @@ T 24 |   _a = [{.., name: "x"}]
 T    |          ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@43b38073
+C current_value_024@43b38073
 A check main.nomi
 E 1
 N 0
@@ -916,7 +916,7 @@ T    |
 T 24 |   _a = {..ada(), tags: Vector[.., "x"]}
 T    |                               ^^
 T
-C TestCurrentValue_Diagnostics@477bf889
+C current_value_025@477bf889
 A check main.nomi
 E 1
 N 0
@@ -956,7 +956,7 @@ T    |
 T 24 |   _a = Vector[..Vector[1], ..ada().tags]
 T    |                            ^^^^^^^^^^^^
 T
-C TestCurrentValue_Diagnostics@59181906
+C current_value_026@59181906
 A check main.nomi
 E 1
 N 0
@@ -998,7 +998,7 @@ T 25 |   _a = m + {.., "a" => [2]}
 T    |             ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@6023223d
+C current_value_027@6023223d
 A check main.nomi
 E 1
 N 0
@@ -1038,7 +1038,7 @@ T    |
 T 24 |   _a = {..ada(), recent: Vector[.., "x"]}
 T    |                                     ^^^
 T
-C TestCurrentValue_Diagnostics@63a2b908
+C current_value_028@63a2b908
 A check main.nomi
 E 1
 N 0
@@ -1079,7 +1079,7 @@ T    |
 T 25 |   _a = Vector[2, ..n]
 T    |                  ^^^
 T
-C TestCurrentValue_Diagnostics@7e686925
+C current_value_029@7e686925
 A check main.nomi
 E 1
 N 0
@@ -1119,7 +1119,7 @@ T    |
 T 24 |   _a = {..ada(), tags: [..]}
 T    |                         ^^
 T
-C TestCurrentValue_Diagnostics@8ad1dd2c
+C current_value_030@8ad1dd2c
 A check main.nomi
 E 1
 N 0
@@ -1160,7 +1160,7 @@ T 24 |   _a = Struct.update(ada(), {address: {city: "NYC"}})
 T    |                                       ^
 T    = help: a brace without `..` is a whole new Address; to change only the fields written, write `{.., city: "NYC"}`
 T
-C TestCurrentValue_Diagnostics@8c7b4a65
+C current_value_031@8c7b4a65
 A check main.nomi
 E 1
 N 0
@@ -1200,7 +1200,7 @@ T    |
 T 24 |   _a = Set[..1, "x"]
 T    |            ^^^
 T
-C TestCurrentValue_Diagnostics@97a09589
+C current_value_032@97a09589
 A check main.nomi
 E 1
 N 0
@@ -1242,7 +1242,7 @@ T 25 |   _a = {..r, rec: {a: 9}}
 T    |                   ^^^^^^
 T    = help: a brace without `..` is a whole new {a: Int, b: Int}; to change only the fields written, write `{.., a: 9}`
 T
-C TestCurrentValue_Diagnostics@9b65c0bd
+C current_value_033@9b65c0bd
 A check main.nomi
 E 1
 N 0
@@ -1282,7 +1282,7 @@ T    |
 T 24 |   _a = {..ada(), address: {..}}
 T    |                            ^^
 T
-C TestCurrentValue_Diagnostics@9d04b269
+C current_value_034@9d04b269
 A check main.nomi
 E 1
 N 0
@@ -1323,7 +1323,7 @@ T    |
 T 25 |   _a = Vector["x", ..v]
 T    |               ^^^
 T
-C TestCurrentValue_Diagnostics@9ed92d88
+C current_value_035@9ed92d88
 A check main.nomi
 E 1
 N 0
@@ -1364,7 +1364,7 @@ T 24 |   _a = Some({.., name: "x"})
 T    |              ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@a74915ee
+C current_value_036@a74915ee
 A check main.nomi
 E 1
 N 0
@@ -1404,7 +1404,7 @@ T    |
 T 24 |   _a: Vector<Int> = Vector[..Vector[], "x"]
 T    |                                        ^^^
 T
-C TestCurrentValue_Diagnostics@aac00a2c
+C current_value_037@aac00a2c
 A check main.nomi
 E 1
 N 0
@@ -1445,7 +1445,7 @@ T 24 |   _a = take({address: {.., city: "x"}})
 T    |                        ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestCurrentValue_Diagnostics@af05347a
+C current_value_038@af05347a
 A check main.nomi
 E 1
 N 0
@@ -1487,7 +1487,7 @@ T 25 |   _a = {..m, "a" => {.., "b" => {.., name: "x"}}}
 T    |                                  ^^
 T    = help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults
 T
-C TestCurrentValue_Diagnostics@b012251b
+C current_value_039@b012251b
 A check main.nomi
 E 1
 N 0
@@ -1528,7 +1528,7 @@ T    |
 T 25 |   _a = Set[..s, "x"]
 T    |                 ^^^
 T
-C TestCurrentValue_Diagnostics@bd9ae362
+C current_value_040@bd9ae362
 A check main.nomi
 E 1
 N 0
@@ -1569,7 +1569,7 @@ T    |
 T 25 |   _a = {..m, "a" => {..}}
 T    |                      ^^
 T
-C TestCurrentValue_Diagnostics@be16912e
+C current_value_041@be16912e
 A check main.nomi
 E 1
 N 0
@@ -1610,7 +1610,7 @@ T 24 |   _a = {..ada(), nick: {.., city: "x"}}
 T    |                         ^^
 T    = help: a bare `..` cannot reach inside an Option, which may hold no value; write a whole value
 T
-C TestCurrentValue_Diagnostics@c70441ab
+C current_value_042@c70441ab
 A check main.nomi
 E 1
 N 0
@@ -1650,7 +1650,7 @@ T    |
 T 24 |   _a = {..ada(), recent: Vector[..]}
 T    |                                 ^^
 T
-C TestCurrentValue_Diagnostics@ec302a41
+C current_value_043@ec302a41
 A check main.nomi
 E 1
 N 0
@@ -1691,7 +1691,7 @@ T 24 |   _a = {..ada(), address: {city: "NYC"}}
 T    |                           ^
 T    = help: a brace without `..` is a whole new Address; to change only the fields written, write `{.., city: "NYC"}`
 T
-C TestCurrentValue_Diagnostics@ef85e077
+C current_value_044@ef85e077
 A check main.nomi
 E 1
 N 0

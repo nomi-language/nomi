@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@1030ceba
+C opaque_build_help_001@1030ceba
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T    |
 T 33 |     _a = Span({low: n, high: 2})
 T    |          ^^^^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@3761fc2c
+C opaque_build_help_002@3761fc2c
 A check main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T 33 |     _a = Status
 T    |          ^^^^^^
 T    = help: Status is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@4a8be939
+C opaque_build_help_003@4a8be939
 A check main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T 33 |     _a = Ours{value: 1}
 T    |          ^^^^
 T    = help: build one with `Ours(...)`
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@4ac81ef0
+C opaque_build_help_004@4ac81ef0
 A check main.nomi
 E 1
 N 0
@@ -328,7 +328,7 @@ T    |
 T 33 |     _a = Status.Boxed(1, 2)
 T    |                 ^^^^^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@4c9a11b8
+C opaque_build_help_005@4c9a11b8
 A check main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T 33 |     _a = Far{value: 1}
 T    |          ^^^
 T    = help: Far is a subtype of Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Far.option_from(...)`
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@59bf44d3
+C opaque_build_help_006@59bf44d3
 A check main.nomi
 E 1
 N 0
@@ -490,7 +490,7 @@ T 33 |     _a: Mine = m
 T    |                ^
 T    = help: Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@79f66c5e
+C opaque_build_help_007@79f66c5e
 A check main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T 33 |     _a = Status(1)
 T    |          ^^^^^^
 T    = help: Status is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@7ee31563
+C opaque_build_help_008@7ee31563
 A check main.nomi
 E 1
 N 0
@@ -652,7 +652,7 @@ T 33 |     _a = Mine{value: 1}
 T    |          ^^^^
 T    = help: Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@947e18e3
+C opaque_build_help_009@947e18e3
 A check main.nomi
 E 1
 N 0
@@ -732,7 +732,7 @@ T 22 |         self(m)
 T    |         ^^^^
 T    = help: Meters is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@9c9b5edb
+C opaque_build_help_010@9c9b5edb
 A check main.nomi
 E 1
 N 0
@@ -812,7 +812,7 @@ T    |
 T 33 |     _a = Span{low: n, high: 2}
 T    |          ^^^^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@b0e13178
+C opaque_build_help_011@b0e13178
 A check main.nomi
 E 1
 N 0
@@ -892,7 +892,7 @@ T    |
 T 33 |     _a = Percent(n)
 T    |          ^^^^^^^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@bb4f446d
+C opaque_build_help_012@bb4f446d
 A check main.nomi
 E 1
 N 0
@@ -973,7 +973,7 @@ T 33 |     _a = Status{code: 1}
 T    |          ^^^^^^
 T    = help: Status is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@c53f11e6
+C opaque_build_help_013@c53f11e6
 A check main.nomi
 E 1
 N 0
@@ -1054,7 +1054,7 @@ T 33 |     _a = Ids{value: 1}
 T    |          ^^^
 T    = help: Ids is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@c5e3a756
+C opaque_build_help_014@c5e3a756
 A check main.nomi
 E 1
 N 0
@@ -1135,7 +1135,7 @@ T 33 |     _a = Date
 T    |          ^^^^
 T    = help: Date is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@da79eff5
+C opaque_build_help_015@da79eff5
 A check main.nomi
 E 1
 N 0
@@ -1215,7 +1215,7 @@ T    |
 T 33 |     _a = n |> Percent()
 T    |               ^^^^^^^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@e64a1617
+C opaque_build_help_016@e64a1617
 A check main.nomi
 E 1
 N 0
@@ -1296,7 +1296,7 @@ T 33 |     _a = Meters{value: 1}
 T    |          ^^^^^^
 T    = help: Meters is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@e8423e99
+C opaque_build_help_017@e8423e99
 A check main.nomi
 E 1
 N 0
@@ -1376,7 +1376,7 @@ T    |
 T 33 |     _a: Span = {low: n, high: 2}
 T    |                ^
 T
-C TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite@f41bad72
+C opaque_build_help_018@f41bad72
 A check main.nomi
 E 1
 N 0
@@ -1456,7 +1456,7 @@ T    |
 T 33 |     _a: List<Status> = Iter.map([{w: 1}], Status.Boxed) |> Iter.to_list()
 T    |                                                  ^^^^^
 T
-C TestOpaqueHelp_TheTypesOwnFileNamesItsForms@6a6d4b63
+C opaque_build_help_019@6a6d4b63
 A check main.nomi
 E 1
 N 0
@@ -1489,7 +1489,7 @@ T 9 |     _b = Meters{value: 1}
 T   |          ^^^^^^
 T   = help: build one with `Meters(...)`
 T
-C TestOpaqueHelp_WhatTheHelpNamesChecks@dc97fb83
+C opaque_build_help_020@dc97fb83
 A check main.nomi
 E 0
 N 0

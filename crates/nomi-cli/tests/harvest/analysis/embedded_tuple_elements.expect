@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestEmbeddedTuple_AnotherCountIsRefused@f50aaf9d
+C embedded_tuple_elements_001@f50aaf9d
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T 9 |     _a = E.P(1, 2, 3)
 T   |                    ^
 T   = help: build it from the elements, `P(a, b)`, or from a tuple, `P((a, b))`
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@24ba95fd
+C embedded_tuple_elements_002@24ba95fd
 A check main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@57af1745
+C embedded_tuple_elements_003@57af1745
 A check main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@5c87402a
+C embedded_tuple_elements_004@5c87402a
 A check main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@96436234
+C embedded_tuple_elements_005@96436234
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@b6596126
+C embedded_tuple_elements_006@b6596126
 A check main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@daacba31
+C embedded_tuple_elements_007@daacba31
 A check main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbeddedTuple_TheElementsFormIsAccepted@eef332ae
+C embedded_tuple_elements_008@eef332ae
 A check main.nomi
 E 0
 N 0

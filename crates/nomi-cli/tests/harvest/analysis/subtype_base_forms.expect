@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 73
 declared-cases 0
 failing 0
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@14ffc6e3
+C subtype_base_forms_001@14ffc6e3
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@48cc9819
+C subtype_base_forms_002@48cc9819
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@4fac74e7
+C subtype_base_forms_003@4fac74e7
 A check main.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@5b1c9ac9
+C subtype_base_forms_004@5b1c9ac9
 A check main.nomi
 E 1
 N 0
@@ -385,7 +385,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@5d8ae1bd
+C subtype_base_forms_005@5d8ae1bd
 A check main.nomi
 E 1
 N 0
@@ -481,7 +481,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@61ce8a37
+C subtype_base_forms_006@61ce8a37
 A check main.nomi
 E 1
 N 0
@@ -577,7 +577,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@620a19f8
+C subtype_base_forms_007@620a19f8
 A check main.nomi
 E 1
 N 0
@@ -673,7 +673,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@62412dab
+C subtype_base_forms_008@62412dab
 A check main.nomi
 E 1
 N 0
@@ -770,7 +770,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@a79f32ca
+C subtype_base_forms_009@a79f32ca
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@ab3170c5
+C subtype_base_forms_010@ab3170c5
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@b90542e2
+C subtype_base_forms_011@b90542e2
 A check main.nomi
 E 1
 N 0
@@ -1069,7 +1069,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@ba94a578
+C subtype_base_forms_012@ba94a578
 A check main.nomi
 E 1
 N 0
@@ -1165,7 +1165,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@c7d62c62
+C subtype_base_forms_013@c7d62c62
 A check main.nomi
 E 1
 N 0
@@ -1267,7 +1267,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@cdde3c9c
+C subtype_base_forms_014@cdde3c9c
 A check main.nomi
 E 1
 N 0
@@ -1363,7 +1363,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@d8a38549
+C subtype_base_forms_015@d8a38549
 A check main.nomi
 E 1
 N 0
@@ -1457,7 +1457,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@d9232192
+C subtype_base_forms_016@d9232192
 A check main.nomi
 E 1
 N 0
@@ -1553,7 +1553,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@e31705b8
+C subtype_base_forms_017@e31705b8
 A check main.nomi
 E 1
 N 0
@@ -1656,7 +1656,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@e42a0256
+C subtype_base_forms_018@e42a0256
 A check main.nomi
 E 1
 N 0
@@ -1758,7 +1758,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@e4452d26
+C subtype_base_forms_019@e4452d26
 A check main.nomi
 E 1
 N 0
@@ -1854,7 +1854,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@eab21185
+C subtype_base_forms_020@eab21185
 A check main.nomi
 E 1
 N 0
@@ -1957,7 +1957,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@eafa4a0f
+C subtype_base_forms_021@eafa4a0f
 A check main.nomi
 E 1
 N 0
@@ -2051,7 +2051,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedCollectionPatternIsTheSubtypesPattern@f126c641
+C subtype_base_forms_022@f126c641
 A check main.nomi
 E 1
 N 0
@@ -2152,7 +2152,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@05c64174
+C subtype_base_forms_023@05c64174
 A check main.nomi
 E 1
 N 0
@@ -2253,7 +2253,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@0a876cd1
+C subtype_base_forms_024@0a876cd1
 A check main.nomi
 E 1
 N 0
@@ -2361,7 +2361,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@10eaf825
+C subtype_base_forms_025@10eaf825
 A check main.nomi
 E 1
 N 0
@@ -2458,7 +2458,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@116c7478
+C subtype_base_forms_026@116c7478
 A check main.nomi
 E 1
 N 0
@@ -2568,7 +2568,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@12057594
+C subtype_base_forms_027@12057594
 A check main.nomi
 E 1
 N 0
@@ -2666,7 +2666,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@1febde60
+C subtype_base_forms_028@1febde60
 A check main.nomi
 E 1
 N 0
@@ -2775,7 +2775,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@28ee3e6a
+C subtype_base_forms_029@28ee3e6a
 A check main.nomi
 E 1
 N 0
@@ -2875,7 +2875,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@400f04fa
+C subtype_base_forms_030@400f04fa
 A check main.nomi
 E 1
 N 0
@@ -2975,7 +2975,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@74375a61
+C subtype_base_forms_031@74375a61
 A check main.nomi
 E 1
 N 0
@@ -3072,7 +3072,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@84ec9e47
+C subtype_base_forms_032@84ec9e47
 A check main.nomi
 E 1
 N 0
@@ -3184,7 +3184,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@89a1bd73
+C subtype_base_forms_033@89a1bd73
 A check main.nomi
 E 1
 N 0
@@ -3281,7 +3281,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@aaf76af7
+C subtype_base_forms_034@aaf76af7
 A check main.nomi
 E 1
 N 0
@@ -3390,7 +3390,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@afb1d875
+C subtype_base_forms_035@afb1d875
 A check main.nomi
 E 1
 N 0
@@ -3499,7 +3499,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b1377d47
+C subtype_base_forms_036@b1377d47
 A check main.nomi
 E 1
 N 0
@@ -3614,7 +3614,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@b86613dc
+C subtype_base_forms_037@b86613dc
 A check main.nomi
 E 1
 N 0
@@ -3712,7 +3712,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@c14f2700
+C subtype_base_forms_038@c14f2700
 A check main.nomi
 E 1
 N 0
@@ -3810,7 +3810,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@c6759b5b
+C subtype_base_forms_039@c6759b5b
 A check main.nomi
 E 1
 N 0
@@ -3907,7 +3907,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@ee5a4c7b
+C subtype_base_forms_040@ee5a4c7b
 A check main.nomi
 E 1
 N 0
@@ -4007,7 +4007,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@ef2b7a5c
+C subtype_base_forms_041@ef2b7a5c
 A check main.nomi
 E 1
 N 0
@@ -4115,7 +4115,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@f54eeb76
+C subtype_base_forms_042@f54eeb76
 A check main.nomi
 E 1
 N 0
@@ -4212,7 +4212,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern@fa9e60cf
+C subtype_base_forms_043@fa9e60cf
 A check main.nomi
 E 1
 N 0
@@ -4309,7 +4309,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@318e2fe0
+C subtype_base_forms_044@318e2fe0
 A check main.nomi
 E 1
 N 0
@@ -4409,7 +4409,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@4d36f344
+C subtype_base_forms_045@4d36f344
 A check main.nomi
 E 1
 N 0
@@ -4509,7 +4509,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@58a61b5e
+C subtype_base_forms_046@58a61b5e
 A check main.nomi
 E 1
 N 0
@@ -4608,7 +4608,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@7750ed47
+C subtype_base_forms_047@7750ed47
 A check main.nomi
 E 1
 N 0
@@ -4710,7 +4710,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@96048003
+C subtype_base_forms_048@96048003
 A check main.nomi
 E 1
 N 0
@@ -4811,7 +4811,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@978d3aad
+C subtype_base_forms_049@978d3aad
 A check main.nomi
 E 1
 N 0
@@ -4914,7 +4914,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@ae6ed766
+C subtype_base_forms_050@ae6ed766
 A check main.nomi
 E 1
 N 0
@@ -5016,7 +5016,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@cc96afc6
+C subtype_base_forms_051@cc96afc6
 A check main.nomi
 E 1
 N 0
@@ -5116,7 +5116,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@d67ec3ae
+C subtype_base_forms_052@d67ec3ae
 A check main.nomi
 E 1
 N 0
@@ -5218,7 +5218,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ErrorsAreTheBases@fc283d00
+C subtype_base_forms_053@fc283d00
 A check main.nomi
 E 1
 N 0
@@ -5318,7 +5318,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@05b5a578
+C subtype_base_forms_054@05b5a578
 A check main.nomi
 E 1
 N 0
@@ -5414,7 +5414,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@073dd075
+C subtype_base_forms_055@073dd075
 A check main.nomi
 E 1
 N 0
@@ -5507,7 +5507,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@215af451
+C subtype_base_forms_056@215af451
 A check main.nomi
 E 1
 N 0
@@ -5603,7 +5603,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@2c731c51
+C subtype_base_forms_057@2c731c51
 A check main.nomi
 E 1
 N 0
@@ -5699,7 +5699,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@2f00b336
+C subtype_base_forms_058@2f00b336
 A check main.nomi
 E 1
 N 0
@@ -5793,7 +5793,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@37659c4d
+C subtype_base_forms_059@37659c4d
 A check main.nomi
 E 1
 N 0
@@ -5886,7 +5886,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@37b3c638
+C subtype_base_forms_060@37b3c638
 A check main.nomi
 E 1
 N 0
@@ -5979,7 +5979,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@3e188ca6
+C subtype_base_forms_061@3e188ca6
 A check main.nomi
 E 1
 N 0
@@ -6072,7 +6072,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@47107685
+C subtype_base_forms_062@47107685
 A check main.nomi
 E 1
 N 0
@@ -6165,7 +6165,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@4f3f0478
+C subtype_base_forms_063@4f3f0478
 A check main.nomi
 E 1
 N 0
@@ -6259,7 +6259,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@501fd0aa
+C subtype_base_forms_064@501fd0aa
 A check main.nomi
 E 1
 N 0
@@ -6353,7 +6353,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@5b0a7007
+C subtype_base_forms_065@5b0a7007
 A check main.nomi
 E 1
 N 0
@@ -6447,7 +6447,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@8a3690ed
+C subtype_base_forms_066@8a3690ed
 A check main.nomi
 E 1
 N 0
@@ -6540,7 +6540,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@a13dd600
+C subtype_base_forms_067@a13dd600
 A check main.nomi
 E 1
 N 0
@@ -6637,7 +6637,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@ae6fc8ec
+C subtype_base_forms_068@ae6fc8ec
 A check main.nomi
 E 1
 N 0
@@ -6730,7 +6730,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@b8f90e15
+C subtype_base_forms_069@b8f90e15
 A check main.nomi
 E 1
 N 0
@@ -6824,7 +6824,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@bd733f9b
+C subtype_base_forms_070@bd733f9b
 A check main.nomi
 E 1
 N 0
@@ -6918,7 +6918,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@d20af5b4
+C subtype_base_forms_071@d20af5b4
 A check main.nomi
 E 1
 N 0
@@ -7011,7 +7011,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@e7173905
+C subtype_base_forms_072@e7173905
 A check main.nomi
 E 1
 N 0
@@ -7107,7 +7107,7 @@ T    |                            ^^^^^^^
 T    = help: write `.Rect{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue@ea0ae7ac
+C subtype_base_forms_073@ea0ae7ac
 A check main.nomi
 E 1
 N 0

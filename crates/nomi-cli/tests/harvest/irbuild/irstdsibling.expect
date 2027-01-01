@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRStdSibling_BareCallsLinkToEarlierBodies@289c1a3e
+C irstdsibling_001@289c1a3e
 A check irstdcall.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 S
 T ok irstdcall.nomi
 T
-C TestIRStdSibling_TypeQualifiedSameModuleCalls@3a8b30a4
+C irstdsibling_002@3a8b30a4
 A run main.nomi
 E 0
 N 0

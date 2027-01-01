@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestDbg_BuildImageRefusesAProgramWithDbgs@085c8fcc
+C leftovers_build_001@085c8fcc
 A run main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T dbg line 2: 1 = 1
 T
-C TestDbg_BuildImageRefusesAProgramWithDbgs@7a868048
+C leftovers_build_002@7a868048
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ T       "and a second one",
 T   ]
 T   = ["a fairly long first element", "and a second one"]
 T
-C TestLeftovers_BuildImageListsTodosAndDbgsTogether@54c3060b
+C leftovers_build_003@54c3060b
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T dbg line 6: 1 = 1
 T
-C TestTodo_BuildImageRefusesAProgramWithTodos@1dbcb100
+C leftovers_build_004@1dbcb100
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S end
 S
 S
 T
-C TestTodo_BuildImageRefusesAProgramWithTodos@b6aaa52b
+C leftovers_build_005@b6aaa52b
 A run main.nomi
 E 0
 N 0

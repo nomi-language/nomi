@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 54
 declared-cases 0
 failing 0
-C TestSubtypeNamedLit_AStdNonEmptyLiteralHoldsSomethingByItsShape@02802ea0
+C subtype_named_lit_001@02802ea0
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@143f98a7
+C subtype_named_lit_002@143f98a7
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@1b101276
+C subtype_named_lit_003@1b101276
 A check main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@2886923d
+C subtype_named_lit_004@2886923d
 A check main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@2feef517
+C subtype_named_lit_005@2feef517
 A check main.nomi
 E 0
 N 0
@@ -267,7 +267,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@3e0ecb77
+C subtype_named_lit_006@3e0ecb77
 A check main.nomi
 E 0
 N 0
@@ -328,7 +328,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@426b8d75
+C subtype_named_lit_007@426b8d75
 A check main.nomi
 E 0
 N 0
@@ -389,7 +389,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@430a7c1a
+C subtype_named_lit_008@430a7c1a
 A check main.nomi
 E 0
 N 0
@@ -450,7 +450,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@4ed18ad0
+C subtype_named_lit_009@4ed18ad0
 A check main.nomi
 E 0
 N 0
@@ -511,7 +511,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@5e4ebacf
+C subtype_named_lit_010@5e4ebacf
 A check main.nomi
 E 0
 N 0
@@ -572,7 +572,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@5f56ef96
+C subtype_named_lit_011@5f56ef96
 A check main.nomi
 E 0
 N 0
@@ -633,7 +633,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@6e0baa03
+C subtype_named_lit_012@6e0baa03
 A check main.nomi
 E 0
 N 0
@@ -694,7 +694,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@6f3cb849
+C subtype_named_lit_013@6f3cb849
 A check main.nomi
 E 0
 N 0
@@ -755,7 +755,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@7b422c80
+C subtype_named_lit_014@7b422c80
 A check main.nomi
 E 0
 N 0
@@ -816,7 +816,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@801e7c98
+C subtype_named_lit_015@801e7c98
 A check main.nomi
 E 0
 N 0
@@ -877,7 +877,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@a5d28469
+C subtype_named_lit_016@a5d28469
 A check main.nomi
 E 0
 N 0
@@ -938,7 +938,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@ae9f00dd
+C subtype_named_lit_017@ae9f00dd
 A check main.nomi
 E 0
 N 0
@@ -999,7 +999,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@bb9f4fa5
+C subtype_named_lit_018@bb9f4fa5
 A check main.nomi
 E 0
 N 0
@@ -1060,7 +1060,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@caeb86fa
+C subtype_named_lit_019@caeb86fa
 A check main.nomi
 E 0
 N 0
@@ -1121,7 +1121,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@e0c2cc21
+C subtype_named_lit_020@e0c2cc21
 A check main.nomi
 E 0
 N 0
@@ -1182,7 +1182,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@eabd014e
+C subtype_named_lit_021@eabd014e
 A check main.nomi
 E 0
 N 0
@@ -1243,7 +1243,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@f07cab5f
+C subtype_named_lit_022@f07cab5f
 A check main.nomi
 E 0
 N 0
@@ -1304,7 +1304,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_BuildsTheSubtype@fa81de5f
+C subtype_named_lit_023@fa81de5f
 A check main.nomi
 E 0
 N 0
@@ -1365,7 +1365,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@2343473c
+C subtype_named_lit_024@2343473c
 A check main.nomi
 E 1
 N 0
@@ -1431,7 +1431,7 @@ T    |
 T 50 |     Pair[1, "a"]
 T    |             ^^^
 T
-C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@23611a05
+C subtype_named_lit_025@23611a05
 A check main.nomi
 E 1
 N 0
@@ -1498,7 +1498,7 @@ T    |
 T 50 |     xs = NonEmptyList[]
 T    |     ^^
 T
-C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@bf04f765
+C subtype_named_lit_026@bf04f765
 A check main.nomi
 E 1
 N 0
@@ -1566,7 +1566,7 @@ T    |                   ^
 T    = help: build a Scores from values known only when the program runs with `Scores.option_from(...)`, an `Option<Scores>`, which checks `fn m -> Map.size(m) < 5`
 T    = help: or test a value with the pattern `Scores(name)`: in a `case` arm, as `if Scores(name) = value`, or as `value is Scores(_)`
 T
-C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@c1d1b339
+C subtype_named_lit_027@c1d1b339
 A check main.nomi
 E 1
 N 0
@@ -1634,7 +1634,7 @@ T    |              ^
 T    = help: build a Short from values known only when the program runs with `Short.option_from(...)`, an `Option<Short<Int>>`, which checks `fn xs -> List.length(xs) <= 3`
 T    = help: or test a value with the pattern `Short(name)`: in a `case` arm, as `if Short(name) = value`, or as `value is Short(_)`
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@25684485
+C subtype_named_lit_028@25684485
 A check main.nomi
 E 0
 N 0
@@ -1649,7 +1649,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@3c8a8386
+C subtype_named_lit_029@3c8a8386
 A check main.nomi
 E 1
 N 0
@@ -1715,7 +1715,7 @@ T    |
 T 50 |     _a = Pair{"a" => 1}
 T    |          ^^^^
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@465b01bb
+C subtype_named_lit_030@465b01bb
 A check main.nomi
 E 0
 N 0
@@ -1730,7 +1730,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@6cf9b07c
+C subtype_named_lit_031@6cf9b07c
 A check main.nomi
 E 0
 N 0
@@ -1747,7 +1747,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@7bfbac65
+C subtype_named_lit_032@7bfbac65
 A check main.nomi
 E 1
 N 0
@@ -1813,7 +1813,7 @@ T    |
 T 50 |     _a = Port[1]
 T    |          ^^^^
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@b1989998
+C subtype_named_lit_033@b1989998
 A check main.nomi
 E 0
 N 0
@@ -1830,7 +1830,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@c367ff13
+C subtype_named_lit_034@c367ff13
 A check main.nomi
 E 1
 N 0
@@ -1896,7 +1896,7 @@ T    |
 T 50 |     _a = Scores[1]
 T    |          ^^^^^^
 T
-C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@dcc4cf01
+C subtype_named_lit_035@dcc4cf01
 A check main.nomi
 E 0
 N 0
@@ -1913,7 +1913,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@053f39e9
+C subtype_named_lit_036@053f39e9
 A check main.nomi
 E 0
 N 0
@@ -1974,7 +1974,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@0bacda25
+C subtype_named_lit_037@0bacda25
 A check main.nomi
 E 0
 N 0
@@ -2035,7 +2035,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@11ec34a2
+C subtype_named_lit_038@11ec34a2
 A check main.nomi
 E 0
 N 0
@@ -2096,7 +2096,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@2446a3e3
+C subtype_named_lit_039@2446a3e3
 A check main.nomi
 E 0
 N 0
@@ -2157,7 +2157,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@27753a6f
+C subtype_named_lit_040@27753a6f
 A check main.nomi
 E 0
 N 0
@@ -2218,7 +2218,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@47cd006c
+C subtype_named_lit_041@47cd006c
 A check main.nomi
 E 0
 N 0
@@ -2279,7 +2279,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@5bc684b5
+C subtype_named_lit_042@5bc684b5
 A check main.nomi
 E 0
 N 0
@@ -2340,7 +2340,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@61b1428e
+C subtype_named_lit_043@61b1428e
 A check main.nomi
 E 0
 N 0
@@ -2401,7 +2401,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@80cd46c9
+C subtype_named_lit_044@80cd46c9
 A check main.nomi
 E 0
 N 0
@@ -2462,7 +2462,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@908f7a57
+C subtype_named_lit_045@908f7a57
 A check main.nomi
 E 0
 N 0
@@ -2523,7 +2523,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@a10a992b
+C subtype_named_lit_046@a10a992b
 A check main.nomi
 E 0
 N 0
@@ -2584,7 +2584,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@a9012194
+C subtype_named_lit_047@a9012194
 A check main.nomi
 E 0
 N 0
@@ -2645,7 +2645,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@bcaff877
+C subtype_named_lit_048@bcaff877
 A check main.nomi
 E 0
 N 0
@@ -2706,7 +2706,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@be12c24c
+C subtype_named_lit_049@be12c24c
 A check main.nomi
 E 0
 N 0
@@ -2767,7 +2767,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@c4111347
+C subtype_named_lit_050@c4111347
 A check main.nomi
 E 0
 N 0
@@ -2828,7 +2828,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@c474d157
+C subtype_named_lit_051@c474d157
 A check main.nomi
 E 0
 N 0
@@ -2889,7 +2889,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@cd257f10
+C subtype_named_lit_052@cd257f10
 A check main.nomi
 E 0
 N 0
@@ -2950,7 +2950,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@df80d571
+C subtype_named_lit_053@df80d571
 A check main.nomi
 E 0
 N 0
@@ -3011,7 +3011,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@e34431b3
+C subtype_named_lit_054@e34431b3
 A check main.nomi
 E 0
 N 0

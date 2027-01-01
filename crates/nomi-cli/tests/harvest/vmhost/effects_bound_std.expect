@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@35df3f5a
+C effects_bound_std_001@35df3f5a
 A check genlib.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ T 7 | pub fn label<T>(a: T) -> String
 T   |              ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@48fe45ed
+C effects_bound_std_002@48fe45ed
 A check genlib.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@60e40ab3
+C effects_bound_std_003@60e40ab3
 A check genlib.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T    |             ^^
 T    = help: reached from `max`; `max` calls `compare` through an interface, and any implementation of it counts, including `Comparable.compare for Money`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@763fdf1a
+C effects_bound_std_004@763fdf1a
 A check genlib.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@7c39679c
+C effects_bound_std_005@7c39679c
 A check genlib.nomi
 E 0
 N 0
@@ -238,7 +238,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@87746857
+C effects_bound_std_006@87746857
 A check genlib.nomi
 E 0
 N 0
@@ -281,7 +281,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8aedef0f
+C effects_bound_std_007@8aedef0f
 A check genlib.nomi
 E 1
 N 0
@@ -332,7 +332,7 @@ T    |             ^^
 T    = help: reached from `show`; `show` calls `inspect` through an interface, and any implementation of it counts, including `Debug.inspect for Money`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8c0493e4
+C effects_bound_std_008@8c0493e4
 A check genlib.nomi
 E 1
 N 0
@@ -384,7 +384,7 @@ T    |             ^^
 T    = help: reached from `same?`; `same?` compares or hashes a value that may be or hold the type `Equatable.equal? for Money` is for, so it counts
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8c829a9e
+C effects_bound_std_009@8c829a9e
 A check genlib.nomi
 E 1
 N 0
@@ -438,7 +438,7 @@ T    |             ^^
 T    = help: reached from `peek`; `peek` calls `inspect` through an interface, and any implementation of it counts, including `Debug.inspect for Money`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@959fa8c2
+C effects_bound_std_010@959fa8c2
 A check genlib.nomi
 E 0
 N 0
@@ -481,7 +481,7 @@ S
 S
 T ok genlib.nomi
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@a892c510
+C effects_bound_std_011@a892c510
 A check genlib.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T    |             ^^
 T    = help: reached from `label`; `label` displays a value that may be or hold a `Money`, so `impl Display for Money` counts
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@d5b0aa0c
+C effects_bound_std_012@d5b0aa0c
 A check genlib.nomi
 E 1
 N 0
@@ -585,7 +585,7 @@ T    |             ^^
 T    = help: reached from `digest`; `digest` calls `hash` through an interface, and any implementation of it counts, including `Hashable.hash for Money`
 T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@da11fb8c
+C effects_bound_std_013@da11fb8c
 A check genlib.nomi
 E 0
 N 0
@@ -635,7 +635,7 @@ T 7 | pub fn digest<T>(a: T) -> Int
 T   |               ^
 T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@f635211a
+C effects_bound_std_014@f635211a
 A check genlib.nomi
 E 1
 N 0

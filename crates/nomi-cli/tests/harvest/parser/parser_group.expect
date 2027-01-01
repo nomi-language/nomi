@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestParseGroup@dd490e43
+C parser_group_001@dd490e43
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseGroupIsAContextualKeyword@4e095370
+C parser_group_002@4e095370
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 20 | group(3)
 T    | ^^^^^^^^
 T    = help: move it into a function, such as `fn main`
 T
-C TestParseGroupWithoutAName@1d2ad7bc
+C parser_group_003@1d2ad7bc
 A check main.nomi
 E 1
 N 0

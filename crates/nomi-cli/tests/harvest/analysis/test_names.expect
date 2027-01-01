@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestDuplicateTestNames@167da624
+C test_names_001@167da624
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 3 |         test "t"
 T   |              ^^^
 T
-C TestDuplicateTestNames@28bd0d5b
+C test_names_002@28bd0d5b
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T ok main.nomi
 T
-C TestDuplicateTestNames@2ee1eddc
+C test_names_003@2ee1eddc
 A check main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ S
 S
 T ok main.nomi
 T
-C TestDuplicateTestNames@4f6995de
+C test_names_004@4f6995de
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T    |
 T 10 |         test "t"
 T    |              ^^^
 T
-C TestDuplicateTestNames@8f96344f
+C test_names_005@8f96344f
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T   |
 T 4 | test "t"
 T   |      ^^^
 T
-C TestDuplicateTestNames@baf8e3e1
+C test_names_006@baf8e3e1
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T   |
 T 9 |     test "t"
 T   |          ^^^
 T
-C TestDuplicateTestNames@d9519c55
+C test_names_007@d9519c55
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T   |
 T 7 | test "t"
 T   |      ^^^
 T
-C TestDuplicateTestNames@fb218b14
+C test_names_008@fb218b14
 A check main.nomi
 E 1
 N 0

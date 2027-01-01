@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestIRFunc_ARetainedFunctionAnswersForItsOwnTemporaries@4754ef58
+C irfunc_001@4754ef58
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T v = 7 1234
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@004982b4
+C irfunc_002@004982b4
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@02a63422
+C irfunc_003@02a63422
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@03de80c8
+C irfunc_004@03de80c8
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@18f11e6d
+C irfunc_005@18f11e6d
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@1b16ce95
+C irfunc_006@1b16ce95
 A run main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@2b332a05
+C irfunc_007@2b332a05
 A run main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@31eeca5e
+C irfunc_008@31eeca5e
 A run main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@3ac56b9b
+C irfunc_009@3ac56b9b
 A run main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@3fb919bc
+C irfunc_010@3fb919bc
 A run main.nomi
 E 0
 N 0
@@ -212,7 +212,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@4501c584
+C irfunc_011@4501c584
 A run main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@53a0b02e
+C irfunc_012@53a0b02e
 A run main.nomi
 E 0
 N 0
@@ -251,7 +251,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@592ee6b7
+C irfunc_013@592ee6b7
 A run main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@5a74fbcb
+C irfunc_014@5a74fbcb
 A run main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@5be0948a
+C irfunc_015@5be0948a
 A run main.nomi
 E 0
 N 0
@@ -318,7 +318,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@5eadae84
+C irfunc_016@5eadae84
 A run main.nomi
 E 0
 N 0
@@ -342,7 +342,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@602e577b
+C irfunc_017@602e577b
 A run main.nomi
 E 0
 N 0
@@ -362,7 +362,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@6498c592
+C irfunc_018@6498c592
 A run main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@74cc13c7
+C irfunc_019@74cc13c7
 A run main.nomi
 E 0
 N 0
@@ -406,7 +406,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@7f37b2e5
+C irfunc_020@7f37b2e5
 A run main.nomi
 E 0
 N 0
@@ -425,7 +425,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@889aa884
+C irfunc_021@889aa884
 A run main.nomi
 E 0
 N 0
@@ -446,7 +446,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@9151c070
+C irfunc_022@9151c070
 A run main.nomi
 E 0
 N 0
@@ -465,7 +465,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@928dc116
+C irfunc_023@928dc116
 A run main.nomi
 E 0
 N 0
@@ -485,7 +485,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@9c8b3357
+C irfunc_024@9c8b3357
 A run main.nomi
 E 0
 N 0
@@ -505,7 +505,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@9cd384c2
+C irfunc_025@9cd384c2
 A run main.nomi
 E 0
 N 0
@@ -524,7 +524,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@9f023386
+C irfunc_026@9f023386
 A run main.nomi
 E 0
 N 0
@@ -545,7 +545,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@9f1b4267
+C irfunc_027@9f1b4267
 A run main.nomi
 E 0
 N 0
@@ -565,7 +565,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@a249a028
+C irfunc_028@a249a028
 A run main.nomi
 E 0
 N 0
@@ -584,7 +584,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@af7abc9e
+C irfunc_029@af7abc9e
 A run main.nomi
 E 0
 N 0
@@ -604,7 +604,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@ba3d1a3b
+C irfunc_030@ba3d1a3b
 A run main.nomi
 E 0
 N 0
@@ -623,7 +623,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@bf8c8ef7
+C irfunc_031@bf8c8ef7
 A run main.nomi
 E 0
 N 0
@@ -645,7 +645,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@c2daa64c
+C irfunc_032@c2daa64c
 A run main.nomi
 E 0
 N 0
@@ -667,7 +667,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@c8cd2101
+C irfunc_033@c8cd2101
 A run main.nomi
 E 0
 N 0
@@ -686,7 +686,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@ca4a5502
+C irfunc_034@ca4a5502
 A run main.nomi
 E 0
 N 0
@@ -707,7 +707,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@cc194dce
+C irfunc_035@cc194dce
 A run main.nomi
 E 0
 N 0
@@ -726,7 +726,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@dda7ee1e
+C irfunc_036@dda7ee1e
 A run main.nomi
 E 0
 N 0
@@ -748,7 +748,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@ee015c08
+C irfunc_037@ee015c08
 A run main.nomi
 E 0
 N 0
@@ -769,7 +769,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@f26ed523
+C irfunc_038@f26ed523
 A run main.nomi
 E 0
 N 0
@@ -791,7 +791,7 @@ S
 S
 T go
 T
-C TestIRFunc_TheShapeAdmitsAndDeclines@f5bf36cd
+C irfunc_039@f5bf36cd
 A run main.nomi
 E 0
 N 0

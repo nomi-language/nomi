@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@4e2b7624
+C opaque_help_001@4e2b7624
 A run main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 18 |     dbg Status(1)
 T    |         ^^^^^^
 T    = help: Status is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@4fcc735d
+C opaque_help_002@4fcc735d
 A run main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 18 |     dbg Secret{value: 1}
 T    |         ^^^^^^
 T    = help: Secret is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@8b327f4c
+C opaque_help_003@8b327f4c
 A run main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T 18 |     dbg Status{code: 1}
 T    |         ^^^^^^
 T    = help: Status is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@93bf3f8b
+C opaque_help_004@93bf3f8b
 A run main.nomi
 E 1
 N 0
@@ -199,7 +199,7 @@ T 18 |     m: Mine = s
 T    |               ^
 T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@a1bebf82
+C opaque_help_005@a1bebf82
 A run main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ T dbg line 19: Few.option_from(s) is Some(_) = True
 T dbg line 20: s == s = True
 T dbg line 21: count([]) = 0
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@e5190de1
+C opaque_help_006@e5190de1
 A run main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T 18 |     dbg Few{value: 1}
 T    |         ^^^
 T    = help: Few is a subtype of Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Few.option_from(...)`
 T
-C TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild@fd884b24
+C opaque_help_007@fd884b24
 A run main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T 18 |     dbg Mine{value: 1}
 T    |         ^^^^
 T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@1275981d
+C opaque_help_008@1275981d
 A run main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T 20 |     f: Few = 5
 T    |              ^
 T    = help: Few is a subtype of Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Few.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@1a159546
+C opaque_help_009@1a159546
 A run main.nomi
 E 1
 N 0
@@ -442,7 +442,7 @@ T 20 |     dbg Mine(5)
 T    |              ^
 T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@1f17cf58
+C opaque_help_010@1f17cf58
 A run main.nomi
 E 0
 N 0
@@ -488,7 +488,7 @@ S
 T dbg line 20: Mine.option_from(lib.secret(5)) is Some(_) = True
 T dbg line 21: Few.option_from(lib.secret(5)) is Some(_) = True
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@253f8cf6
+C opaque_help_011@253f8cf6
 A run main.nomi
 E 1
 N 0
@@ -539,7 +539,7 @@ T 20 |     o: Some1 = 5
 T    |                ^
 T    = help: Some1 is a subtype of Open, so its literal is Open's: write `Open(...)`, or check an Open with `Some1.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@421a0320
+C opaque_help_012@421a0320
 A run main.nomi
 E 1
 N 0
@@ -590,7 +590,7 @@ T 20 |     m: Mine = 5
 T    |               ^
 T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@a9512bfb
+C opaque_help_013@a9512bfb
 A run main.nomi
 E 1
 N 0
@@ -640,7 +640,7 @@ T 20 |     dbg Ours(5)
 T    |              ^
 T    = help: Ours is built from an Open, so its call form takes Open's literal: write `Ours(Open(...))`, or check an Open with `Ours.option_from(...)`
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@b40b79cb
+C opaque_help_014@b40b79cb
 A run main.nomi
 E 1
 N 0
@@ -692,7 +692,7 @@ T 21 |     e: lib.Email = String.trim(s)
 T    |                    ^^^^^^^^^^^^^^
 T    = help: Email is opaque outside `lib.nomi`: build one with a function that file exports
 T
-C TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite@e91c5b76
+C opaque_help_015@e91c5b76
 A run main.nomi
 E 1
 N 0

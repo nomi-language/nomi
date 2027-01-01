@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@165db92e
+C std_base_001@165db92e
 A check zeta.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T 26 | pub fn show<T>(x: T) -> String where T: Display
 T    |             ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@3df3a2dd
+C std_base_002@3df3a2dd
 A check right.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T ok right.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@63a4b4f6
+C std_base_003@63a4b4f6
 A check lib.nomi
 E 0
 N 0
@@ -225,9 +225,9 @@ S         Greeter{greeting: "${greeting}, ${Named.name(who)}${punct}"}
 S     end
 S end
 S
-S -- main.nomi 968 --
-S // Type-qualified calls into another file's impl functions, none of which
-S // this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+S -- main.nomi 974 --
+S // Type-qualified calls into another file's impl functions, each in a shape of
+S // its own, with what a call leaves out filled in by the function's file: a
 S // generic type's constructor skipping a default that names `Duration`,
 S // which this file never imports, positionally and by name; and a concrete
 S // value entering an interface-typed parameter, with defaults left out.
@@ -261,7 +261,7 @@ S
 S
 T ok lib.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@77954aeb
+C std_base_004@77954aeb
 A check shout.nomi
 E 0
 N 0
@@ -305,7 +305,7 @@ S     io.print(announce(Widget{label: "here"}))
 S     io.print(other_announced())
 S end
 S
-S -- other.nomi 1329 --
+S -- other.nomi 1309 --
 S // A `Widget` that coexists with the entry file's same-named type, implementing
 S // the SAME interface and dispatched through a bounded type parameter.
 S //
@@ -313,13 +313,13 @@ S // A type's identity is the file that declares it plus its name, so these are
 S // two types, two `rt.TypeID` values, and two bindings in
 S // ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 S // "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-S // would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+S // would panic on the duplicate, the backstop that the dispatch table has to
 S // provide so that registration order cannot decide such a case
 S // silently.
 S //
 S // `announce` is declared HERE rather than imported from shout.nomi because a
 S // cross-file call to a bounded generic is still refused — `generic sibling file
-S // function`, see siblings.go. That refusal is the remaining scope line on this
+S // function`. That refusal is the remaining scope line on this
 S // seam, and it does not weaken the fixture: what has to be distinguishable is
 S // the two Widgets in one table, and two call sites into one table distinguish
 S // them exactly as one would.
@@ -354,7 +354,7 @@ S
 S
 T ok shout.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@9ab30e40
+C std_base_005@9ab30e40
 A check app/ticket.nomi
 E 0
 N 0
@@ -520,7 +520,7 @@ S
 S
 T ok app/ticket.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@a6277149
+C std_base_006@a6277149
 A check .nomi
 E 0
 N 0
@@ -533,7 +533,7 @@ S end
 S
 T ok .nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@b762eb41
+C std_base_007@b762eb41
 A check deeper.nomi
 E 0
 N 0
@@ -618,12 +618,12 @@ S
 S
 T ok deeper.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@bc66cd8d
+C std_base_008@bc66cd8d
 A check shared.nomi
 E 0
 N 0
 H 708dcbf11854de045a41cbda1e7c2162ed874f6fc2d64c9c81ec924f4fe3f4e7
-S -- core.nomi 3712 --
+S -- core.nomi 3697 --
 S // A CO-TENANT THAT ERASES ANOTHER CO-TENANT'S TYPE. No fixture in this package
 S // had that shape, and the two that come closest are each blind to exactly this
 S // arm.
@@ -637,7 +637,7 @@ S // value the calling file built itself, so no mirror of it is ever a component
 S // of another type.
 S //
 S // This fixture is both at once: a three-file import cycle — so all three land
-S // in ONE builder package (component.go) — in which
+S // in ONE builder package — in which
 S //
 S //   - `App.logger` is typed by an interface a CO-TENANT declares, so mirroring
 S //     `App` walks `importKind`'s `tagIface` arm, which refused outright
@@ -786,12 +786,12 @@ S     // alias each co-tenant declares is exercised rather than merely emitted.
 S     io.print("${wire.mark_text(wire.mark())}${extra.other_text(extra.other())}")
 S end
 S
-S -- shared.nomi 1013 --
+S -- shared.nomi 987 --
 S // A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the
 S // merged package. Nothing here is an existential; this file exists for the
 S // alias-collision arm alone.
 S //
-S // A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+S // A mirror is named by an alias, and that alias must
 S // be declared once per merged package, not once per file. A merged package is
 S // one strongly-connected component, so two co-tenants mirroring this one type
 S // would otherwise declare the alias twice in one namespace.
@@ -880,7 +880,7 @@ S
 S
 T ok shared.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@c6865947
+C std_base_009@c6865947
 A check widget.nomi
 E 0
 N 0
@@ -1121,7 +1121,7 @@ S
 S
 T ok widget.nomi
 T
-C TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile@e760ec50
+C std_base_010@e760ec50
 A check own.nomi
 E 0
 N 0
@@ -1180,7 +1180,7 @@ S
 S
 T ok own.nomi
 T
-C TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@4075d509
+C std_base_011@4075d509
 A check .nomi
 E 0
 N 0
@@ -1198,7 +1198,7 @@ S
 S
 T ok .nomi
 T
-C TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile@cf448816
+C std_base_012@cf448816
 A check .nomi
 E 0
 N 0
@@ -1216,7 +1216,7 @@ S
 S
 T ok .nomi
 T
-C TestStdBase_AProgramsBuildVisitsNoStdlibFile@213d0802
+C std_base_013@213d0802
 A check main.nomi
 E 0
 N 0

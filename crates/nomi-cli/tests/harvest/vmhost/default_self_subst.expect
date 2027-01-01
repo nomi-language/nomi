@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestDefaultSelf_GenericInterfaceRecordsAtTheImplementorRun@1417c789
+C default_self_subst_001@1417c789
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T Box{n: 3} 3 True
 T
-C TestDefaultSelf_RecordsAtTheImplementorRun@b460f131
+C default_self_subst_002@b460f131
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ T Grams(2)+Grams(2)
 T Grams(3) True
 T grams/Grams(4) True
 T
-C TestDefaultSelf_RecordsAtTheImplementorRunAcrossFiles@b0d588f9
+C default_self_subst_003@b0d588f9
 A run main.nomi
 E 0
 N 0

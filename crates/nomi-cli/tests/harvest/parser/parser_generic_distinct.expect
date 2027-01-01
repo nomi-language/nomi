@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestParseGenericDistinct@60f867fa
+C parser_generic_distinct_001@60f867fa
 A check main.nomi
 E 0
 N 0
@@ -17,7 +17,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseGenericDistinctWhere@028fd480
+C parser_generic_distinct_002@028fd480
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T 2 |     when fn xs -> True
 T   |             ^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestParseGenericDistinctWhere@f4c07a46
+C parser_generic_distinct_003@f4c07a46
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T   |
 T 1 | subtype Run<T> Many<T> and Sorted<T> where T: Comparable and Hashable
 T   |                ^^^^
 T
-C TestParseWhereWithoutTypeParameters@182f6068
+C parser_generic_distinct_004@182f6068
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T   |
 T 1 | type Ints List<Int> where T: Comparable end
 T   |                     ^^^^^
 T
-C TestParseZeroSizedTypeTakesNoTypeParameters@00c81697
+C parser_generic_distinct_005@00c81697
 A check main.nomi
 E 1
 N 0

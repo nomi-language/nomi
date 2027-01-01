@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestOpaque_AFormTheFileMayWriteIsStillJudged@5a39f31b
+C refused_form_001@5a39f31b
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T    |
 T 28 |     _a = Meters()
 T    |          ^^^^^^
 T
-C TestOpaque_AFormTheFileMayWriteIsStillJudged@9fa98f6d
+C refused_form_002@9fa98f6d
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T    |
 T 28 |     _a = Meters("x")
 T    |                 ^^^
 T
-C TestOpaque_AFormTheFileMayWriteIsStillJudged@cd47c6de
+C refused_form_003@cd47c6de
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T    |
 T 28 |     _a = Span{low: 1}
 T    |          ^^^^
 T
-C TestOpaque_AFormTheFileMayWriteIsStillJudged@ce440a54
+C refused_form_004@ce440a54
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T    |
 T 28 |     _a: Int = Meters(1)
 T    |               ^^^^^^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@2acb3af9
+C refused_form_005@2acb3af9
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T   |
 T 4 |     _a = Span{low: Meters(1, 2), high: 1}
 T   |                    ^^^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@3a394823
+C refused_form_006@3a394823
 A check main.nomi
 E 1
 N 0
@@ -288,7 +288,7 @@ T   |
 T 4 |     _a = nope |> Meters()
 T   |                  ^^^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@67c4d882
+C refused_form_007@67c4d882
 A check main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T   |
 T 4 |     _a: Int = Span{low: 1, high: 2}
 T   |               ^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@8f5a380f
+C refused_form_008@8f5a380f
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T   |
 T 4 |     _a = Meters(nope)
 T   |                 ^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@e1949b14
+C refused_form_009@e1949b14
 A check main.nomi
 E 1
 N 0
@@ -435,7 +435,7 @@ T   |
 T 4 |     _a = String.length(Meters(1))
 T   |                        ^^^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@eb60d290
+C refused_form_010@eb60d290
 A check main.nomi
 E 1
 N 0
@@ -488,7 +488,7 @@ T   |
 T 4 |     _a = Span{low: nope, high: 1}
 T   |                    ^^^^
 T
-C TestOpaque_ARefusedConstructionHasNoTypeAndItsOperandsAreChecked@f3839d78
+C refused_form_011@f3839d78
 A check main.nomi
 E 1
 N 0
@@ -535,7 +535,7 @@ T   |
 T 4 |     _a: Int = Meters(1)
 T   |               ^^^^^^
 T
-C TestOpaque_ARefusedConstructionIsItsFormsOneError@30546ed7
+C refused_form_012@30546ed7
 A check main.nomi
 E 1
 N 0

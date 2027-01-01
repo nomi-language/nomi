@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@0eda79ad
+C leaving_operand_001@0eda79ad
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@2bdab2a6
+C leaving_operand_002@2bdab2a6
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@31358c14
+C leaving_operand_003@31358c14
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@37cec93e
+C leaving_operand_004@37cec93e
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@4b5e4bd9
+C leaving_operand_005@4b5e4bd9
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@5ffc605c
+C leaving_operand_006@5ffc605c
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@c6e6c914
+C leaving_operand_007@c6e6c914
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_ABodyEndingInOneReturnsInEveryPath@c95af06c
+C leaving_operand_008@c95af06c
 A check main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@03c21d4b
+C leaving_operand_009@03c21d4b
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T 12 |         acc + x
 T    |         ^^^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@46d62a56
+C leaving_operand_010@46d62a56
 A check main.nomi
 E 1
 N 0
@@ -241,7 +241,7 @@ T 11 |     3
 T    |     ^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@54671671
+C leaving_operand_011@54671671
 A check main.nomi
 E 1
 N 0
@@ -270,7 +270,7 @@ T 11 |     close(1)
 T    |     ^^^^^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@593bde68
+C leaving_operand_012@593bde68
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T 11 |     close(x)
 T    |     ^^^^^
 T    = help: remove it, or give the loop a `break` that ends it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@778703f4
+C leaving_operand_013@778703f4
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 15 |     5
 T    |     ^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@940499a7
+C leaving_operand_014@940499a7
 A check main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T 11 |     3
 T    |     ^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@aa597feb
+C leaving_operand_015@aa597feb
 A check main.nomi
 E 1
 N 0
@@ -389,7 +389,7 @@ T 14 |     y
 T    |     ^
 T    = help: remove it
 T
-C TestLeavingOperand_AStatementAfterOneIsUnreachable@ed3d731a
+C leaving_operand_016@ed3d731a
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T 11 |     close(1)
 T    |     ^^^^^
 T    = help: remove it, or give the loop a `break` that ends it
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@11436804
+C leaving_operand_017@11436804
 A check main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@1d8a21ae
+C leaving_operand_018@1d8a21ae
 A check main.nomi
 E 0
 N 0
@@ -461,7 +461,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@6eec9901
+C leaving_operand_019@6eec9901
 A check main.nomi
 E 0
 N 0
@@ -483,7 +483,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@cd170313
+C leaving_operand_020@cd170313
 A check main.nomi
 E 0
 N 0
@@ -504,7 +504,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@ee9fe164
+C leaving_operand_021@ee9fe164
 A check main.nomi
 E 0
 N 0
@@ -526,7 +526,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable@ef0068e1
+C leaving_operand_022@ef0068e1
 A check main.nomi
 E 0
 N 0
@@ -547,7 +547,7 @@ S
 S
 T ok main.nomi
 T
-C TestLeavingOperand_OneThatMayNotLeaveIsNoResult@2b0fb1db
+C leaving_operand_023@2b0fb1db
 A check main.nomi
 E 1
 N 0
@@ -574,7 +574,7 @@ T 10 |     _g = fn -> if c then return 1 else return 2
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:9:18
 T
-C TestLeavingOperand_OneThatMayNotLeaveIsNoResult@424622c6
+C leaving_operand_024@424622c6
 A check main.nomi
 E 1
 N 0
@@ -601,7 +601,7 @@ T 10 |     defer close(if c then 1 else return 2)
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:9:18
 T
-C TestLeavingOperand_OneThatMayNotLeaveIsNoResult@557429a4
+C leaving_operand_025@557429a4
 A check main.nomi
 E 1
 N 0

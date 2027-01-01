@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestImplReceiver_GenericTypeWithoutItsParameters_Rejected@5da12f09
+C owner_type_params_001@5da12f09
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T 17 | impl Display for Pair
 T    |                  ^^^^
 T    = help: an impl block of a generic type names its type parameters: write `impl Display for Pair<A, B>`
 T
-C TestOwnerTypeParam_ImplFuncBlockParams@5a3043cf
+C owner_type_params_002@5a3043cf
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestOwnerTypeParam_IterShapes_Accepted@27aa9dd7
+C owner_type_params_003@27aa9dd7
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S
 S
 T ok main.nomi
 T
-C TestOwnerTypeParam_UseInBodyOfFunctionThatDoesNotDetermineIt_Rejected@ce85d30b
+C owner_type_params_004@ce85d30b
 A check main.nomi
 E 1
 N 0

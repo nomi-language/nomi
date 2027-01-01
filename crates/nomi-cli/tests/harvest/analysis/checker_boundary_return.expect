@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestBoundaryReturn_ContextualInterface@b0156c15
+C checker_boundary_return_001@b0156c15
 A check main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_ContextualInterface@f7ee56b6
+C checker_boundary_return_002@f7ee56b6
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@033600fd
+C checker_boundary_return_003@033600fd
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@6f1fcd79
+C checker_boundary_return_004@6f1fcd79
 A check main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@7f817bb8
+C checker_boundary_return_005@7f817bb8
 A check main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@8e570bf3
+C checker_boundary_return_006@8e570bf3
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@9046213c
+C checker_boundary_return_007@9046213c
 A check main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@9b060ce4
+C checker_boundary_return_008@9b060ce4
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@b225ac20
+C checker_boundary_return_009@b225ac20
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@d7652562
+C checker_boundary_return_010@d7652562
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_InferredValues@eabd91c2
+C checker_boundary_return_011@eabd91c2
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBoundaryReturn_RejectsDisagreement@0e3e11eb
+C checker_boundary_return_012@0e3e11eb
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T   |
 T 5 |     _ = use(fn b ->
 T   |             ^^
 T
-C TestBoundaryReturn_RejectsDisagreement@2308cea4
+C checker_boundary_return_013@2308cea4
 A check main.nomi
 E 1
 N 0
@@ -263,7 +263,7 @@ T   |
 T 4 |             (if True then return "bad")
 T   |                           ^^^^^^
 T
-C TestBoundaryReturn_RejectsDisagreement@7604860d
+C checker_boundary_return_014@7604860d
 A check main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T   |
 T 3 |         (if b then return "bad")
 T   |                    ^^^^^^
 T
-C TestBoundaryReturn_RejectsDisagreement@add31c65
+C checker_boundary_return_015@add31c65
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T   |
 T 4 |         return "bad"
 T   |         ^^^^^^
 T
-C TestBoundaryReturn_RejectsDisagreement@bf89b898
+C checker_boundary_return_016@bf89b898
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T   |
 T 4 |         return 7
 T   |         ^^^^^^
 T
-C TestBoundaryReturn_TryCannotEscapeScalarReturn@354636b1
+C checker_boundary_return_017@354636b1
 A check main.nomi
 E 1
 N 0

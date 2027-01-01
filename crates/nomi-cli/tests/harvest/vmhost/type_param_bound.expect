@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestTypeParamBound_BoundedFormsRun@918577d6
+C type_param_bound_001@918577d6
 A run main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ T box s
 T holds 5
 T [[6]]
 T
-C TestTypeParamBound_ConditionalImplNamesTheElement@11febdaf
+C type_param_bound_002@11febdaf
 A run main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T 10 |     io.print(show([Foo(1)]))
 T    |              ^^^^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block
 T
-C TestTypeParamBound_DebugAndEqualityNeedNone@280ff543
+C type_param_bound_003@280ff543
 A run main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ S
 T Plain(3) True
 T [1, 2] True
 T
-C TestTypeParamBound_UnboundedUseIsAnError@03b0189e
+C type_param_bound_004@03b0189e
 A run main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T 5 |         "${get(h)}"
 T   |            ^^^
 T   = help: require it in the signature: `fn shown(h: self) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@078d0f93
+C type_param_bound_005@078d0f93
 A run main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@0ad9c67e
+C type_param_bound_006@0ad9c67e
 A run main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@1c780168
+C type_param_bound_007@1c780168
 A run main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T 6 |     x |> shown()
 T   |     ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@1f9d7d02
+C type_param_bound_008@1f9d7d02
 A run main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T 5 |         "[${b.value}]"
 T   |             ^
 T   = help: require it in the signature: `fn show(b: Box<T>) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@20903fa3
+C type_param_bound_009@20903fa3
 A run main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@34d165f5
+C type_param_bound_010@34d165f5
 A run main.nomi
 E 0
 N 0
@@ -284,7 +284,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@3caa9f19
+C type_param_bound_011@3caa9f19
 A run main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T 2 |     Hashable.hash(x)
 T   |                   ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> Int where T: Hashable`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@4023af86
+C type_param_bound_012@4023af86
 A run main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 2 |     x |> Display.to_string()
 T   |     ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@4981796a
+C type_param_bound_013@4981796a
 A run main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@52887932
+C type_param_bound_014@52887932
 A run main.nomi
 E 0
 N 0
@@ -372,7 +372,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@5e845084
+C type_param_bound_015@5e845084
 A run main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T 2 |     "<${x}>"
 T   |         ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@60bbc630
+C type_param_bound_016@60bbc630
 A run main.nomi
 E 1
 N 0
@@ -418,7 +418,7 @@ T 2 |     Display.to_string(x)
 T   |                       ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@647d1424
+C type_param_bound_017@647d1424
 A run main.nomi
 E 0
 N 0
@@ -434,7 +434,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@69434663
+C type_param_bound_018@69434663
 A run main.nomi
 E 1
 N 0
@@ -457,7 +457,7 @@ T 2 |     a < b
 T   |     ^
 T   = help: require it in the signature: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@6ec5c1e7
+C type_param_bound_019@6ec5c1e7
 A run main.nomi
 E 1
 N 0
@@ -480,7 +480,7 @@ T 2 |     "${a} ${b}"
 T   |             ^
 T   = help: require it in the signature: `fn f<A, B>(a: A, b: B) -> String where A: Display, B: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@79c0bb3e
+C type_param_bound_020@79c0bb3e
 A run main.nomi
 E 0
 N 0
@@ -496,7 +496,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@83bf60b2
+C type_param_bound_021@83bf60b2
 A run main.nomi
 E 1
 N 0
@@ -519,7 +519,7 @@ T 2 |     "${xs}"
 T   |        ^^
 T   = help: require it in the signature: `fn f<T>(xs: List<T>) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@a4664f6d
+C type_param_bound_022@a4664f6d
 A run main.nomi
 E 0
 N 0
@@ -535,7 +535,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@bda4c7a1
+C type_param_bound_023@bda4c7a1
 A run main.nomi
 E 0
 N 0
@@ -551,7 +551,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@c3ea3b73
+C type_param_bound_024@c3ea3b73
 A run main.nomi
 E 1
 N 0
@@ -580,7 +580,7 @@ T 7 |         "[${b.value}]"
 T   |             ^
 T   = help: require it on the impl block: `impl Display for Box<T> where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@cccf76d1
+C type_param_bound_025@cccf76d1
 A run main.nomi
 E 0
 N 0
@@ -600,7 +600,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@d59ab8df
+C type_param_bound_026@d59ab8df
 A run main.nomi
 E 1
 N 0
@@ -627,7 +627,7 @@ T 6 |     shown(x)
 T   |           ^
 T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@db6e9df0
+C type_param_bound_027@db6e9df0
 A run main.nomi
 E 1
 N 0
@@ -650,7 +650,7 @@ T 2 |     Iter.sort(xs)
 T   |               ^^
 T   = help: require it in the signature: `fn f<T>(xs: List<T>) -> List<T> where T: Comparable`
 T
-C TestTypeParamBound_UnboundedUseIsAnError@e242e003
+C type_param_bound_028@e242e003
 A run main.nomi
 E 0
 N 0
@@ -666,7 +666,7 @@ S end
 S
 S
 T
-C TestTypeParamBound_UnboundedUseIsAnError@eb5b9b91
+C type_param_bound_029@eb5b9b91
 A run main.nomi
 E 0
 N 0

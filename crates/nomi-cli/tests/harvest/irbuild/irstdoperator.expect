@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRStdOperator_LinkedFunctionRunsOnTheVM@0a1483fb
+C irstdoperator_001@0a1483fb
 A run main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 T operand
 T 2
 T
-C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1163b697
+C irstdoperator_002@1163b697
 A run main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 T operand
 T 27
 T
-C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1342b513
+C irstdoperator_003@1342b513
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 T operand
 T -15
 T
-C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1a2d14ce
+C irstdoperator_004@1a2d14ce
 A run main.nomi
 E 0
 N 0

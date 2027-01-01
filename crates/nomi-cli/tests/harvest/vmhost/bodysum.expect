@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 8
 failing 3
-C TestBodySum_ChangedCodeSumsAnew@59818903
+C bodysum_001@59818903
 A test --all --timeout 0 bodysum.nomi
 E 1
 N 1
@@ -56,7 +56,7 @@ T       calls(2)
 T         = 7
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@67d02005
+C bodysum_002@67d02005
 A test --all --timeout 0 bodysum.nomi
 E 1
 N 1
@@ -106,7 +106,7 @@ T       make(1).y
 T         = 3
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@84ff5f68
+C bodysum_003@84ff5f68
 A test --all --timeout 0 bodysum.nomi
 E 0
 N 1
@@ -151,7 +151,7 @@ S
 T ok bodysum.nomi :: uses them
 T test result: ok. 1 passed, 0 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@a13eb1e5
+C bodysum_004@a13eb1e5
 A test --all --timeout 0 bodysum.nomi
 E 1
 N 1
@@ -201,7 +201,7 @@ T       make(1).y
 T         = 0
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@bc33de05
+C bodysum_005@bc33de05
 A test --all --timeout 0 bodysum.nomi
 E 0
 N 1
@@ -246,7 +246,7 @@ S
 T ok bodysum.nomi :: uses them
 T test result: ok. 1 passed, 0 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@c6dcffa2
+C bodysum_006@c6dcffa2
 A test --all --timeout 0 bodysum.nomi
 E 0
 N 1
@@ -291,7 +291,7 @@ S
 T ok bodysum.nomi :: uses them
 T test result: ok. 1 passed, 0 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@d5f19c19
+C bodysum_007@d5f19c19
 A test --all --timeout 0 bodysum.nomi
 E 0
 N 1
@@ -336,7 +336,7 @@ S
 T ok bodysum.nomi :: uses them
 T test result: ok. 1 passed, 0 failed
 T
-C TestBodySum_ChangedCodeSumsAnew@ed5c19f4
+C bodysum_008@ed5c19f4
 A test --all --timeout 0 bodysum.nomi
 E 0
 N 1

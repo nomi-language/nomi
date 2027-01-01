@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 73
 declared-cases 0
 failing 0
-C TestSubtypeOfEnum_AVariantIsItsLiteral@068dfd9a
+C subtype_struct_lit_001@068dfd9a
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@1f2b0b67
+C subtype_struct_lit_002@1f2b0b67
 A check main.nomi
 E 0
 N 0
@@ -242,7 +242,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@222c2db3
+C subtype_struct_lit_003@222c2db3
 A check main.nomi
 E 0
 N 0
@@ -360,7 +360,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@2b875046
+C subtype_struct_lit_004@2b875046
 A check main.nomi
 E 0
 N 0
@@ -478,7 +478,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@3771324a
+C subtype_struct_lit_005@3771324a
 A check main.nomi
 E 1
 N 0
@@ -602,7 +602,7 @@ T 107 |     _a = Round(Shape.Square{side: 1.0})
 T     |                ^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@8ce195d8
+C subtype_struct_lit_006@8ce195d8
 A check main.nomi
 E 0
 N 0
@@ -720,7 +720,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@92771c09
+C subtype_struct_lit_007@92771c09
 A check main.nomi
 E 0
 N 0
@@ -838,7 +838,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@96e258b9
+C subtype_struct_lit_008@96e258b9
 A check main.nomi
 E 0
 N 0
@@ -956,7 +956,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@aff31915
+C subtype_struct_lit_009@aff31915
 A check main.nomi
 E 0
 N 0
@@ -1074,7 +1074,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@b0f3d234
+C subtype_struct_lit_010@b0f3d234
 A check main.nomi
 E 0
 N 0
@@ -1192,7 +1192,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@d8a280f7
+C subtype_struct_lit_011@d8a280f7
 A check main.nomi
 E 0
 N 0
@@ -1310,7 +1310,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@e364be2a
+C subtype_struct_lit_012@e364be2a
 A check main.nomi
 E 1
 N 0
@@ -1434,7 +1434,7 @@ T 107 |     _a: Round = .Square{side: 1.0}
 T     |                 ^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
 T
-C TestSubtypeOfEnum_AVariantIsItsLiteral@f974d957
+C subtype_struct_lit_013@f974d957
 A check main.nomi
 E 0
 N 0
@@ -1552,7 +1552,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@03d40ffa
+C subtype_struct_lit_014@03d40ffa
 A check main.nomi
 E 1
 N 0
@@ -1690,7 +1690,7 @@ T 107 |     _a = Tight{low: n, high: 2}
 T     |                     ^
 T     = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@08d084a6
+C subtype_struct_lit_015@08d084a6
 A check main.nomi
 E 1
 N 0
@@ -1829,7 +1829,7 @@ T     |                          ^
 T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
 T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@0b2a890e
+C subtype_struct_lit_016@0b2a890e
 A check main.nomi
 E 1
 N 0
@@ -1968,7 +1968,7 @@ T     |                               ^^
 T     = help: build a Round from values known only when the program runs with `Round.option_from(...)`, an `Option<Round>`, which checks `fn s -> not (s is .Square{..})`
 T     = help: or test a value with the pattern `Round(name)`: in a `case` arm, as `if Round(name) = value`, or as `value is Round(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@51074435
+C subtype_struct_lit_017@51074435
 A check main.nomi
 E 1
 N 0
@@ -2107,7 +2107,7 @@ T     |                          ^
 T     = help: build a Line from values known only when the program runs with `Line.option_from(...)`, an `Option<Line>`, which checks `fn ps -> List.length(ps) < 3`
 T     = help: or test a value with the pattern `Line(name)`: in a `case` arm, as `if Line(name) = value`, or as `value is Line(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@5b38cf8a
+C subtype_struct_lit_018@5b38cf8a
 A check main.nomi
 E 1
 N 0
@@ -2246,7 +2246,7 @@ T     |                           ^
 T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
 T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@74053ed8
+C subtype_struct_lit_019@74053ed8
 A check main.nomi
 E 1
 N 0
@@ -2385,7 +2385,7 @@ T     |                   ^
 T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
 T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@9c44c9e6
+C subtype_struct_lit_020@9c44c9e6
 A check main.nomi
 E 1
 N 0
@@ -2524,7 +2524,7 @@ T     |                ^
 T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
 T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@abcad9fe
+C subtype_struct_lit_021@abcad9fe
 A check main.nomi
 E 1
 N 0
@@ -2662,7 +2662,7 @@ T 107 |     _a = Checked(Point{x: n, y: 1})
 T     |                           ^
 T     = help: check the value with `Checked.option_from(Point{x: n, y: 1})`, an `Option<Checked>`
 T
-C TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed@d499ccad
+C subtype_struct_lit_022@d499ccad
 A check main.nomi
 E 1
 N 0
@@ -2801,7 +2801,7 @@ T     |                         ^
 T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
 T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@02bc35fb
+C subtype_struct_lit_023@02bc35fb
 A check main.nomi
 E 1
 N 0
@@ -2925,7 +2925,7 @@ T 107 |     _a: Shapes = [.Dot, .Circle(1.0), Shape.Square{side: 2.0}, Shape.Dot
 T     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Shapes.option_from(...)`, an `Option<Shapes>`
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@1709552d
+C subtype_struct_lit_024@1709552d
 A check main.nomi
 E 0
 N 0
@@ -3043,7 +3043,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@4ff5f109
+C subtype_struct_lit_025@4ff5f109
 A check main.nomi
 E 0
 N 0
@@ -3161,7 +3161,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@58bca090
+C subtype_struct_lit_026@58bca090
 A check main.nomi
 E 0
 N 0
@@ -3279,7 +3279,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@ae1ddec8
+C subtype_struct_lit_027@ae1ddec8
 A check main.nomi
 E 0
 N 0
@@ -3397,7 +3397,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@bd6e9b46
+C subtype_struct_lit_028@bd6e9b46
 A check main.nomi
 E 0
 N 0
@@ -3515,7 +3515,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_AStructLiteralAndAVariantAreLiteralParts@be0b0deb
+C subtype_struct_lit_029@be0b0deb
 A check main.nomi
 E 0
 N 0
@@ -3633,7 +3633,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@0070dcea
+C subtype_struct_lit_030@0070dcea
 A check main.nomi
 E 0
 N 0
@@ -3751,7 +3751,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@06886107
+C subtype_struct_lit_031@06886107
 A check main.nomi
 E 0
 N 0
@@ -3869,7 +3869,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@08009e95
+C subtype_struct_lit_032@08009e95
 A check main.nomi
 E 0
 N 0
@@ -3987,7 +3987,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@0b6ad081
+C subtype_struct_lit_033@0b6ad081
 A check main.nomi
 E 0
 N 0
@@ -4105,7 +4105,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@0cc1832e
+C subtype_struct_lit_034@0cc1832e
 A check main.nomi
 E 0
 N 0
@@ -4223,7 +4223,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@21ae7837
+C subtype_struct_lit_035@21ae7837
 A check main.nomi
 E 0
 N 0
@@ -4341,7 +4341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@27dca2d3
+C subtype_struct_lit_036@27dca2d3
 A check main.nomi
 E 0
 N 0
@@ -4459,7 +4459,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@374af412
+C subtype_struct_lit_037@374af412
 A check main.nomi
 E 0
 N 0
@@ -4577,7 +4577,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@3fc99f3f
+C subtype_struct_lit_038@3fc99f3f
 A check main.nomi
 E 0
 N 0
@@ -4695,7 +4695,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@43780c15
+C subtype_struct_lit_039@43780c15
 A check main.nomi
 E 0
 N 0
@@ -4813,7 +4813,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@43cb9116
+C subtype_struct_lit_040@43cb9116
 A check main.nomi
 E 0
 N 0
@@ -4931,7 +4931,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@4c0110b7
+C subtype_struct_lit_041@4c0110b7
 A check main.nomi
 E 0
 N 0
@@ -5049,7 +5049,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@56f1d2c4
+C subtype_struct_lit_042@56f1d2c4
 A check main.nomi
 E 0
 N 0
@@ -5167,7 +5167,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@5c1eba5c
+C subtype_struct_lit_043@5c1eba5c
 A check main.nomi
 E 0
 N 0
@@ -5285,7 +5285,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@5ca40610
+C subtype_struct_lit_044@5ca40610
 A check main.nomi
 E 0
 N 0
@@ -5403,7 +5403,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@7946453f
+C subtype_struct_lit_045@7946453f
 A check main.nomi
 E 0
 N 0
@@ -5521,7 +5521,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@7a8360cd
+C subtype_struct_lit_046@7a8360cd
 A check main.nomi
 E 0
 N 0
@@ -5639,7 +5639,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@7bdb604c
+C subtype_struct_lit_047@7bdb604c
 A check main.nomi
 E 0
 N 0
@@ -5757,7 +5757,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@832268c0
+C subtype_struct_lit_048@832268c0
 A check main.nomi
 E 0
 N 0
@@ -5875,7 +5875,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@b00879dc
+C subtype_struct_lit_049@b00879dc
 A check main.nomi
 E 0
 N 0
@@ -5993,7 +5993,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@bd6ffe3e
+C subtype_struct_lit_050@bd6ffe3e
 A check main.nomi
 E 0
 N 0
@@ -6111,7 +6111,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@be72772b
+C subtype_struct_lit_051@be72772b
 A check main.nomi
 E 0
 N 0
@@ -6229,7 +6229,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@df5cb67f
+C subtype_struct_lit_052@df5cb67f
 A check main.nomi
 E 0
 N 0
@@ -6347,7 +6347,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@e369fa8b
+C subtype_struct_lit_053@e369fa8b
 A check main.nomi
 E 0
 N 0
@@ -6465,7 +6465,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@e425e588
+C subtype_struct_lit_054@e425e588
 A check main.nomi
 E 0
 N 0
@@ -6583,7 +6583,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@f0d781d8
+C subtype_struct_lit_055@f0d781d8
 A check main.nomi
 E 0
 N 0
@@ -6701,7 +6701,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@f9120051
+C subtype_struct_lit_056@f9120051
 A check main.nomi
 E 0
 N 0
@@ -6819,7 +6819,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@f99e7041
+C subtype_struct_lit_057@f99e7041
 A check main.nomi
 E 0
 N 0
@@ -6937,7 +6937,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules@f9a1f444
+C subtype_struct_lit_058@f9a1f444
 A check main.nomi
 E 0
 N 0
@@ -7055,7 +7055,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@1d4f0d3b
+C subtype_struct_lit_059@1d4f0d3b
 A check main.nomi
 E 1
 N 0
@@ -7208,7 +7208,7 @@ T     |                ^
 T     = help: check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
 T     = help: or test it with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@2057145b
+C subtype_struct_lit_060@2057145b
 A check main.nomi
 E 1
 N 0
@@ -7367,7 +7367,7 @@ T 107 |     _a = Port{x: 1}
 T     |          ^^^^
 T     = help: its literal is an Int's: write `Port(...)` on one, or check a value with `Port.option_from(...)`
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@2d62eaa2
+C subtype_struct_lit_061@2d62eaa2
 A check main.nomi
 E 1
 N 0
@@ -7519,7 +7519,7 @@ T 107 |     _a: Right = p
 T     |                 ^
 T     = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@3b99ae59
+C subtype_struct_lit_062@3b99ae59
 A check main.nomi
 E 1
 N 0
@@ -7677,7 +7677,7 @@ T     |
 T 107 |     _a: Full<Int> = Box{item: "a", n: 1}
 T     |                               ^^^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@4864e0b6
+C subtype_struct_lit_063@4864e0b6
 A check main.nomi
 E 1
 N 0
@@ -7835,7 +7835,7 @@ T     |
 T 107 |     _a = Right{x: 1, z: 2}
 T     |                      ^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@5ba8b172
+C subtype_struct_lit_064@5ba8b172
 A check main.nomi
 E 1
 N 0
@@ -7993,7 +7993,7 @@ T     |
 T 107 |     _a = Right{y: 2}
 T     |          ^^^^^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@73fbdc5c
+C subtype_struct_lit_065@73fbdc5c
 A check main.nomi
 E 1
 N 0
@@ -8146,7 +8146,7 @@ T     |                ^^^^^^^^^^^
 T     = help: check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
 T     = help: or test it with the pattern `Round(name)`: in a `case` arm, as `if Round(name) = value`, or as `value is Round(_)`
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@783591d3
+C subtype_struct_lit_066@783591d3
 A check main.nomi
 E 1
 N 0
@@ -8304,7 +8304,7 @@ T     |
 T 107 |     _a: Right = Other{x: 1}
 T     |                 ^^^^^^^^^^^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@82251441
+C subtype_struct_lit_067@82251441
 A check main.nomi
 E 1
 N 0
@@ -8456,7 +8456,7 @@ T 107 |     _a: Round = Shape.Circle(fl)
 T     |                 ^^^^^^^^^^^^^^^^
 T     = help: Round is a subtype of Shape; check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@acc0d6b0
+C subtype_struct_lit_068@acc0d6b0
 A check main.nomi
 E 1
 N 0
@@ -8614,7 +8614,7 @@ T     |
 T 107 |     _a = Right{x: "s"}
 T     |                   ^^^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@aee7e94a
+C subtype_struct_lit_069@aee7e94a
 A check main.nomi
 E 1
 N 0
@@ -8766,7 +8766,7 @@ T 107 |     _a: Round = .Circle(fl)
 T     |                 ^^^^^^^^^^^
 T     = help: Round is a subtype of Shape; check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@c62730ab
+C subtype_struct_lit_070@c62730ab
 A check main.nomi
 E 1
 N 0
@@ -8924,7 +8924,7 @@ T     |
 T 107 |     _a = Right(Other{x: 1})
 T     |                ^^^^^^^^^^^
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@d0fe4721
+C subtype_struct_lit_071@d0fe4721
 A check main.nomi
 E 1
 N 0
@@ -9076,7 +9076,7 @@ T 107 |     _a: Right = {..r, x: 1}
 T     |                 ^^^^^^^^^^^
 T     = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@de8cc98b
+C subtype_struct_lit_072@de8cc98b
 A check main.nomi
 E 1
 N 0
@@ -9229,7 +9229,7 @@ T     |                ^^^^^^^^^^^
 T     = help: check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
 T     = help: or test it with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
 T
-C TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused@edde9cfc
+C subtype_struct_lit_073@edde9cfc
 A check main.nomi
 E 1
 N 0

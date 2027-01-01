@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestLoad_ACyclicOnceThroughACallIsACompileError@6b02ec17
+C faults_001@6b02ec17
 A run main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T   |
 T 7 | once seed: Int = read_seed() + 1
 T   |      ^^^^
 T
-C TestLoad_AnEnumFieldSomeVariantLacksIsACompileError@91820762
+C faults_002@91820762
 A run main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 8 |   _ = s.radius
 T   |         ^^^^^^
 T   = help: match the value with `case` to read a field only some variants have
 T
-C TestRun_ABootRecordWithAnErasedFieldRuns@192d9562
+C faults_003@192d9562
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T console hi
 T
-C TestRun_ACyclicOnceIsTheProgramsFault@5bacb393
+C faults_004@5bacb393
 A run main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T start
 T --- stderr ---
 T line 4: cyclic 'once' binding: 'seed' depends on itself
 T
-C TestRun_AFaultInAKeyHashIsTheProgramsFault@b440a64b
+C faults_005@b440a64b
 A run main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T start
 T --- stderr ---
 T line 9: `NonZeroInt.option_from(b.n - b.n)` found nothing
 T
-C TestRun_ElselessPatternIfRuns@c6092213
+C faults_006@c6092213
 A run main.nomi
 E 0
 N 0

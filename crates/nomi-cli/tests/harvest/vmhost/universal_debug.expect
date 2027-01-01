@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestUniversalDebug_ADerivedDebugIsTheShape@e2559ed7
+C universal_debug_001@e2559ed7
 A run main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ T Secret{v: 6}
 T [Point{x: 7, name: "d"}, Secret{v: 8}, Token("u")]
 T Point{x: 9, name: "e"}
 T
-C TestUniversalDebug_AVariantOfASameNamedStructIsItsCall@9b3f43fc
+C universal_debug_002@9b3f43fc
 A run main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ T [Click(Click{x: 2}), Key("k")]
 T Click(Click{x: 3})
 T [Click(Click{x: 4}), Click(Click{x: 5})]
 T
-C TestUniversalDebug_InterfaceValuesAndBoundsRenderEveryType@4e2d2572
+C universal_debug_003@4e2d2572
 A run main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ T Local{a: 8}
 T S9
 T (10, Point{x: 11})
 T
-C TestUniversalDebug_TypeQualifiedInspectRendersEveryType@40223e10
+C universal_debug_004@40223e10
 A run main.nomi
 E 0
 N 0

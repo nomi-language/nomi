@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestEmbedsDistinct_GenericEnumConstructionTakesItsInstance@7832978d
+C embeds_distinct_001@7832978d
 A run main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ T UserId(9)
 T [UserId(10), Val("a")]
 T [UserId(11), Val(1.5)]
 T
-C TestEmbedsDistinct_OverAStructAnEnumAndAGenericStruct@41d09baa
+C embeds_distinct_002@41d09baa
 A run main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ T True False
 T True
 T Wrapped(Circle{r: 8})
 T
-C TestEmbedsDistinct_OverAStructAnEnumAndAGenericStruct@67f5d7df
+C embeds_distinct_003@67f5d7df
 A run main.nomi
 E 0
 N 0

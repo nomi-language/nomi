@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestIRAppBoot_AFinalErasedReceiverRuns@da10daf6
+C irappboot_001@da10daf6
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T p
 T
-C TestIRAppBoot_AnonymousBootRuns@e2e6ce6e
+C irappboot_002@e2e6ce6e
 A run main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ran
 T
-C TestIRAppBoot_BlockStatementReturnsEarly@84158b52
+C irappboot_003@84158b52
 A run main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ T quiet late base
 T [one lambda, other base]
 T base
 T
-C TestIRAppBoot_DeferAndBranchRun@e223f1e3
+C irappboot_004@e223f1e3
 A run main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ T 7070
 T off
 T 8080
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@6a429a5e
+C irappboot_005@6a429a5e
 A run main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ T [log] hello, World
 T [audit] hello, Alice
 T [log] hello, Bob
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@9b43fb36
+C irappboot_006@9b43fb36
 A run main.nomi
 E 0
 N 0
@@ -285,7 +285,7 @@ S
 S
 T listening on :8080
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@a3eb483d
+C irappboot_007@a3eb483d
 A run main.nomi
 E 0
 N 0
@@ -345,7 +345,7 @@ T square: 9
 T rect: 10
 T square again: 9
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@bf4e89ff
+C irappboot_008@bf4e89ff
 A run main.nomi
 E 0
 N 0
@@ -379,7 +379,7 @@ S
 T api:8080
 T 8081
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@c665c9a4
+C irappboot_009@c665c9a4
 A run main.nomi
 E 0
 N 0
@@ -426,7 +426,7 @@ T loud@11
 T loud@22
 T base@1
 T
-C TestIRAppBoot_ProgramsBootThroughTheVM@ee0e2178
+C irappboot_010@ee0e2178
 A run main.nomi
 E 0
 N 0
@@ -455,7 +455,7 @@ S
 S
 T localhost:5432
 T
-C TestIRAppBoot_WithInALambdasBlockStatement@b412b26a
+C irappboot_011@b412b26a
 A run main.nomi
 E 0
 N 0
@@ -495,7 +495,7 @@ S
 T inner a
 T [base]
 T
-C TestIRAppBoot_WithInALoopBindingElseFallback@a10c174f
+C irappboot_012@a10c174f
 A run main.nomi
 E 0
 N 0
@@ -547,7 +547,7 @@ T v2 base
 T 2
 T base
 T
-C TestIRAppBoot_WithInALoopEndsWithTheIteration@68cc481e
+C irappboot_013@68cc481e
 A run main.nomi
 E 0
 N 0
@@ -608,7 +608,7 @@ T single
 T base
 T base
 T
-C TestIRAppBoot_WithStatementShapesRun@6f7190d4
+C irappboot_014@6f7190d4
 A run main.nomi
 E 0
 N 0

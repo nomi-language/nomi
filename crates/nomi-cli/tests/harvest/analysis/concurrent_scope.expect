@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestConcurrentScope_ABareBlockIsRejectedWithAFix@36b6411d
+C concurrent_scope_001@36b6411d
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 5 |     concurrent
 T   |     ^^^^^^^^^^
 T
-C TestConcurrentScope_ADiscardedHandleFromAHelperIsRejected@b9e4840a
+C concurrent_scope_002@b9e4840a
 A check main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T    |
 T 14 |     (a, _) = both(scope)
 T    |         ^
 T
-C TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused@6fd044e0
+C concurrent_scope_003@6fd044e0
 A check main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused@b81d8814
+C concurrent_scope_004@b81d8814
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T   |
 T 4 |   _ = Task.spawn(scope, fn -> 1)
 T   |   ^
 T
-C TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle@86ebd33c
+C concurrent_scope_005@86ebd33c
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T    |
 T 23 |   h = Task.spawn(scope, fn -> 4)
 T    |   ^
 T
-C TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle@8fa20c31
+C concurrent_scope_006@8fa20c31
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T    |
 T 31 |     (a, hs) = pair(scope)
 T    |         ^^
 T
-C TestConcurrentScope_AHelperTakingTheScopeSpawns_OK@caaf86a6
+C concurrent_scope_007@caaf86a6
 A check main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConcurrentScope_ATaskLeavingInsideAValueIsRejectedByType@97136abe
+C concurrent_scope_008@97136abe
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T    |
 T 18 |       hold(scope)
 T    |           ^
 T
-C TestConcurrentScope_BareSpawnIsNotPrelude_Errors@015f2c4a
+C concurrent_scope_009@015f2c4a
 A check main.nomi
 E 1
 N 0
@@ -346,7 +346,7 @@ T   |
 T 3 |     t = spawn(scope, fn -> 42)
 T   |         ^^^^^
 T
-C TestConcurrentScope_LocalSpawnFunctionIsNotTaskSpawn_OK@e05031cd
+C concurrent_scope_010@e05031cd
 A check main.nomi
 E 0
 N 0
@@ -362,7 +362,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConcurrentScope_SpawnIsStdsByDeclaration@0a46b3cf
+C concurrent_scope_011@0a46b3cf
 A check main.nomi
 E 1
 N 0
@@ -382,7 +382,7 @@ T   |
 T 4 |   t = Job.spawn(scope, fn -> 42)
 T   |   ^
 T
-C TestConcurrentScope_SpawnIsStdsByDeclaration@9c1d4205
+C concurrent_scope_012@9c1d4205
 A check main.nomi
 E 0
 N 0
@@ -403,7 +403,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConcurrentScope_SpawnOnTheBlocksScope_OK@0d7e82d5
+C concurrent_scope_013@0d7e82d5
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestDeclarationOrder_BoundNamesAnInterfaceDeclaredBelow@cfed31c6
+C declaration_order_001@cfed31c6
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T 23
 T
-C TestDeclarationOrder_EmbedsADistinctTypeDeclaredBelow@2a53a570
+C declaration_order_002@2a53a570
 A run main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 T 6
 T UserId(8)
 T
-C TestDeclarationOrder_FieldNamesATypeDeclaredBelow@4aecb822
+C declaration_order_003@4aecb822
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 S
 T 5
 T
-C TestDeclarationOrder_OptionToResultHasResultsVariants@ac6b79cc
+C declaration_order_004@ac6b79cc
 A run main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ T ok 3
 T not ok
 T err none
 T
-C TestDeclarationOrder_RecursiveVariantPayloadHasVariants@ccc31942
+C declaration_order_005@ccc31942
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestUselessReturn_Accepted@05d53fea
+C useless_return_001@05d53fea
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@0a2a53db
+C useless_return_002@0a2a53db
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 5 |     n
 T   |     ^
 T   = note: the return type is declared here: main.nomi:1:25
 T
-C TestUselessReturn_Accepted@1cfcc520
+C useless_return_003@1cfcc520
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@44c53de0
+C useless_return_004@44c53de0
 A check main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@64fa62f7
+C useless_return_005@64fa62f7
 A check main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@a1f422d9
+C useless_return_006@a1f422d9
 A check main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@b1273725
+C useless_return_007@b1273725
 A check main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@d1db4e12
+C useless_return_008@d1db4e12
 A check main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@dbd34428
+C useless_return_009@dbd34428
 A check main.nomi
 E 0
 N 0
@@ -152,7 +152,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Accepted@efe9c13f
+C useless_return_010@efe9c13f
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T ok main.nomi
 T
-C TestUselessReturn_Rejected@228d8fc6
+C useless_return_011@228d8fc6
 A check main.nomi
 E 1
 N 0
@@ -189,7 +189,7 @@ T 5 |     if done then return
 T   |     ^^
 T   = help: remove the `if`; keep what it tests only if evaluating that has an effect you need
 T
-C TestUselessReturn_Rejected@2b769cad
+C useless_return_012@2b769cad
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T 4 |     return
 T   |     ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@348fbb4c
+C useless_return_013@348fbb4c
 A check main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T 5 |     return // done
 T   |     ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@40de3cea
+C useless_return_014@40de3cea
 A check main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T 2 |     if x > 0 then
 T   |     ^^
 T   = help: remove the `if`; keep what it tests only if evaluating that has an effect you need
 T
-C TestUselessReturn_Rejected@50530ae9
+C useless_return_015@50530ae9
 A check main.nomi
 E 1
 N 0
@@ -283,7 +283,7 @@ T 8 |         return
 T   |         ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@7380d218
+C useless_return_016@7380d218
 A check main.nomi
 E 1
 N 0
@@ -304,7 +304,7 @@ T 4 |     if x > 0 then return else io.print("x")
 T   |                   ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@95cf38f4
+C useless_return_017@95cf38f4
 A check main.nomi
 E 1
 N 0
@@ -328,7 +328,7 @@ T 6 |         return
 T   |         ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@ad3a705d
+C useless_return_018@ad3a705d
 A check main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T 2 |     return
 T   |     ^^^^^^
 T   = help: remove it; if the function isn't written yet, write `todo` instead
 T
-C TestUselessReturn_Rejected@bac0aec7
+C useless_return_019@bac0aec7
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T 5 |         0 -> return
 T   |              ^^^^^^
 T   = help: remove it
 T
-C TestUselessReturn_Rejected@c5922f4a
+C useless_return_020@c5922f4a
 A check main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T 2 |     case x
 T   |     ^^^^
 T   = help: remove the `case`; keep what it tests only if evaluating that has an effect you need
 T
-C TestUselessReturn_Rejected@dd8b1358
+C useless_return_021@dd8b1358
 A check main.nomi
 E 1
 N 0

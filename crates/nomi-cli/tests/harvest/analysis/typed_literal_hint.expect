@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestTypedLiteralMismatchHint@1d958c67
+C typed_literal_hint_001@1d958c67
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T 26 |     _ = show(Box"hi")
 T    |                 ^^^^
 T    = help: a typed literal is its prefix's type (`Box`), not a String
 T
-C TestTypedLiteralMismatchHint@282add87
+C typed_literal_hint_002@282add87
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T 26 |     _ = count(Html"<b>hi</b>")
 T    |                   ^^^^^^^^^^^
 T    = help: a typed literal is its prefix's type (`Html`), not an `Int`
 T
-C TestTypedLiteralMismatchHint@2f232dd2
+C typed_literal_hint_003@2f232dd2
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T 26 |     _ = show(Html"<b>hi</b>")
 T    |                  ^^^^^^^^^^^
 T    = help: a typed literal is its prefix's type (`Html`), not a String; `Html.to_string` gives its text
 T
-C TestTypedLiteralMismatchHint@61b124ac
+C typed_literal_hint_004@61b124ac
 A check main.nomi
 E 1
 N 0
@@ -238,7 +238,7 @@ T 27 |     s: String = Date"2026-${month}-04"
 T    |                     ^^^^^^^^^^^^^^^^^^
 T    = help: a typed literal is what `Date`'s `Literal` impl builds (`Result<Date, Error>`), not a String
 T
-C TestTypedLiteralMismatchHint@8e6b1f01
+C typed_literal_hint_005@8e6b1f01
 A check main.nomi
 E 1
 N 0
@@ -296,7 +296,7 @@ T 27 |     s: String = Html"<p>${name}</p>"
 T    |                     ^^^^^^^^^^^^^^^^
 T    = help: a typed literal is its prefix's type (`Html`), not a String; `Html.to_string` gives its text
 T
-C TestTypedLiteralMismatchHint@c4dc3763
+C typed_literal_hint_006@c4dc3763
 A check main.nomi
 E 1
 N 0
@@ -353,7 +353,7 @@ T 26 |     s: String = Date"2026-05-04"
 T    |                     ^^^^^^^^^^^^
 T    = help: a typed literal is its prefix's type (`Date`), not a String; `Display.to_string` gives its text
 T
-C TestTypedLiteralMismatchHint@d68b328f
+C typed_literal_hint_007@d68b328f
 A check main.nomi
 E 1
 N 0

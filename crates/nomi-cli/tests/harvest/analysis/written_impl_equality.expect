@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 23
 declared-cases 0
 failing 0
-C TestWrittenImplEquality_DecidesWhatIsCompared@074ebd5e
+C written_impl_equality_001@074ebd5e
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T    |
 T 63 |     _ = [inc] == [inc]
 T    |               ^^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@0e082620
+C written_impl_equality_002@0e082620
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T    |
 T 63 |     _ = Box{value: inc} == Box{value: inc}
 T    |                         ^^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@2c4edd74
+C written_impl_equality_003@2c4edd74
 A check main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@2ea60d63
+C written_impl_equality_004@2ea60d63
 A check main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@31690c45
+C written_impl_equality_005@31690c45
 A check main.nomi
 E 0
 N 0
@@ -407,7 +407,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@3506b1f3
+C written_impl_equality_006@3506b1f3
 A check main.nomi
 E 0
 N 0
@@ -488,7 +488,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@4052cbfa
+C written_impl_equality_007@4052cbfa
 A check main.nomi
 E 0
 N 0
@@ -569,7 +569,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@4379ba15
+C written_impl_equality_008@4379ba15
 A check main.nomi
 E 1
 N 0
@@ -648,7 +648,7 @@ T    |
 T 63 |     _ = Some(inc) == Some(inc)
 T    |                   ^^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@473ed427
+C written_impl_equality_009@473ed427
 A check main.nomi
 E 1
 N 0
@@ -727,7 +727,7 @@ T    |
 T 63 |     _ = Shaped{unit: Op{run: inc}} == Shaped{unit: Op{run: inc}}
 T    |                                    ^^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@49303a03
+C written_impl_equality_010@49303a03
 A check main.nomi
 E 0
 N 0
@@ -808,7 +808,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@794915e1
+C written_impl_equality_011@794915e1
 A check main.nomi
 E 0
 N 0
@@ -889,7 +889,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@8cd0ae26
+C written_impl_equality_012@8cd0ae26
 A check main.nomi
 E 1
 N 0
@@ -968,7 +968,7 @@ T    |
 T 63 |     _ = Bag{value: inc} == Bag{value: inc}
 T    |                         ^^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@91c378e6
+C written_impl_equality_013@91c378e6
 A check main.nomi
 E 1
 N 0
@@ -1047,7 +1047,7 @@ T    |
 T 63 |     _ = {Shaped{unit: Op{run: inc}} => 1}
 T    |         ^
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@9ea1dc35
+C written_impl_equality_014@9ea1dc35
 A check main.nomi
 E 0
 N 0
@@ -1128,7 +1128,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@a6f80b15
+C written_impl_equality_015@a6f80b15
 A check main.nomi
 E 0
 N 0
@@ -1209,7 +1209,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@abef8127
+C written_impl_equality_016@abef8127
 A check main.nomi
 E 0
 N 0
@@ -1290,7 +1290,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@b9f518b1
+C written_impl_equality_017@b9f518b1
 A check main.nomi
 E 0
 N 0
@@ -1371,7 +1371,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@be9b1f64
+C written_impl_equality_018@be9b1f64
 A check main.nomi
 E 0
 N 0
@@ -1452,7 +1452,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@caba656e
+C written_impl_equality_019@caba656e
 A check main.nomi
 E 0
 N 0
@@ -1533,7 +1533,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@cafb4048
+C written_impl_equality_020@cafb4048
 A check main.nomi
 E 0
 N 0
@@ -1614,7 +1614,7 @@ T 54 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@f62b4a70
+C written_impl_equality_021@f62b4a70
 A check main.nomi
 E 1
 N 0
@@ -1694,7 +1694,7 @@ T 63 |     _ = inc in [inc]
 T    |                ^
 T    = help: a function value has no equality
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@f7661618
+C written_impl_equality_022@f7661618
 A check main.nomi
 E 1
 N 0
@@ -1774,7 +1774,7 @@ T 63 |     _ = List.equal?([inc], [inc])
 T    |                    ^
 T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestWrittenImplEquality_DecidesWhatIsCompared@f98e3549
+C written_impl_equality_023@f98e3549
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 33
 declared-cases 0
 failing 0
-C TestNamedCollectionLit_IsRefusedAtTheName@048b201b
+C named_collection_lit_001@048b201b
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 2 |   _a: Map<String, Int> = Map{}
 T   |                          ^^^
 T   = help: write `{}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@36f8f2f5
+C named_collection_lit_002@36f8f2f5
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 2 |   _a: List<Int> = List[]
 T   |                   ^^^^
 T   = help: write `[]`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@52596059
+C named_collection_lit_003@52596059
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T 3 |   _a = List[..xs, 3]
 T   |        ^^^^
 T   = help: write `[..xs, 3]`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@63c089ed
+C named_collection_lit_004@63c089ed
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T 2 |   _a = Vector[Map{"a" => 1}, {"b" => 2}]
 T   |               ^^^
 T   = help: write `{"a" => 1}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@63ff4308
+C named_collection_lit_005@63ff4308
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 2 |   _a = Map{"a" => 1, "b" => 2}
 T   |        ^^^
 T   = help: write `{"a" => 1, "b" => 2}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@904eac20
+C named_collection_lit_006@904eac20
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T 2 |   _a: Map<String, Int> = Map.put(Map{}, "a", 1)
 T   |                                  ^^^
 T   = help: write `{}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@923121bd
+C named_collection_lit_007@923121bd
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T 2 |   _a = Vector[List[1], [2]]
 T   |               ^^^^
 T   = help: write `[1]`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@94da165f
+C named_collection_lit_008@94da165f
 A check main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T 2 |   _a = List["a long element of the list", "a long element of the list", "a
 T   |        ^^^^
 T   = help: write the literal without `List`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@9bc403b4
+C named_collection_lit_009@9bc403b4
 A check main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 2 |   _a: NonEmptyMap<String, Int> = Map{"a" => 1}
 T   |                                  ^^^
 T   = help: write `{"a" => 1}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@b0212363
+C named_collection_lit_010@b0212363
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T 2 |   _a: NonEmptyList<Int> = List[1, 2]
 T   |                           ^^^^
 T   = help: write `[1, 2]`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@b4bb361e
+C named_collection_lit_011@b4bb361e
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 2 |   _a = List[1, 2]
 T   |        ^^^^
 T   = help: write `[1, 2]`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@b82261e4
+C named_collection_lit_012@b82261e4
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T 2 |   _a = Map{"long key a of the map" => "and its value", "long key b of the 
 T   |        ^^^
 T   = help: write the literal without `Map`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@d3eb460a
+C named_collection_lit_013@d3eb460a
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T 2 |   _a = Map.size(Map{"a" => 1})
 T   |                 ^^^
 T   = help: write `{"a" => 1}`
 T
-C TestNamedCollectionLit_IsRefusedAtTheName@d92f4f7b
+C named_collection_lit_014@d92f4f7b
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T 2 |   _a = List.length(List[1, 2])
 T   |                    ^^^^
 T   = help: write `[1, 2]`
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@06b25648
+C named_collection_lit_015@06b25648
 A check main.nomi
 E 0
 N 0
@@ -287,7 +287,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@0b4e71d7
+C named_collection_lit_016@0b4e71d7
 A check main.nomi
 E 0
 N 0
@@ -305,7 +305,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@1fb31dc0
+C named_collection_lit_017@1fb31dc0
 A check main.nomi
 E 0
 N 0
@@ -318,7 +318,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@2cc4b2aa
+C named_collection_lit_018@2cc4b2aa
 A check main.nomi
 E 0
 N 0
@@ -335,7 +335,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@2d560b1e
+C named_collection_lit_019@2d560b1e
 A check main.nomi
 E 0
 N 0
@@ -348,7 +348,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@32e7bd3a
+C named_collection_lit_020@32e7bd3a
 A check main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@3b8e7d76
+C named_collection_lit_021@3b8e7d76
 A check main.nomi
 E 0
 N 0
@@ -374,7 +374,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@3cff624c
+C named_collection_lit_022@3cff624c
 A check main.nomi
 E 0
 N 0
@@ -387,7 +387,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@40b0a92a
+C named_collection_lit_023@40b0a92a
 A check main.nomi
 E 0
 N 0
@@ -401,7 +401,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@4bb17cf3
+C named_collection_lit_024@4bb17cf3
 A check main.nomi
 E 0
 N 0
@@ -414,7 +414,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@688730b8
+C named_collection_lit_025@688730b8
 A check main.nomi
 E 0
 N 0
@@ -427,7 +427,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@6ab0e2fa
+C named_collection_lit_026@6ab0e2fa
 A check main.nomi
 E 0
 N 0
@@ -445,7 +445,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@786451ab
+C named_collection_lit_027@786451ab
 A check main.nomi
 E 0
 N 0
@@ -460,7 +460,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@90e451fd
+C named_collection_lit_028@90e451fd
 A check main.nomi
 E 0
 N 0
@@ -473,7 +473,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@c0ff8e8c
+C named_collection_lit_029@c0ff8e8c
 A check main.nomi
 E 0
 N 0
@@ -488,7 +488,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@c5e079a7
+C named_collection_lit_030@c5e079a7
 A check main.nomi
 E 0
 N 0
@@ -501,7 +501,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@e1ac34a7
+C named_collection_lit_031@e1ac34a7
 A check main.nomi
 E 0
 N 0
@@ -514,7 +514,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@e7d449cc
+C named_collection_lit_032@e7d449cc
 A check main.nomi
 E 0
 N 0
@@ -529,7 +529,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedCollectionLit_OtherNamesAndMeaningsAreAdmitted@f9a2cb07
+C named_collection_lit_033@f9a2cb07
 A check main.nomi
 E 0
 N 0

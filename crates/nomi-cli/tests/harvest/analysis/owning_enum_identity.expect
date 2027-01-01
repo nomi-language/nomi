@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOwningEnumOfAnImportedVariantIsTheEnumThatDeclaresIt@05dc13fd
+C owning_enum_identity_001@05dc13fd
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 3 | import b.{Json as BJson}
 T   |           ^^^^
 T
-C TestOwningEnumOfAnImportedVariantIsTheEnumThatDeclaresIt@8bf36e41
+C owning_enum_identity_002@8bf36e41
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 3 | import b.Json
 T   |          ^^^^
 T
-C TestOwningEnumOfAnImportedVariantIsTheEnumThatDeclaresIt@d00a700f
+C owning_enum_identity_003@d00a700f
 A check main.nomi
 E 1
 N 0

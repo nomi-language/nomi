@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 341
 declared-cases 1582
@@ -26170,10 +26170,10 @@ A test --all --timeout 0 main.nomi
 E 0
 N 9
 H 22035b57641c5150ec60fa516ee5f5ebbc64a70df7f977eda94bdcf69a82f38a
-S -- main.nomi 3311 --
+S -- main.nomi 3293 --
 S //# A Toml"..." slot is written for where it stands: a value as its TOML, a
-S //# key as one quoted key. A slot anywhere else is a compile error, tested in
-S //# vmhost (checked_literals_toml_test.go).
+S //# key as one quoted key. A slot anywhere else is a compile error, which no
+S //# program that runs has.
 S
 S import
 S     std::calendar.{Date, OffsetDateTime, Time}

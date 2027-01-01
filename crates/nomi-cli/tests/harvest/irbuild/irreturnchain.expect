@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestIRReturnChain_EveryArmReturnsInTailPosition@0361f7d0
+C irreturnchain_001@0361f7d0
 A run main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ T -1
 T 0
 T 1
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@220a61c0
+C irreturnchain_002@220a61c0
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ T 1
 T lz
 T lo
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@672e5417
+C irreturnchain_003@672e5417
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ T some 4
 T NONE
 T none
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@706db735
+C irreturnchain_004@706db735
 A run main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ T y only
 T zero
 T neither
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@776a3c22
+C irreturnchain_005@776a3c22
 A run main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ T dbg line 19: "case other" = "case other"
 T dbg line 26: "h pos" = "h pos"
 T dbg line 29: "h other" = "h other"
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@caa349ef
+C irreturnchain_006@caa349ef
 A run main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ T two
 T huge
 T many
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@d1b137d6
+C irreturnchain_007@d1b137d6
 A run main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ T big
 T positive
 T other
 T
-C TestIRReturnChain_EveryArmReturnsInTailPosition@d29acc3c
+C irreturnchain_008@d29acc3c
 A run main.nomi
 E 0
 N 0

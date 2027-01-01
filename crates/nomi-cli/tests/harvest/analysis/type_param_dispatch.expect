@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestTypeParamQualifiedDispatch_Errors@22024297
+C type_param_dispatch_001@22024297
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 2 |     T.nope(x)
 T   |       ^^^^
 T
-C TestTypeParamQualifiedDispatch_Errors@552ef8f8
+C type_param_dispatch_002@552ef8f8
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 8 |     T.tag(x)
 T   |       ^^^
 T
-C TestTypeParamQualifiedDispatch_Errors@5c410693
+C type_param_dispatch_003@5c410693
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T 2 |     T.to_string(x)
 T   |     ^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:21
 T
-C TestTypeParamQualifiedDispatch_Errors@94829c19
+C type_param_dispatch_004@94829c19
 A check main.nomi
 E 1
 N 0
@@ -93,7 +93,7 @@ T   |
 T 2 |     T.to_string(x)
 T   |       ^^^^^^^^^
 T
-C TestTypeParamQualifiedDispatch_MethodReference@a4ed3b52
+C type_param_dispatch_005@a4ed3b52
 A check main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ T 2 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestTypeParamQualifiedDispatch_MethodReferenceUnderAnImplWhere@41cbf85d
+C type_param_dispatch_006@41cbf85d
 A check main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeParamQualifiedDispatch_SelfReturnStaysConcreteTypeParam@507c9eff
+C type_param_dispatch_007@507c9eff
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypeParamQualifiedMember_ProvidedMemberStillTypes@1ae7be78
+C type_param_dispatch_008@1ae7be78
 A check main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ T 31 | fn bound<T>(x: T) -> String where T: Greet
 T    |          ^
 T    = help: a parameter of type Greet takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestTypeParamQualifiedMember_ValuePosition@2746eb3e
+C type_param_dispatch_009@2746eb3e
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T    |
 T 25 |     T.nope
 T    |       ^^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@59a32a39
+C type_param_dispatch_010@59a32a39
 A check main.nomi
 E 1
 N 0
@@ -328,7 +328,7 @@ T    |
 T 25 |     T.nope()
 T    |       ^^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@8e16d23b
+C type_param_dispatch_011@8e16d23b
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T   |
 T 8 |     g = T.tag
 T   |           ^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@a8a551e0
+C type_param_dispatch_012@a8a551e0
 A check main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T    |
 T 25 |     T.Nonexistent
 T    |       ^^^^^^^^^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@f2c95a8e
+C type_param_dispatch_013@f2c95a8e
 A check main.nomi
 E 1
 N 0
@@ -418,7 +418,7 @@ T   |
 T 2 |     T.Nonexistent
 T   |       ^^^^^^^^^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@fb131d0f
+C type_param_dispatch_014@fb131d0f
 A check main.nomi
 E 1
 N 0
@@ -461,7 +461,7 @@ T    |
 T 25 |     T.Nonexistent(x)
 T    |       ^^^^^^^^^^^
 T
-C TestTypeParamQualifiedMember_ValuePosition@fe8f8e55
+C type_param_dispatch_015@fe8f8e55
 A check main.nomi
 E 1
 N 0

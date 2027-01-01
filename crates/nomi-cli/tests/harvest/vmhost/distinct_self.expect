@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 23
 declared-cases 0
 failing 0
-C TestDistinctSelf_ATypeWithARuleWritesWhatBuildsIt@77893322
+C distinct_self_001@77893322
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T 15 | impl Scaled for Percent
 T    | ^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'scale' is declared here: main.nomi:2:8
 T
-C TestDistinctSelf_ATypeWithARuleWritesWhatBuildsIt@9ebbc241
+C distinct_self_002@9ebbc241
 A run main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ T Some(Percent(30))
 T 60 units
 T Some(Meters(120))
 T
-C TestDistinctSelf_ATypeWithARuleWritesWhatBuildsIt@fec970eb
+C distinct_self_003@fec970eb
 A run main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T 9 | impl Scaled for Percent
 T   | ^^^^^^^^^^^^^^^^^^^^^^^
 T   = note: 'scale' is declared here: scaled.nomi:2:8
 T
-C TestDistinctSelf_BoundOnAFunction@64357a2a
+C distinct_self_004@64357a2a
 A run main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ S
 S
 T #UserId(4)
 T
-C TestDistinctSelf_BoundOnAFunction@b5750a44
+C distinct_self_005@b5750a44
 A run main.nomi
 E 1
 N 0
@@ -219,7 +219,7 @@ T 11 |     io.print(tag(Name("x")))
 T    |              ^^^
 T    = help: write an `impl Distinct<Int> for Name` block
 T
-C TestDistinctSelf_BoundOnAFunction@dfb070e9
+C distinct_self_006@dfb070e9
 A run main.nomi
 E 1
 N 0
@@ -241,7 +241,7 @@ T   |
 T 3 | impl Distinct<Int> for UserId end
 T   | ^^^^
 T
-C TestDistinctSelf_GenericInnerRuns@28802a16
+C distinct_self_007@28802a16
 A run main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ T Name("ab")
 T <"x">
 T <3>
 T
-C TestDistinctSelf_ImplementorMustWrapT@5c5a1cc5
+C distinct_self_008@5c5a1cc5
 A run main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S end
 S
 S
 T
-C TestDistinctSelf_ImplementorMustWrapT@fe4aea33
+C distinct_self_009@fe4aea33
 A run main.nomi
 E 1
 N 0
@@ -373,7 +373,7 @@ T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: `Point` is not a distinct type, so it is not a Distinct<Decimal>; write `fn label` in this impl
 T    = note: 'label' is declared here: main.nomi:8:8
 T
-C TestDistinctSelf_InnerTypeMismatch@702275b5
+C distinct_self_010@702275b5
 A run main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T    |
 T 10 |         self("no")
 T    |              ^^^^
 T
-C TestDistinctSelf_InnerTypeMismatch@911019d7
+C distinct_self_011@911019d7
 A run main.nomi
 E 0
 N 0
@@ -435,7 +435,7 @@ S end
 S
 S
 T
-C TestDistinctSelf_NeedsTheBound@09530ef1
+C distinct_self_012@09530ef1
 A run main.nomi
 E 0
 N 0
@@ -453,7 +453,7 @@ S end
 S
 S
 T
-C TestDistinctSelf_NeedsTheBound@251f89c8
+C distinct_self_013@251f89c8
 A run main.nomi
 E 1
 N 0
@@ -478,7 +478,7 @@ T 2 |     fn label(self(n)) -> String where self: Display
 T   |              ^^^^
 T   = help: with T the type every implementor wraps: `fn label(...) where self: Distinct<T>`
 T
-C TestDistinctSelf_NeedsTheBound@ad031bb3
+C distinct_self_014@ad031bb3
 A run main.nomi
 E 1
 N 0
@@ -512,7 +512,7 @@ T 3 |         _ = self(n)
 T   |             ^^^^
 T   = help: with T the type every implementor wraps: `fn label(...) where self: Distinct<T>`
 T
-C TestDistinctSelf_OnlyInADefault@2b004dd0
+C distinct_self_015@2b004dd0
 A run main.nomi
 E 1
 N 0
@@ -549,7 +549,7 @@ T   |
 T 8 |     _ = self(n)
 T   |         ^^^^
 T
-C TestDistinctSelf_OnlyInADefault@bf7c1dbe
+C distinct_self_016@bf7c1dbe
 A run main.nomi
 E 0
 N 0
@@ -567,7 +567,7 @@ S end
 S
 S
 T
-C TestDistinctSelf_OpaqueImplementors@4729c40a
+C distinct_self_017@4729c40a
 A run main.nomi
 E 0
 N 0
@@ -639,7 +639,7 @@ S
 T +6
 T 12 m
 T
-C TestDistinctSelf_OpaqueImplementors@dd1f5c62
+C distinct_self_018@dd1f5c62
 A run main.nomi
 E 1
 N 0
@@ -712,7 +712,7 @@ T 8 | impl Scaled for Meters
 T   | ^^^^^^^^^^^^^^^^^^^^^^
 T   = note: 'scale' is declared here: scaled.nomi:4:8
 T
-C TestDistinctSelf_PatternPlaces@4f518f98
+C distinct_self_019@4f518f98
 A run main.nomi
 E 1
 N 0
@@ -737,7 +737,7 @@ T   |
 T 3 |         self(n) = x
 T   |         ^^^^
 T
-C TestDistinctSelf_PatternPlaces@85fbc2a3
+C distinct_self_020@85fbc2a3
 A run main.nomi
 E 1
 N 0
@@ -761,7 +761,7 @@ T   |
 T 2 |     fn zero(self(0)) -> Int where self: Distinct<Int>
 T   | ^
 T
-C TestDistinctSelf_PatternPlaces@a797caaf
+C distinct_self_021@a797caaf
 A run main.nomi
 E 0
 N 0
@@ -783,7 +783,7 @@ S end
 S
 S
 T
-C TestDistinctSelf_PatternPlaces@f90081f7
+C distinct_self_022@f90081f7
 A run main.nomi
 E 1
 N 0
@@ -810,7 +810,7 @@ T   |
 T 3 |         case t
 T   |         ^^^^^^
 T
-C TestDistinctSelf_TemperatureRuns@512903ef
+C distinct_self_023@512903ef
 A run main.nomi
 E 0
 N 0

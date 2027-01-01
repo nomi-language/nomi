@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestPhrases_AProgramLocalizeIsNotStds@60564774
+C phrase_localize_identity_001@60564774
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T 17 | phrase greet(who: Name) `Hello, {$who}`
 T    |                                 ^^^^^^
 T    = help: a placeholder with no function formats its value with `Localize`: implement `Localize for Name`, or annotate it, as `{$who :string}` for an enum
 T
-C TestPhrases_AProgramLocalizeIsNotStds@cb5f0db0
+C phrase_localize_identity_002@cb5f0db0
 A check main.nomi
 E 0
 N 0

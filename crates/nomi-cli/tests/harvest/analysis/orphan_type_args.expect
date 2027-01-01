@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestLocalTypeArgument_AnOrphanInALibrary@85dac034
+C orphan_type_args_001@85dac034
 A check app/main.nomi
 E 1
 N 0
@@ -49,7 +49,7 @@ T   |
 T 6 |     fn multiply(lhs: Decimal, rhs: Decimal) -> Rate
 T   |        ^^^^^^^^
 T
-C TestLocalTypeArgument_ContainsForStringAtALocalTag@68e62017
+C orphan_type_args_002@68e62017
 A check app/main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestLocalTypeArgument_Rejections@0f81cc4c
+C orphan_type_args_003@0f81cc4c
 A check app/main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T   |
 T 6 |     fn multiply(lhs: Decimal, rhs: List<Rate>) -> Decimal
 T   |        ^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@19e45ab9
+C orphan_type_args_004@19e45ab9
 A check app/main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T   |
 T 6 |     fn multiply(lhs: T, rhs: Rate) -> T
 T   |        ^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@24675b7d
+C orphan_type_args_005@24675b7d
 A check app/main.nomi
 E 1
 N 0
@@ -206,7 +206,7 @@ T   |
 T 4 |     fn add(lhs: Decimal, rhs: Rate) -> Rate
 T   |        ^^^
 T
-C TestLocalTypeArgument_Rejections@30119ce5
+C orphan_type_args_006@30119ce5
 A check app/main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T   |
 T 2 |     fn to_string(n: Int) -> String
 T   |        ^^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@3dcea1a6
+C orphan_type_args_007@3dcea1a6
 A check app/main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T 5 | impl Contains<Rate> for List<Rate>
 T   | ^^^^
 T   = help: a receiver implements an interface either once, generic in its type arguments, or once per distinct concrete argument list
 T
-C TestLocalTypeArgument_Rejections@6994b06d
+C orphan_type_args_008@6994b06d
 A check app/main.nomi
 E 1
 N 0
@@ -310,7 +310,7 @@ T    |
 T 11 |     fn from_fragments(fragments: List<Fragment<Rate>>) -> Result<Date, Error>
 T    |        ^^^^^^^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@7416d624
+C orphan_type_args_009@7416d624
 A check app/main.nomi
 E 1
 N 0
@@ -352,7 +352,7 @@ T 5 | impl Contains<Tagged<T>> for List<T>
 T   | ^^^^
 T   = help: a receiver implements an interface either once, generic in its type arguments, or once per distinct concrete argument list
 T
-C TestLocalTypeArgument_Rejections@e228eda4
+C orphan_type_args_010@e228eda4
 A check app/main.nomi
 E 1
 N 0
@@ -385,7 +385,7 @@ T   |
 T 6 |     fn multiply(lhs: Decimal, rhs: Decimal) -> Rate
 T   |        ^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@e6747ec7
+C orphan_type_args_011@e6747ec7
 A check app/main.nomi
 E 1
 N 0
@@ -414,7 +414,7 @@ T   |
 T 2 |     fn contains?(c: String, x: Int) -> Bool
 T   |        ^^^^^^^^^
 T
-C TestLocalTypeArgument_Rejections@e674fae9
+C orphan_type_args_012@e674fae9
 A check app/main.nomi
 E 1
 N 0
@@ -461,7 +461,7 @@ T   |
 T 8 |     fn combine(x: List<T>, a: T, b: Rate) -> Int
 T   |        ^^^^^^^
 T
-C TestLocalTypeArgument_TwoLibrariesImplementOneStdInterfaceForOneStdType@7ba0dc08
+C orphan_type_args_013@7ba0dc08
 A check app/main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 36
 declared-cases 0
 failing 0
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@1cd548ed
+C structural_bounds_001@1cd548ed
 A check main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@2046a444
+C structural_bounds_002@2046a444
 A check main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@2dff1873
+C structural_bounds_003@2dff1873
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@494e1964
+C structural_bounds_004@494e1964
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@52e98b7d
+C structural_bounds_005@52e98b7d
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@6ea84df5
+C structural_bounds_006@6ea84df5
 A check main.nomi
 E 0
 N 0
@@ -200,7 +200,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@6ed95f73
+C structural_bounds_007@6ed95f73
 A check main.nomi
 E 0
 N 0
@@ -232,7 +232,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@78c49493
+C structural_bounds_008@78c49493
 A check main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@9abcd9be
+C structural_bounds_009@9abcd9be
 A check main.nomi
 E 0
 N 0
@@ -297,7 +297,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@bebac1c0
+C structural_bounds_010@bebac1c0
 A check main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@e9648d19
+C structural_bounds_011@e9648d19
 A check main.nomi
 E 0
 N 0
@@ -362,7 +362,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@3ae467f2
+C structural_bounds_012@3ae467f2
 A check main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T 26 |   xs: List<Hashable> = [(1, Q{a: 1})]
 T    |                         ^^^^^^^^^^^^
 T    = help: `(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q` or write an `impl Hashable for Q` block with `fn hash(value: Q) -> Int`
 T
-C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@67b17f85
+C structural_bounds_013@67b17f85
 A check main.nomi
 E 1
 N 0
@@ -449,7 +449,7 @@ T 26 |   _ = show((1, inc))
 T    |            ^^^^^^^^
 T    = help: `(Int, (Int) -> Int)` is Display when each part is, and `(Int) -> Int` is not: a function value has no `Display`
 T
-C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@9477f397
+C structural_bounds_014@9477f397
 A check main.nomi
 E 1
 N 0
@@ -492,7 +492,7 @@ T 26 |   _ = sh((1, 2))
 T    |          ^^^^^^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `Shape`
 T
-C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@a3f8a3f8
+C structural_bounds_015@a3f8a3f8
 A check main.nomi
 E 1
 N 0
@@ -535,7 +535,7 @@ T 26 |   _ = sh({a: 1})
 T    |          ^^^^^^
 T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Shape`
 T
-C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@c58e546e
+C structural_bounds_016@c58e546e
 A check main.nomi
 E 1
 N 0
@@ -578,7 +578,7 @@ T 26 |   _ = hh((1, Q{a: 1}))
 T    |          ^^^^^^^^^^^^
 T    = help: `(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q` or write an `impl Hashable for Q` block with `fn hash(value: Q) -> Int`
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@0f797fcf
+C structural_bounds_017@0f797fcf
 A check main.nomi
 E 0
 N 0
@@ -642,7 +642,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@19afd6c4
+C structural_bounds_018@19afd6c4
 A check main.nomi
 E 0
 N 0
@@ -706,7 +706,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@425ec4c4
+C structural_bounds_019@425ec4c4
 A check main.nomi
 E 0
 N 0
@@ -770,7 +770,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@480d1899
+C structural_bounds_020@480d1899
 A check main.nomi
 E 0
 N 0
@@ -834,7 +834,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@615632b6
+C structural_bounds_021@615632b6
 A check main.nomi
 E 0
 N 0
@@ -898,7 +898,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@951d1139
+C structural_bounds_022@951d1139
 A check main.nomi
 E 0
 N 0
@@ -962,7 +962,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@9c3bc942
+C structural_bounds_023@9c3bc942
 A check main.nomi
 E 0
 N 0
@@ -1026,7 +1026,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@ac158571
+C structural_bounds_024@ac158571
 A check main.nomi
 E 0
 N 0
@@ -1090,7 +1090,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@c7e2168f
+C structural_bounds_025@c7e2168f
 A check main.nomi
 E 0
 N 0
@@ -1154,7 +1154,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@c7e3dd12
+C structural_bounds_026@c7e3dd12
 A check main.nomi
 E 0
 N 0
@@ -1218,7 +1218,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@de4a0dc0
+C structural_bounds_027@de4a0dc0
 A check main.nomi
 E 0
 N 0
@@ -1282,7 +1282,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@e0241eac
+C structural_bounds_028@e0241eac
 A check main.nomi
 E 0
 N 0
@@ -1346,7 +1346,7 @@ T 20 | fn d<T>(_x: T) -> Int where T: Display
 T    |      ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@0f710a8f
+C structural_bounds_029@0f710a8f
 A check main.nomi
 E 1
 N 0
@@ -1393,7 +1393,7 @@ T 30 |   total(inc)
 T    |   ^^^^^
 T    = help: a function value implements no interface but Debug; pass a value of a type that implements `Shape`
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@25d8f222
+C structural_bounds_030@25d8f222
 A check main.nomi
 E 1
 N 0
@@ -1440,7 +1440,7 @@ T 30 |   e((F{f: inc}, 2))
 T    |   ^
 T    = help: `(F, Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@34cd4abd
+C structural_bounds_031@34cd4abd
 A check main.nomi
 E 1
 N 0
@@ -1487,7 +1487,7 @@ T 30 |   total((1, 2))
 T    |   ^^^^^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `Shape`
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@5a02b7ef
+C structural_bounds_032@5a02b7ef
 A check main.nomi
 E 1
 N 0
@@ -1534,7 +1534,7 @@ T 30 |   h((1, inc))
 T    |   ^
 T    = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@753a6acc
+C structural_bounds_033@753a6acc
 A check main.nomi
 E 1
 N 0
@@ -1581,7 +1581,7 @@ T 30 |   h((1, ("a", F{f: inc})))
 T    |   ^
 T    = help: `(Int, (String, F))` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@7d8e51b2
+C structural_bounds_034@7d8e51b2
 A check main.nomi
 E 1
 N 0
@@ -1628,7 +1628,7 @@ T 30 |   h({q: F{f: inc}})
 T    |   ^
 T    = help: `{q: F}` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@e0996920
+C structural_bounds_035@e0996920
 A check main.nomi
 E 1
 N 0
@@ -1675,7 +1675,7 @@ T 30 |   h((1, F{f: inc}))
 T    |   ^
 T    = help: `(Int, F)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@f8e01795
+C structural_bounds_036@f8e01795
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestConfusion_AStdMemberTypoNamesTheMember@c94a9e36
+C confusion_001@c94a9e36
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 2 |     Iter.coutn(xs)
 T   |          ^^^^^
 T   = help: did you mean 'count'?
 T
-C TestConfusion_AStdMemberTypoNamesTheMember@d35c6ae1
+C confusion_002@d35c6ae1
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 2 |     List.sum(xs)
 T   |          ^^^
 T   = help: `sum` is an `Iter` function, and works on a List: write `Iter.sum(...)`
 T
-C TestConfusion_AStdMemberTypoNamesTheMember@dd41b2ad
+C confusion_003@dd41b2ad
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 2 |     Iter.summ(xs)
 T   |          ^^^^
 T   = help: did you mean 'sum'?
 T
-C TestConfusion_AStdMemberTypoNamesTheMember@eb0d7827
+C confusion_004@eb0d7827
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 2 |     List.lenght(xs)
 T   |          ^^^^^^
 T   = help: did you mean 'length'?
 T
-C TestConfusion_AStdMemberTypoNamesTheMember@eeec9709
+C confusion_005@eeec9709
 A check main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T 2 |     List.get(xs, 0) |> Option.with_default(0)
 T   |          ^^^
 T   = help: `get` is an `Iter` function, and works on a List: write `Iter.get(...)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@07378893
+C confusion_006@07378893
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T 2 |   x: Option<Int> = nil
 T   |                    ^^^
 T   = help: Nomi has no null: a value that may be absent is an `Option<T>`, `None` or `Some(value)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@475f45ff
+C confusion_007@475f45ff
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T 3 |   n.to_string()
 T   |     ^^^^^^^^^
 T   = help: Nomi has no method calls: write `Int.to_string(n)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@4ba57bad
+C confusion_008@4ba57bad
 A check main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@54724eca
+C confusion_009@54724eca
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T 3 |   s.split(",") |> String.join("-")
 T   |     ^^^^^
 T   = help: Nomi has no method calls: write `String.split(s, ...)`, with the value first
 T
-C TestConfusion_CheckerNamesNomisSpelling@69efb023
+C confusion_010@69efb023
 A check main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@7707d762
+C confusion_011@7707d762
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T 3 |   xs.len()
 T   |      ^^^
 T   = help: Nomi has no method calls: write `List.length(xs)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@a2d78969
+C confusion_012@a2d78969
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@aae36165
+C confusion_013@aae36165
 A check main.nomi
 E 1
 N 0
@@ -243,7 +243,7 @@ T 3 |   to_string(n)
 T   |   ^^^^^^^^^
 T   = help: Nomi calls an interface's function through the interface or a type: `Display.to_string(...)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@ab1e3032
+C confusion_014@ab1e3032
 A check main.nomi
 E 1
 N 0
@@ -263,7 +263,7 @@ T 3 |   s.toUpperCase()
 T   |     ^^^^^^^^^^^
 T   = help: Nomi has no method calls: write `String.uppercase(s)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@aea215c4
+C confusion_015@aea215c4
 A check main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@b255511c
+C confusion_016@b255511c
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 3 |   xs.head()
 T   |      ^^^^
 T   = help: Nomi has no method calls: write `List.first(xs)`
 T
-C TestConfusion_CheckerNamesNomisSpelling@cfb5a86c
+C confusion_017@cfb5a86c
 A check main.nomi
 E 0
 N 0
@@ -311,7 +311,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@d5f0f070
+C confusion_018@d5f0f070
 A check main.nomi
 E 1
 N 0
@@ -331,7 +331,7 @@ T 3 |   List.head(xs)
 T   |        ^^^^
 T   = help: did you mean `List.first`?
 T
-C TestConfusion_CheckerNamesNomisSpelling@d625ac9c
+C confusion_019@d625ac9c
 A check main.nomi
 E 0
 N 0
@@ -345,7 +345,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@de198068
+C confusion_020@de198068
 A check main.nomi
 E 0
 N 0
@@ -359,7 +359,7 @@ S
 S
 T ok main.nomi
 T
-C TestConfusion_CheckerNamesNomisSpelling@e87d0f46
+C confusion_021@e87d0f46
 A check main.nomi
 E 0
 N 0

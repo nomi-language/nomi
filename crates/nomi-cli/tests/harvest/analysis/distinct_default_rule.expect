@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt@7beafe0d
+C distinct_default_rule_001@7beafe0d
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T 57 | impl Scaled for Percent
 T    | ^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'scale' is declared here: main.nomi:2:8
 T
-C TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt@80770670
+C distinct_default_rule_002@80770670
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T 57 | impl Rebuilt<Percent> for Half
 T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'again' is declared here: main.nomi:30:8
 T
-C TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt@c7b00737
+C distinct_default_rule_003@c7b00737
 A check main.nomi
 E 1
 N 0
@@ -228,7 +228,7 @@ T 57 | impl Mapped for Percent
 T    | ^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'all' is declared here: main.nomi:18:8
 T
-C TestDistinctDefault_NoDefaultBuildsASubtype@18b63ee9
+C distinct_default_rule_004@18b63ee9
 A check main.nomi
 E 1
 N 0
@@ -302,7 +302,7 @@ T 57 | impl Scaled for Port
 T    | ^^^^
 T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Scaled`, declare a distinct type, `type Port Int`, and check values in its constructor
 T
-C TestDistinctDefault_NoDefaultBuildsASubtype@a14b0f89
+C distinct_default_rule_005@a14b0f89
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T    |     ^^^^^^^^^^^^^^^^^^
 T    = help: Short is a subtype of Meters; check the value with `Short.option_from(...)`, which is `Some` when it satisfies `fn Meters(n) -> n < 30` and `None` when not
 T    = note: the return type is declared here: main.nomi:60:19
 T
-C TestDistinctDefault_WhatBreaksNoRuleIsAdmitted@0e6015a0
+C distinct_default_rule_006@0e6015a0
 A check main.nomi
 E 0
 N 0
@@ -452,7 +452,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctDefault_WhatBreaksNoRuleIsAdmitted@437816e5
+C distinct_default_rule_007@437816e5
 A check main.nomi
 E 0
 N 0
@@ -520,7 +520,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctDefault_WhatBreaksNoRuleIsAdmitted@4a8aaf39
+C distinct_default_rule_008@4a8aaf39
 A check main.nomi
 E 0
 N 0
@@ -588,7 +588,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctDefault_WhatBreaksNoRuleIsAdmitted@8902f804
+C distinct_default_rule_009@8902f804
 A check main.nomi
 E 0
 N 0
@@ -656,7 +656,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctDefault_WhatBreaksNoRuleIsAdmitted@fa12eeca
+C distinct_default_rule_010@fa12eeca
 A check main.nomi
 E 0
 N 0

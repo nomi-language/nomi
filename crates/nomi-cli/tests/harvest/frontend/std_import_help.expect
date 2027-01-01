@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestAStdNameWithoutItsImportNamesTheImport@471d3387
+C std_import_help_001@471d3387
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 3 | fn show(m: Message) -> String
 T   |            ^^^^^^^
 T   = help: import `std::mail.Message` or `std::websocket.Message`
 T
-C TestAStdNameWithoutItsImportNamesTheImport@6b8259ff
+C std_import_help_002@6b8259ff
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T 8 |     io.print(shoe_count(shoe, 3))
 T   |     ^^
 T   = help: a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`
 T
-C TestAStdNameWithoutItsImportNamesTheImport@b5094dbe
+C std_import_help_003@b5094dbe
 A check main.nomi
 E 1
 N 0

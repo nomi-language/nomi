@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestAssertionFailureType_IgnoresAShadowingDeclaration@935daddc
+C checker_assertion_failure_type_001@935daddc
 A check main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T    |
 T 12 |     Err(f) -> io.print("${f.bogus}")
 T    |                             ^^^^^
 T
-C TestAssertionFailureType_ResolvesWithoutAnImport@2fca954b
+C checker_assertion_failure_type_002@2fca954b
 A check main.nomi
 E 0
 N 0

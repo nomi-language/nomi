@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestRun_DerivedEqualityOverARangeField@7436c032
+C derived_field_kinds_001@7436c032
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ T False
 T False
 T True
 T
-C TestRun_DerivedJsonOverAFieldOfAMapAlias@2e07878c
+C derived_field_kinds_002@2e07878c
 A run main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ T True
 T True
 T True
 T
-C TestRun_DerivedJsonOverAFieldOfAnImportedMapAlias@d6b651e0
+C derived_field_kinds_003@d6b651e0
 A run main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ T True
 T True
 T True
 T
-C TestRun_DerivedJsonOverAMapKeyedByAnAlias@5e73ec56
+C derived_field_kinds_004@5e73ec56
 A run main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S
 S
 T True
 T
-C TestRun_OwnerGenericFunctionResultWidenedIntoItsEnum@ec9b2682
+C derived_field_kinds_005@ec9b2682
 A run main.nomi
 E 0
 N 0

@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
@@ -36,15 +36,15 @@ A run variants.nomi
 E 0
 N 0
 H c24080029571d677d1b1aa2e5cd943e49de0a981cc36a91b4f8f77becd5a2384
-S -- variants.nomi 925 --
+S -- variants.nomi 887 --
 S //# Engine benchmark. 300,000 enum constructions and case matches on payload variants.
 S //#
-S //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
-S //# loads and runs on the VM. It reports the median load time (front end and
+S //# One of six programs that measure the engine, each of which it
+S //# loads and runs. What is measured is the median load time (front end and
 S //# lowering) and the median run time separately, over five runs each.
 S //#
-S //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-S //# -run TestEngineBench -v -count=1`.
+S //# Here it runs once, and what is recorded is
+S //# what it prints.
 S
 S import std::io
 S
@@ -83,15 +83,15 @@ A run fib.nomi
 E 0
 N 0
 H b8726240f6df9471dd03b4e7e352ab482e45c7009f05949fa3aab09beb4b662a
-S -- fib.nomi 549 --
+S -- fib.nomi 511 --
 S //# Engine benchmark. Recursive calls and Int arithmetic: fib(27) is 635,621 activations.
 S //#
-S //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
-S //# loads and runs on the VM. It reports the median load time (front end and
+S //# One of six programs that measure the engine, each of which it
+S //# loads and runs. What is measured is the median load time (front end and
 S //# lowering) and the median run time separately, over five runs each.
 S //#
-S //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-S //# -run TestEngineBench -v -count=1`.
+S //# Here it runs once, and what is recorded is
+S //# what it prints.
 S
 S import std::io
 S
@@ -111,15 +111,15 @@ A run structs.nomi
 E 0
 N 0
 H c762ce62ec1cb4e60ab94c0198880b3cc727f62d56271ff65b9025f190f0831e
-S -- structs.nomi 913 --
+S -- structs.nomi 875 --
 S //# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce.
 S //#
-S //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
-S //# loads and runs on the VM. It reports the median load time (front end and
+S //# One of six programs that measure the engine, each of which it
+S //# loads and runs. What is measured is the median load time (front end and
 S //# lowering) and the median run time separately, over five runs each.
 S //#
-S //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-S //# -run TestEngineBench -v -count=1`.
+S //# Here it runs once, and what is recorded is
+S //# what it prints.
 S
 S import std::io
 S

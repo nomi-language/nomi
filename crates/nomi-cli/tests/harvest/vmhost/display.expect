@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestCheckTarget_OnlyTheBrowserDraws@56ebb853
+C display_001@56ebb853
 A run main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T [Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}]
 T
-C TestDisplay_PresentsTellsASoundFromAPicture@011cc971
+C display_002@011cc971
 A run main.nomi
 E 0
 N 0

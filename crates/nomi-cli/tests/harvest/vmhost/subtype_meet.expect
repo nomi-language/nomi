@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@1ac93f1f
+C subtype_meet_001@1ac93f1f
 A run main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 20 |     v: NonEmptyList<String> = if c then [] else xs
 T    |                                         ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<String>>`
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@4ba22cfe
+C subtype_meet_002@4ba22cfe
 A run main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 20 |     v: List<PositiveInt> = [..ps, 0]
 T    |                                   ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@4fb512bb
+C subtype_meet_003@4fb512bb
 A run main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 22 |         False -> []
 T    |                  ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<String>>`
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@68dbb04e
+C subtype_meet_004@68dbb04e
 A run main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T 20 |     v: NonEmptyList<String> = Option.with_default(Some(xs), [])
 T    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: NonEmptyList is a subtype of List<String>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@78d15996
+C subtype_meet_005@78d15996
 A run main.nomi
 E 1
 N 0
@@ -199,7 +199,7 @@ T 20 |     v: Map<String, PositiveInt> = {..mps, "b" => 0}
 T    |                                                  ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@cbf8fe5c
+C subtype_meet_006@cbf8fe5c
 A run main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T 20 |     v: PositiveInt = pick(c, p, 0)
 T    |                      ^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral@d8559020
+C subtype_meet_007@d8559020
 A run main.nomi
 E 1
 N 0
@@ -275,7 +275,7 @@ T 20 |     v: List<PositiveInt> = [0, ..ps]
 T    |                             ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestSubtypeMeet_ProgramsRunAtTheJoin@e821d626
+C subtype_meet_008@e821d626
 A run main.nomi
 E 0
 N 0

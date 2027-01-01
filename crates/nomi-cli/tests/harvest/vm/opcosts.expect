@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 28
 declared-cases 0
 failing 0
-C TestOpCosts_ACallThroughAValueAllocatesNothing@32eb3d92
+C opcosts_001@32eb3d92
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T 50000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@4de84d1a
+C opcosts_002@4de84d1a
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 S
 T 6000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@5a1d160b
+C opcosts_003@5a1d160b
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T 9000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@820a03b3
+C opcosts_004@820a03b3
 A run main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T 1275000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@90011473
+C opcosts_005@90011473
 A run main.nomi
 E 0
 N 0
@@ -127,7 +127,7 @@ S
 S
 T 3000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@a4f67e68
+C opcosts_006@a4f67e68
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T 200000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@eb8b6716
+C opcosts_007@eb8b6716
 A run main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ S
 S
 T 150000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@f558e316
+C opcosts_008@f558e316
 A run main.nomi
 E 0
 N 0
@@ -220,7 +220,7 @@ S
 S
 T 600000
 T
-C TestOpCosts_ACallThroughAValueAllocatesNothing@f7fe14d4
+C opcosts_009@f7fe14d4
 A run main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S
 S
 T 20100000
 T
-C TestOpCosts_AConsAllocatesItsCell@827db59e
+C opcosts_010@827db59e
 A run main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AConsAllocatesItsCell@f49a470d
+C opcosts_011@f49a470d
 A run main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@00b4f942
+C opcosts_012@00b4f942
 A run main.nomi
 E 0
 N 0
@@ -297,7 +297,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@352022c9
+C opcosts_013@352022c9
 A run main.nomi
 E 0
 N 0
@@ -316,7 +316,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@4dca5b04
+C opcosts_014@4dca5b04
 A run main.nomi
 E 0
 N 0
@@ -335,7 +335,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@5a96d480
+C opcosts_015@5a96d480
 A run main.nomi
 E 0
 N 0
@@ -354,7 +354,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@91fe6fca
+C opcosts_016@91fe6fca
 A run main.nomi
 E 0
 N 0
@@ -373,7 +373,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@c663462d
+C opcosts_017@c663462d
 A run main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@d286a157
+C opcosts_018@d286a157
 A run main.nomi
 E 0
 N 0
@@ -411,7 +411,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AHostCallAllocatesNothing@e10f3e34
+C opcosts_019@e10f3e34
 A run main.nomi
 E 0
 N 0
@@ -430,7 +430,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AListPatternReadsItsCells@029c9653
+C opcosts_020@029c9653
 A run main.nomi
 E 0
 N 0
@@ -457,7 +457,7 @@ S
 S
 T 50100
 T
-C TestOpCosts_AListPatternReadsItsCells@f164224b
+C opcosts_021@f164224b
 A run main.nomi
 E 0
 N 0
@@ -484,7 +484,7 @@ S
 S
 T 3006
 T
-C TestOpCosts_AListPatternReadsItsCells@f5d40b4c
+C opcosts_022@f5d40b4c
 A run main.nomi
 E 0
 N 0
@@ -511,7 +511,7 @@ S
 S
 T 200400
 T
-C TestOpCosts_AStructUpdateAllocatesItsCloneOnly@4454ac9e
+C opcosts_023@4454ac9e
 A run main.nomi
 E 0
 N 0
@@ -540,7 +540,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AStructUpdateAllocatesItsCloneOnly@6569ee78
+C opcosts_024@6569ee78
 A run main.nomi
 E 0
 N 0
@@ -569,7 +569,7 @@ S
 S
 T 0
 T
-C TestOpCosts_AStructUpdateAllocatesItsCloneOnly@d1a58196
+C opcosts_025@d1a58196
 A run main.nomi
 E 0
 N 0
@@ -594,7 +594,7 @@ S
 S
 T 1
 T
-C TestOpCosts_AStructUpdateAllocatesItsCloneOnly@eaa0b722
+C opcosts_026@eaa0b722
 A run main.nomi
 E 0
 N 0
@@ -619,7 +619,7 @@ S
 S
 T 1
 T
-C TestOpCosts_AStructUpdateCompilesToUpdate@f573c5f7
+C opcosts_027@f573c5f7
 A run main.nomi
 E 0
 N 0
@@ -643,7 +643,7 @@ S
 S
 T 1
 T
-C TestOpCosts_AnIntrinsicCompilesToHost@f66fe6bd
+C opcosts_028@f66fe6bd
 A run main.nomi
 E 0
 N 0

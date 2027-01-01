@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@03233f90
+C named_under_call_form_001@03233f90
 A run main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 63 |     dbg B(One[1, 2])
 T    |           ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@7506f546
+C named_under_call_form_002@7506f546
 A run main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 63 |     dbg C(B(One[1, 2]))
 T    |           ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@83be9a8e
+C named_under_call_form_003@83be9a8e
 A run main.nomi
 E 0
 N 0
@@ -250,7 +250,7 @@ T dbg line 66: C(B(One[2])) = C(B(Few([2])))
 T dbg line 67: Wrap(Far{x: 10, y: 2}) = Wrap(Point{x: 10, y: 2})
 T dbg line 68: GOver(G3["c"]) = GOver(["c"])
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@8d7f31c2
+C named_under_call_form_004@8d7f31c2
 A run main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 63 |     dbg Wrap(Far{x: 10, y: -1})
 T    |              ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Wrap.option_from(...)`, an `Option<Wrap>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@a1b956ef
+C named_under_call_form_005@a1b956ef
 A run main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T 63 |     dbg Over(S3["a", "b", "c", "d"])
 T    |              ^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Over.option_from(...)`, an `Option<Over>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@ad722c06
+C named_under_call_form_006@ad722c06
 A run main.nomi
 E 1
 N 0
@@ -490,7 +490,7 @@ T 63 |     dbg GOver(G3["a", "b"])
 T    |               ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `G3.option_from(...)`, an `Option<G3<String>>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@bdebd1f7
+C named_under_call_form_007@bdebd1f7
 A run main.nomi
 E 1
 N 0
@@ -570,7 +570,7 @@ T 63 |     dbg Held.Over(S3["a", "b"])
 T    |                   ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `S3.option_from(...)`, an `Option<S3>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@e379f67b
+C named_under_call_form_008@e379f67b
 A run main.nomi
 E 1
 N 0
@@ -650,7 +650,7 @@ T 63 |     dbg Over(S3["a", "b"])
 T    |              ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `S3.option_from(...)`, an `Option<S3>`
 T
-C TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames@e8226372
+C named_under_call_form_009@e8226372
 A run main.nomi
 E 1
 N 0
@@ -730,7 +730,7 @@ T 63 |     dbg Wrap(Far{x: 5, y: 2})
 T    |              ^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Far.option_from(...)`, an `Option<Far>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@0488d45d
+C named_under_call_form_010@0488d45d
 A run main.nomi
 E 1
 N 0
@@ -834,7 +834,7 @@ T 87 |     dbg GOver(G3(["a", "b"]))
 T    |               ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `G3.option_from(...)`, an `Option<G3<String>>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@1a7dfb8c
+C named_under_call_form_011@1a7dfb8c
 A run main.nomi
 E 1
 N 0
@@ -938,7 +938,7 @@ T 87 |     dbg Over(S3(["a", "b"]))
 T    |              ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `S3.option_from(...)`, an `Option<S3>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@472fe08d
+C named_under_call_form_012@472fe08d
 A run main.nomi
 E 0
 N 0
@@ -1063,7 +1063,7 @@ T dbg line 99: o = Over(["e"])
 T dbg line 100: size(Over(S3(["f"]))) = 1
 T dbg line 101: [Over(S3(["g"])), Over(S3["h"])] = [Over(["g"]), Over(["h"])]
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@4ab6f4af
+C named_under_call_form_013@4ab6f4af
 A run main.nomi
 E 1
 N 0
@@ -1167,7 +1167,7 @@ T 87 |     dbg Table(Kv1({"a" => 1, "b" => 2}))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Kv1.option_from(...)`, an `Option<Kv1>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@6e896091
+C named_under_call_form_014@6e896091
 A run main.nomi
 E 1
 N 0
@@ -1271,7 +1271,7 @@ T 87 |     dbg C(B(One([1, 2])))
 T    |           ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@87d8cd70
+C named_under_call_form_015@87d8cd70
 A run main.nomi
 E 1
 N 0
@@ -1375,7 +1375,7 @@ T 87 |     dbg Percent(Small(500))
 T    |                 ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Small.option_from(...)`, an `Option<Small>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@96b13642
+C named_under_call_form_016@96b13642
 A run main.nomi
 E 1
 N 0
@@ -1479,7 +1479,7 @@ T 87 |     dbg size(Over(S3(["a", "b"])))
 T    |                   ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `S3.option_from(...)`, an `Option<S3>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@a6b9c075
+C named_under_call_form_017@a6b9c075
 A run main.nomi
 E 1
 N 0
@@ -1583,7 +1583,7 @@ T 87 |     dbg Wrap(Far({x: 10, y: -1}))
 T    |              ^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Wrap.option_from(...)`, an `Option<Wrap>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@bda0b7c9
+C named_under_call_form_018@bda0b7c9
 A run main.nomi
 E 1
 N 0
@@ -1687,7 +1687,7 @@ T 87 |     dbg Held.Over(S3(["a", "b"]))
 T    |                   ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `S3.option_from(...)`, an `Option<S3>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@e4c6651c
+C named_under_call_form_019@e4c6651c
 A run main.nomi
 E 1
 N 0
@@ -1791,7 +1791,7 @@ T 87 |     dbg B(One([1, 2]))
 T    |           ^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `One.option_from(...)`, an `Option<One>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@e684c30f
+C named_under_call_form_020@e684c30f
 A run main.nomi
 E 1
 N 0
@@ -1895,7 +1895,7 @@ T 87 |     dbg Wrap(Far({x: 5, y: 2}))
 T    |              ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Far.option_from(...)`, an `Option<Far>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@f54a34e2
+C named_under_call_form_021@f54a34e2
 A run main.nomi
 E 1
 N 0
@@ -1999,7 +1999,7 @@ T 87 |     dbg Over(S3(["a", "b", "c", "d"]))
 T    |              ^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Over.option_from(...)`, an `Option<Over>`
 T
-C TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral@f802367c
+C named_under_call_form_022@f802367c
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestPipeTapStage_FunctionByName@09d03c31
+C pipe_tap_name_001@09d03c31
 A check main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@48bc5c68
+C pipe_tap_name_002@48bc5c68
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@6052dd78
+C pipe_tap_name_003@6052dd78
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@73abef58
+C pipe_tap_name_004@73abef58
 A check main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@bbdac840
+C pipe_tap_name_005@bbdac840
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@dc996349
+C pipe_tap_name_006@dc996349
 A check main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByName@df93fb98
+C pipe_tap_name_007@df93fb98
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ T 11 | fn show<T>(v: T) where T: Display
 T    |         ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestPipeTapStage_FunctionByNameRejections@104590bb
+C pipe_tap_name_008@104590bb
 A check main.nomi
 E 1
 N 0
@@ -310,7 +310,7 @@ T 20 |     1 |> tap double
 T    |              ^^^^^^
 T    = help: use `|> double()` to replace the value with the function's result
 T
-C TestPipeTapStage_FunctionByNameRejections@3e64dcee
+C pipe_tap_name_009@3e64dcee
 A check main.nomi
 E 1
 N 0
@@ -348,7 +348,7 @@ T    |              ^^^^
 T    = help: Int implements Display; add `|> Display.to_string()` before this stage
 T    = note: the piped value is an Int: main.nomi:20:5
 T
-C TestPipeTapStage_FunctionByNameRejections@6cfaaa49
+C pipe_tap_name_010@6cfaaa49
 A check main.nomi
 E 1
 N 0
@@ -385,7 +385,7 @@ T 20 |     1 |> tap same
 T    |              ^^^^
 T    = help: use `|> same()` to replace the value with the function's result
 T
-C TestPipeTapStage_FunctionByNameRejections@7d26ae57
+C pipe_tap_name_011@7d26ae57
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T    |
 T 20 |     1 |> tap pair
 T    |              ^^^^
 T
-C TestPipeTapStage_FunctionByNameRejections@da22b0f6
+C pipe_tap_name_012@da22b0f6
 A check main.nomi
 E 1
 N 0

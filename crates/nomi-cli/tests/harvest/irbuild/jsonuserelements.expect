@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestJSONUserElements_AnotherFilesType@a8f2649d
+C jsonuserelements_001@a8f2649d
 A run main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ T [{"title":"x"},{"title":"x"}]
 T {"title":"y"}
 T expected List, got object
 T
-C TestJSONUserElements_StdInstancesCallTheUsersImpl@09cf8b0c
+C jsonuserelements_002@09cf8b0c
 A run json_user_elements.nomi
 E 0
 N 0

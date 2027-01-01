@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestBraceBody_DataBraceIsNotABody@22c2e915
+C brace_body_001@22c2e915
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S
 S
 T ok main.nomi
 T
-C TestBraceBody_DataBraceIsNotABody@4167df18
+C brace_body_002@4167df18
 A check main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T   |
 T 6 | end
 T   | ^^^
 T
-C TestBraceBody_IsTheFirstError@04eba912
+C brace_body_003@04eba912
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 5 | fn f() -> Int {
 T   |               ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestBraceBody_IsTheFirstError@218b640a
+C brace_body_004@218b640a
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T 1 | fn f() -> Int {
 T   |               ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestBraceBody_IsTheFirstError@69700742
+C brace_body_005@69700742
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T 1 | import {
 T   |        ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestBraceBody_IsTheFirstError@73a87a64
+C brace_body_006@73a87a64
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T   |
 T 4 |     } else {
 T   |       ^^^^
 T
-C TestBraceBody_IsTheFirstError@9c386cad
+C brace_body_007@9c386cad
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T 1 | struct P {
 T   |          ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestBraceBody_IsTheFirstError@b3afb72d
+C brace_body_008@b3afb72d
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 1 | test "t" {
 T   |          ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestBraceBody_IsTheFirstError@d8d23545
+C brace_body_009@d8d23545
 A check main.nomi
 E 1
 N 0

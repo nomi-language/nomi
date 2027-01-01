@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 48
 declared-cases 0
 failing 0
-C TestCurrentValueOld_Admitted@0618811a
+C current_value_old_001@0618811a
 A check main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@1c885816
+C current_value_old_002@1c885816
 A check main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@340773d9
+C current_value_old_003@340773d9
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@4c79c08f
+C current_value_old_004@4c79c08f
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@54cdb6b9
+C current_value_old_005@54cdb6b9
 A check main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@56f56179
+C current_value_old_006@56f56179
 A check main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@57844617
+C current_value_old_007@57844617
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@57921942
+C current_value_old_008@57921942
 A check main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@589e3957
+C current_value_old_009@589e3957
 A check main.nomi
 E 0
 N 0
@@ -328,7 +328,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@5cd04d53
+C current_value_old_010@5cd04d53
 A check main.nomi
 E 0
 N 0
@@ -366,7 +366,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@6a0c85bc
+C current_value_old_011@6a0c85bc
 A check main.nomi
 E 0
 N 0
@@ -404,7 +404,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@75524403
+C current_value_old_012@75524403
 A check main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@77c3361d
+C current_value_old_013@77c3361d
 A check main.nomi
 E 0
 N 0
@@ -474,7 +474,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@7e772d00
+C current_value_old_014@7e772d00
 A check main.nomi
 E 0
 N 0
@@ -510,7 +510,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@8517cc11
+C current_value_old_015@8517cc11
 A check main.nomi
 E 0
 N 0
@@ -545,7 +545,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@9acf1658
+C current_value_old_016@9acf1658
 A check main.nomi
 E 0
 N 0
@@ -580,7 +580,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@aff9b95d
+C current_value_old_017@aff9b95d
 A check main.nomi
 E 0
 N 0
@@ -615,7 +615,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@ca8f8219
+C current_value_old_018@ca8f8219
 A check main.nomi
 E 0
 N 0
@@ -650,7 +650,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Admitted@fa03a3e2
+C current_value_old_019@fa03a3e2
 A check main.nomi
 E 0
 N 0
@@ -685,7 +685,7 @@ S
 S
 T ok main.nomi
 T
-C TestCurrentValueOld_Diagnostics@0275afba
+C current_value_old_020@0275afba
 A check main.nomi
 E 1
 N 0
@@ -727,7 +727,7 @@ T 25 |   _a = {"b" => old, ..m}
 T    |                ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@033832ca
+C current_value_old_021@033832ca
 A check main.nomi
 E 1
 N 0
@@ -768,7 +768,7 @@ T 24 |   _a = take({name: old + "!"})
 T    |                    ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@11e063ed
+C current_value_old_022@11e063ed
 A check main.nomi
 E 1
 N 0
@@ -808,7 +808,7 @@ T    |
 T 24 |   _a = {..ada(), address: {street: old, city: "x"}}
 T    |                                    ^^^
 T
-C TestCurrentValueOld_Diagnostics@12be7573
+C current_value_old_023@12be7573
 A check main.nomi
 E 1
 N 0
@@ -850,7 +850,7 @@ T 25 |   _a = Struct.update(ada(), {name: old + "!"})
 T    |                                    ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@20b423ed
+C current_value_old_024@20b423ed
 A check main.nomi
 E 1
 N 0
@@ -890,7 +890,7 @@ T    |
 T 24 |   _a = {..ada(), address: {..old, city: "x"}}
 T    |                              ^^^
 T
-C TestCurrentValueOld_Diagnostics@2a141fb7
+C current_value_old_025@2a141fb7
 A check main.nomi
 E 1
 N 0
@@ -932,7 +932,7 @@ T 25 |   _b = old + 1
 T    |        ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@3e14fbba
+C current_value_old_026@3e14fbba
 A check main.nomi
 E 1
 N 0
@@ -973,7 +973,7 @@ T 24 |   _a = old + 1
 T    |        ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@3ed54f65
+C current_value_old_027@3ed54f65
 A check main.nomi
 E 1
 N 0
@@ -1014,7 +1014,7 @@ T 24 |   _a = {..ada(), name: Some("x") |> Option.map(fn old -> old) |> Option.w
 T    |                                                          ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@40754ddc
+C current_value_old_028@40754ddc
 A check main.nomi
 E 1
 N 0
@@ -1056,7 +1056,7 @@ T 25 |   _a = {..m, "a" => old + 1}
 T    |                     ^^^
 T    = help: the map may lack the key, and only a collection has a value to start from there, the empty one; to give a missing key a value, use `Map.update(m, key, default, f)`
 T
-C TestCurrentValueOld_Diagnostics@418fad88
+C current_value_old_029@418fad88
 A check main.nomi
 E 1
 N 0
@@ -1098,7 +1098,7 @@ T 25 |   _a = ada() |> Struct.update({name: old + "!"})
 T    |                                      ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@42e31907
+C current_value_old_030@42e31907
 A check main.nomi
 E 1
 N 0
@@ -1140,7 +1140,7 @@ T 25 |   _a = {..m, "a" => {.., "b" => old + 1}}
 T    |                                 ^^^
 T    = help: the map may lack the key, and only a collection has a value to start from there, the empty one; to give a missing key a value, use `Map.update(m, key, default, f)`
 T
-C TestCurrentValueOld_Diagnostics@5091a016
+C current_value_old_031@5091a016
 A check main.nomi
 E 1
 N 0
@@ -1181,7 +1181,7 @@ T 24 |   _a = {street: old, city: "x"}
 T    |                 ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@5738916e
+C current_value_old_032@5738916e
 A check main.nomi
 E 1
 N 0
@@ -1221,7 +1221,7 @@ T    |
 T 24 |   _a = Struct.update(ada(), {name: old})
 T    |                                    ^^^
 T
-C TestCurrentValueOld_Diagnostics@8f04be42
+C current_value_old_033@8f04be42
 A check main.nomi
 E 1
 N 0
@@ -1261,7 +1261,7 @@ T    |
 T 24 |   _a = Struct.update(ada(), {address: {..old, city: "x"}})
 T    |                                          ^^^
 T
-C TestCurrentValueOld_Diagnostics@ab9f330d
+C current_value_old_034@ab9f330d
 A check main.nomi
 E 1
 N 0
@@ -1301,7 +1301,7 @@ T    |
 T 24 |   _a = {..ada(), name: old}
 T    |                        ^^^
 T
-C TestCurrentValueOld_Diagnostics@ae19e324
+C current_value_old_035@ae19e324
 A check main.nomi
 E 1
 N 0
@@ -1342,7 +1342,7 @@ T 24 |   _a = String.trim(old)
 T    |                    ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@b2fb3a83
+C current_value_old_036@b2fb3a83
 A check main.nomi
 E 1
 N 0
@@ -1384,7 +1384,7 @@ T 24 |   patch = {name: old + "!"}
 T    |                  ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_Diagnostics@cee8a769
+C current_value_old_037@cee8a769
 A check main.nomi
 E 1
 N 0
@@ -1424,7 +1424,7 @@ T    |
 T 24 |   _a = {..ada(), name: old + 1}
 T    |                            ^
 T
-C TestCurrentValueOld_Diagnostics@d89697b2
+C current_value_old_038@d89697b2
 A check main.nomi
 E 1
 N 0
@@ -1466,7 +1466,7 @@ T 25 |   _a = {..ada(), address: {..old, city: "x"}}
 T    |                              ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@f0cbd30d
+C current_value_old_039@f0cbd30d
 A check main.nomi
 E 1
 N 0
@@ -1508,7 +1508,7 @@ T 25 |   _a = {..ada(), name: old + "!"}
 T    |                        ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@f3d5dbf1
+C current_value_old_040@f3d5dbf1
 A check main.nomi
 E 1
 N 0
@@ -1548,7 +1548,7 @@ T    |
 T 24 |   _a = Struct.update(ada(), {name: old + 1})
 T    |                                        ^
 T
-C TestCurrentValueOld_Diagnostics@f9bb3ace
+C current_value_old_041@f9bb3ace
 A check main.nomi
 E 1
 N 0
@@ -1590,7 +1590,7 @@ T 25 |   _a = {..old, name: old + "!"}
 T    |                      ^^^
 T    = help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there
 T
-C TestCurrentValueOld_Diagnostics@feed9706
+C current_value_old_042@feed9706
 A check main.nomi
 E 1
 N 0
@@ -1631,7 +1631,7 @@ T 24 |   _a = Address{street: old, city: "x"}
 T    |                        ^^^
 T    = help: `old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`
 T
-C TestCurrentValueOld_InAnUpdateThatFails@0325228f
+C current_value_old_043@0325228f
 A check main.nomi
 E 1
 N 0
@@ -1674,7 +1674,7 @@ T    |
 T 24 |   {..ada(), title: String.trim(old)}
 T    |             ^^^^^
 T
-C TestCurrentValueOld_InAnUpdateThatFails@0e178094
+C current_value_old_044@0e178094
 A check main.nomi
 E 1
 N 0
@@ -1717,7 +1717,7 @@ T    |
 T 23 | fn helper(r: Missing) -> Person
 T    |              ^^^^^^^
 T
-C TestCurrentValueOld_InAnUpdateThatFails@7c618e4f
+C current_value_old_045@7c618e4f
 A check main.nomi
 E 1
 N 0
@@ -1761,7 +1761,7 @@ T    |
 T 23 | fn helper(m: Missing) -> Int
 T    |              ^^^^^^^
 T
-C TestCurrentValueOld_InAnUpdateThatFails@a7a02d18
+C current_value_old_046@a7a02d18
 A check main.nomi
 E 1
 N 0
@@ -1804,7 +1804,7 @@ T    |
 T 24 |   {..nobody, name: String.trim(old), address: {.., city: old + "!"}}
 T    |      ^^^^^^
 T
-C TestCurrentValueOld_InAnUpdateThatFails@d74156e6
+C current_value_old_047@d74156e6
 A check main.nomi
 E 1
 N 0
@@ -1855,7 +1855,7 @@ T    |
 T 25 | fn helper(r: no_such_module.Req) -> Person
 T    |              ^^^^^^^^^^^^^^
 T
-C TestCurrentValueOld_Types@ad5082ea
+C current_value_old_048@ad5082ea
 A check main.nomi
 E 0
 N 0

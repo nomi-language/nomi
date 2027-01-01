@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestImplCoherence_ADeriveBesideAWrittenImplConflicts@3358d6dd
+C impl_coherence_blocks_001@3358d6dd
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 7 | impl Display for P
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:5:8
 T
-C TestImplCoherence_AFunctionTwiceInOneBlockIsARepeatedName@36451784
+C impl_coherence_blocks_002@36451784
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T 10 |     fn to_string(p: P) -> String
 T    |        ^^^^^^^^^
 T    = note: the first is here: main.nomi:6:8
 T
-C TestImplCoherence_BlocksDifferingInWhereAreADuplicate@92592935
+C impl_coherence_blocks_003@92592935
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T 15 | impl Show for Box<T> where T: Equatable
 T    | ^^^^
 T    = note: the other impl is here: main.nomi:9:1
 T
-C TestImplCoherence_BlocksWritingDifferentFunctionsAreADuplicate@117f2f33
+C impl_coherence_blocks_004@117f2f33
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T    |
 T 22 |     fn last(_p: P) -> String
 T    |        ^^^^
 T
-C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@5e62c4f1
+C impl_coherence_blocks_005@5e62c4f1
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@e777bb6d
+C impl_coherence_blocks_006@e777bb6d
 A check main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_DistinctInstantiationsAreNotADuplicate@fd4b1e51
+C impl_coherence_blocks_007@fd4b1e51
 A check main.nomi
 E 0
 N 0
@@ -267,7 +267,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_OneInstantiationTwiceIsADuplicate@954824c4
+C impl_coherence_blocks_008@954824c4
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 10 | impl Tag<Int> for P end
 T    | ^^^^
 T    = note: the other impl is here: main.nomi:8:1
 T
-C TestImplCoherence_TwoEmptyBlocksAreADuplicate@5243582b
+C impl_coherence_blocks_009@5243582b
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 1
 failing 1
-C TestDebug_ABoxedExistentialShowsItsValue@9ca6f6c9
+C debug_001@9ca6f6c9
 A run dbg.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 T n2
 T 2
 T
-C TestDebug_ABreakpointInATask@8e711024
+C debug_002@8e711024
 A run dbg.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T 42
 T
-C TestDebug_ABreakpointInAnIterCallback@aa08bc7f
+C debug_003@aa08bc7f
 A run dbg.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T [11, 12, 13]
 T
-C TestDebug_ABreakpointInMainAndStepsOverInAndOut@faf99f0f
+C debug_004@faf99f0f
 A run dbg.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ S
 S
 T 2
 T
-C TestDebug_AFailedAssertionStops@6e3620b7
+C debug_005@6e3620b7
 A test --all --timeout 0 dbg.nomi
 E 1
 N 1
@@ -129,7 +129,7 @@ T       got
 T         = 5
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestDebug_AShadowedNameShowsTheBindingInForce@77d6a7ec
+C debug_006@77d6a7ec
 A run dbg.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 T 20
 T 2
 T
-C TestDebug_ATailCallReplacesItsCaller@821818f4
+C debug_007@821818f4
 A run dbg.nomi
 E 0
 N 0
@@ -175,7 +175,7 @@ S
 S
 T 6
 T
-C TestDebug_ATrapStopsWhereItHappens@b0663191
+C debug_008@b0663191
 A run dbg.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ S
 T --- stderr ---
 T line 4: shift count 100000000000 is too large: the result would have more than 17179869184 bits
 T
-C TestDebug_AnErrFromMainStopsBeforeMainEnds@ecd6b091
+C debug_009@ecd6b091
 A run dbg.nomi
 E 1
 N 0
@@ -212,7 +212,7 @@ S
 T --- stderr ---
 T error: boom
 T
-C TestDebug_PauseStopsARunningProgram@103aa20d
+C debug_010@103aa20d
 A run dbg.nomi
 E 0
 N 0

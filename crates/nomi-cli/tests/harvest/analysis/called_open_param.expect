@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestCalledOpenParam_Accepted@61897f72
+C called_open_param_001@61897f72
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestCalledOpenParam_Accepted@bfa36a3f
+C called_open_param_002@bfa36a3f
 A check main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S
 S
 T ok main.nomi
 T
-C TestCalledOpenParam_Accepted@f423485e
+C called_open_param_003@f423485e
 A check main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T ok main.nomi
 T
-C TestCalledOpenParam_Accepted@fc840595
+C called_open_param_004@fc840595
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T ok main.nomi
 T
-C TestCalledOpenParam_Rejected@0b8c93db
+C called_open_param_005@0b8c93db
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 2 |     h = fn g -> g(1)
 T   |            ^
 T   = help: annotate the parameter with its type, as in `fn g: T -> ...`; a later use of the lambda does not give it one
 T
-C TestCalledOpenParam_Rejected@858a73fa
+C called_open_param_006@858a73fa
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 7 |     _b = keep(fn s, f ->
 T   |               ^^^^^^^^^^ (through line 10)
 T   = help: `keep` needs to know M, and nothing in the call or in how its result is used fixes it
 T
-C TestCalledOpenParam_Rejected@b539aa67
+C called_open_param_007@b539aa67
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T   |
 T 8 |         f("x")
 T   |           ^^^
 T
-C TestCalledOpenParam_SolvedTypeHoldsTheCall@0584c165
+C called_open_param_008@0584c165
 A check main.nomi
 E 1
 N 0

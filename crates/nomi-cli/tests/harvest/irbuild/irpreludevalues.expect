@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestIRPreludeValues_CompletePrograms@0f451ef9
+C irpreludevalues_001@0f451ef9
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ T 0
 T 0
 T 42
 T
-C TestIRPreludeValues_CompletePrograms@2fcd7e19
+C irpreludevalues_002@2fcd7e19
 A run main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ T 0
 T 7
 T 0
 T
-C TestIRPreludeValues_CompletePrograms@326ca045
+C irpreludevalues_003@326ca045
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 T Alice
 T unknown
 T
-C TestIRPreludeValues_CompletePrograms@3f0b2954
+C irpreludevalues_004@3f0b2954
 A run main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ S
 T True
 T False
 T
-C TestIRPreludeValues_CompletePrograms@9d9a71f2
+C irpreludevalues_005@9d9a71f2
 A run main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S
 T value 42
 T bad
 T
-C TestIRPreludeValues_CompletePrograms@b2270a74
+C irpreludevalues_006@b2270a74
 A run main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ T 42
 T 42
 T yes
 T
-C TestIRPreludeValues_CompletePrograms@ca805ecd
+C irpreludevalues_007@ca805ecd
 A run main.nomi
 E 0
 N 0
@@ -195,7 +195,7 @@ S
 T literal
 T number 42
 T
-C TestIRPreludeValues_DeclaringIdentity@78c0fa5e
+C irpreludevalues_008@78c0fa5e
 A check main.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIRPreludeValues_MissingCheckedSignatureKeepsNativeFallback@f9e16749
+C irpreludevalues_009@f9e16749
 A run main.nomi
 E 0
 N 0

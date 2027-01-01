@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestParseDecoratorIsRejectedEverywhere@027c1647
+C decorator_001@027c1647
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T   |
 T 3 | fn f() -> Int { 0 }
 T   |               ^
 T
-C TestParseDecoratorIsRejectedEverywhere@17608ef5
+C decorator_002@17608ef5
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T   |
 T 3 |   fn f(d: Dog) -> Int { 0 }
 T   |                       ^
 T
-C TestParseDecoratorIsRejectedEverywhere@1ed190f4
+C decorator_003@1ed190f4
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 | fn f() -> Int { 0 }
 T   |               ^
 T
-C TestParseDecoratorIsRejectedEverywhere@3a48d54c
+C decorator_004@3a48d54c
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T   |
 T 1 | @uses logger
 T   | ^
 T
-C TestParseDecoratorIsRejectedEverywhere@541cd72e
+C decorator_005@541cd72e
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T   |
 T 2 |   @uses logger
 T   |   ^
 T
-C TestParseDecoratorIsRejectedEverywhere@59987758
+C decorator_006@59987758
 A check main.nomi
 E 1
 N 0
@@ -133,7 +133,7 @@ T   |
 T 2 |   @uses logger
 T   |   ^
 T
-C TestParseDecoratorIsRejectedEverywhere@b0bbf643
+C decorator_007@b0bbf643
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 2 | fn f() -> Int { 0 }
 T   |               ^
 T
-C TestParseDecoratorIsRejectedEverywhere@c983a3b3
+C decorator_008@c983a3b3
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T   |
 T 2 | fn f() -> Int { 0 }
 T   |               ^
 T
-C TestParseDecoratorIsRejectedEverywhere@f025a431
+C decorator_009@f025a431
 A check main.nomi
 E 1
 N 0
@@ -198,7 +198,7 @@ T   |
 T 1 | @uses logger
 T   | ^
 T
-C TestParseDecoratorIsRejectedEverywhere@f2a456ee
+C decorator_010@f2a456ee
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 2 | fn f() -> Int { 0 }
 T   |               ^
 T
-C TestParseUsesIsAnIdentifier@16af0ab6
+C decorator_011@16af0ab6
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestNamedArg_ANestedFunctionCallsItselfByName@1460147f
+C namedarg_001@1460147f
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 T 120
 T 12
 T
-C TestNamedArg_ArgumentsAreEvaluatedAsWritten@d91b28cb
+C namedarg_002@d91b28cb
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ T eval PB
 T eval default
 T PA/PB/default
 T
-C TestNamedArg_InterfaceCallFillsAnEarlierDefault@8904172e
+C namedarg_003@8904172e
 A run main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ T -5159
 T 4129
 T -5159
 T
-C TestQualCall_AProgramsImplOverARange@2c4ac6db
+C namedarg_004@2c4ac6db
 A run main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ T range from 1
 T range from 1
 T 1..3
 T
-C TestStructUpdate_APatchOfTheBasesOwnType@b2d1cb6f
+C namedarg_005@b2d1cb6f
 A run main.nomi
 E 0
 N 0

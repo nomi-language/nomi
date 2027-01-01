@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 103
 declared-cases 0
 failing 0
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@02be2205
+C piped_call_form_001@02be2205
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@04b86a78
+C piped_call_form_002@04b86a78
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@0fd486a4
+C piped_call_form_003@0fd486a4
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@1670e151
+C piped_call_form_004@1670e151
 A check main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@18edd68d
+C piped_call_form_005@18edd68d
 A check main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@19911316
+C piped_call_form_006@19911316
 A check main.nomi
 E 0
 N 0
@@ -324,7 +324,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@1be91834
+C piped_call_form_007@1be91834
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@1d0e464b
+C piped_call_form_008@1d0e464b
 A check main.nomi
 E 0
 N 0
@@ -430,7 +430,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@1f1d24e6
+C piped_call_form_009@1f1d24e6
 A check main.nomi
 E 0
 N 0
@@ -483,7 +483,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@202072f4
+C piped_call_form_010@202072f4
 A check main.nomi
 E 0
 N 0
@@ -536,7 +536,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@2420d326
+C piped_call_form_011@2420d326
 A check main.nomi
 E 0
 N 0
@@ -589,7 +589,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@2f205508
+C piped_call_form_012@2f205508
 A check main.nomi
 E 0
 N 0
@@ -642,7 +642,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@3ae57947
+C piped_call_form_013@3ae57947
 A check main.nomi
 E 0
 N 0
@@ -695,7 +695,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@4afb1b4f
+C piped_call_form_014@4afb1b4f
 A check main.nomi
 E 0
 N 0
@@ -748,7 +748,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@59ea3af3
+C piped_call_form_015@59ea3af3
 A check main.nomi
 E 0
 N 0
@@ -801,7 +801,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@60913943
+C piped_call_form_016@60913943
 A check main.nomi
 E 0
 N 0
@@ -854,7 +854,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@639d6c11
+C piped_call_form_017@639d6c11
 A check main.nomi
 E 0
 N 0
@@ -907,7 +907,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@6609d5f5
+C piped_call_form_018@6609d5f5
 A check main.nomi
 E 0
 N 0
@@ -960,7 +960,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@68c77339
+C piped_call_form_019@68c77339
 A check main.nomi
 E 0
 N 0
@@ -1013,7 +1013,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@7075345b
+C piped_call_form_020@7075345b
 A check main.nomi
 E 0
 N 0
@@ -1066,7 +1066,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@80c33a89
+C piped_call_form_021@80c33a89
 A check main.nomi
 E 0
 N 0
@@ -1119,7 +1119,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@87fe6508
+C piped_call_form_022@87fe6508
 A check main.nomi
 E 0
 N 0
@@ -1172,7 +1172,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@8ef3a09a
+C piped_call_form_023@8ef3a09a
 A check main.nomi
 E 0
 N 0
@@ -1225,7 +1225,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@b1cae2a5
+C piped_call_form_024@b1cae2a5
 A check main.nomi
 E 0
 N 0
@@ -1278,7 +1278,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@e45a8160
+C piped_call_form_025@e45a8160
 A check main.nomi
 E 0
 N 0
@@ -1331,7 +1331,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@f4c337ca
+C piped_call_form_026@f4c337ca
 A check main.nomi
 E 0
 N 0
@@ -1384,7 +1384,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@f4d20542
+C piped_call_form_027@f4d20542
 A check main.nomi
 E 0
 N 0
@@ -1437,7 +1437,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralIsCheckedAsThePrefixCallsArgument@fe34ec8f
+C piped_call_form_028@fe34ec8f
 A check main.nomi
 E 0
 N 0
@@ -1490,7 +1490,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@07630469
+C piped_call_form_029@07630469
 A check main.nomi
 E 0
 N 0
@@ -1519,7 +1519,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@1fc31e78
+C piped_call_form_030@1fc31e78
 A check main.nomi
 E 0
 N 0
@@ -1548,7 +1548,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@3062c9ef
+C piped_call_form_031@3062c9ef
 A check main.nomi
 E 1
 N 0
@@ -1583,7 +1583,7 @@ T 18 |     _a = Span({low: 3, high: 1})
 T    |               ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@62a3d49c
+C piped_call_form_032@62a3d49c
 A check main.nomi
 E 1
 N 0
@@ -1618,7 +1618,7 @@ T 18 |     _a = {low: 3, high: 1} |> Span()
 T    |          ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@75bc85cd
+C piped_call_form_033@75bc85cd
 A check main.nomi
 E 0
 N 0
@@ -1647,7 +1647,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule@e78b388f
+C piped_call_form_034@e78b388f
 A check main.nomi
 E 0
 N 0
@@ -1676,7 +1676,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AStageWithMoreArgumentsStillChecksItsHead@1410b90d
+C piped_call_form_035@1410b90d
 A check main.nomi
 E 1
 N 0
@@ -1740,7 +1740,7 @@ T    |
 T 42 |     _a = nope |> Few(2)
 T    |                  ^^^
 T
-C TestPipedCallForm_AStageWithMoreArgumentsStillChecksItsHead@cf6fb2d3
+C piped_call_form_036@cf6fb2d3
 A check main.nomi
 E 1
 N 0
@@ -1798,7 +1798,7 @@ T    |
 T 42 |     _a = [1] |> Few(2)
 T    |                 ^^^
 T
-C TestPipedCallForm_AStageWithMoreArgumentsStillChecksItsHead@f77795f0
+C piped_call_form_037@f77795f0
 A check main.nomi
 E 1
 N 0
@@ -1862,7 +1862,7 @@ T    |
 T 42 |     _a = nope |> Held.Few(2)
 T    |                       ^^^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@1bc8cf59
+C piped_call_form_038@1bc8cf59
 A check main.nomi
 E 1
 N 0
@@ -1893,7 +1893,7 @@ T    |
 T 15 |     _a = {x: "s"} |> Point()
 T    |              ^^^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@1ef13a71
+C piped_call_form_039@1ef13a71
 A check main.nomi
 E 0
 N 0
@@ -1919,7 +1919,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@333d6127
+C piped_call_form_040@333d6127
 A check main.nomi
 E 0
 N 0
@@ -1945,7 +1945,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@3542bfbd
+C piped_call_form_041@3542bfbd
 A check main.nomi
 E 1
 N 0
@@ -1976,7 +1976,7 @@ T    |
 T 15 |     _a = 5 |> Point()
 T    |          ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@8408c896
+C piped_call_form_042@8408c896
 A check main.nomi
 E 1
 N 0
@@ -2007,7 +2007,7 @@ T    |
 T 15 |     _a = Point({x: "s"})
 T    |                    ^^^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@8989f6ef
+C piped_call_form_043@8989f6ef
 A check main.nomi
 E 0
 N 0
@@ -2033,7 +2033,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@9524e5b2
+C piped_call_form_044@9524e5b2
 A check main.nomi
 E 1
 N 0
@@ -2064,7 +2064,7 @@ T    |
 T 15 |     _a = {y: 1} |> Point()
 T    |          ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@97937a65
+C piped_call_form_045@97937a65
 A check main.nomi
 E 1
 N 0
@@ -2095,7 +2095,7 @@ T    |
 T 15 |     _a = {x: 1, z: 1} |> Point()
 T    |                 ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@bef6b68b
+C piped_call_form_046@bef6b68b
 A check main.nomi
 E 1
 N 0
@@ -2126,7 +2126,7 @@ T    |
 T 15 |     _a = Point(5)
 T    |                ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@d15731ba
+C piped_call_form_047@d15731ba
 A check main.nomi
 E 1
 N 0
@@ -2157,7 +2157,7 @@ T    |
 T 15 |     _a = Point({y: 1})
 T    |                ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@d1bfc662
+C piped_call_form_048@d1bfc662
 A check main.nomi
 E 1
 N 0
@@ -2188,7 +2188,7 @@ T    |
 T 15 |     _a = Point({x: 1, z: 1})
 T    |                       ^
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@d7e034d2
+C piped_call_form_049@d7e034d2
 A check main.nomi
 E 0
 N 0
@@ -2214,7 +2214,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument@ffbbf111
+C piped_call_form_050@ffbbf111
 A check main.nomi
 E 0
 N 0
@@ -2240,7 +2240,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@00c6acdc
+C piped_call_form_051@00c6acdc
 A check main.nomi
 E 1
 N 0
@@ -2282,7 +2282,7 @@ T    |
 T 19 |     _a = Amount.Span(s)
 T    |                      ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@0f92cf74
+C piped_call_form_052@0f92cf74
 A check main.nomi
 E 1
 N 0
@@ -2332,7 +2332,7 @@ T 19 |     _a = {low: n, high: 3} |> Span()
 T    |                ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@100b4e5e
+C piped_call_form_053@100b4e5e
 A check main.nomi
 E 1
 N 0
@@ -2375,7 +2375,7 @@ T 19 |     _a = Amount.Span(r)
 T    |                      ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141c
+C piped_call_form_054@2234141c
 A check main.nomi
 E 1
 N 0
@@ -2424,7 +2424,7 @@ T    |
 T 19 |     _a = Amount.Span({low: 1})
 T    |                      ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2773ae57
+C piped_call_form_055@2773ae57
 A check main.nomi
 E 1
 N 0
@@ -2474,7 +2474,7 @@ T 19 |     _a = Amount.Span({low: n, high: 3})
 T    |                            ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@27e10774
+C piped_call_form_056@27e10774
 A check main.nomi
 E 1
 N 0
@@ -2523,7 +2523,7 @@ T    |
 T 19 |     _a = Amount.Span(5)
 T    |                      ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@33d9df0d
+C piped_call_form_057@33d9df0d
 A check main.nomi
 E 1
 N 0
@@ -2572,7 +2572,7 @@ T    |
 T 19 |     _a = Span({low: 1})
 T    |               ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@35aa3774
+C piped_call_form_058@35aa3774
 A check main.nomi
 E 1
 N 0
@@ -2621,7 +2621,7 @@ T    |
 T 19 |     _a = Span(5)
 T    |               ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9d
+C piped_call_form_059@3b54ec9d
 A check main.nomi
 E 1
 N 0
@@ -2670,7 +2670,7 @@ T    |
 T 19 |     _a = {low: 1} |> Amount.Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3f330233
+C piped_call_form_060@3f330233
 A check main.nomi
 E 1
 N 0
@@ -2719,7 +2719,7 @@ T    |
 T 19 |     _a = Span(n)
 T    |               ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@485a18b7
+C piped_call_form_061@485a18b7
 A check main.nomi
 E 1
 N 0
@@ -2762,7 +2762,7 @@ T 19 |     _a = s |> Span()
 T    |          ^
 T    = help: remove `|> Span()` and use `s` as it is
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@5a7b0783
+C piped_call_form_062@5a7b0783
 A check main.nomi
 E 1
 N 0
@@ -2805,7 +2805,7 @@ T 19 |     _a = r |> Span()
 T    |          ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@641897e4
+C piped_call_form_063@641897e4
 A check main.nomi
 E 1
 N 0
@@ -2847,7 +2847,7 @@ T    |
 T 19 |     _a = s |> Amount.Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@6b5d15aa
+C piped_call_form_064@6b5d15aa
 A check main.nomi
 E 1
 N 0
@@ -2890,7 +2890,7 @@ T 19 |     _a = Span(s)
 T    |               ^
 T    = help: remove `Span(...)` and use `s` as it is
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@8183be5b
+C piped_call_form_065@8183be5b
 A check main.nomi
 E 1
 N 0
@@ -2933,7 +2933,7 @@ T 19 |     _a = Span(r)
 T    |               ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@a11ed367
+C piped_call_form_066@a11ed367
 A check main.nomi
 E 1
 N 0
@@ -2982,7 +2982,7 @@ T    |
 T 19 |     _a = 5 |> Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@a36ee20e
+C piped_call_form_067@a36ee20e
 A check main.nomi
 E 1
 N 0
@@ -3031,7 +3031,7 @@ T    |
 T 19 |     _a = 5 |> Amount.Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@a9c42585
+C piped_call_form_068@a9c42585
 A check main.nomi
 E 1
 N 0
@@ -3080,7 +3080,7 @@ T    |
 T 19 |     _a = Span(nope)
 T    |               ^^^^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@c7827e1b
+C piped_call_form_069@c7827e1b
 A check main.nomi
 E 1
 N 0
@@ -3129,7 +3129,7 @@ T    |
 T 19 |     _a = {low: 1} |> Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@cec2679d
+C piped_call_form_070@cec2679d
 A check main.nomi
 E 1
 N 0
@@ -3179,7 +3179,7 @@ T 19 |     _a = {low: n, high: 3} |> Amount.Span()
 T    |                ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@e0055390
+C piped_call_form_071@e0055390
 A check main.nomi
 E 1
 N 0
@@ -3222,7 +3222,7 @@ T 19 |     _a = r |> Amount.Span()
 T    |          ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@e3808f8f
+C piped_call_form_072@e3808f8f
 A check main.nomi
 E 1
 N 0
@@ -3272,7 +3272,7 @@ T 19 |     _a = Span({low: n, high: 3})
 T    |                     ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@ef1d8c11
+C piped_call_form_073@ef1d8c11
 A check main.nomi
 E 1
 N 0
@@ -3321,7 +3321,7 @@ T    |
 T 19 |     _a = n |> Span()
 T    |          ^
 T
-C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@f8925519
+C piped_call_form_074@f8925519
 A check main.nomi
 E 1
 N 0
@@ -3370,7 +3370,7 @@ T    |
 T 19 |     _a = nope |> Span()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@014a8d24
+C piped_call_form_075@014a8d24
 A check main.nomi
 E 1
 N 0
@@ -3410,7 +3410,7 @@ T    |
 T 18 |     _a = nope |> Span<Int>()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@0553d2c1
+C piped_call_form_076@0553d2c1
 A check main.nomi
 E 1
 N 0
@@ -3444,7 +3444,7 @@ T    |
 T 18 |     _a = nope |> Plain()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@07067df6
+C piped_call_form_077@07067df6
 A check main.nomi
 E 1
 N 0
@@ -3478,7 +3478,7 @@ T    |
 T 18 |     _a = Amount.Plain(nope)
 T    |                       ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@51782529
+C piped_call_form_078@51782529
 A check main.nomi
 E 1
 N 0
@@ -3518,7 +3518,7 @@ T    |
 T 18 |     _a = nope |> Amount.Span(2)
 T    |                         ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@6594e241
+C piped_call_form_079@6594e241
 A check main.nomi
 E 1
 N 0
@@ -3552,7 +3552,7 @@ T    |
 T 18 |     _a = Plain(nope)
 T    |                ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@b2c7e1f1
+C piped_call_form_080@b2c7e1f1
 A check main.nomi
 E 1
 N 0
@@ -3592,7 +3592,7 @@ T    |
 T 18 |     _a = nope |> Span(2)
 T    |                       ^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@b76244af
+C piped_call_form_081@b76244af
 A check main.nomi
 E 1
 N 0
@@ -3626,7 +3626,7 @@ T    |
 T 18 |     _a = nope |> Amount.Span()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@c05cce2e
+C piped_call_form_082@c05cce2e
 A check main.nomi
 E 1
 N 0
@@ -3660,7 +3660,7 @@ T    |
 T 18 |     _a = Amount.Span(nope)
 T    |                      ^^^^
 T
-C TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead@c1921ae3
+C piped_call_form_083@c1921ae3
 A check main.nomi
 E 1
 N 0
@@ -3694,7 +3694,7 @@ T    |
 T 18 |     _a = nope |> Amount.Plain()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValueAlreadyCheckedPasses@03526471
+C piped_call_form_084@03526471
 A check main.nomi
 E 0
 N 0
@@ -3747,7 +3747,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AValueAlreadyCheckedPasses@28ef097d
+C piped_call_form_085@28ef097d
 A check main.nomi
 E 0
 N 0
@@ -3800,7 +3800,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AValueAlreadyCheckedPasses@632a6d59
+C piped_call_form_086@632a6d59
 A check main.nomi
 E 0
 N 0
@@ -3853,7 +3853,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AValueAlreadyCheckedPasses@a01600a3
+C piped_call_form_087@a01600a3
 A check main.nomi
 E 0
 N 0
@@ -3906,7 +3906,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@083cd564
+C piped_call_form_088@083cd564
 A check main.nomi
 E 1
 N 0
@@ -3966,7 +3966,7 @@ T    |              ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@0912e4a0
+C piped_call_form_089@0912e4a0
 A check main.nomi
 E 1
 N 0
@@ -4024,7 +4024,7 @@ T    |
 T 42 |     _a = nope |> Few()
 T    |          ^^^^
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@094c04fc
+C piped_call_form_090@094c04fc
 A check main.nomi
 E 1
 N 0
@@ -4083,7 +4083,7 @@ T 42 |     _a = xs |> Held.Few()
 T    |          ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@26123a70
+C piped_call_form_091@26123a70
 A check main.nomi
 E 1
 N 0
@@ -4143,7 +4143,7 @@ T    |          ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@2d98a393
+C piped_call_form_092@2d98a393
 A check main.nomi
 E 1
 N 0
@@ -4202,7 +4202,7 @@ T 42 |     _a = Few([1, n])
 T    |                  ^
 T    = help: check the value with `Few.option_from([1, n])`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@392e0450
+C piped_call_form_093@392e0450
 A check main.nomi
 E 1
 N 0
@@ -4261,7 +4261,7 @@ T 42 |     _a = xs |> Few()
 T    |          ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@43651fbf
+C piped_call_form_094@43651fbf
 A check main.nomi
 E 1
 N 0
@@ -4320,7 +4320,7 @@ T 42 |     _a = n |> UserId()
 T    |          ^
 T    = help: check the value with `UserId.option_from(n)`, an `Option<UserId>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@44797106
+C piped_call_form_095@44797106
 A check main.nomi
 E 1
 N 0
@@ -4379,7 +4379,7 @@ T 42 |     _a = Held.Few(xs)
 T    |                   ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@5495b0b4
+C piped_call_form_096@5495b0b4
 A check main.nomi
 E 1
 N 0
@@ -4437,7 +4437,7 @@ T    |
 T 42 |     _a = "x" |> Few()
 T    |          ^^^
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@6a6cf906
+C piped_call_form_097@6a6cf906
 A check main.nomi
 E 1
 N 0
@@ -4496,7 +4496,7 @@ T 42 |     _a = [1, n] |> Few()
 T    |              ^
 T    = help: check the value with `Few.option_from([1, n])`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@774f1860
+C piped_call_form_098@774f1860
 A check main.nomi
 E 1
 N 0
@@ -4555,7 +4555,7 @@ T 42 |     _a = Few(xs)
 T    |              ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@7fcb389a
+C piped_call_form_099@7fcb389a
 A check main.nomi
 E 1
 N 0
@@ -4613,7 +4613,7 @@ T    |
 T 42 |     _a = Few("x")
 T    |              ^^^
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@849f3099
+C piped_call_form_100@849f3099
 A check main.nomi
 E 1
 N 0
@@ -4673,7 +4673,7 @@ T    |                  ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@8cb52e44
+C piped_call_form_101@8cb52e44
 A check main.nomi
 E 1
 N 0
@@ -4731,7 +4731,7 @@ T    |
 T 42 |     _a = Few(nope)
 T    |              ^^^^
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@a30ab047
+C piped_call_form_102@a30ab047
 A check main.nomi
 E 1
 N 0
@@ -4791,7 +4791,7 @@ T    |              ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestPipedCallForm_AValueThePrefixCallRefusesIsRefused@c67f8af3
+C piped_call_form_103@c67f8af3
 A check main.nomi
 E 1
 N 0

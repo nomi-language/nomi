@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestFunctionTypeParams_DeterminedParametersAreAccepted@79ee7c4b
+C function_type_params_001@79ee7c4b
 A check main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S
 S
 T ok main.nomi
 T
-C TestFunctionTypeParams_LowercaseInImplIsRejected@9d46b031
+C function_type_params_002@9d46b031
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T 5 |     fn longer?<t>(span: Span<T>, other: Span<T>) -> Bool where T: Comparab
 T   |                ^
 T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
 T
-C TestFunctionTypeParams_LowercaseOnHostFnIsRejected@6fec09f0
+C function_type_params_003@6fec09f0
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T 1 | host fn pick<e>(x: Int) -> Int
 T   |              ^
 T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
 T
-C TestFunctionTypeParams_OnlyBoundedIsRejected@b2583656
+C function_type_params_004@b2583656
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T 1 | fn shown<T>(x: Int) -> Int where T: Display
 T   |          ^
 T   = help: remove `T` from the type parameters, or use it in a parameter's type or the return type
 T
-C TestFunctionTypeParams_UnusedInFileFunctionIsRejected@c19e5b12
+C function_type_params_005@c19e5b12
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T 1 | fn unused<U>(x: Int) -> Int
 T   |           ^
 T   = help: remove `U` from the type parameters, or use it in a parameter's type or the return type
 T
-C TestFunctionTypeParams_UnusedInImplFunctionIsRejected@85beb43d
+C function_type_params_006@85beb43d
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T 4 |     fn odd<U>(b: Box<T>) -> T
 T   |            ^
 T   = help: remove `U` from the type parameters, or use it in a parameter's type or the return type
 T
-C TestFunctionTypeParams_UnusedInInterfaceFunctionIsRejected@e2f79bc1
+C function_type_params_007@e2f79bc1
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T 4 |     fn twice<K>(value: self) -> Int
 T   |              ^
 T   = help: remove `K` from the type parameters, or use it in a parameter's type or the return type
 T
-C TestFunctionTypeParams_UnusedInNestedFunctionIsRejected@1d54a3f3
+C function_type_params_008@1d54a3f3
 A check main.nomi
 E 1
 N 0

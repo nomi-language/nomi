@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 47
 declared-cases 0
 failing 0
-C TestTypeCycle_LegalRecursionAndOrderStayLegal@042458d0
+C type_cycle_001@042458d0
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeCycle_RejectedAtTheDeclaration@00be22c0
+C type_cycle_002@00be22c0
 A check main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T 1 | type A<T> A<Int> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@02785c2d
+C type_cycle_003@02785c2d
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T 2 |     struct L
 T   |            ^
 T   = help: no value of 'L' can be built without one already; wrap field 'l' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@02963e81
+C type_cycle_004@02963e81
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 1 | struct S<T>
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 's' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@138c4785
+C type_cycle_005@138c4785
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T 1 | type A<T> Option<A<Int>> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@1e3b70db
+C type_cycle_006@1e3b70db
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 5 | type B Box<B> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@21ebecec
+C type_cycle_007@21ebecec
 A check main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T 2 | type B A end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@28d429dd
+C type_cycle_008@28d429dd
 A check main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T 1 | struct T
 T   |        ^
 T   = help: no value of 'T' can be built without one already; wrap field 't' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@365e722c
+C type_cycle_009@365e722c
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T 5 | struct B
 T   |        ^
 T   = help: no value of 'B' can be built without one already; wrap field 'a' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@3954659c
+C type_cycle_010@3954659c
 A check main.nomi
 E 1
 N 0
@@ -303,7 +303,7 @@ T 1 | struct S<T>
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 's' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@3e7d0ae7
+C type_cycle_011@3e7d0ae7
 A check main.nomi
 E 1
 N 0
@@ -322,7 +322,7 @@ T 1 | type F (F) -> Int end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'F' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@4101201f
+C type_cycle_012@4101201f
 A check main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T 2 | type B<T> A<T> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@484e6c13
+C type_cycle_013@484e6c13
 A check main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T 5 | type B<T> Box<B<T>> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@49b74771
+C type_cycle_014@49b74771
 A check main.nomi
 E 1
 N 0
@@ -384,7 +384,7 @@ T 1 | type P (Int, P) end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'P' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@505f9b9b
+C type_cycle_015@505f9b9b
 A check main.nomi
 E 1
 N 0
@@ -405,7 +405,7 @@ T 1 | struct S
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 's' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@51b5c7fb
+C type_cycle_016@51b5c7fb
 A check main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T 1 | struct T
 T   |        ^
 T   = help: no value of 'T' can be built without one already; wrap field 't' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@54e56c67
+C type_cycle_017@54e56c67
 A check main.nomi
 E 1
 N 0
@@ -445,7 +445,7 @@ T 2 |     typealias X List<X>
 T   |               ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@5bfa3f43
+C type_cycle_018@5bfa3f43
 A check main.nomi
 E 1
 N 0
@@ -464,7 +464,7 @@ T 1 | type M Option<M> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'M' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@647acd7c
+C type_cycle_019@647acd7c
 A check main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T 1 | type A B end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@696eeec3
+C type_cycle_020@696eeec3
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T 1 | enum E
 T   |      ^
 T   = help: no value of 'E' can be built without one already, since every variant needs one; add a variant that does not, such as one with no payload
 T
-C TestTypeCycle_RejectedAtTheDeclaration@6cfc94cf
+C type_cycle_021@6cfc94cf
 A check main.nomi
 E 1
 N 0
@@ -525,7 +525,7 @@ T 1 | typealias S S and Display
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@6e7db207
+C type_cycle_022@6e7db207
 A check main.nomi
 E 1
 N 0
@@ -544,7 +544,7 @@ T 1 | typealias A<T> A<T>
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@7957b403
+C type_cycle_023@7957b403
 A check main.nomi
 E 1
 N 0
@@ -563,7 +563,7 @@ T 1 | type A<T> A<T> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@81003928
+C type_cycle_024@81003928
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T 2 | type B<T> A end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@8285415a
+C type_cycle_025@8285415a
 A check main.nomi
 E 1
 N 0
@@ -604,7 +604,7 @@ T 1 | subtype P<T> P<T>
 T   |         ^
 T   = help: a subtype's parents are types its values already are, and their parents in turn, so none of them can be 'P' itself
 T
-C TestTypeCycle_RejectedAtTheDeclaration@891b15d0
+C type_cycle_026@891b15d0
 A check main.nomi
 E 1
 N 0
@@ -628,7 +628,7 @@ T 4 | subtype P<T> NonNeg and P<T>
 T   |         ^
 T   = help: a subtype's parents are types its values already are, and their parents in turn, so none of them can be 'P' itself
 T
-C TestTypeCycle_RejectedAtTheDeclaration@8f1870ec
+C type_cycle_027@8f1870ec
 A check main.nomi
 E 1
 N 0
@@ -647,7 +647,7 @@ T 1 | type L List<L> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'L' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@90fdf6bb
+C type_cycle_028@90fdf6bb
 A check main.nomi
 E 1
 N 0
@@ -668,7 +668,7 @@ T 1 | struct S
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 'r' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@94e8fbec
+C type_cycle_029@94e8fbec
 A check main.nomi
 E 1
 N 0
@@ -686,7 +686,7 @@ T   |
 T 1 | type R (Int, {next: Option<R>})
 T   | ^^^^
 T
-C TestTypeCycle_RejectedAtTheDeclaration@98250a74
+C type_cycle_030@98250a74
 A check main.nomi
 E 1
 N 0
@@ -705,7 +705,7 @@ T 2 |     type E E end
 T   |          ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'E' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@9a572757
+C type_cycle_031@9a572757
 A check main.nomi
 E 1
 N 0
@@ -727,7 +727,7 @@ T 1 | enum E
 T   |      ^
 T   = help: no value of 'E' can be built without one already, since every variant needs one; add a variant that does not, such as one with no payload
 T
-C TestTypeCycle_RejectedAtTheDeclaration@9d65ffcf
+C type_cycle_032@9d65ffcf
 A check main.nomi
 E 1
 N 0
@@ -755,7 +755,7 @@ T 3 | typealias Y X
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@a0da42a8
+C type_cycle_033@a0da42a8
 A check main.nomi
 E 1
 N 0
@@ -775,7 +775,7 @@ T 3 |     type B<T> A end
 T   |          ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'B' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@ad320444
+C type_cycle_034@ad320444
 A check main.nomi
 E 1
 N 0
@@ -794,7 +794,7 @@ T 1 | type E E end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'E' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@b14511c7
+C type_cycle_035@b14511c7
 A check main.nomi
 E 1
 N 0
@@ -814,7 +814,7 @@ T 2 | type A B<Int> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@b255988e
+C type_cycle_036@b255988e
 A check main.nomi
 E 1
 N 0
@@ -833,7 +833,7 @@ T 1 | typealias X X
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@b4a519f8
+C type_cycle_037@b4a519f8
 A check main.nomi
 E 1
 N 0
@@ -854,7 +854,7 @@ T 1 | type V<T> V<Int>
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'V' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@b4a61dc4
+C type_cycle_038@b4a61dc4
 A check main.nomi
 E 1
 N 0
@@ -873,7 +873,7 @@ T 1 | typealias X List<X>
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@c1712048
+C type_cycle_039@c1712048
 A check main.nomi
 E 1
 N 0
@@ -896,7 +896,7 @@ T 5 | type B W end
 T   |      ^
 T   = help: no value of 'B' can be built without one already; wrap a field on this path in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@c2786516
+C type_cycle_040@c2786516
 A check main.nomi
 E 1
 N 0
@@ -915,7 +915,7 @@ T 1 | type A<T> A<A<T>> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@c45ba669
+C type_cycle_041@c45ba669
 A check main.nomi
 E 1
 N 0
@@ -940,7 +940,7 @@ T 5 | struct S
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 'e' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@d6158e75
+C type_cycle_042@d6158e75
 A check main.nomi
 E 1
 N 0
@@ -959,7 +959,7 @@ T 2 |     type A<T> A<Int> end
 T   |          ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'A' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@ddfec2fc
+C type_cycle_043@ddfec2fc
 A check main.nomi
 E 1
 N 0
@@ -982,7 +982,7 @@ T 5 | type S Source<S> end
 T   |      ^
 T   = help: a distinct type's inner type is its representation and cannot contain 'S' itself; declare a struct or an enum to make a recursive type
 T
-C TestTypeCycle_RejectedAtTheDeclaration@e236cc6d
+C type_cycle_044@e236cc6d
 A check main.nomi
 E 1
 N 0
@@ -1001,7 +1001,7 @@ T 1 | typealias A A<Int>
 T   |           ^
 T   = help: a typealias is another name for its target, so the target cannot name the alias; a recursive type is a struct or an enum
 T
-C TestTypeCycle_RejectedAtTheDeclaration@e2bd94f1
+C type_cycle_045@e2bd94f1
 A check main.nomi
 E 1
 N 0
@@ -1026,7 +1026,7 @@ T 5 | struct S
 T   |        ^
 T   = help: no value of 'S' can be built without one already; wrap field 'b' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@f62b9bf6
+C type_cycle_046@f62b9bf6
 A check main.nomi
 E 1
 N 0
@@ -1049,7 +1049,7 @@ T 3 | struct W
 T   |        ^
 T   = help: no value of 'W' can be built without one already; wrap field 'b' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestTypeCycle_RejectedAtTheDeclaration@f8fab877
+C type_cycle_047@f8fab877
 A check main.nomi
 E 1
 N 0

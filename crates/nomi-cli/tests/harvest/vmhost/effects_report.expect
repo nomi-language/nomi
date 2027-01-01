@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 2
 failing 2
-C TestEffectDiagnostic_ADependencyOverItsEntry@9e70f913
+C effects_report_001@9e70f913
 A run app/main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T   = help: effects under [effects.dependencies] does not allow std::fs either
 T   = help: add "std::fs" to effects of pricing under [dependencies] and to effects under [effects.dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectDiagnostic_ADependencyOverItsOwnList@022b4633
+C effects_report_002@022b4633
 A run app/main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to effects under [effects.self] in <dir>/pricing/nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectDiagnostic_ADependencyOverItsOwnList@106fbe4c
+C effects_report_003@106fbe4c
 A run app/main.nomi
 E 1
 N 0
@@ -163,7 +163,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to effects under [effects.self] in <dir>/pricing/nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectDiagnostic_ADependencyOverItsOwnList@c7c2bdd6
+C effects_report_004@c7c2bdd6
 A run app/main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   = help: the project's nomi.toml does not allow std::fs to it either; to allo
 T   = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to effects under [effects.self] in <dir>/pricing/nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectDiagnostic_ADependencyOverTheCeiling@48704d0e
+C effects_report_005@48704d0e
 A run app/main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: add "std::fs" to effects under [effects.dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
 T
-C TestEffectDiagnostic_ADependencyOverTheCeiling@b91d8749
+C effects_report_006@b91d8749
 A test --all --timeout 0 app/main.nomi
 E 1
 N 1
@@ -325,7 +325,7 @@ T   = help: add "std::fs" to effects_in_tests under [effects.dependencies] in no
 T   = note: your code has the effect std::fs in pricing here: `loads` calls `load`: app/main.nomi:11:12
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestEffectDiagnostic_EachKindOfReach@26ad929c
+C effects_report_007@26ad929c
 A check main.nomi
 E 1
 N 0
@@ -366,7 +366,7 @@ T   |        ^^^^^^^
 T   = help: reached from `main`; `main` uses `ls` as a value, which counts whether or not it is called
 T   = help: add "std::process" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectDiagnostic_EachKindOfReach@305abce5
+C effects_report_008@305abce5
 A check main.nomi
 E 1
 N 0
@@ -413,7 +413,7 @@ T    |            ^^^^^^^
 T    = help: reached from `main`; `main` calls `show`; `show` displays a value that may be or hold a `Job`, so `impl Display for Job` counts
 T    = help: add "std::process" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectDiagnostic_EachKindOfReach@365e5cc0
+C effects_report_009@365e5cc0
 A check main.nomi
 E 1
 N 0
@@ -474,7 +474,7 @@ T    |            ^^^^^^^
 T    = help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Runner.go for Shell`
 T    = help: add "std::process" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectDiagnostic_EachKindOfReach@ccc3bbb1
+C effects_report_010@ccc3bbb1
 A run main.nomi
 E 1
 N 0
@@ -513,7 +513,7 @@ T   |     ^^
 T   = help: reached from `main`; `main` reads `once config`, so its initializer counts; `once config` calls `load`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectDiagnostic_EachKindOfReach@d015aa40
+C effects_report_011@d015aa40
 A run main.nomi
 E 1
 N 0
@@ -551,7 +551,7 @@ T   |                             ^^^^^^^
 T   = help: reached from the boot `boot`
 T   = help: add "std::startup" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectDiagnostic_FromATest@34d612f2
+C effects_report_012@34d612f2
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -591,7 +591,7 @@ T    = help: reached from test "runs"
 T    = help: add "std::process" to effects_in_tests under [effects.self] in nomi.toml, or remove the call
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestEffectLists_ADependencysOwnEntries@288e271e
+C effects_report_013@288e271e
 A run app/main.nomi
 E 0
 N 0
@@ -631,7 +631,7 @@ S
 S
 T
 T
-C TestEffectLists_ADependencysOwnEntries@4cf1dbc0
+C effects_report_014@4cf1dbc0
 A run app/main.nomi
 E 1
 N 0
@@ -682,7 +682,7 @@ T 5 | effects = ["std::fss"]
 T   | ^
 T   = help: did you mean "std::fs"?
 T
-C TestEffectLists_ADependencysOwnEntries@97237c18
+C effects_report_015@97237c18
 A run app/main.nomi
 E 0
 N 0
@@ -725,7 +725,7 @@ S
 S
 T
 T
-C TestEffectLists_EntriesRequired@81d6c056
+C effects_report_016@81d6c056
 A run app/main.nomi
 E 1
 N 0
@@ -775,7 +775,7 @@ T 7 | entries_required = true
 T   | ^
 T   = help: add effects = [...] to pricing under [dependencies] in nomi.toml, or give pricing an [effects.self] table in its own nomi.toml
 T
-C TestEffectLists_EntriesRequired@9db6d226
+C effects_report_017@9db6d226
 A run app/main.nomi
 E 0
 N 0
@@ -816,7 +816,7 @@ S
 S
 T
 T
-C TestEffectLists_EntriesRequired@a1af1094
+C effects_report_018@a1af1094
 A run app/main.nomi
 E 0
 N 0
@@ -860,7 +860,7 @@ S
 S
 T
 T
-C TestEffectLists_EntriesRequired@b3f34a05
+C effects_report_019@b3f34a05
 A run app/main.nomi
 E 1
 N 0
@@ -907,7 +907,7 @@ T 7 | entries_required = true
 T   | ^
 T   = help: add effects = [...] to pricing under [dependencies] in nomi.toml, or give pricing an [effects.self] table in its own nomi.toml
 T
-C TestEffectLists_EntriesRequired@b8e0e409
+C effects_report_020@b8e0e409
 A run app/main.nomi
 E 0
 N 0
@@ -948,7 +948,7 @@ S
 S
 T
 T
-C TestEffectLists_EntriesRequired@e4453554
+C effects_report_021@e4453554
 A run app/main.nomi
 E 0
 N 0

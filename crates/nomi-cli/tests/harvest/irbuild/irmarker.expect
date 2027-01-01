@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRMarker_CompleteProgram@cf0a1b64
+C irmarker_001@cf0a1b64
 A run main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 T dbg line 5: state = Expired
 T dbg line 6: Online = Online
 T
-C TestIRMarker_CustomDebugAndClosure@0a412402
+C irmarker_002@0a412402
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ T make
 T inspect
 T dbg line 20: get() = ready!
 T
-C TestIRMarker_ImportedDeclaration@1db77ae5
+C irmarker_003@1db77ae5
 A run main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S pub type Ready end
 S
 S
 T
-C TestIRMarker_StructFields@0dcf2787
+C irmarker_004@0dcf2787
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T dbg line 9: read(Box{ready: Ready}) = Ready
 T
-C TestIRMarker_ThroughItsFileQualifier@a410fce3
+C irmarker_005@a410fce3
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 95
 declared-cases 0
 failing 0
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@22e82a42
+C subtype_of_type_001@22e82a42
 A check main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@39092075
+C subtype_of_type_002@39092075
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@4254cfbe
+C subtype_of_type_003@4254cfbe
 A check main.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@6d520aac
+C subtype_of_type_004@6d520aac
 A check main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@71aa116f
+C subtype_of_type_005@71aa116f
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@c5769c0c
+C subtype_of_type_006@c5769c0c
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@cb2a0f58
+C subtype_of_type_007@cb2a0f58
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@14ebab73
+C subtype_of_type_008@14ebab73
 A check main.nomi
 E 1
 N 0
@@ -272,7 +272,7 @@ T 32 |     _t: Top = ["a"]
 T    |               ^^^^^
 T    = help: Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@2dcb4184
+C subtype_of_type_009@2dcb4184
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@8d033232
+C subtype_of_type_010@8d033232
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@c2ff2d5a
+C subtype_of_type_011@c2ff2d5a
 A check main.nomi
 E 1
 N 0
@@ -407,7 +407,7 @@ T 32 |     _t = Top(["a"])
 T    |              ^^^^^
 T    = help: Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@cd2804b3
+C subtype_of_type_012@cd2804b3
 A check main.nomi
 E 0
 N 0
@@ -450,7 +450,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@d4722208
+C subtype_of_type_013@d4722208
 A check main.nomi
 E 1
 N 0
@@ -499,7 +499,7 @@ T 32 |     _c = C(5)
 T    |            ^
 T    = help: C is built from a B, so its call form takes B's literal: write `C(B(...))`, or check a B with `C.option_from(...)`
 T
-C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@109d527a
+C subtype_of_type_014@109d527a
 A check main.nomi
 E 0
 N 0
@@ -546,7 +546,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@4d392f4a
+C subtype_of_type_015@4d392f4a
 A check main.nomi
 E 0
 N 0
@@ -593,7 +593,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@78dcac82
+C subtype_of_type_016@78dcac82
 A check main.nomi
 E 0
 N 0
@@ -640,7 +640,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@8208e675
+C subtype_of_type_017@8208e675
 A check main.nomi
 E 0
 N 0
@@ -687,7 +687,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@10885535
+C subtype_of_type_018@10885535
 A check main.nomi
 E 0
 N 0
@@ -726,7 +726,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@1d03ccca
+C subtype_of_type_019@1d03ccca
 A check main.nomi
 E 0
 N 0
@@ -765,7 +765,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@4c14928b
+C subtype_of_type_020@4c14928b
 A check main.nomi
 E 0
 N 0
@@ -804,7 +804,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@9f9222a6
+C subtype_of_type_021@9f9222a6
 A check main.nomi
 E 0
 N 0
@@ -843,7 +843,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@b243eb2d
+C subtype_of_type_022@b243eb2d
 A check main.nomi
 E 0
 N 0
@@ -882,7 +882,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@c002ae78
+C subtype_of_type_023@c002ae78
 A check main.nomi
 E 0
 N 0
@@ -921,7 +921,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@e019dc15
+C subtype_of_type_024@e019dc15
 A check main.nomi
 E 0
 N 0
@@ -960,7 +960,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@e77a9b8b
+C subtype_of_type_025@e77a9b8b
 A check main.nomi
 E 0
 N 0
@@ -999,7 +999,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@00103707
+C subtype_of_type_026@00103707
 A check main.nomi
 E 0
 N 0
@@ -1079,7 +1079,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@0189fac7
+C subtype_of_type_027@0189fac7
 A check main.nomi
 E 0
 N 0
@@ -1159,7 +1159,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@06d6d8e1
+C subtype_of_type_028@06d6d8e1
 A check main.nomi
 E 0
 N 0
@@ -1239,7 +1239,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@14b99ab1
+C subtype_of_type_029@14b99ab1
 A check main.nomi
 E 0
 N 0
@@ -1319,7 +1319,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@20c629a1
+C subtype_of_type_030@20c629a1
 A check main.nomi
 E 0
 N 0
@@ -1399,7 +1399,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3b87aa2a
+C subtype_of_type_031@3b87aa2a
 A check main.nomi
 E 0
 N 0
@@ -1479,7 +1479,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3d5ceb49
+C subtype_of_type_032@3d5ceb49
 A check main.nomi
 E 0
 N 0
@@ -1559,7 +1559,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3e36c8b8
+C subtype_of_type_033@3e36c8b8
 A check main.nomi
 E 0
 N 0
@@ -1639,7 +1639,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@4e3051e6
+C subtype_of_type_034@4e3051e6
 A check main.nomi
 E 0
 N 0
@@ -1719,7 +1719,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@51b31fb9
+C subtype_of_type_035@51b31fb9
 A check main.nomi
 E 0
 N 0
@@ -1799,7 +1799,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@5c71b94c
+C subtype_of_type_036@5c71b94c
 A check main.nomi
 E 0
 N 0
@@ -1879,7 +1879,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@5c9e80fe
+C subtype_of_type_037@5c9e80fe
 A check main.nomi
 E 0
 N 0
@@ -1959,7 +1959,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@654faf3e
+C subtype_of_type_038@654faf3e
 A check main.nomi
 E 0
 N 0
@@ -2039,7 +2039,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@689ea8a8
+C subtype_of_type_039@689ea8a8
 A check main.nomi
 E 0
 N 0
@@ -2119,7 +2119,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@6d321157
+C subtype_of_type_040@6d321157
 A check main.nomi
 E 0
 N 0
@@ -2199,7 +2199,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@77e91c14
+C subtype_of_type_041@77e91c14
 A check main.nomi
 E 0
 N 0
@@ -2279,7 +2279,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7a8ee773
+C subtype_of_type_042@7a8ee773
 A check main.nomi
 E 0
 N 0
@@ -2359,7 +2359,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7eead519
+C subtype_of_type_043@7eead519
 A check main.nomi
 E 0
 N 0
@@ -2439,7 +2439,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7f304e68
+C subtype_of_type_044@7f304e68
 A check main.nomi
 E 0
 N 0
@@ -2519,7 +2519,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7fc14325
+C subtype_of_type_045@7fc14325
 A check main.nomi
 E 0
 N 0
@@ -2599,7 +2599,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7fda672d
+C subtype_of_type_046@7fda672d
 A check main.nomi
 E 0
 N 0
@@ -2679,7 +2679,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8532d108
+C subtype_of_type_047@8532d108
 A check main.nomi
 E 0
 N 0
@@ -2759,7 +2759,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@87de513c
+C subtype_of_type_048@87de513c
 A check main.nomi
 E 0
 N 0
@@ -2839,7 +2839,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8bbfb9ec
+C subtype_of_type_049@8bbfb9ec
 A check main.nomi
 E 0
 N 0
@@ -2919,7 +2919,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8c3776b6
+C subtype_of_type_050@8c3776b6
 A check main.nomi
 E 0
 N 0
@@ -2999,7 +2999,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8e8eee82
+C subtype_of_type_051@8e8eee82
 A check main.nomi
 E 0
 N 0
@@ -3079,7 +3079,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@91dea848
+C subtype_of_type_052@91dea848
 A check main.nomi
 E 0
 N 0
@@ -3159,7 +3159,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@9d083cea
+C subtype_of_type_053@9d083cea
 A check main.nomi
 E 0
 N 0
@@ -3239,7 +3239,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@a1f6e63a
+C subtype_of_type_054@a1f6e63a
 A check main.nomi
 E 0
 N 0
@@ -3319,7 +3319,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@a3bbc420
+C subtype_of_type_055@a3bbc420
 A check main.nomi
 E 0
 N 0
@@ -3399,7 +3399,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@b2ffb1cd
+C subtype_of_type_056@b2ffb1cd
 A check main.nomi
 E 0
 N 0
@@ -3479,7 +3479,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@bd2cb283
+C subtype_of_type_057@bd2cb283
 A check main.nomi
 E 0
 N 0
@@ -3559,7 +3559,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@be7f5419
+C subtype_of_type_058@be7f5419
 A check main.nomi
 E 0
 N 0
@@ -3639,7 +3639,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@c259705e
+C subtype_of_type_059@c259705e
 A check main.nomi
 E 0
 N 0
@@ -3719,7 +3719,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@cbdc2d82
+C subtype_of_type_060@cbdc2d82
 A check main.nomi
 E 0
 N 0
@@ -3799,7 +3799,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@dd0eb14c
+C subtype_of_type_061@dd0eb14c
 A check main.nomi
 E 0
 N 0
@@ -3879,7 +3879,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@e93e1d37
+C subtype_of_type_062@e93e1d37
 A check main.nomi
 E 0
 N 0
@@ -3959,7 +3959,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@eb9df600
+C subtype_of_type_063@eb9df600
 A check main.nomi
 E 0
 N 0
@@ -4039,7 +4039,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@fa842886
+C subtype_of_type_064@fa842886
 A check main.nomi
 E 0
 N 0
@@ -4119,7 +4119,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@11314ee9
+C subtype_of_type_065@11314ee9
 A check main.nomi
 E 0
 N 0
@@ -4144,7 +4144,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@168540c8
+C subtype_of_type_066@168540c8
 A check main.nomi
 E 0
 N 0
@@ -4169,7 +4169,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@179f4687
+C subtype_of_type_067@179f4687
 A check main.nomi
 E 0
 N 0
@@ -4202,7 +4202,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@3b0f18d3
+C subtype_of_type_068@3b0f18d3
 A check main.nomi
 E 0
 N 0
@@ -4235,7 +4235,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@9071fad8
+C subtype_of_type_069@9071fad8
 A check main.nomi
 E 0
 N 0
@@ -4268,7 +4268,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@a97bcbb8
+C subtype_of_type_070@a97bcbb8
 A check main.nomi
 E 0
 N 0
@@ -4301,7 +4301,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@bd4ec82f
+C subtype_of_type_071@bd4ec82f
 A check main.nomi
 E 0
 N 0
@@ -4334,7 +4334,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@f362a616
+C subtype_of_type_072@f362a616
 A check main.nomi
 E 0
 N 0
@@ -4367,7 +4367,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@f9172890
+C subtype_of_type_073@f9172890
 A check main.nomi
 E 0
 N 0
@@ -4400,7 +4400,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@15dc948c
+C subtype_of_type_074@15dc948c
 A check main.nomi
 E 1
 N 0
@@ -4507,7 +4507,7 @@ T 69 |     _a: Good = (1, "x")
 T    |                ^^^^^^^^
 T    = help: Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.option_from(...)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@2545ae9c
+C subtype_of_type_075@2545ae9c
 A check main.nomi
 E 1
 N 0
@@ -4607,7 +4607,7 @@ T 69 |     _a: Admin = u
 T    |                 ^
 T    = help: Admin is a subtype of UserId; check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@2c1fcd67
+C subtype_of_type_076@2c1fcd67
 A check main.nomi
 E 1
 N 0
@@ -4708,7 +4708,7 @@ T    |                ^
 T    = help: check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
 T    = help: or test it with the pattern `Admin(name)`: in a `case` arm, as `if Admin(name) = value`, or as `value is Admin(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@4a6443a2
+C subtype_of_type_077@4a6443a2
 A check main.nomi
 E 1
 N 0
@@ -4808,7 +4808,7 @@ T 69 |     _a: Good = Pair(n, "x")
 T    |                ^^^^^^^^^^^^
 T    = help: Good is a subtype of Pair; check the value with `Good.option_from(...)`, which is `Some` when it satisfies `fn Pair(n, _) -> n > 0` and `None` when not
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@632baf1b
+C subtype_of_type_078@632baf1b
 A check main.nomi
 E 1
 N 0
@@ -4914,7 +4914,7 @@ T    |
 T 69 |     _a = Admin[1]
 T    |          ^^^^^
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@699250f6
+C subtype_of_type_079@699250f6
 A check main.nomi
 E 1
 N 0
@@ -5015,7 +5015,7 @@ T    |               ^
 T    = help: build a Good from values known only when the program runs with `Good.option_from(...)`, an `Option<Good>`, which checks `fn Pair(n, _) -> n > 0`
 T    = help: or test a value with the pattern `Good(name)`: in a `case` arm, as `if Good(name) = value`, or as `value is Good(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@7bbe7d6c
+C subtype_of_type_080@7bbe7d6c
 A check main.nomi
 E 1
 N 0
@@ -5116,7 +5116,7 @@ T    |              ^^
 T    = help: check the value with `One.option_from(...)`, which is `Some` when it satisfies `fn Few(xs) -> List.length(xs) == 1` and `None` when not
 T    = help: or test it with the pattern `One(name)`: in a `case` arm, as `if One(name) = value`, or as `value is One(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@856997e8
+C subtype_of_type_081@856997e8
 A check main.nomi
 E 1
 N 0
@@ -5216,7 +5216,7 @@ T 69 |     _a: One = Few[1, n]
 T    |                      ^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@8ac05ce8
+C subtype_of_type_082@8ac05ce8
 A check main.nomi
 E 1
 N 0
@@ -5317,7 +5317,7 @@ T    |                             ^
 T    = help: build a ShortPath from values known only when the program runs with `ShortPath.option_from(...)`, an `Option<ShortPath>`, which checks `fn Path(v) -> Vector.length(v) < 3`
 T    = help: or test a value with the pattern `ShortPath(name)`: in a `case` arm, as `if ShortPath(name) = value`, or as `value is ShortPath(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@8bfe9305
+C subtype_of_type_083@8bfe9305
 A check main.nomi
 E 1
 N 0
@@ -5424,7 +5424,7 @@ T 69 |     _a = Good(1, "x", 2)
 T    |                       ^
 T    = help: build it from the elements, `Good(a, b)`, or from a tuple, `Good((a, b))`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@998b3cce
+C subtype_of_type_084@998b3cce
 A check main.nomi
 E 1
 N 0
@@ -5525,7 +5525,7 @@ T    |                ^^^^^^^^^
 T    = help: check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
 T    = help: or test it with the pattern `Admin(name)`: in a `case` arm, as `if Admin(name) = value`, or as `value is Admin(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@9d69a48d
+C subtype_of_type_085@9d69a48d
 A check main.nomi
 E 1
 N 0
@@ -5632,7 +5632,7 @@ T 69 |     _a = Good((1, "x"))
 T    |               ^^^^^^^^
 T    = help: Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.option_from(...)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@9fd7462c
+C subtype_of_type_086@9fd7462c
 A check main.nomi
 E 1
 N 0
@@ -5738,7 +5738,7 @@ T    |
 T 69 |     _a = One{"a" => 1}
 T    |          ^^^
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@a27e4e7a
+C subtype_of_type_087@a27e4e7a
 A check main.nomi
 E 1
 N 0
@@ -5845,7 +5845,7 @@ T 69 |     _a: Admin = 5
 T    |                 ^
 T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@b14151f5
+C subtype_of_type_088@b14151f5
 A check main.nomi
 E 1
 N 0
@@ -5946,7 +5946,7 @@ T    |                   ^
 T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn Ordered(a, b) -> b - a < 3`
 T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@bd5e1a46
+C subtype_of_type_089@bd5e1a46
 A check main.nomi
 E 1
 N 0
@@ -6047,7 +6047,7 @@ T    |                 ^
 T    = help: build a FewIds from values known only when the program runs with `FewIds.option_from(...)`, an `Option<FewIds<Int>>`, which checks `fn Ids(xs) -> List.length(xs) < 3`
 T    = help: or test a value with the pattern `FewIds(name)`: in a `case` arm, as `if FewIds(name) = value`, or as `value is FewIds(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@d0bfb33e
+C subtype_of_type_090@d0bfb33e
 A check main.nomi
 E 1
 N 0
@@ -6148,7 +6148,7 @@ T    |                        ^
 T    = help: build a FewKvs from values known only when the program runs with `FewKvs.option_from(...)`, an `Option<FewKvs>`, which checks `fn Kvs(m) -> Map.size(m) < 3`
 T    = help: or test a value with the pattern `FewKvs(name)`: in a `case` arm, as `if FewKvs(name) = value`, or as `value is FewKvs(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@d3c74d92
+C subtype_of_type_091@d3c74d92
 A check main.nomi
 E 1
 N 0
@@ -6255,7 +6255,7 @@ T 69 |     _a: ShortPath = Vector[1]
 T    |                     ^^^^^^^^^
 T    = help: ShortPath is a subtype of Path, so its literal is Path's: write `Path(...)`, or check a Path with `ShortPath.option_from(...)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@ead5e55d
+C subtype_of_type_092@ead5e55d
 A check main.nomi
 E 1
 N 0
@@ -6356,7 +6356,7 @@ T    |                   ^
 T    = help: build an One from values known only when the program runs with `One.option_from(...)`, an `Option<One>`, which checks `fn Few(xs) -> List.length(xs) == 1`
 T    = help: or test a value with the pattern `One(name)`: in a `case` arm, as `if One(name) = value`, or as `value is One(_)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@f2ad5bcf
+C subtype_of_type_093@f2ad5bcf
 A check main.nomi
 E 1
 N 0
@@ -6463,7 +6463,7 @@ T 69 |     _a = Admin(5)
 T    |                ^
 T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@f48741e6
+C subtype_of_type_094@f48741e6
 A check main.nomi
 E 1
 N 0
@@ -6563,7 +6563,7 @@ T 69 |     _a: Admin = UserId(n)
 T    |                 ^^^^^^^^^
 T    = help: Admin is a subtype of UserId; check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
 T
-C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@fdfe9ab7
+C subtype_of_type_095@fdfe9ab7
 A check main.nomi
 E 1
 N 0

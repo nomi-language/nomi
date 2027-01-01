@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@2a23a10b
+C uses_families_001@2a23a10b
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@2ad25d1e
+C uses_families_002@2ad25d1e
 A run main.nomi
 E 0
 N 0
@@ -47,7 +47,7 @@ S
 S
 T hi
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@40a8332f
+C uses_families_003@40a8332f
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@41348b54
+C uses_families_004@41348b54
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T ok main.nomi
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@494e0ef7
+C uses_families_005@494e0ef7
 A run main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T Ok(Url{scheme: "http", user: None, host: "a", path: "/b", raw_path: None, query: None, fragment: None, raw_fragment: None, opaque_part: None, omit_host: False})
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@a41be860
+C uses_families_006@a41be860
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T True
 T
-C TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches@d17a99e3
+C uses_families_007@d17a99e3
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@093533c0
+C anon_struct_expected_001@093533c0
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T    |
 T 16 |     a: {c: Color} = {c: 1}
 T    |                     ^^^^^^
 T
-C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@92df4655
+C anon_struct_expected_002@92df4655
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T    |
 T 16 |     a: {v: Vector<Int>} = {v: ["a"]}
 T    |                                ^^^
 T
-C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@ae356e92
+C anon_struct_expected_003@ae356e92
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T    |
 T 16 |     a: {c: Color, n: Int} = {c: .Red}
 T    |                             ^^^^^^^^^
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@18f91219
+C anon_struct_expected_004@18f91219
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@308e5aa0
+C anon_struct_expected_005@308e5aa0
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@3f6fdd1f
+C anon_struct_expected_006@3f6fdd1f
 A check main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@4f0b0aaa
+C anon_struct_expected_007@4f0b0aaa
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@50530af4
+C anon_struct_expected_008@50530af4
 A check main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@554fdcbd
+C anon_struct_expected_009@554fdcbd
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@5c222aab
+C anon_struct_expected_010@5c222aab
 A check main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@94677f98
+C anon_struct_expected_011@94677f98
 A check main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 S
 T ok main.nomi
 T
-C TestAnonStructLit_AFieldValueTakesItsFieldsType@af010680
+C anon_struct_expected_012@af010680
 A check main.nomi
 E 0
 N 0

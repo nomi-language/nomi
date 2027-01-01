@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 8
 failing 4
-C TestTourDoctest_ADrawingLessonRecordsItsFirstFrame@2988393e
+C tour_lesson_001@2988393e
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -270,7 +270,7 @@ T       update(Ship{x: 0}, {..play.idle, right: True}).x
 T         = 0.0
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTourDoctest_ADrawingLessonRecordsItsFirstFrame@6bfe1613
+C tour_lesson_002@6bfe1613
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -525,7 +525,7 @@ S
 T ok main.nomi :: holding the right arrow moves the ship right
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctest_AGoalLessonIsRefused@81d4eb7f
+C tour_lesson_003@81d4eb7f
 A run main.nomi
 E 0
 N 0
@@ -538,7 +538,7 @@ S     _ = picture.circle(30)
 S end
 S
 T
-C TestTourDoctest_AGoalLessonIsRefused@85aa7162
+C tour_lesson_004@85aa7162
 A run main.nomi
 E 1
 N 0
@@ -560,7 +560,7 @@ T   |
 T 7 |     picture.circle("big") |> canvas.show()
 T   |                    ^^^^^
 T
-C TestTourDoctest_ALessonMayFixATest@3bd7ffb3
+C tour_lesson_005@3bd7ffb3
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -593,7 +593,7 @@ T       double(2)
 T         = 4
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTourDoctest_ALessonMayFixATest@b2c1d67a
+C tour_lesson_006@b2c1d67a
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -621,7 +621,7 @@ S
 T ok main.nomi :: double doubles
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctest_AMultiFileLessonOfEachKind@9927a0a4
+C tour_lesson_007@9927a0a4
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -649,7 +649,7 @@ S
 T ok main.nomi :: double
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctest_AMultiFileLessonOfEachKind@a9613a4b
+C tour_lesson_008@a9613a4b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -677,7 +677,7 @@ S
 T ok main.nomi :: double doubles
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctest_AMultiFileLessonOfEachKind@a9ad9511
+C tour_lesson_009@a9ad9511
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -710,7 +710,7 @@ T       double(2)
 T         = 2
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTourDoctest_AMultiFileLessonOfEachKind@f4e99315
+C tour_lesson_010@f4e99315
 A test --all --timeout 0 main.nomi
 E 1
 N 1

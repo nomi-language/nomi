@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestFuncValueShape_MatchingShapesAreAccepted@6e10e56a
+C func_value_shape_001@6e10e56a
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueShape_MatchingShapesAreAccepted@811b71cc
+C func_value_shape_002@811b71cc
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueShape_MatchingShapesAreAccepted@9eecacbe
+C func_value_shape_003@9eecacbe
 A check main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueShape_MatchingShapesAreAccepted@ae944c4f
+C func_value_shape_004@ae944c4f
 A check main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncValueShape_MismatchIsRejected@3a6ea218
+C func_value_shape_005@3a6ea218
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T   |
 T 3 |   x = Option.with_default(f, 0)
 T   |                           ^
 T
-C TestFuncValueShape_MismatchIsRejected@9f87db68
+C func_value_shape_006@9f87db68
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 2 |   x = Option.map(Some(1), 5)
 T   |                           ^
 T
-C TestFuncValueShape_MismatchIsRejected@cb28bd6e
+C func_value_shape_007@cb28bd6e
 A check main.nomi
 E 1
 N 0

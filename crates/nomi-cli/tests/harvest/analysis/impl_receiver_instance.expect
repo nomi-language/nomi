@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestImplAtOneInstance_AnotherInstanceIsRefused@edb87247
+C impl_receiver_instance_001@edb87247
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T 19 |     _ = show(Some(1))
 T    |              ^^^^^^^
 T    = help: write an `impl Opt for Option<Int>` block with `fn attribute(value: Option<Int>) -> Option<String>`
 T
-C TestImplAtOneInstance_BareNoneIsThatInstance@1cab373c
+C impl_receiver_instance_002@1cab373c
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 76
 declared-cases 0
 failing 0
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@44c3301b
+C embed_downcast_001@44c3301b
 A check main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@556f17ea
+C embed_downcast_002@556f17ea
 A check main.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@7841d038
+C embed_downcast_003@7841d038
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@80954dfb
+C embed_downcast_004@80954dfb
 A check main.nomi
 E 0
 N 0
@@ -289,7 +289,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@a111d074
+C embed_downcast_005@a111d074
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@a47c2461
+C embed_downcast_006@a47c2461
 A check main.nomi
 E 0
 N 0
@@ -427,7 +427,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@c7896131
+C embed_downcast_007@c7896131
 A check main.nomi
 E 1
 N 0
@@ -503,7 +503,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@d96b1e0a
+C embed_downcast_008@d96b1e0a
 A check main.nomi
 E 0
 N 0
@@ -572,7 +572,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@e7f89dfe
+C embed_downcast_009@e7f89dfe
 A check main.nomi
 E 1
 N 0
@@ -648,7 +648,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_AComparisonOperandKeepsTheWiderType@fcb9125f
+C embed_downcast_010@fcb9125f
 A check main.nomi
 E 0
 N 0
@@ -717,7 +717,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_AComparisonOperandOfAnotherTypeStillFails@587b7471
+C embed_downcast_011@587b7471
 A check main.nomi
 E 1
 N 0
@@ -799,7 +799,7 @@ T    |
 T 58 |   _ = [1] == [Shape.Point]
 T    |               ^^^^^^^^^^^
 T
-C TestEmbedDowncast_AComparisonOperandOfAnotherTypeStillFails@59217d56
+C embed_downcast_012@59217d56
 A check main.nomi
 E 1
 N 0
@@ -881,7 +881,7 @@ T    |
 T 58 |   _ = [c] == [Shape.Point, 1]
 T    |                            ^
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@23c5f718
+C embed_downcast_013@23c5f718
 A check main.nomi
 E 1
 N 0
@@ -957,7 +957,7 @@ T 59 |   _ = Option.map(Some(s), take)
 T    |                           ^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@2c620b06
+C embed_downcast_014@2c620b06
 A check main.nomi
 E 1
 N 0
@@ -1033,7 +1033,7 @@ T 59 |   _ = Iter.map(ss, fn c: Circle -> c.radius) |> Iter.count()
 T    |                    ^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@44caa3d5
+C embed_downcast_015@44caa3d5
 A check main.nomi
 E 1
 N 0
@@ -1110,7 +1110,7 @@ T 59 |   xs = Iter.map(ss, take) |> Iter.to_list()
 T    |                     ^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@63b8c0b3
+C embed_downcast_016@63b8c0b3
 A check main.nomi
 E 1
 N 0
@@ -1187,7 +1187,7 @@ T 60 |   _ = Iter.map(nested, takes) |> Iter.count()
 T    |                        ^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@6ddce90f
+C embed_downcast_017@6ddce90f
 A check main.nomi
 E 1
 N 0
@@ -1263,7 +1263,7 @@ T 59 |   _ = Iter.map([Who.Nobody], take_id) |> Iter.count()
 T    |                              ^^^^^^^
 T    = help: pass a function that takes a Who and matches it first, with `case value` and the arm `.Id(_) -> take_id(value) ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@b4b323b2
+C embed_downcast_018@b4b323b2
 A check main.nomi
 E 1
 N 0
@@ -1339,7 +1339,7 @@ T 59 |   _ = ss |> Iter.map(take) |> Iter.count()
 T    |                      ^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback@e48bc1bc
+C embed_downcast_019@e48bc1bc
 A check main.nomi
 E 1
 N 0
@@ -1415,7 +1415,7 @@ T 59 |   _ = Iter.map(ss, take) |> Iter.count()
 T    |                    ^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
 T
-C TestEmbedDowncast_AFunctionOverTheEnumIsAcceptedAsACallback@407f40ee
+C embed_downcast_020@407f40ee
 A check main.nomi
 E 0
 N 0
@@ -1485,7 +1485,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@15c6cf52
+C embed_downcast_021@15c6cf52
 A check main.nomi
 E 1
 N 0
@@ -1564,7 +1564,7 @@ T 60 |   fn make(c: Circle) -> Shape
 T    |      ^^^^
 T    = help: interface 'Make' requires `fn make(a: Circle) -> Circle`
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@188cd527
+C embed_downcast_022@188cd527
 A check main.nomi
 E 1
 N 0
@@ -1643,7 +1643,7 @@ T 60 |   fn edge(c: Circle, other: Circle) -> Float
 T    |      ^^^^
 T    = help: interface 'Edge' requires `fn edge(a: Circle, other: Shape) -> Float`
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@2f23e4da
+C embed_downcast_023@2f23e4da
 A check main.nomi
 E 1
 N 0
@@ -1717,7 +1717,7 @@ T    |   ^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T    = note: the return type is declared here: main.nomi:55:21
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@4068af5c
+C embed_downcast_024@4068af5c
 A check main.nomi
 E 1
 N 0
@@ -1795,7 +1795,7 @@ T 60 |   n = try inner()
 T    |       ^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@8aa1cdb5
+C embed_downcast_025@8aa1cdb5
 A check main.nomi
 E 1
 N 0
@@ -1874,7 +1874,7 @@ T 60 |   fn size(c: Shape) -> Float
 T    |      ^^^^
 T    = help: interface 'Size' requires `fn size(a: Circle) -> Float`
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@a3bdb0b2
+C embed_downcast_026@a3bdb0b2
 A check main.nomi
 E 1
 N 0
@@ -1948,7 +1948,7 @@ T    |   ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T    = note: the return type is declared here: main.nomi:55:21
 T
-C TestEmbedDowncast_DeclarationsRefuseTheEnum@ca0753e0
+C embed_downcast_027@ca0753e0
 A check main.nomi
 E 1
 N 0
@@ -2024,7 +2024,7 @@ T 57 |     return s
 T    |            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@05f39f90
+C embed_downcast_028@05f39f90
 A check main.nomi
 E 1
 N 0
@@ -2100,7 +2100,7 @@ T 58 |   n: Map<Circle, Int> = m
 T    |                         ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@115393f2
+C embed_downcast_029@115393f2
 A check main.nomi
 E 1
 N 0
@@ -2175,7 +2175,7 @@ T 57 |   f: () -> Circle = fn -> s
 T    |                     ^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@1285892f
+C embed_downcast_030@1285892f
 A check main.nomi
 E 1
 N 0
@@ -2251,7 +2251,7 @@ T 58 |   ys: List<List<Circle>> = xs
 T    |                            ^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@1828ad5a
+C embed_downcast_031@1828ad5a
 A check main.nomi
 E 1
 N 0
@@ -2325,7 +2325,7 @@ T 57 |   _ = take(two(Circle{radius: 1.0}, s))
 T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@3199e634
+C embed_downcast_032@3199e634
 A check main.nomi
 E 1
 N 0
@@ -2399,7 +2399,7 @@ T 57 |   _ = Circle.area(s)
 T    |                   ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@3b6cc460
+C embed_downcast_033@3b6cc460
 A check main.nomi
 E 1
 N 0
@@ -2477,7 +2477,7 @@ T 61 |   _ = take(x)
 T    |            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@4d94e090
+C embed_downcast_034@4d94e090
 A check main.nomi
 E 1
 N 0
@@ -2552,7 +2552,7 @@ T 57 |   m: Map<Int, Circle> = {1 => s}
 T    |                               ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@511ae8fa
+C embed_downcast_035@511ae8fa
 A check main.nomi
 E 1
 N 0
@@ -2627,7 +2627,7 @@ T 57 |   x: Circle = two(Circle{radius: 1.0}, s)
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@5aba2c71
+C embed_downcast_036@5aba2c71
 A check main.nomi
 E 1
 N 0
@@ -2701,7 +2701,7 @@ T 57 |   _ = take_named(n: 1, c: s)
 T    |                           ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@6bafcb48
+C embed_downcast_037@6bafcb48
 A check main.nomi
 E 1
 N 0
@@ -2776,7 +2776,7 @@ T 57 |   m: Option<Circle> = Some(s)
 T    |                       ^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@7a3e5375
+C embed_downcast_038@7a3e5375
 A check main.nomi
 E 1
 N 0
@@ -2851,7 +2851,7 @@ T 57 |   c: Circle = s
 T    |               ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@86560bf7
+C embed_downcast_039@86560bf7
 A check main.nomi
 E 1
 N 0
@@ -2927,7 +2927,7 @@ T 58 |   ys: List<(Int, Circle)> = xs
 T    |                             ^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@87d5eea0
+C embed_downcast_040@87d5eea0
 A check main.nomi
 E 1
 N 0
@@ -3011,7 +3011,7 @@ T    |
 T 55 | fn d(c: Circle = Shape.Point) -> Float
 T    |      ^
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@906357a3
+C embed_downcast_041@906357a3
 A check main.nomi
 E 1
 N 0
@@ -3086,7 +3086,7 @@ T 58 |   _ = take(x)
 T    |            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@95c2984f
+C embed_downcast_042@95c2984f
 A check main.nomi
 E 1
 N 0
@@ -3161,7 +3161,7 @@ T 57 |   cs: List<Circle> = [s]
 T    |                       ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@9c7f7bb4
+C embed_downcast_043@9c7f7bb4
 A check main.nomi
 E 1
 N 0
@@ -3243,7 +3243,7 @@ T 58 |   _ = take_id(w)
 T    |               ^
 T    = help: Who may hold a variant other than Id, and only a match narrows it: `case value` with the arm `.Id(_) -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@aceb71f4
+C embed_downcast_044@aceb71f4
 A check main.nomi
 E 1
 N 0
@@ -3321,7 +3321,7 @@ T 59 |       s
 T    |       ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@cff9a73b
+C embed_downcast_045@cff9a73b
 A check main.nomi
 E 1
 N 0
@@ -3396,7 +3396,7 @@ T    |            ^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T    = note: the piped value is a Shape: main.nomi:57:7
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@d6559a12
+C embed_downcast_046@d6559a12
 A check main.nomi
 E 1
 N 0
@@ -3471,7 +3471,7 @@ T 58 |   _ = takes(ss)
 T    |             ^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@d9bcdb61
+C embed_downcast_047@d9bcdb61
 A check main.nomi
 E 1
 N 0
@@ -3546,7 +3546,7 @@ T 57 |   p: (Circle, Int) = (s, 1)
 T    |                      ^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@defff977
+C embed_downcast_048@defff977
 A check main.nomi
 E 1
 N 0
@@ -3621,7 +3621,7 @@ T 57 |   h = Holder{c: s}
 T    |                 ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@e481058c
+C embed_downcast_049@e481058c
 A check main.nomi
 E 1
 N 0
@@ -3696,7 +3696,7 @@ T 57 |   xs: Set<Circle> = Set[s]
 T    |                         ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@eaf837c9
+C embed_downcast_050@eaf837c9
 A check main.nomi
 E 1
 N 0
@@ -3770,7 +3770,7 @@ T 57 |   _ = [(Circle{radius: 1.0}, s), (s, Circle{radius: 1.0})]
 T    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f24148f3
+C embed_downcast_051@f24148f3
 A check main.nomi
 E 1
 N 0
@@ -3844,7 +3844,7 @@ T 57 |   _ = take(s)
 T    |            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f2ba19a7
+C embed_downcast_052@f2ba19a7
 A check main.nomi
 E 1
 N 0
@@ -3919,7 +3919,7 @@ T 58 |   _ = f(s)
 T    |         ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f3997539
+C embed_downcast_053@f3997539
 A check main.nomi
 E 1
 N 0
@@ -4004,7 +4004,7 @@ T 56 |   c: Circle = Shape.Point
 T    |               ^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f3c8b18c
+C embed_downcast_054@f3c8b18c
 A check main.nomi
 E 1
 N 0
@@ -4079,7 +4079,7 @@ T 58 |   _ = Struct.update(h, {c: s})
 T    |                            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f52e16c8
+C embed_downcast_055@f52e16c8
 A check main.nomi
 E 1
 N 0
@@ -4154,7 +4154,7 @@ T 57 |   r: {c: Circle} = {c: s}
 T    |                    ^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_EveryPositionRefusesTheEnum@f8600399
+C embed_downcast_056@f8600399
 A check main.nomi
 E 1
 N 0
@@ -4229,7 +4229,7 @@ T 58 |   _ = take(x.second)
 T    |            ^^^^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_TheHintsArmChecks@3c314350
+C embed_downcast_057@3c314350
 A check main.nomi
 E 1
 N 0
@@ -4311,7 +4311,7 @@ T 58 |   _ = Iter.map([s], take) |> Iter.count()
 T    |                     ^^^^
 T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
 T
-C TestEmbedDowncast_TheHintsArmChecks@9f848a65
+C embed_downcast_058@9f848a65
 A check main.nomi
 E 1
 N 0
@@ -4389,7 +4389,7 @@ T 57 |   w = Who.Nobody
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_TheHintsArmChecks@a8f20a1c
+C embed_downcast_059@a8f20a1c
 A check main.nomi
 E 1
 N 0
@@ -4467,7 +4467,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_TheHintsArmChecks@b96d7c01
+C embed_downcast_060@b96d7c01
 A check main.nomi
 E 1
 N 0
@@ -4549,7 +4549,7 @@ T 58 |   _ = take(s)
 T    |            ^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@0238d59a
+C embed_downcast_061@0238d59a
 A check main.nomi
 E 0
 N 0
@@ -4618,7 +4618,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@2c2d972c
+C embed_downcast_062@2c2d972c
 A check main.nomi
 E 0
 N 0
@@ -4689,7 +4689,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@38c7b3e4
+C embed_downcast_063@38c7b3e4
 A check main.nomi
 E 1
 N 0
@@ -4764,7 +4764,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@3a99d20b
+C embed_downcast_064@3a99d20b
 A check main.nomi
 E 1
 N 0
@@ -4843,7 +4843,7 @@ T 57 |   c = Circle{radius: 1.0}
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@52aaf95e
+C embed_downcast_065@52aaf95e
 A check main.nomi
 E 0
 N 0
@@ -4913,7 +4913,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@635b85e9
+C embed_downcast_066@635b85e9
 A check main.nomi
 E 0
 N 0
@@ -4984,7 +4984,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@6714805b
+C embed_downcast_067@6714805b
 A check main.nomi
 E 0
 N 0
@@ -5054,7 +5054,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@9243a9b2
+C embed_downcast_068@9243a9b2
 A check main.nomi
 E 1
 N 0
@@ -5130,7 +5130,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@9b3c0aa3
+C embed_downcast_069@9b3c0aa3
 A check main.nomi
 E 0
 N 0
@@ -5200,7 +5200,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@bb3668d7
+C embed_downcast_070@bb3668d7
 A check main.nomi
 E 0
 N 0
@@ -5271,7 +5271,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@bd418aa5
+C embed_downcast_071@bd418aa5
 A check main.nomi
 E 1
 N 0
@@ -5347,7 +5347,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@c0825ef4
+C embed_downcast_072@c0825ef4
 A check main.nomi
 E 0
 N 0
@@ -5420,7 +5420,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@d487b974
+C embed_downcast_073@d487b974
 A check main.nomi
 E 0
 N 0
@@ -5491,7 +5491,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@d7b810a9
+C embed_downcast_074@d7b810a9
 A check main.nomi
 E 1
 N 0
@@ -5567,7 +5567,7 @@ T 56 |   s = Shape.Point
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@e61daa28
+C embed_downcast_075@e61daa28
 A check main.nomi
 E 0
 N 0
@@ -5638,7 +5638,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbedDowncast_WideningAndNarrowingAreAccepted@e627164a
+C embed_downcast_076@e627164a
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 31
 declared-cases 0
 failing 0
-C TestArityErrorsAreAtTheCall@02d2d06e
+C arity_position_001@02d2d06e
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T    |
 T 33 |   _ = P.get(P{x: 1}, 2)
 T    |                      ^
 T
-C TestArityErrorsAreAtTheCall@0818d2a2
+C arity_position_002@0818d2a2
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T    |
 T 33 |   _ = f(1, 2)
 T    |            ^
 T
-C TestArityErrorsAreAtTheCall@2691d6ef
+C arity_position_003@2691d6ef
 A check main.nomi
 E 1
 N 0
@@ -171,7 +171,7 @@ T    |
 T 33 |   _ = Int.to_string(1, 2)
 T    |                        ^
 T
-C TestArityErrorsAreAtTheCall@33bbe1a3
+C arity_position_004@33bbe1a3
 A check main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T    |
 T 33 |   _ = Int.to_string()
 T    |       ^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@37027338
+C arity_position_005@37027338
 A check main.nomi
 E 1
 N 0
@@ -281,7 +281,7 @@ T    |
 T 33 |   _ = E.A(1, 2)
 T    |              ^
 T
-C TestArityErrorsAreAtTheCall@4017bb4f
+C arity_position_006@4017bb4f
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T    |
 T 33 |   _ = 1d |> Decimal.round()
 T    |             ^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@434afcea
+C arity_position_007@434afcea
 A check main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T    |
 T 33 |   _ = id(1, 2)
 T    |             ^
 T
-C TestArityErrorsAreAtTheCall@43c2929a
+C arity_position_008@43c2929a
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T    |
 T 33 |   _ = List.first([1], 2, 3)
 T    |                       ^^^^
 T
-C TestArityErrorsAreAtTheCall@4b604ba6
+C arity_position_009@4b604ba6
 A check main.nomi
 E 1
 N 0
@@ -501,7 +501,7 @@ T    |
 T 33 |   _ = opt(1, c: 3)
 T    |              ^
 T
-C TestArityErrorsAreAtTheCall@5576532b
+C arity_position_010@5576532b
 A check main.nomi
 E 1
 N 0
@@ -556,7 +556,7 @@ T    |
 T 33 |   _ = Divide.divide(1d)
 T    |       ^^^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@582c7f4c
+C arity_position_011@582c7f4c
 A check main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T    |
 T 33 |   _ = id<Int, Int>(1)
 T    |       ^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@5e08432d
+C arity_position_012@5e08432d
 A check main.nomi
 E 1
 N 0
@@ -666,7 +666,7 @@ T    |
 T 33 |   _ = String.trim("a", "b")
 T    |                        ^^^
 T
-C TestArityErrorsAreAtTheCall@74296c36
+C arity_position_013@74296c36
 A check main.nomi
 E 1
 N 0
@@ -721,7 +721,7 @@ T    |
 T 33 |   _ = id<Int>()
 T    |       ^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@8c52868b
+C arity_position_014@8c52868b
 A check main.nomi
 E 1
 N 0
@@ -776,7 +776,7 @@ T    |
 T 33 |   _ = opt(1, 2, 3)
 T    |                 ^
 T
-C TestArityErrorsAreAtTheCall@913f6d57
+C arity_position_015@913f6d57
 A check main.nomi
 E 1
 N 0
@@ -837,7 +837,7 @@ T    |
 T 33 |   _ = add(1, a: 2)
 T    |       ^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@91f98389
+C arity_position_016@91f98389
 A check main.nomi
 E 1
 N 0
@@ -892,7 +892,7 @@ T    |
 T 33 |   _ = Decimal.sqrt(1d)
 T    |       ^^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@97855fae
+C arity_position_017@97855fae
 A check main.nomi
 E 1
 N 0
@@ -947,7 +947,7 @@ T    |
 T 33 |   _ = f()
 T    |       ^^^
 T
-C TestArityErrorsAreAtTheCall@ade39bcd
+C arity_position_018@ade39bcd
 A check main.nomi
 E 1
 N 0
@@ -1002,7 +1002,7 @@ T    |
 T 33 |   _ = Decimal.round(1d)
 T    |       ^^^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@b0ba88e5
+C arity_position_019@b0ba88e5
 A check main.nomi
 E 1
 N 0
@@ -1051,7 +1051,7 @@ T    |
 T 33 |       io.print()
 T    |       ^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@bd1c40ec
+C arity_position_020@bd1c40ec
 A check main.nomi
 E 1
 N 0
@@ -1106,7 +1106,7 @@ T    |
 T 33 |   _ = P.get()
 T    |       ^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@da988ea3
+C arity_position_021@da988ea3
 A check main.nomi
 E 1
 N 0
@@ -1161,7 +1161,7 @@ T    |
 T 33 |   _ = Display.to_string()
 T    |       ^^^^^^^^^^^^^^^^^^^
 T
-C TestArityErrorsAreAtTheCall@dfbb0738
+C arity_position_022@dfbb0738
 A check main.nomi
 E 1
 N 0
@@ -1216,7 +1216,7 @@ T    |
 T 33 |   _ = opt()
 T    |       ^^^^^
 T
-C TestArityErrorsAreAtTheCall@dfebe020
+C arity_position_023@dfebe020
 A check main.nomi
 E 1
 N 0
@@ -1271,7 +1271,7 @@ T    |
 T 33 |   _ = 1 |> add(2, 3)
 T    |                   ^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@22a0d72d
+C arity_position_024@22a0d72d
 A check main.nomi
 E 1
 N 0
@@ -1299,7 +1299,7 @@ T 5 |   assert true
 T   |          ^^^^
 T   = help: the Bool literal is 'True'
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@8c72b6cd
+C arity_position_025@8c72b6cd
 A check main.nomi
 E 1
 N 0
@@ -1321,7 +1321,7 @@ T   |
 T 6 |   _ = Q({x: 1}, 2)
 T   |                 ^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@952894b5
+C arity_position_026@952894b5
 A check main.nomi
 E 1
 N 0
@@ -1344,7 +1344,7 @@ T   |
 T 7 |   _ = g()
 T   |       ^^^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@9bb34433
+C arity_position_027@9bb34433
 A check main.nomi
 E 1
 N 0
@@ -1362,7 +1362,7 @@ T   |
 T 2 |   h(1)
 T   |   ^^^^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@a0aff65a
+C arity_position_028@a0aff65a
 A check main.nomi
 E 1
 N 0
@@ -1381,7 +1381,7 @@ T   |
 T 3 |   _ = g(1, 2)
 T   |            ^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@b65976de
+C arity_position_029@b65976de
 A check main.nomi
 E 1
 N 0
@@ -1403,7 +1403,7 @@ T   |
 T 6 |   _ = middle(1)
 T   |       ^^^^^^^^^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@c6f69130
+C arity_position_030@c6f69130
 A check main.nomi
 E 1
 N 0
@@ -1422,7 +1422,7 @@ T   |
 T 3 |   _ = g()
 T   |       ^^^
 T
-C TestArityErrorsOfOtherCalleesAreAtTheCall@ffab6084
+C arity_position_031@ffab6084
 A check main.nomi
 E 1
 N 0

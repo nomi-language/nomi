@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestLocalQualifierFamily_APatternCannotBindAOncesName@e7a099c8
+C localqualifier_family_001@e7a099c8
 A run entry.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 15 |         Some(tool) -> tool.run(2)
 T    |              ^^^^
 T    = help: to compare with it, bind `value` here and add `when value == tool`
 T
-C TestLocalQualifierFamily_ATypeOrInterfaceNameIsNoBinding@8100e7e0
+C localqualifier_family_002@8100e7e0
 A run entry.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T    |
 T 13 |     Shape.print("hi")
 T    |           ^^^^^
 T
-C TestLocalQualifierFamily_ATypeOrInterfaceNameIsNoBinding@ecc8b015
+C localqualifier_family_003@ecc8b015
 A run entry.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T   |
 T 9 |     String.print("hi")
 T   |            ^^^^^
 T
-C TestLocalQualifierFamily_ModuleFunction@bac5e15c
+C localqualifier_family_004@bac5e15c
 A run main.nomi
 E 0
 N 0
@@ -213,7 +213,7 @@ T 20
 T 20
 T 21
 T
-C TestLocalQualifierFamily_Once@2b92ee6f
+C localqualifier_family_005@2b92ee6f
 A run main.nomi
 E 0
 N 0
@@ -307,7 +307,7 @@ T 20
 T 20
 T 23
 T
-C TestLocalQualifierFamily_SiblingFileAlias@61964f5b
+C localqualifier_family_006@61964f5b
 A run main.nomi
 E 0
 N 0
@@ -412,7 +412,7 @@ T 15
 T 15
 T 25
 T
-C TestLocalQualifierFamily_StdImportAlias@713f5ed3
+C localqualifier_family_007@713f5ed3
 A run main.nomi
 E 0
 N 0

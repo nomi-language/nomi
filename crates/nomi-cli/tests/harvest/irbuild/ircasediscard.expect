@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRCaseDiscard_EffectsWithoutResultStorage@5b37af65
+C ircasediscard_001@5b37af65
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ T subject
 T other
 T after
 T
-C TestIRCaseDiscard_ListPayloadThenClosure@a97bb125
+C ircasediscard_002@a97bb125
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 T Some([2])
 T Some([1, 2])
 T
-C TestIRCaseDiscard_NestedGuardedScopes@34d8868d
+C ircasediscard_003@34d8868d
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ T outer
 T done
 T after
 T
-C TestIRCaseDiscard_OperandKeepsResultBeforeSubject@db7fda96
+C ircasediscard_004@db7fda96
 A run main.nomi
 E 0
 N 0

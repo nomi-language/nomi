@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21
+C task_lifetime_positions_001@2ed08c21
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 7 |   concurrent scope
 T   |   ^^^^^^^^^^
 T
-C TestTaskLifetime_AwaitIsFoundInEveryPosition@42a613d9
+C task_lifetime_positions_002@42a613d9
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_AwaitIsFoundInEveryPosition@5797d21b
+C task_lifetime_positions_003@5797d21b
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_AwaitIsFoundInEveryPosition@6e2d30ff
+C task_lifetime_positions_004@6e2d30ff
 A check main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_AwaitIsFoundInEveryPosition@f58d989a
+C task_lifetime_positions_005@f58d989a
 A check main.nomi
 E 1
 N 0
@@ -128,7 +128,7 @@ T   |
 T 8 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@0248df54
+C task_lifetime_positions_006@0248df54
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@07db72b4
+C task_lifetime_positions_007@07db72b4
 A check main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@175c8d90
+C task_lifetime_positions_008@175c8d90
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 8 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@40eee6f6
+C task_lifetime_positions_009@40eee6f6
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T   |
 T 8 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@4719b019
+C task_lifetime_positions_010@4719b019
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@56d61dd3
+C task_lifetime_positions_011@56d61dd3
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@5b60344c
+C task_lifetime_positions_012@5b60344c
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@6cc04e71
+C task_lifetime_positions_013@6cc04e71
 A check main.nomi
 E 1
 N 0
@@ -324,7 +324,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@9953c995
+C task_lifetime_positions_014@9953c995
 A check main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T   |
 T 6 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@b083ad37
+C task_lifetime_positions_015@b083ad37
 A check main.nomi
 E 1
 N 0
@@ -368,7 +368,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@b51594d3
+C task_lifetime_positions_016@b51594d3
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T   |
 T 6 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@ca83fc1a
+C task_lifetime_positions_017@ca83fc1a
 A check main.nomi
 E 1
 N 0
@@ -414,7 +414,7 @@ T   |
 T 5 |     Task.spawn(scope, fn -> 42)
 T   |               ^
 T
-C TestTaskLifetime_EscapeIsFoundInEveryPosition@e89c8d0d
+C task_lifetime_positions_018@e89c8d0d
 A check main.nomi
 E 1
 N 0

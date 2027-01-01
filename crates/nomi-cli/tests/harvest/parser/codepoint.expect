@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@160bd44b
+C codepoint_001@160bd44b
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     Some('é') -> 1
 T   |          ^^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@19fa3699
+C codepoint_002@19fa3699
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 1 | x = 'a
 T   |     ^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@388267ae
+C codepoint_003@388267ae
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | x = ''
 T   |     ^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@a00716f5
+C codepoint_004@a00716f5
 A check main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T   |
 T 1 | x = 'ab'
 T   |     ^^^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@a717a79d
+C codepoint_005@a717a79d
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T   |
 T 2 |     'ab' -> 1
 T   |     ^^^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@bcb82ef5
+C codepoint_006@bcb82ef5
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 1 | x = 'é'
 T   |     ^^^
 T
-C TestCodepointLiteralErrorsReportTheLexerDiagnosis@d583879d
+C codepoint_007@d583879d
 A check main.nomi
 E 1
 N 0

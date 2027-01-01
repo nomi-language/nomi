@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 3
 failing 0
-C TestBlockBindingBranches_RunInTests@1b51ded2
+C blockbinding_001@1b51ded2
 A test --all --timeout 0 blocks_test.nomi
 E 0
 N 3
@@ -51,7 +51,7 @@ T ok blocks_test.nomi :: a case tail
 T ok blocks_test.nomi :: a block tail whose own tail branches
 T test result: ok. 3 passed, 0 failed
 T
-C TestBlockBindingDecline_IsReportedAtTheStatement@76d38b3c
+C blockbinding_002@76d38b3c
 A run main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 T 1
 T 1
 T
-C TestBlockBinding_ABlockEndingInABindingRuns@1b8f415c
+C blockbinding_003@1b8f415c
 A run main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 T inner 2
 T 1
 T
-C TestBlockBinding_UnreadShadowAtTheEndIsNeverRead@5093e73c
+C blockbinding_004@5093e73c
 A run main.nomi
 E 1
 N 0

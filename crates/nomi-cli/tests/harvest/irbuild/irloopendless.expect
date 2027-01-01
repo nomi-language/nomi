@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 3
 failing 1
-C TestIRLoopEndless_InALambda@4d5f9a83
+C irloopendless_001@4d5f9a83
 A run main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T spin 2
 T --- stderr ---
 T line 6: `NonZeroInt.option_from(n - limit)` found nothing
 T
-C TestIRLoopEndless_ReturnAndContinueGoRound@a183a56d
+C irloopendless_002@a183a56d
 A run main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T n 5
 T --- stderr ---
 T line 11: `NonZeroInt.option_from(n - 5)` found nothing
 T
-C TestIRLoopEndless_TestBodies@215873fd
+C irloopendless_003@215873fd
 A test --all --timeout 0 endless_test.nomi
 E 1
 N 3
@@ -130,7 +130,7 @@ T   arm
 T   line 26: `NonZeroInt.option_from(1 - 1)` found nothing
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestIRLoopEndless_ValuePositions@2ba4467c
+C irloopendless_004@2ba4467c
 A run main.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ S
 T --- stderr ---
 T line 34: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@4db8e576
+C irloopendless_005@4db8e576
 A run main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T count 5
 T --- stderr ---
 T line 6: `NonZeroInt.option_from(limit - n)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@51e8b64d
+C irloopendless_006@51e8b64d
 A run main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T bound 2
 T --- stderr ---
 T line 14: `NonZeroInt.option_from(2 - n)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@5d98c951
+C irloopendless_007@5d98c951
 A run main.nomi
 E 1
 N 0
@@ -496,7 +496,7 @@ S
 T --- stderr ---
 T line 46: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@80a135a3
+C irloopendless_008@80a135a3
 A run main.nomi
 E 1
 N 0
@@ -590,7 +590,7 @@ T inner 3
 T --- stderr ---
 T line 58: `NonZeroInt.option_from(3 - j)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@e7b9ac41
+C irloopendless_009@e7b9ac41
 A run main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T first
 T --- stderr ---
 T line 26: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRLoopEndless_ValuePositions@e7d1a9b5
+C irloopendless_010@e7d1a9b5
 A run main.nomi
 E 1
 N 0
@@ -768,7 +768,7 @@ T 10
 T --- stderr ---
 T line 68: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRLoopEndless_WorkerLoopEndsByATrap@cc4cfad5
+C irloopendless_011@cc4cfad5
 A run main.nomi
 E 1
 N 0

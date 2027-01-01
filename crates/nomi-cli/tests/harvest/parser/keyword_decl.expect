@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestParseKeywordDeclNamesNoType@2d8a42e2
+C keyword_decl_001@2d8a42e2
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | derive Debug for Point
 T   | ^^^^^^
 T
-C TestParseKeywordDeclNamesNoType@433afbd9
+C keyword_decl_002@433afbd9
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | phrase Hi `Hi`
 T   |        ^^
 T
-C TestParseKeywordDeclNamesNoType@a2c4e825
+C keyword_decl_003@a2c4e825
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | noun Hi `Hi`
 T   |      ^^
 T
-C TestParseKeywordDeclPositions@2bbda41d
+C keyword_decl_004@2bbda41d
 A check main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T 1 | phrase hi `Hi {$name}`
 T   |                ^^^^^
 T   = help: `hi` takes no parameters
 T
-C TestParseKeywordDeclPositions@5418e9a9
+C keyword_decl_005@5418e9a9
 A check main.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T 2 | pub phrase status(state: Status) `
 T   |                          ^^^^^^
 T   = help: import `std::http.Status` or `std::process.Status`
 T
-C TestParseKeywordDeclRefusals@899f4037
+C keyword_decl_006@899f4037
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |
 T 1 | phrase hi Mf2`Hi`
 T   |           ^
 T
-C TestParseKeywordDeclRefusals@9b06a961
+C keyword_decl_007@9b06a961
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 1 | pub strct Point {
 T   |     ^^^^^
 T
-C TestParseKeywordDeclRefusals@dd670490
+C keyword_decl_008@dd670490
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T   |
 T 1 | phrase hi(n: Int) `{$n}
 T   |                   ^^^^
 T
-C TestParseKeywordDeclRefusals@e2bcaabd
+C keyword_decl_009@e2bcaabd
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 1 | noun show `
 T   |           ^
 T
-C TestParseKeywordDeclRefusals@ee0846cd
+C keyword_decl_010@ee0846cd
 A check main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T   |
 T 1 | phrase hi "Hi"
 T   |           ^^^^
 T
-C TestParseKeywordDeclRefusals@f0fca387
+C keyword_decl_011@f0fca387
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 1 | noun item Mf2`{{item}}`
 T   |           ^
 T
-C TestParseKeywordDeclRefusals@f68c64ed
+C keyword_decl_012@f68c64ed
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 4 |     `Hi`
 T   |     ^^^^
 T
-C TestParseKeywordDeclRefusals@fda09754
+C keyword_decl_013@fda09754
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T   |
 T 1 | phrase hi `Hi` 3
 T   |                ^
 T
-C TestParseKeywordDeclarations@2eb12385
+C keyword_decl_014@2eb12385
 A check main.nomi
 E 0
 N 0
@@ -248,7 +248,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseKeywordDeclarations@64318106
+C keyword_decl_015@64318106
 A check main.nomi
 E 1
 N 0
@@ -265,7 +265,7 @@ T 1 | query user_by_email(email: String) -> Option<User> `select 1`
 T   | ^^^^^
 T   = help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows: `phrase`, `noun` or `embed`
 T
-C TestParseKeywordDeclarations@64a66578
+C keyword_decl_016@64a66578
 A check main.nomi
 E 0
 N 0
@@ -276,7 +276,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseKeywordDeclarations@8d946fbb
+C keyword_decl_017@8d946fbb
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 1 | phrase status(state: Status) `
 T   |                      ^^^^^^
 T   = help: import `std::http.Status` or `std::process.Status`
 T
-C TestParseKeywordDeclarations@db115c96
+C keyword_decl_018@db115c96
 A check main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseMultiLineKeywordDeclBody@4ced05cb
+C keyword_decl_019@4ced05cb
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestInterfaceFunctionValue_MeetsTheExpectedFunction@0a6c18a7
+C pipe_head_param_001@0a6c18a7
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_ABoundValueConvertsAsTheArgumentDoes@495e6e3e
+C pipe_head_param_002@495e6e3e
 A check main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_ABoundValueConvertsAsTheArgumentDoes@e45a7f7b
+C pipe_head_param_003@e45a7f7b
 A check main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@02062b3f
+C pipe_head_param_004@02062b3f
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@09f79b04
+C pipe_head_param_005@09f79b04
 A check main.nomi
 E 0
 N 0
@@ -173,7 +173,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@1e9a2e01
+C pipe_head_param_006@1e9a2e01
 A check main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@207dc2e5
+C pipe_head_param_007@207dc2e5
 A check main.nomi
 E 0
 N 0
@@ -263,7 +263,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@2c1fd03a
+C pipe_head_param_008@2c1fd03a
 A check main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@2cffec33
+C pipe_head_param_009@2cffec33
 A check main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T    |
 T 34 |     _ = run(parse_in, "1")
 T    |             ^^^^^^^^
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@4bded03b
+C pipe_head_param_010@4bded03b
 A check main.nomi
 E 0
 N 0
@@ -403,7 +403,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@4ebf3521
+C pipe_head_param_011@4ebf3521
 A check main.nomi
 E 1
 N 0
@@ -454,7 +454,7 @@ T 34 |     _ = parse_in |> run("1")
 T    |                     ^^^
 T    = note: the piped value is (String, Int) -> Option<Int>: main.nomi:34:9
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@6c7ae24e
+C pipe_head_param_012@6c7ae24e
 A check main.nomi
 E 0
 N 0
@@ -499,7 +499,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@6f6cb756
+C pipe_head_param_013@6f6cb756
 A check main.nomi
 E 0
 N 0
@@ -544,7 +544,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@89445bd3
+C pipe_head_param_014@89445bd3
 A check main.nomi
 E 0
 N 0
@@ -589,7 +589,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@9d647288
+C pipe_head_param_015@9d647288
 A check main.nomi
 E 0
 N 0
@@ -634,7 +634,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@cf696825
+C pipe_head_param_016@cf696825
 A check main.nomi
 E 0
 N 0
@@ -679,7 +679,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes@f4fbd874
+C pipe_head_param_017@f4fbd874
 A check main.nomi
 E 0
 N 0
@@ -724,7 +724,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@414c9185
+C pipe_head_param_018@414c9185
 A check main.nomi
 E 0
 N 0
@@ -765,7 +765,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@53e812e7
+C pipe_head_param_019@53e812e7
 A check main.nomi
 E 0
 N 0
@@ -806,7 +806,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@a50fc90c
+C pipe_head_param_020@a50fc90c
 A check main.nomi
 E 0
 N 0
@@ -847,7 +847,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@c873511f
+C pipe_head_param_021@c873511f
 A check main.nomi
 E 0
 N 0
@@ -888,7 +888,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@ce00e17a
+C pipe_head_param_022@ce00e17a
 A check main.nomi
 E 0
 N 0
@@ -929,7 +929,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@effca8db
+C pipe_head_param_023@effca8db
 A check main.nomi
 E 0
 N 0
@@ -970,7 +970,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeHead_IsCheckedAsTheStagesFirstArgument@fae3b3a2
+C pipe_head_param_024@fae3b3a2
 A check main.nomi
 E 0
 N 0

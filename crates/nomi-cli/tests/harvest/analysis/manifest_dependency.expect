@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestDependencyManifest_ADependencyOfADependency@4fb2312e
+C manifest_dependency_001@4fb2312e
 A check app/main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T 4 | [tool]
 T   | ^^^^^^
 T   = note: [dependencies] kit of <dir>/mid/nomi.toml names this package, which the project reaches through its [dependencies] mid: mid/nomi.toml:5:1
 T
-C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@8ded4d08
+C manifest_dependency_002@8ded4d08
 A check app/main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T 5 | effects = ["fs"]
 T   | ^^^^^^^^^^^^^^^^
 T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
-C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@c2f21dea
+C manifest_dependency_003@c2f21dea
 A check app/main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 1 | [package]
 T   | ^^^^^^^^^
 T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
-C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@e42efa9d
+C manifest_dependency_004@e42efa9d
 A check app/main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T 3 | authors = ["me"]
 T   | ^^^^^^^^^^^^^^^^
 T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
-C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@ed4d5089
+C manifest_dependency_005@ed4d5089
 A check app/main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T 4 | [dependancies]
 T   | ^^^^^^^^^^^^^^
 T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
-C TestDependencyManifest_AFetchedDependencyIsCheckedAndOffersNoFix@fd539f3c
+C manifest_dependency_006@fd539f3c
 A check app/main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 1 | import
 T   | ^^^^^^
 T
-C TestDependencyManifest_AMemberInErrorStopsAnotherMembersBuild@3df0d31e
+C manifest_dependency_007@3df0d31e
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T 4 | [dependency]
 T   | ^^^^^^^^^^^^
 T   = note: members entry "shop" of <dir>/ws/nomi-workspace.toml names this package: ws/nomi-workspace.toml:3:5
 T
-C TestDependencyManifest_AMemberInErrorStopsAnotherMembersBuild@5208a544
+C manifest_dependency_008@5208a544
 A check ws/billing/main.nomi
 E 1
 N 0
@@ -340,7 +340,7 @@ T 1 | [dependencies]
 T   | ^
 T   = note: members entry "shop" of <dir>/ws/nomi-workspace.toml names this package: ws/nomi-workspace.toml:3:5
 T
-C TestDependencyManifest_AValidDependencyWithToolTablesAndEffectsBuilds@26bb0889
+C manifest_dependency_009@26bb0889
 A check app/main.nomi
 E 0
 N 0

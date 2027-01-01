@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestPipeStage_ExpectedTypeStillRejectsALiteralThatDoesNotFit@49dca0d1
+C pipe_expected_seed_001@49dca0d1
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 6 |     Some(1) |> Option.map(fn x -> {y: x})
 T   |                                   ^
 T
-C TestPipeStage_ExpectedTypeStillRejectsALiteralThatDoesNotFit@74908f05
+C pipe_expected_seed_002@74908f05
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T   |
 T 6 |     Option.map(Some(1), fn x -> {y: x})
 T   |                                 ^
 T
-C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@22bea39f
+C pipe_expected_seed_003@22bea39f
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@2c657aed
+C pipe_expected_seed_004@2c657aed
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_TakesTheExpectedTypeAsTheDirectCallDoes@66926b2c
+C pipe_expected_seed_005@66926b2c
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestCommitDiscardingOnPurposeSettles@849186fd
+C resources_001@849186fd
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestCommitIsNotNeededOnAFailurePath@e7249710
+C resources_002@e7249710
 A check main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestCommitMissingAtTheEndOfAUnitFunctionIsAnError@01e52427
+C resources_003@01e52427
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 7 |     must Writer.write_text(w, "x")
 T   |     ^^^^
 T
-C TestCommitMissingOnOkIsAnError@2530f257
+C resources_004@2530f257
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T   |
 T 8 |     Ok(Unit)
 T   |     ^^
 T
-C TestCommitMissingOnOneBranchIsAnErrorThere@02c48ff8
+C resources_005@02c48ff8
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 9 |         return Ok(Unit)
 T   |         ^^^^^^
 T
-C TestCommitNotNeededAfterACommittingRelease@51755f92
+C resources_006@51755f92
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestCommitOnEveryBranchIsAccepted@5d92bda8
+C resources_007@5d92bda8
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestCommitOnTheSuccessPathIsAccepted@d7179387
+C resources_008@d7179387
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseADirectReaderOrWriterIsNoAcquisition@96516bfd
+C resources_009@96516bfd
 A check main.nomi
 E 1
 N 0
@@ -333,7 +333,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseADirectReturnAcquires@7e73ac6d
+C resources_010@7e73ac6d
 A check main.nomi
 E 1
 N 0
@@ -433,7 +433,7 @@ T    |
 T 41 |     _ = lock("a")
 T    |     ^
 T
-C TestReleaseAPathThatDropsAHandedOnValueIsAnError@15d33f21
+C resources_011@15d33f21
 A check main.nomi
 E 1
 N 0
@@ -471,7 +471,7 @@ T   |
 T 8 |         return Ok(None)
 T   |         ^^^^^^
 T
-C TestReleaseAPathThatDropsAHandedOnValueIsAnError@5d1f759a
+C resources_012@5d1f759a
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T   |
 T 7 |         return Ok(None)
 T   |         ^^^^^^
 T
-C TestReleaseAPathThatDropsAHandedOnValueIsAnError@9bacac12
+C resources_013@9bacac12
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T   |
 T 8 |         0 -> Ok(None)
 T   |              ^^
 T
-C TestReleaseAPathThatDropsAHandedOnValueIsAnError@e7bf4d0f
+C resources_014@e7bf4d0f
 A check main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T   |
 T 6 |     if want then Ok(Some(r)) else Ok(None)
 T   |                                   ^^
 T
-C TestReleaseAViewOfAResourceIsNotAnAcquisition@10488530
+C resources_015@10488530
 A check main.nomi
 E 1
 N 0
@@ -633,7 +633,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseAcquisitionAsAValueIsHandedOn@55db5489
+C resources_016@55db5489
 A check main.nomi
 E 1
 N 0
@@ -665,7 +665,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseCaseArmBindsAnAcquisition@e7a69362
+C resources_017@e7a69362
 A check main.nomi
 E 1
 N 0
@@ -710,7 +710,7 @@ T   |
 T 6 |         Ok(r) -> Reader.read_all_text(r)
 T   |            ^
 T
-C TestReleaseDeferredInAnEntryBootMayLeaveInTheApp@2cb197a4
+C resources_018@2cb197a4
 A check main.nomi
 E 1
 N 0
@@ -755,7 +755,7 @@ T 11 |         defer Reader.close_quietly(r)
 T    |         ^^^^^
 T    = note: `r` leaves the block here: main.nomi:12:9
 T
-C TestReleaseDeferredInAnEntryBootMayLeaveInTheApp@aaa67c3b
+C resources_019@aaa67c3b
 A check main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseDeferredIsAccepted@c4145462
+C resources_020@c4145462
 A check main.nomi
 E 1
 N 0
@@ -819,7 +819,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseDeferredValueCapturedByAReturnedLambdaIsAnError@7861da6c
+C resources_021@7861da6c
 A check main.nomi
 E 1
 N 0
@@ -855,7 +855,7 @@ T 6 |     defer Reader.close_quietly(r)
 T   |     ^^^^^
 T   = note: `r` leaves the block here: main.nomi:7:35
 T
-C TestReleaseDeferredValueInAReturnedStructIsAnError@c0e8c70a
+C resources_022@c0e8c70a
 A check main.nomi
 E 1
 N 0
@@ -910,7 +910,7 @@ T 18 |     defer Reader.close_quietly(r)
 T    |     ^^^^^
 T    = note: `r` leaves the block here: main.nomi:19:21
 T
-C TestReleaseDeferredValueLeavingACaseBranchIsAnError@22d90a3d
+C resources_023@22d90a3d
 A check main.nomi
 E 1
 N 0
@@ -965,7 +965,7 @@ T 22 |             defer Reader.close_quietly(db.reader)
 T    |             ^^^^^
 T    = note: `db` leaves the block here: main.nomi:23:13
 T
-C TestReleaseDeferredValueReturnedIsAnError@076af20a
+C resources_024@076af20a
 A check main.nomi
 E 1
 N 0
@@ -1029,7 +1029,7 @@ T 20 |     defer Reader.close_quietly(r)
 T    |     ^^^^^
 T    = note: `r` leaves the block here: main.nomi:21:5
 T
-C TestReleaseDeferredValueUsedInItsBlockIsAccepted@71dd7013
+C resources_025@71dd7013
 A check main.nomi
 E 1
 N 0
@@ -1088,7 +1088,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseDiscardedAcquisitionIsAnError@f8f44291
+C resources_026@f8f44291
 A check main.nomi
 E 1
 N 0
@@ -1159,7 +1159,7 @@ T    |
 T 18 |     _ = try fs.open(path)
 T    |     ^
 T
-C TestReleaseDiscardedWriterFixCommits@e28df214
+C resources_027@e28df214
 A check main.nomi
 E 1
 N 0
@@ -1199,7 +1199,7 @@ T   |
 T 5 |     _ = try fs.create(path)
 T   |     ^
 T
-C TestReleaseDoesNotApplyToStandardStreamsOrMemory@5b6b6ad8
+C resources_028@5b6b6ad8
 A check main.nomi
 E 1
 N 0
@@ -1229,7 +1229,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                       ^^^^^
 T
-C TestReleaseEveryPathHandingOnIsAccepted@c60de567
+C resources_029@c60de567
 A check main.nomi
 E 1
 N 0
@@ -1309,7 +1309,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseFixDefersAndCommits@0b27f5ef
+C resources_030@0b27f5ef
 A check main.nomi
 E 1
 N 0
@@ -1344,7 +1344,7 @@ T   |
 T 5 |     w = try fs.create(path)
 T   |     ^
 T
-C TestReleaseHandedOnIsAccepted@03cda3b8
+C resources_031@03cda3b8
 A check main.nomi
 E 1
 N 0
@@ -1402,7 +1402,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestReleaseInATestBodyAndALambda@03ebb4bf
+C resources_032@03ebb4bf
 A check main.nomi
 E 1
 N 0
@@ -1455,7 +1455,7 @@ T    |
 T 12 |     r = try fs.open("a")
 T    |     ^
 T
-C TestReleaseMissingDeferIsAnError@6b09f0e4
+C resources_033@6b09f0e4
 A check main.nomi
 E 1
 N 0
@@ -1489,7 +1489,7 @@ T   |
 T 5 |     r = try fs.open(path)
 T   |     ^
 T
-C TestReleaseOnlyTheBindingsBlockDefers@2bcbb350
+C resources_034@2bcbb350
 A check main.nomi
 E 1
 N 0
@@ -1526,7 +1526,7 @@ T   |
 T 5 |     r = try fs.open(path)
 T   |     ^
 T
-C TestReleasePassingToACallIsAUse@b87d1f2b
+C resources_035@b87d1f2b
 A check main.nomi
 E 1
 N 0
@@ -1565,7 +1565,7 @@ T    |
 T 10 |     r = try fs.open(path)
 T    |     ^
 T
-C TestReleaseStreamedResponse@7106e311
+C resources_036@7106e311
 A check main.nomi
 E 1
 N 0
@@ -1625,7 +1625,7 @@ T    |
 T 14 |     response = try http.stream(Request{url:})
 T    |     ^^^^^^^^
 T
-C TestReleaseUserType@efbfa014
+C resources_037@efbfa014
 A check main.nomi
 E 1
 N 0

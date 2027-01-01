@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@065878ab
+C block_expected_type_001@065878ab
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T    |
 T 12 |         b = .Circle(2)
 T    |             ^
 T
-C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@4c327f13
+C block_expected_type_002@4c327f13
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T    |
 T 12 |         b = .Circle(2)
 T    |             ^
 T
-C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@7b229976
+C block_expected_type_003@7b229976
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T    |
 T 11 |     b = .Circle(2)
 T    |         ^
 T
-C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@a0a4eee6
+C block_expected_type_004@a0a4eee6
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T    |
 T 13 |             b = .Circle(2)
 T    |                 ^
 T
-C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@e5706c25
+C block_expected_type_005@e5706c25
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T    |
 T 11 |     b = .Circle(2)
 T    |         ^
 T
-C TestBlockExpectedType_ReachesTheTail@aeb259d5
+C block_expected_type_006@aeb259d5
 A check main.nomi
 E 0
 N 0

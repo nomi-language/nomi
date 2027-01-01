@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestSiblingGenericImplFunction_ImportCycle@df6d4308
+C sibling_generic_method_001@df6d4308
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ T Pod{item: (1, "x")}
 T Cell{v: (1, "r")}
 T Pod{item: (2, True)}
 T
-C TestSiblingGenericImplFunction_Runs@223ac845
+C sibling_generic_method_002@223ac845
 A run main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 T (1, 1)
 T ("a", "a")
 T
-C TestSiblingGenericImplFunction_Runs@23742584
+C sibling_generic_method_003@23742584
 A run main.nomi
 E 0
 N 0
@@ -230,7 +230,7 @@ S
 T 9
 T "b"
 T
-C TestSiblingGenericImplFunction_Runs@23cf729b
+C sibling_generic_method_004@23cf729b
 A run main.nomi
 E 0
 N 0
@@ -309,7 +309,7 @@ S
 T (Box{value: 1}, "x")
 T (Box{value: 1}, 2)
 T
-C TestSiblingGenericImplFunction_Runs@32c3d0a5
+C sibling_generic_method_005@32c3d0a5
 A run main.nomi
 E 0
 N 0
@@ -389,7 +389,7 @@ S
 T Wrap{v: 4}
 T Wrap{v: "3"}
 T
-C TestSiblingGenericImplFunction_Runs@33043366
+C sibling_generic_method_006@33043366
 A run main.nomi
 E 0
 N 0
@@ -466,7 +466,7 @@ S
 S
 T 6
 T
-C TestSiblingGenericImplFunction_Runs@36f3c333
+C sibling_generic_method_007@36f3c333
 A run main.nomi
 E 0
 N 0
@@ -543,7 +543,7 @@ S
 S
 T 2.5
 T
-C TestSiblingGenericImplFunction_Runs@6f4d6e3b
+C sibling_generic_method_008@6f4d6e3b
 A run main.nomi
 E 0
 N 0
@@ -622,7 +622,7 @@ S
 T "s"
 T 2
 T
-C TestSiblingGenericImplFunction_Runs@98edbb7c
+C sibling_generic_method_009@98edbb7c
 A run main.nomi
 E 0
 N 0
@@ -705,7 +705,7 @@ T 7
 T [1, 2]
 T Wrap{v: True}
 T
-C TestSiblingGenericImplFunction_Runs@b300d28e
+C sibling_generic_method_010@b300d28e
 A run main.nomi
 E 0
 N 0
@@ -784,7 +784,7 @@ S
 T ("p", 2)
 T (True, 5)
 T
-C TestSiblingGenericImplFunction_Runs@ee6eb1d2
+C sibling_generic_method_011@ee6eb1d2
 A run main.nomi
 E 0
 N 0
@@ -861,7 +861,7 @@ S
 S
 T (Wrap{v: 1}, Wrap{v: 1})
 T
-C TestStdModuleQualifiedOwnFamily_Runs@407fbb28
+C sibling_generic_method_012@407fbb28
 A run main.nomi
 E 0
 N 0

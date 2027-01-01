@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestDefaultSelfBound_HolesOfSelfRenderByTheImplementor@d9e7f2dd
+C default_self_bound_001@d9e7f2dd
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T 250 g (250, 1) {v: 250}
 T
-C TestDefaultSelfBound_ImplWithTheBoundCannotOverrideAFinalDefault@0b167975
+C default_self_bound_002@0b167975
 A run main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T    |
 T 24 |     fn format(_s: Shown) -> String
 T    |        ^^^^^^
 T
-C TestDefaultSelfBound_ImplWithoutTheBoundMustWriteTheFunction@bd00144e
+C default_self_bound_003@bd00144e
 A run main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T    | ^^^^^^^^^^^^^^^^^^^^
 T    = help: implement Display for Plain, or write `fn format` in this impl
 T    = note: 'format' is declared here: main.nomi:6:8
 T
-C TestDefaultSelfBound_OnlyOnADefaultFunction@0554df56
+C default_self_bound_004@0554df56
 A run main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T   |
 T 1 | fn top(x: Int) -> Int where self: Display
 T   |                             ^^^^
 T
-C TestDefaultSelfBound_OnlyOnADefaultFunction@f37e06ef
+C default_self_bound_005@f37e06ef
 A run main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T 2 |     fn label(scale: self) -> String where self: Display
 T   |                                           ^^^^
 T   = help: every implementor writes a required function, so the bound has nothing to restrict; drop it, or give `fn label` a default body that uses Display
 T
-C TestDefaultSelfBound_Runs@2dc5eebf
+C default_self_bound_006@2dc5eebf
 A run main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ T plain
 T a=shown
 T plain
 T
-C TestDefaultSelfBound_SeveralBoundsRun@f53bf8ed
+C default_self_bound_007@f53bf8ed
 A run main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S
 S
 T s3 3 [s3] False
 T
-C TestDefaultSelfBound_UnboundedDefaultsStayAdmitted@7bbf482f
+C default_self_bound_008@7bbf482f
 A run main.nomi
 E 0
 N 0
@@ -338,7 +338,7 @@ S
 T hi bare Bare(1) True
 T hi bare Bare(2) True
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@3433fc0c
+C default_self_bound_009@3433fc0c
 A run main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S end
 S
 S
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@5c0f69ac
+C default_self_bound_010@5c0f69ac
 A run main.nomi
 E 0
 N 0
@@ -374,7 +374,7 @@ S end
 S
 S
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@5e74ac82
+C default_self_bound_011@5e74ac82
 A run main.nomi
 E 1
 N 0
@@ -399,7 +399,7 @@ T 3 |         scale < scale
 T   |         ^^^^^
 T   = help: require it for this default only, so an implementor without Comparable writes the function itself: `fn format?(scale: self) -> Bool where self: Comparable`
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@780b0d2b
+C default_self_bound_012@780b0d2b
 A run main.nomi
 E 0
 N 0
@@ -417,7 +417,7 @@ S end
 S
 S
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@78541242
+C default_self_bound_013@78541242
 A run main.nomi
 E 0
 N 0
@@ -435,7 +435,7 @@ S end
 S
 S
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@8a809666
+C default_self_bound_014@8a809666
 A run main.nomi
 E 1
 N 0
@@ -460,7 +460,7 @@ T 3 |         "${scale}"
 T   |            ^^^^^
 T   = help: require it for this default only, so an implementor without Display writes the function itself: `fn format(scale: self) -> String where self: Display`
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@99673c77
+C default_self_bound_015@99673c77
 A run main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T 3 |         scale |> Display.to_string()
 T   |         ^^^^^
 T   = help: require it for this default only, so an implementor without Display writes the function itself: `fn format(scale: self) -> String where self: Display`
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@cb12fba3
+C default_self_bound_016@cb12fba3
 A run main.nomi
 E 1
 N 0
@@ -510,7 +510,7 @@ T 3 |         Hashable.hash(scale)
 T   |                       ^^^^^
 T   = help: require it for this default only, so an implementor without Hashable writes the function itself: `fn format(scale: self) -> Int where self: Hashable`
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@eeca2727
+C default_self_bound_017@eeca2727
 A run main.nomi
 E 1
 N 0
@@ -535,7 +535,7 @@ T 3 |         Display.to_string(scale)
 T   |                           ^^^^^
 T   = help: require it for this default only, so an implementor without Display writes the function itself: `fn format(scale: self) -> String where self: Display`
 T
-C TestDefaultSelfBound_UnboundedUseIsAnError@f1786261
+C default_self_bound_018@f1786261
 A run main.nomi
 E 0
 N 0

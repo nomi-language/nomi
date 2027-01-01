@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestDotVariant_OpenExpectedTypeAsksForTheQualifiedVariant@1a2fcfa7
+C dot_variant_open_expected_001@1a2fcfa7
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 7 |   total = String.to_int(first) |> try Option.to_result(.SyntaxError)
 T   |                                                        ^
 T   = help: qualify the variant with its enum: `Error.SyntaxError`
 T
-C TestDotVariant_OpenExpectedTypeAsksForTheQualifiedVariant@b7dbf8e3
+C dot_variant_open_expected_002@b7dbf8e3
 A check main.nomi
 E 0
 N 0
@@ -50,7 +50,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_OwnTypeParameterIsNamed@57077913
+C dot_variant_open_expected_003@57077913
 A check main.nomi
 E 1
 N 0

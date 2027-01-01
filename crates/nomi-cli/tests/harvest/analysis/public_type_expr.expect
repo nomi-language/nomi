@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@0c07b4f9
+C public_type_expr_001@0c07b4f9
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T    |
 T 13 | pub fn exposed(s: {inner: Secret})
 T    |                           ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@2efc345a
+C public_type_expr_002@2efc345a
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T    |
 T 13 | pub fn exposed(s: Secret)
 T    |                   ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@313d24db
+C public_type_expr_003@313d24db
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T    |
 T 13 | pub fn exposed(s: List<Secret>)
 T    |                        ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@3ab44896
+C public_type_expr_004@3ab44896
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T    |
 T 13 | pub fn exposed(s: Hidden and Display)
 T    |                   ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@4acb0619
+C public_type_expr_005@4acb0619
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T    |
 T 13 | pub fn exposed(s: (Int, Secret))
 T    |                         ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@595a9d07
+C public_type_expr_006@595a9d07
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@606abb09
+C public_type_expr_007@606abb09
 A check main.nomi
 E 1
 N 0
@@ -207,7 +207,7 @@ T    |
 T 13 | pub fn exposed(s: (Int) -> Secret)
 T    |                            ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@7b39935c
+C public_type_expr_008@7b39935c
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T    |
 T 13 | pub fn exposed(s: (Secret) -> Int)
 T    |                    ^^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@bd7159ab
+C public_type_expr_009@bd7159ab
 A check main.nomi
 E 1
 N 0
@@ -267,7 +267,7 @@ T    |
 T 13 | pub fn exposed(s: Display and Named)
 T    |                               ^^^^^
 T
-C TestVisibility_APrivateTypeAnywhereInAPublicSignature@bff51e03
+C public_type_expr_010@bff51e03
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 434
 declared-cases 91
 failing 10
-C TestFrontEndAcceptsSoItLowers@004ce71d
+C lowering_gaps_001@004ce71d
 A run main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 3 |   _same = xs == xs
 T   |              ^^
 T
-C TestFrontEndAcceptsSoItLowers@017b96c6
+C lowering_gaps_002@017b96c6
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 7 |   address: Address = {street: "1 Main", city: "Bath", postcode: "BA1"}
 T   |                                                       ^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@01f409a6
+C lowering_gaps_003@01f409a6
 A run main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T   |
 T 7 |   io.print(Display.to_string(sum(1, a: 2)))
 T   |                              ^^^^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@02b12ea2
+C lowering_gaps_004@02b12ea2
 A run main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T    |
 T 10 |   _ = spawn_one()
 T    |   ^
 T
-C TestFrontEndAcceptsSoItLowers@03903976
+C lowering_gaps_005@03903976
 A run main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T   |
 T 2 |   _ = 1 is "one"
 T   |            ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@04329a04
+C lowering_gaps_006@04329a04
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -493,7 +493,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@04346328
+C lowering_gaps_007@04346328
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -802,7 +802,7 @@ T   False,6.5
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@04a399f1
+C lowering_gaps_008@04a399f1
 A run main.nomi
 E 0
 N 0
@@ -818,7 +818,7 @@ S
 T dbg line 4: 41 + 1 = 42
 T 42
 T
-C TestFrontEndAcceptsSoItLowers@051b5977
+C lowering_gaps_009@051b5977
 A run main.nomi
 E 0
 N 0
@@ -986,7 +986,7 @@ T [3, 7]
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@06160d6d
+C lowering_gaps_010@06160d6d
 A run main.nomi
 E 1
 N 0
@@ -1238,7 +1238,7 @@ T 113 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@066d50e6
+C lowering_gaps_011@066d50e6
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -1558,7 +1558,7 @@ T   False
 T   Circle(2)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@06fd9c3e
+C lowering_gaps_012@06fd9c3e
 A run main.nomi
 E 0
 N 0
@@ -1931,7 +1931,7 @@ T Lk1l{n: 3}
 T 4
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowers@080b01ba
+C lowering_gaps_013@080b01ba
 A run main.nomi
 E 0
 N 0
@@ -1948,7 +1948,7 @@ S
 S fn main() end
 S
 T
-C TestFrontEndAcceptsSoItLowers@0857d7c4
+C lowering_gaps_014@0857d7c4
 A run main.nomi
 E 0
 N 0
@@ -2127,7 +2127,7 @@ T 0
 T 2
 T Square(3)
 T
-C TestFrontEndAcceptsSoItLowers@091a1b05
+C lowering_gaps_015@091a1b05
 A run main.nomi
 E 1
 N 0
@@ -2165,7 +2165,7 @@ T   |
 T 8 |   dbg Startup.new()
 T   |               ^^^
 T
-C TestFrontEndAcceptsSoItLowers@0959319f
+C lowering_gaps_016@0959319f
 A run main.nomi
 E 0
 N 0
@@ -2207,7 +2207,7 @@ T 5
 T 5
 T 10
 T
-C TestFrontEndAcceptsSoItLowers@0a3a5e34
+C lowering_gaps_017@0a3a5e34
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -2326,7 +2326,7 @@ T   [Some(98), Some(98)]
 T   Circle(2)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@0bd7bdbd
+C lowering_gaps_018@0bd7bdbd
 A run main.nomi
 E 0
 N 0
@@ -2495,7 +2495,7 @@ T 0
 T "True"
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@0be14fc3
+C lowering_gaps_019@0be14fc3
 A run main.nomi
 E 1
 N 0
@@ -2517,7 +2517,7 @@ T   |
 T 2 |   Active {since: Int = "bad"}
 T   |                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@0e754507
+C lowering_gaps_020@0e754507
 A run main.nomi
 E 0
 N 0
@@ -2838,7 +2838,7 @@ T []
 T False
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@0f220259
+C lowering_gaps_021@0f220259
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -2959,7 +2959,7 @@ T   []
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@0fa37b48
+C lowering_gaps_022@0fa37b48
 A run main.nomi
 E 0
 N 0
@@ -3156,7 +3156,7 @@ T False
 T False
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@109e7655
+C lowering_gaps_023@109e7655
 A run main.nomi
 E 1
 N 0
@@ -3181,7 +3181,7 @@ T 9 |   _ = a < b
 T   |         ^
 T   = help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 T
-C TestFrontEndAcceptsSoItLowers@119875d6
+C lowering_gaps_024@119875d6
 A run main.nomi
 E 1
 N 0
@@ -3208,7 +3208,7 @@ T    |
 T 10 |   boot(startup)
 T    |   ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@14cbed72
+C lowering_gaps_025@14cbed72
 A run main.nomi
 E 0
 N 0
@@ -3548,7 +3548,7 @@ T Some([Codepoint(99), Codepoint(99)])
 T Codepoint(99)
 T Square(5)
 T
-C TestFrontEndAcceptsSoItLowers@16c50b34
+C lowering_gaps_026@16c50b34
 A run main.nomi
 E 1
 N 0
@@ -3586,7 +3586,7 @@ T   |
 T 8 |   c = Some
 T   |       ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@1787b66b
+C lowering_gaps_027@1787b66b
 A check main.nomi
 E 1
 N 0
@@ -3611,7 +3611,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestFrontEndAcceptsSoItLowers@17ef99cb
+C lowering_gaps_028@17ef99cb
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -3774,7 +3774,7 @@ T   2
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@19c4fca6
+C lowering_gaps_029@19c4fca6
 A run main.nomi
 E 1
 N 0
@@ -3796,7 +3796,7 @@ T   |
 T 6 |   _ = Retry.Bounded{note: "no limit"}
 T   |             ^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@1a0095c0
+C lowering_gaps_030@1a0095c0
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -3822,7 +3822,7 @@ T 5 |     impl Display for Q
 T   |     ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowers@1a95ba70
+C lowering_gaps_031@1a95ba70
 A run main.nomi
 E 1
 N 0
@@ -4223,7 +4223,7 @@ T 165 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@1b49bf6c
+C lowering_gaps_032@1b49bf6c
 A run main.nomi
 E 0
 N 0
@@ -4412,7 +4412,7 @@ T Ok(2)
 T Square(0)
 T Square(0)
 T
-C TestFrontEndAcceptsSoItLowers@1e115be7
+C lowering_gaps_033@1e115be7
 A run main.nomi
 E 1
 N 0
@@ -4436,7 +4436,7 @@ T   |
 T 6 |         derive Debug for Q
 T   |         ^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@20222cda
+C lowering_gaps_034@20222cda
 A run main.nomi
 E 0
 N 0
@@ -4534,7 +4534,7 @@ T 0
 T [0, 4]
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowers@216b0fb7
+C lowering_gaps_035@216b0fb7
 A run main.nomi
 E 1
 N 0
@@ -4553,7 +4553,7 @@ T 3 |   _ = Decimal.divide_exact(1d, zero)
 T   |                                ^^^^
 T   = help: NonZeroDecimal is a subtype of Decimal; check the value with `NonZeroDecimal.option_from(...)`, which is `Some` when it satisfies `fn d -> d != 0d` and `None` when not
 T
-C TestFrontEndAcceptsSoItLowers@2229af10
+C lowering_gaps_036@2229af10
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -4779,7 +4779,7 @@ T   1s
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@23e6ea9f
+C lowering_gaps_037@23e6ea9f
 A run main.nomi
 E 1
 N 0
@@ -4810,7 +4810,7 @@ T 8 |   3 |> double |> io.print
 T   |                  ^^^^^^^^
 T   = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestFrontEndAcceptsSoItLowers@25143d4c
+C lowering_gaps_038@25143d4c
 A run main.nomi
 E 0
 N 0
@@ -4996,7 +4996,7 @@ T 7
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@26cee4d5
+C lowering_gaps_039@26cee4d5
 A run main.nomi
 E 1
 N 0
@@ -5015,7 +5015,7 @@ T   |
 T 1 | import api.ping
 T   |        ^^^
 T
-C TestFrontEndAcceptsSoItLowers@26e07db8
+C lowering_gaps_040@26e07db8
 A run main.nomi
 E 1
 N 0
@@ -5034,7 +5034,7 @@ T 3 |   _ = Int.remainder(7, zero)
 T   |                        ^^^^
 T   = help: `Int.remainder` divides by a NonZeroInt
 T
-C TestFrontEndAcceptsSoItLowers@270a7ec0
+C lowering_gaps_041@270a7ec0
 A run main.nomi
 E 0
 N 0
@@ -5222,7 +5222,7 @@ T Has(3.5)
 T 2
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@299e7c41
+C lowering_gaps_042@299e7c41
 A run main.nomi
 E 0
 N 0
@@ -5571,7 +5571,7 @@ T False
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@2c418e6c
+C lowering_gaps_043@2c418e6c
 A run main.nomi
 E 0
 N 0
@@ -5877,7 +5877,7 @@ T Some(4..)
 T False
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowers@2dceafd6
+C lowering_gaps_044@2dceafd6
 A run main.nomi
 E 1
 N 0
@@ -6220,7 +6220,7 @@ T 109 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@3007c676
+C lowering_gaps_045@3007c676
 A check main.nomi
 E 1
 N 0
@@ -6240,7 +6240,7 @@ T   |
 T 2 |   scoˇres: List<Int> = []
 T   |      ^
 T
-C TestFrontEndAcceptsSoItLowers@300afabd
+C lowering_gaps_046@300afabd
 A run main.nomi
 E 0
 N 0
@@ -6261,7 +6261,7 @@ S   _ = describe("x")
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@30d313e3
+C lowering_gaps_047@30d313e3
 A run main.nomi
 E 0
 N 0
@@ -6284,7 +6284,7 @@ S   _same = feed == feed
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@30d4642c
+C lowering_gaps_048@30d4642c
 A run main.nomi
 E 0
 N 0
@@ -6297,7 +6297,7 @@ S   _ = s
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@31add5c6
+C lowering_gaps_049@31add5c6
 A run main.nomi
 E 1
 N 0
@@ -6319,7 +6319,7 @@ T 6 |   _ = echo_struct(5)
 T   |       ^^^^^^^^^^^
 T   = help: only std can implement `Struct` for `Int`; wrap it in a type of your own that implements `Struct`
 T
-C TestFrontEndAcceptsSoItLowers@3237bb68
+C lowering_gaps_050@3237bb68
 A run main.nomi
 E 1
 N 0
@@ -6363,7 +6363,7 @@ T    |
 T 29 |   _ = Person.greet(p)
 T    |              ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@33d6d163
+C lowering_gaps_051@33d6d163
 A run main.nomi
 E 1
 N 0
@@ -6649,7 +6649,7 @@ T 200 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@347a4e04
+C lowering_gaps_052@347a4e04
 A run main.nomi
 E 1
 N 0
@@ -6673,7 +6673,7 @@ T   |
 T 6 | fn radius(Shape.Circle(r)) -> Int
 T   |           ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@34da7939
+C lowering_gaps_053@34da7939
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -6877,7 +6877,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@3525539f
+C lowering_gaps_054@3525539f
 A run main.nomi
 E 1
 N 0
@@ -6922,7 +6922,7 @@ T 29 |   _result = Ranked.prefer?(h, Plain{tag: "a"}, Plain{tag: "b"})
 T    |             ^^^^^^
 T    = help: add `derive Comparable` to `Plain` or write an `impl Comparable for Plain` block with `fn compare(a: Plain, b: Plain) -> Ordering`
 T
-C TestFrontEndAcceptsSoItLowers@35ea160a
+C lowering_gaps_055@35ea160a
 A run main.nomi
 E 0
 N 0
@@ -7201,7 +7201,7 @@ T 4
 T [(2.5, Circle(4))]
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowers@3696bd9d
+C lowering_gaps_056@3696bd9d
 A run main.nomi
 E 0
 N 0
@@ -7536,7 +7536,7 @@ T tried
 T Ok(3)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@36f50edd
+C lowering_gaps_057@36f50edd
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -7668,7 +7668,7 @@ T   False
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@38d7f389
+C lowering_gaps_058@38d7f389
 A run main.nomi
 E 1
 N 0
@@ -7696,7 +7696,7 @@ T   |
 T 3 |   model: Thing
 T   |   ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@390966b8
+C lowering_gaps_059@390966b8
 A run main.nomi
 E 0
 N 0
@@ -8074,7 +8074,7 @@ T [Vector[<<118, 50>>], Vector[<<118, 52>>]]
 T 6
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@3ee28ad5
+C lowering_gaps_060@3ee28ad5
 A run main.nomi
 E 0
 N 0
@@ -8183,7 +8183,7 @@ T 2
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@3ef826f4
+C lowering_gaps_061@3ef826f4
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -8640,7 +8640,7 @@ T   "d3"
 T   Circle(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@3f0ac765
+C lowering_gaps_062@3f0ac765
 A run main.nomi
 E 1
 N 0
@@ -8669,7 +8669,7 @@ T   |
 T 5 |     t = Task.spawn(scope, fn -> 42)
 T   |     ^
 T
-C TestFrontEndAcceptsSoItLowers@3f48e338
+C lowering_gaps_063@3f48e338
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -8924,7 +8924,7 @@ T   Circle(7)
 T   Circle(7)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@3f544ca3
+C lowering_gaps_064@3f544ca3
 A run main.nomi
 E 0
 N 0
@@ -9079,7 +9079,7 @@ T 4
 T "3"
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowers@3ff9ab91
+C lowering_gaps_065@3ff9ab91
 A check main.nomi
 E 1
 N 0
@@ -9097,7 +9097,7 @@ T 2 |   _ = True == not False
 T   |               ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestFrontEndAcceptsSoItLowers@401b4931
+C lowering_gaps_066@401b4931
 A run main.nomi
 E 1
 N 0
@@ -9126,7 +9126,7 @@ T   |
 T 4 |   fn new(flavor: String) -> Cookie
 T   |      ^^^
 T
-C TestFrontEndAcceptsSoItLowers@40846fa8
+C lowering_gaps_067@40846fa8
 A run main.nomi
 E 1
 N 0
@@ -9143,7 +9143,7 @@ T   |
 T 2 |   _ = 1 is _
 T   |         ^^
 T
-C TestFrontEndAcceptsSoItLowers@41224829
+C lowering_gaps_068@41224829
 A run main.nomi
 E 0
 N 0
@@ -9162,7 +9162,7 @@ S
 T 4
 T 2.5
 T
-C TestFrontEndAcceptsSoItLowers@452b5310
+C lowering_gaps_069@452b5310
 A run main.nomi
 E 0
 N 0
@@ -9186,7 +9186,7 @@ S
 T dbg line 10: 5 = 5
 T 10
 T
-C TestFrontEndAcceptsSoItLowers@466a271f
+C lowering_gaps_070@466a271f
 A run main.nomi
 E 0
 N 0
@@ -9381,7 +9381,7 @@ T True
 T True
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowers@48ad24d7
+C lowering_gaps_071@48ad24d7
 A run main.nomi
 E 1
 N 0
@@ -9617,7 +9617,7 @@ T    |
 T 91 |                     wrap(ok(ident)),
 T    |                             ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@48bc4841
+C lowering_gaps_072@48bc4841
 A check main.nomi
 E 1
 N 0
@@ -9635,7 +9635,7 @@ T 2 |   _ = 1 == 1 is True
 T   |              ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestFrontEndAcceptsSoItLowers@4b1a8022
+C lowering_gaps_073@4b1a8022
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -9906,7 +9906,7 @@ T   "d7"
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@4b211d75
+C lowering_gaps_074@4b211d75
 A run main.nomi
 E 0
 N 0
@@ -10252,7 +10252,7 @@ T leave
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@4bb2ea8f
+C lowering_gaps_075@4bb2ea8f
 A run main.nomi
 E 0
 N 0
@@ -10554,7 +10554,7 @@ T tried
 T Err("low")
 T Circle(2)
 T
-C TestFrontEndAcceptsSoItLowers@4d413835
+C lowering_gaps_076@4d413835
 A check main.nomi
 E 1
 N 0
@@ -10577,7 +10577,7 @@ T   |
 T 8 |   dbg {x: 9, ..origin}
 T   |              ^^
 T
-C TestFrontEndAcceptsSoItLowers@500ce162
+C lowering_gaps_077@500ce162
 A run main.nomi
 E 0
 N 0
@@ -10698,7 +10698,7 @@ T True
 T True
 T Square(2)
 T
-C TestFrontEndAcceptsSoItLowers@538ca857
+C lowering_gaps_078@538ca857
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -11079,7 +11079,7 @@ T   [20, 30]
 T   Circle(6)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@53e9d70c
+C lowering_gaps_079@53e9d70c
 A run main.nomi
 E 1
 N 0
@@ -11092,7 +11092,7 @@ S
 T --- stderr ---
 T line 2: `Vector.get(Vector[1, 2, 3, 4, 5], 7)` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@548dd4d1
+C lowering_gaps_080@548dd4d1
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -11392,7 +11392,7 @@ T 264 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowers@54ad7266
+C lowering_gaps_081@54ad7266
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -11718,7 +11718,7 @@ T   1.5
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@559a4191
+C lowering_gaps_082@559a4191
 A run main.nomi
 E 0
 N 0
@@ -11981,7 +11981,7 @@ T e3/2
 T [3]
 T Square(9)
 T
-C TestFrontEndAcceptsSoItLowers@560c53db
+C lowering_gaps_083@560c53db
 A check main.nomi
 E 1
 N 0
@@ -12002,7 +12002,7 @@ T   |
 T 6 |   |> dbg
 T   |   ^^
 T
-C TestFrontEndAcceptsSoItLowers@56512464
+C lowering_gaps_084@56512464
 A run main.nomi
 E 1
 N 0
@@ -12049,7 +12049,7 @@ T    |
 T 14 |   _nominal = greet(Person{name: "Bob", age: 42})
 T    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@56e09ccb
+C lowering_gaps_085@56e09ccb
 A run main.nomi
 E 0
 N 0
@@ -12336,7 +12336,7 @@ T 3s
 T Square(9)
 T Square(9)
 T
-C TestFrontEndAcceptsSoItLowers@56ec6380
+C lowering_gaps_086@56ec6380
 A run main.nomi
 E 1
 N 0
@@ -12355,7 +12355,7 @@ T 3 |   _ = b <<< 1
 T   |         ^^^
 T   = help: only std can implement `ShiftLeft` for `Byte`; wrap it in a type of your own that implements `ShiftLeft`
 T
-C TestFrontEndAcceptsSoItLowers@57a1f774
+C lowering_gaps_087@57a1f774
 A run main.nomi
 E 0
 N 0
@@ -12557,7 +12557,7 @@ T InnerAmount(2.5d)
 T [InnerAmount(2.5d), InnerAmount(4.5d)]
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@58400cad
+C lowering_gaps_088@58400cad
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -12821,7 +12821,7 @@ T   Codepoint(99)
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@58d2b792
+C lowering_gaps_089@58d2b792
 A run main.nomi
 E 1
 N 0
@@ -13082,7 +13082,7 @@ T     |
 T 191 |     v3 = Opt.Has(ident)
 T     |                  ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@598c2c24
+C lowering_gaps_090@598c2c24
 A run main.nomi
 E 1
 N 0
@@ -13109,7 +13109,7 @@ T 3 |   s = String(4)
 T   |       ^^^^^^
 T   = help: to turn a value into a String, interpolate it (`"${x}"`) or call `Display.to_string(x)`
 T
-C TestFrontEndAcceptsSoItLowers@5a1f5f80
+C lowering_gaps_091@5a1f5f80
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -13548,7 +13548,7 @@ T   Circle(5)
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@5a1fb9c6
+C lowering_gaps_092@5a1fb9c6
 A run main.nomi
 E 1
 N 0
@@ -13588,7 +13588,7 @@ T   |
 T 4 |   fn name(t: Thing) -> String
 T   |      ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@5b07a35b
+C lowering_gaps_093@5b07a35b
 A run main.nomi
 E 1
 N 0
@@ -13611,7 +13611,7 @@ T   |
 T 7 |   address: Address = {city: "Bath"}
 T   |                      ^
 T
-C TestFrontEndAcceptsSoItLowers@5dceeedf
+C lowering_gaps_094@5dceeedf
 A run main.nomi
 E 0
 N 0
@@ -13715,7 +13715,7 @@ T Set[4..3]
 T True
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@6038beae
+C lowering_gaps_095@6038beae
 A run main.nomi
 E 0
 N 0
@@ -13944,7 +13944,7 @@ T [7, 7]
 T 1
 T Square(2)
 T
-C TestFrontEndAcceptsSoItLowers@60b5b150
+C lowering_gaps_096@60b5b150
 A run main.nomi
 E 1
 N 0
@@ -13973,7 +13973,7 @@ T    |
 T 10 |   self.get(b)
 T    |   ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@6110f336
+C lowering_gaps_097@6110f336
 A run main.nomi
 E 1
 N 0
@@ -13986,7 +13986,7 @@ S
 T --- stderr ---
 T line 2: `Vector.get(Vector[1, 2], -1)` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@6226e90b
+C lowering_gaps_098@6226e90b
 A run main.nomi
 E 1
 N 0
@@ -14004,7 +14004,7 @@ T   |
 T 3 |   io.print(List.empty())
 T   |                 ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@64a3700f
+C lowering_gaps_099@64a3700f
 A run main.nomi
 E 1
 N 0
@@ -14022,7 +14022,7 @@ T   |
 T 2 |   b: Byte = -1
 T   |             ^
 T
-C TestFrontEndAcceptsSoItLowers@6521d59c
+C lowering_gaps_100@6521d59c
 A run main.nomi
 E 0
 N 0
@@ -14226,7 +14226,7 @@ T []
 T True
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowers@66e65996
+C lowering_gaps_101@66e65996
 A run main.nomi
 E 1
 N 0
@@ -14246,7 +14246,7 @@ T   |
 T 1 | import api.{make, secret}
 T   |        ^^^
 T
-C TestFrontEndAcceptsSoItLowers@671f6b14
+C lowering_gaps_102@671f6b14
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -14330,7 +14330,7 @@ T   [4, 6]
 T   Square(7)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@6804a4a9
+C lowering_gaps_103@6804a4a9
 A run main.nomi
 E 0
 N 0
@@ -14356,7 +14356,7 @@ T   |> double()
 T   = 42
 T 42
 T
-C TestFrontEndAcceptsSoItLowers@6858c94f
+C lowering_gaps_104@6858c94f
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -14644,7 +14644,7 @@ T   False
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@68911453
+C lowering_gaps_105@68911453
 A run main.nomi
 E 0
 N 0
@@ -14836,7 +14836,7 @@ T (True, 9)
 T [10, 20, 40, 50]
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@68a95f5b
+C lowering_gaps_106@68a95f5b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -15141,7 +15141,7 @@ T   Err(TimedOut)
 T   Circle(6)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@68d7bad8
+C lowering_gaps_107@68d7bad8
 A run main.nomi
 E 1
 N 0
@@ -15169,7 +15169,7 @@ T   |
 T 3 |   std::lists: List
 T   |               ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@69e46596
+C lowering_gaps_108@69e46596
 A run main.nomi
 E 1
 N 0
@@ -15194,7 +15194,7 @@ T 2 |     _ = Iter.sum([True, False])
 T   |         ^^^^
 T   = help: only std can implement `Summable` for `Bool`; wrap it in a type of your own that implements `Summable`
 T
-C TestFrontEndAcceptsSoItLowers@6a23da43
+C lowering_gaps_109@6a23da43
 A run main.nomi
 E 1
 N 0
@@ -15513,7 +15513,7 @@ T 153 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@6bdbc3bc
+C lowering_gaps_110@6bdbc3bc
 A run main.nomi
 E 0
 N 0
@@ -15857,7 +15857,7 @@ T [20, 30]
 T Square(6)
 T Square(6)
 T
-C TestFrontEndAcceptsSoItLowers@6cc66c8c
+C lowering_gaps_111@6cc66c8c
 A run main.nomi
 E 0
 N 0
@@ -15975,7 +15975,7 @@ T 0
 T Lu1l{name: "p", age: 2}
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@6d090f7b
+C lowering_gaps_112@6d090f7b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -16167,7 +16167,7 @@ T   Square(8)
 T   Square(8)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@6d0a3040
+C lowering_gaps_113@6d0a3040
 A run main.nomi
 E 0
 N 0
@@ -16268,7 +16268,7 @@ T Unit
 T [Unit, Unit]
 T Circle(1)
 T
-C TestFrontEndAcceptsSoItLowers@6db42e54
+C lowering_gaps_114@6db42e54
 A run main.nomi
 E 1
 N 0
@@ -16287,7 +16287,7 @@ T 3 |   _ = 1d / zero
 T   |            ^^^^
 T   = help: `/` divides by a NonZeroDecimal
 T
-C TestFrontEndAcceptsSoItLowers@6eb8318d
+C lowering_gaps_115@6eb8318d
 A run main.nomi
 E 1
 N 0
@@ -16306,7 +16306,7 @@ T   |
 T 1 | import api.Hidden
 T   |        ^^^
 T
-C TestFrontEndAcceptsSoItLowers@6eecd255
+C lowering_gaps_116@6eecd255
 A run main.nomi
 E 0
 N 0
@@ -16602,7 +16602,7 @@ T 0:False
 T "0"
 T Square(9)
 T
-C TestFrontEndAcceptsSoItLowers@6f1ac589
+C lowering_gaps_117@6f1ac589
 A run main.nomi
 E 1
 N 0
@@ -16622,7 +16622,7 @@ T   |                 ^
 T   = help: to use `n`, match with `if Some(n) = m then`
 T   = help: to test only, write `_` where `n` is
 T
-C TestFrontEndAcceptsSoItLowers@70a305bc
+C lowering_gaps_118@70a305bc
 A run main.nomi
 E 1
 N 0
@@ -16788,7 +16788,7 @@ T 69 |                 fn local2(y3: (Shape, Int)) -> Bool
 T    |                    ^^^^^^
 T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestFrontEndAcceptsSoItLowers@717e4652
+C lowering_gaps_119@717e4652
 A run main.nomi
 E 1
 N 0
@@ -16994,7 +16994,7 @@ T 154 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@71b32f3d
+C lowering_gaps_120@71b32f3d
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -17215,7 +17215,7 @@ T   Codepoint(99)
 T   Square(6)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@7569f719
+C lowering_gaps_121@7569f719
 A run main.nomi
 E 1
 N 0
@@ -17241,7 +17241,7 @@ T 10 |   _ = Greeter.hello(Visitor{name: "Ada"})
 T    |                    ^
 T    = help: write an `impl Greeter for Visitor` block
 T
-C TestFrontEndAcceptsSoItLowers@77ced009
+C lowering_gaps_122@77ced009
 A run main.nomi
 E 0
 N 0
@@ -17548,7 +17548,7 @@ T leave
 T 50
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@781b3faa
+C lowering_gaps_123@781b3faa
 A run main.nomi
 E 0
 N 0
@@ -17682,7 +17682,7 @@ T True
 T "d10"
 T Circle(1)
 T
-C TestFrontEndAcceptsSoItLowers@78ec3d26
+C lowering_gaps_124@78ec3d26
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -17902,7 +17902,7 @@ T   6
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@7af851b7
+C lowering_gaps_125@7af851b7
 A run main.nomi
 E 0
 N 0
@@ -18217,7 +18217,7 @@ T True
 T "False"
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@7b0f192d
+C lowering_gaps_126@7b0f192d
 A run main.nomi
 E 1
 N 0
@@ -18247,7 +18247,7 @@ T    |
 T 14 |   with App.tag = 42
 T    |   ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@7b1074ab
+C lowering_gaps_127@7b1074ab
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -18408,7 +18408,7 @@ T   "d9"
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@7c61c429
+C lowering_gaps_128@7c61c429
 A run main.nomi
 E 0
 N 0
@@ -18583,7 +18583,7 @@ T 1
 T 4
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@7d7de958
+C lowering_gaps_129@7d7de958
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -18714,7 +18714,7 @@ T   Err("low")
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@7e443b7e
+C lowering_gaps_130@7e443b7e
 A run main.nomi
 E 0
 N 0
@@ -18828,7 +18828,7 @@ T 11
 T 10
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@7e6dbf25
+C lowering_gaps_131@7e6dbf25
 A run main.nomi
 E 0
 N 0
@@ -19119,7 +19119,7 @@ T <function>
 T 121
 T Square(4)
 T
-C TestFrontEndAcceptsSoItLowers@7f3a90a7
+C lowering_gaps_132@7f3a90a7
 A run main.nomi
 E 1
 N 0
@@ -19138,7 +19138,7 @@ T 3 |     _ = x as Float
 T   |         ^
 T   = help: `as` doesn't convert a value; write `Int.to_float(x)`
 T
-C TestFrontEndAcceptsSoItLowers@7fb29341
+C lowering_gaps_133@7fb29341
 A run main.nomi
 E 1
 N 0
@@ -19161,7 +19161,7 @@ T   |
 T 8 |   dbg p.z
 T   |         ^
 T
-C TestFrontEndAcceptsSoItLowers@818e60ed
+C lowering_gaps_134@818e60ed
 A run main.nomi
 E 1
 N 0
@@ -19188,7 +19188,7 @@ T    |
 T 12 |     _ = label(numbered)
 T    |               ^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@82183e60
+C lowering_gaps_135@82183e60
 A run main.nomi
 E 1
 N 0
@@ -19215,7 +19215,7 @@ T   |    ^^^^^^
 T   = help: pick a different name
 T   = note: 'helper' is first defined here: main.nomi:1:4
 T
-C TestFrontEndAcceptsSoItLowers@84e8ee2c
+C lowering_gaps_136@84e8ee2c
 A check main.nomi
 E 1
 N 0
@@ -19234,7 +19234,7 @@ T   |
 T 1 | once defaultˇ_port = 8080
 T   | ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@8518871e
+C lowering_gaps_137@8518871e
 A run main.nomi
 E 1
 N 0
@@ -19261,7 +19261,7 @@ T   |
 T 6 |   n = try find(s)
 T   |       ^^^
 T
-C TestFrontEndAcceptsSoItLowers@86b8faff
+C lowering_gaps_138@86b8faff
 A run main.nomi
 E 1
 N 0
@@ -19283,7 +19283,7 @@ T   |
 T 7 |   _same = (1, feed) != (1, feed)
 T   |                     ^^
 T
-C TestFrontEndAcceptsSoItLowers@87af4a79
+C lowering_gaps_139@87af4a79
 A run main.nomi
 E 1
 N 0
@@ -19296,7 +19296,7 @@ S
 T --- stderr ---
 T line 2: `Map.get({"a" => 1}, "z")` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@88537846
+C lowering_gaps_140@88537846
 A run main.nomi
 E 0
 N 0
@@ -19503,7 +19503,7 @@ T 4
 T Circle(5)
 T Circle(5)
 T
-C TestFrontEndAcceptsSoItLowers@887eb37d
+C lowering_gaps_141@887eb37d
 A run main.nomi
 E 0
 N 0
@@ -19714,7 +19714,7 @@ T 1
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@89f02bea
+C lowering_gaps_142@89f02bea
 A run main.nomi
 E 0
 N 0
@@ -20138,7 +20138,7 @@ T 2
 T -1
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@8a39dcfb
+C lowering_gaps_143@8a39dcfb
 A run main.nomi
 E 1
 N 0
@@ -20156,7 +20156,7 @@ T   |
 T 2 |   dbg Struct.update(5, 5)
 T   | ^
 T
-C TestFrontEndAcceptsSoItLowers@8b8e28b5
+C lowering_gaps_144@8b8e28b5
 A run main.nomi
 E 0
 N 0
@@ -20180,7 +20180,7 @@ S   _ = 1
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@8b965d55
+C lowering_gaps_145@8b965d55
 A run main.nomi
 E 0
 N 0
@@ -20569,7 +20569,7 @@ T 2
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@8c69c843
+C lowering_gaps_146@8c69c843
 A check main.nomi
 E 1
 N 0
@@ -20599,7 +20599,7 @@ T    |
 T 15 |   assert left.expˇression == "actual"
 T    |                  ^
 T
-C TestFrontEndAcceptsSoItLowers@8c9eec44
+C lowering_gaps_147@8c9eec44
 A check main.nomi
 E 1
 N 0
@@ -20624,7 +20624,7 @@ T 9 |   _ = k is .A or .B
 T   |               ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestFrontEndAcceptsSoItLowers@8dfeda0c
+C lowering_gaps_148@8dfeda0c
 A run main.nomi
 E 0
 N 0
@@ -20845,7 +20845,7 @@ T 1
 T 8
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@8f08b932
+C lowering_gaps_149@8f08b932
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -21116,7 +21116,7 @@ T   4
 T   Circle(7)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@8f125e6e
+C lowering_gaps_150@8f125e6e
 A run main.nomi
 E 1
 N 0
@@ -21169,7 +21169,7 @@ T    |
 T 33 |     greet(p)
 T    |     ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@90ea4ee9
+C lowering_gaps_151@90ea4ee9
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -21448,7 +21448,7 @@ T   (False, 9)
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@91d88f9a
+C lowering_gaps_152@91d88f9a
 A run main.nomi
 E 1
 N 0
@@ -21476,7 +21476,7 @@ T 6 |   n = try parse(s)
 T   |       ^^^
 T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestFrontEndAcceptsSoItLowers@9298d6b8
+C lowering_gaps_153@9298d6b8
 A run main.nomi
 E 1
 N 0
@@ -21493,7 +21493,7 @@ T   |
 T 2 |   _ = Int.shift_right(8, -2)
 T   |                          ^
 T
-C TestFrontEndAcceptsSoItLowers@92b47470
+C lowering_gaps_154@92b47470
 A run main.nomi
 E 1
 N 0
@@ -21519,7 +21519,7 @@ T   |
 T 4 |   name
 T   |   ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@92c80059
+C lowering_gaps_155@92c80059
 A check main.nomi
 E 1
 N 0
@@ -21550,7 +21550,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestFrontEndAcceptsSoItLowers@92ce7bf8
+C lowering_gaps_156@92ce7bf8
 A run main.nomi
 E 1
 N 0
@@ -21573,7 +21573,7 @@ T   |
 T 8 |   dbg {..origin, x: "nine"}
 T   |                     ^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@94266413
+C lowering_gaps_157@94266413
 A run main.nomi
 E 0
 N 0
@@ -22007,7 +22007,7 @@ T Mk1h
 T Circle(8)
 T Circle(8)
 T
-C TestFrontEndAcceptsSoItLowers@95c47db0
+C lowering_gaps_158@95c47db0
 A run main.nomi
 E 0
 N 0
@@ -22028,7 +22028,7 @@ S   _ = describe("x")
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@95c69391
+C lowering_gaps_159@95c69391
 A run main.nomi
 E 1
 N 0
@@ -22050,7 +22050,7 @@ T   |
 T 7 |   io.print(List.empty())
 T   |                 ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@95d28277
+C lowering_gaps_160@95d28277
 A run main.nomi
 E 1
 N 0
@@ -22081,7 +22081,7 @@ T    |
 T 16 |   _ = Task.spawn(BootApp.scope, fn -> send("ada@example.com"))
 T    |   ^
 T
-C TestFrontEndAcceptsSoItLowers@9776f2ec
+C lowering_gaps_161@9776f2ec
 A run main.nomi
 E 0
 N 0
@@ -22263,7 +22263,7 @@ T 3
 T 0
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@97c042ff
+C lowering_gaps_162@97c042ff
 A run main.nomi
 E 0
 N 0
@@ -22472,7 +22472,7 @@ T 4
 T Ok(False)
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@9822bca7
+C lowering_gaps_163@9822bca7
 A run main.nomi
 E 0
 N 0
@@ -22592,7 +22592,7 @@ T [6, 9]
 T 3
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@9938db10
+C lowering_gaps_164@9938db10
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -22861,7 +22861,7 @@ T   Circle(2)
 T   Circle(2)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@9a1193dd
+C lowering_gaps_165@9a1193dd
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -23088,7 +23088,7 @@ T   60
 T   Square(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@9cb93866
+C lowering_gaps_166@9cb93866
 A check main.nomi
 E 1
 N 0
@@ -23105,7 +23105,7 @@ T   |
 T 2 |   _ = !True
 T   |       ^
 T
-C TestFrontEndAcceptsSoItLowers@9ce3614b
+C lowering_gaps_167@9ce3614b
 A run main.nomi
 E 1
 N 0
@@ -23131,7 +23131,7 @@ T 10 |   _ = show([Foo{n: 1}, Foo{n: 2}])
 T    |       ^^^^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block
 T
-C TestFrontEndAcceptsSoItLowers@9dac717c
+C lowering_gaps_168@9dac717c
 A run main.nomi
 E 0
 N 0
@@ -23412,7 +23412,7 @@ T leave
 T 30
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@9e7e7821
+C lowering_gaps_169@9e7e7821
 A run main.nomi
 E 1
 N 0
@@ -23435,7 +23435,7 @@ T 7 |   _ = a < a
 T   |         ^
 T   = help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 T
-C TestFrontEndAcceptsSoItLowers@9e87d61d
+C lowering_gaps_170@9e87d61d
 A run main.nomi
 E 0
 N 0
@@ -23751,7 +23751,7 @@ T "d3"
 T Circle(2)
 T Circle(2)
 T
-C TestFrontEndAcceptsSoItLowers@9fd2ca5e
+C lowering_gaps_171@9fd2ca5e
 A run main.nomi
 E 0
 N 0
@@ -24102,7 +24102,7 @@ T 3
 T Circle(0)
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@a204c278
+C lowering_gaps_172@a204c278
 A run main.nomi
 E 0
 N 0
@@ -24397,7 +24397,7 @@ T Lk1l{n: 3}
 T 4
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowers@a2ac51d8
+C lowering_gaps_173@a2ac51d8
 A run main.nomi
 E 1
 N 0
@@ -24424,7 +24424,7 @@ T   |
 T 6 |   n = try parse(s)
 T   |       ^^^
 T
-C TestFrontEndAcceptsSoItLowers@a2fa4ab1
+C lowering_gaps_174@a2fa4ab1
 A run main.nomi
 E 1
 N 0
@@ -24468,7 +24468,7 @@ T    |
 T 11 |   _d = {..p, tags: [..]}
 T    |                     ^^
 T
-C TestFrontEndAcceptsSoItLowers@a3046054
+C lowering_gaps_175@a3046054
 A run main.nomi
 E 0
 N 0
@@ -24595,7 +24595,7 @@ T 1
 T [2]
 T Circle(5)
 T
-C TestFrontEndAcceptsSoItLowers@a3421939
+C lowering_gaps_176@a3421939
 A run main.nomi
 E 1
 N 0
@@ -24635,7 +24635,7 @@ T   |
 T 7 |   _d = Set[..Set[1], ..n]
 T   |                      ^^^
 T
-C TestFrontEndAcceptsSoItLowers@a853d92d
+C lowering_gaps_177@a853d92d
 A run main.nomi
 E 0
 N 0
@@ -24880,7 +24880,7 @@ T [8.5]
 T [1, 2]
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@a8ee8708
+C lowering_gaps_178@a8ee8708
 A run main.nomi
 E 0
 N 0
@@ -25202,7 +25202,7 @@ T "False"
 T "False"
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@a9639079
+C lowering_gaps_179@a9639079
 A run main.nomi
 E 1
 N 0
@@ -25415,7 +25415,7 @@ T 128 |                     dy =
 T     |                     ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowers@ab2bab62
+C lowering_gaps_180@ab2bab62
 A run main.nomi
 E 0
 N 0
@@ -25675,7 +25675,7 @@ T [10, 16]
 T 362
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@add0e7c0
+C lowering_gaps_181@add0e7c0
 A run main.nomi
 E 1
 N 0
@@ -25696,7 +25696,7 @@ T   |
 T 2 |   port: Int = "not an int"
 T   |               ^^^^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@ae347982
+C lowering_gaps_182@ae347982
 A run main.nomi
 E 1
 N 0
@@ -25716,7 +25716,7 @@ T   |
 T 1 | import other
 T   |        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@aeac8b24
+C lowering_gaps_183@aeac8b24
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -26092,7 +26092,7 @@ T     |                                ^^^^^^
 T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowers@af4d1008
+C lowering_gaps_184@af4d1008
 A run main.nomi
 E 1
 N 0
@@ -26109,7 +26109,7 @@ T   |
 T 2 |   dbg Option.Bogus
 T   |              ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@af756d2d
+C lowering_gaps_185@af756d2d
 A run main.nomi
 E 0
 N 0
@@ -26261,7 +26261,7 @@ T 0
 T Lu1l{name: "p", age: 7}
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@af91ea14
+C lowering_gaps_186@af91ea14
 A run main.nomi
 E 1
 N 0
@@ -26279,7 +26279,7 @@ T   |
 T 3 |   _ = 1 <<< n
 T   |             ^
 T
-C TestFrontEndAcceptsSoItLowers@afba02f9
+C lowering_gaps_187@afba02f9
 A run main.nomi
 E 1
 N 0
@@ -26627,7 +26627,7 @@ T     |
 T 239 |         Option.map(Some(Result.with_default(Ok(show), show)), fn x2 ->
 T     |                                                       ^^^^
 T
-C TestFrontEndAcceptsSoItLowers@b0774034
+C lowering_gaps_188@b0774034
 A run main.nomi
 E 1
 N 0
@@ -26640,7 +26640,7 @@ S
 T --- stderr ---
 T line 2: `Vector.set(Vector["a"], 1, "b")` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@b0dccabc
+C lowering_gaps_189@b0dccabc
 A run main.nomi
 E 0
 N 0
@@ -26826,7 +26826,7 @@ T 0
 T Circle(1)
 T Circle(1)
 T
-C TestFrontEndAcceptsSoItLowers@b31b2b8d
+C lowering_gaps_190@b31b2b8d
 A run main.nomi
 E 1
 N 0
@@ -26852,7 +26852,7 @@ T 9 |   d: Display = Error.Bad
 T   |                ^^^^^^^^^
 T   = help: add `derive Display` to `Error` or write an `impl Display for Error` block with `fn to_string(value: Error) -> String`
 T
-C TestFrontEndAcceptsSoItLowers@b3444f21
+C lowering_gaps_191@b3444f21
 A run main.nomi
 E 1
 N 0
@@ -27080,7 +27080,7 @@ T     |
 T 164 |                 st2c = Stream.new(produce: fn e -> Emitter.emit(e, value: 1), owner: cs2c)
 T     |                                                                               ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@b361739f
+C lowering_gaps_192@b361739f
 A run main.nomi
 E 0
 N 0
@@ -27238,7 +27238,7 @@ T True
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@b3fa75f5
+C lowering_gaps_193@b3fa75f5
 A run main.nomi
 E 1
 N 0
@@ -27256,7 +27256,7 @@ T 2 |     dbg String.split("a1b", 1)
 T   |         ^^^^^^
 T   = help: only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it
 T
-C TestFrontEndAcceptsSoItLowers@b4e57a31
+C lowering_gaps_194@b4e57a31
 A run main.nomi
 E 1
 N 0
@@ -27275,7 +27275,7 @@ T 2 |   n = 3 |> fn v -> v + 1
 T   |            ^^^^^^^^^^^^^
 T   = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
 T
-C TestFrontEndAcceptsSoItLowers@b5432823
+C lowering_gaps_195@b5432823
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -27448,7 +27448,7 @@ T   8
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@b66d422c
+C lowering_gaps_196@b66d422c
 A run main.nomi
 E 0
 N 0
@@ -27468,7 +27468,7 @@ S end
 S
 T ran
 T
-C TestFrontEndAcceptsSoItLowers@b73500bc
+C lowering_gaps_197@b73500bc
 A run main.nomi
 E 0
 N 0
@@ -27716,7 +27716,7 @@ T 8
 T False
 T Circle(5)
 T
-C TestFrontEndAcceptsSoItLowers@b8d85374
+C lowering_gaps_198@b8d85374
 A run main.nomi
 E 0
 N 0
@@ -27935,7 +27935,7 @@ T Box{v: Some(Square(5))}
 T Box{v: Some(Square(5))}
 T Square(5)
 T
-C TestFrontEndAcceptsSoItLowers@b9bd45c0
+C lowering_gaps_199@b9bd45c0
 A run main.nomi
 E 0
 N 0
@@ -28151,7 +28151,7 @@ T 2
 T Circle(0)
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@bb58c08b
+C lowering_gaps_200@bb58c08b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -28376,7 +28376,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@bc2394ee
+C lowering_gaps_201@bc2394ee
 A run main.nomi
 E 1
 N 0
@@ -28401,7 +28401,7 @@ T    |
 T 10 |   helper()
 T    |   ^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@bc4245f2
+C lowering_gaps_202@bc4245f2
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -28612,7 +28612,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@bcf52de8
+C lowering_gaps_203@bcf52de8
 A run main.nomi
 E 1
 N 0
@@ -28630,7 +28630,7 @@ T   |
 T 2 |   x = todo
 T   |   ^
 T
-C TestFrontEndAcceptsSoItLowers@be0e7da2
+C lowering_gaps_204@be0e7da2
 A run main.nomi
 E 0
 N 0
@@ -28978,7 +28978,7 @@ T 11
 T Some(12)
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@be55e5ca
+C lowering_gaps_205@be55e5ca
 A run main.nomi
 E 0
 N 0
@@ -29132,7 +29132,7 @@ T arm
 T leave
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowers@c03b3e7d
+C lowering_gaps_206@c03b3e7d
 A run main.nomi
 E 1
 N 0
@@ -29151,7 +29151,7 @@ T   |
 T 4 |   dbg Remainder.remainder(Score(5), Score(2))
 T   |       ^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@c0ab4f13
+C lowering_gaps_207@c0ab4f13
 A run main.nomi
 E 0
 N 0
@@ -29469,7 +29469,7 @@ T Lk2l{n: 0}
 T 1
 T Square(9)
 T
-C TestFrontEndAcceptsSoItLowers@c266a1a5
+C lowering_gaps_208@c266a1a5
 A run main.nomi
 E 0
 N 0
@@ -29657,7 +29657,7 @@ T 2
 T Circle(3)
 T Circle(3)
 T
-C TestFrontEndAcceptsSoItLowers@c2c1ac93
+C lowering_gaps_209@c2c1ac93
 A run main.nomi
 E 0
 N 0
@@ -29682,7 +29682,7 @@ S   Unit
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@c30c8365
+C lowering_gaps_210@c30c8365
 A run main.nomi
 E 1
 N 0
@@ -29695,7 +29695,7 @@ S
 T --- stderr ---
 T todo reached at main.nomi:2: finish main
 T
-C TestFrontEndAcceptsSoItLowers@c4cdba01
+C lowering_gaps_211@c4cdba01
 A run main.nomi
 E 0
 N 0
@@ -29724,7 +29724,7 @@ T True
 T "a#b#c"
 T ["1", "22"]
 T
-C TestFrontEndAcceptsSoItLowers@c55546be
+C lowering_gaps_212@c55546be
 A run main.nomi
 E 1
 N 0
@@ -30071,7 +30071,7 @@ T 208 |                 io.inspect(dx)
 T     |                 ^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowers@c5811f02
+C lowering_gaps_213@c5811f02
 A run main.nomi
 E 1
 N 0
@@ -30310,7 +30310,7 @@ T 98 |             fn local1(y2: Opt<Int>) -> Bool
 T    |                ^^^^^^
 T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestFrontEndAcceptsSoItLowers@c5cd1b2f
+C lowering_gaps_214@c5cd1b2f
 A run main.nomi
 E 0
 N 0
@@ -30500,7 +30500,7 @@ T Lk1l{n: 4}
 T 5
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowers@c7252c9a
+C lowering_gaps_215@c7252c9a
 A run main.nomi
 E 1
 N 0
@@ -30519,7 +30519,7 @@ T   |
 T 2 |   _ = concurrent
 T   |       ^^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@c72de4f5
+C lowering_gaps_216@c72de4f5
 A run main.nomi
 E 1
 N 0
@@ -30538,7 +30538,7 @@ T   |
 T 4 |   _ = a < b
 T   |         ^
 T
-C TestFrontEndAcceptsSoItLowers@c8bb83d9
+C lowering_gaps_217@c8bb83d9
 A run main.nomi
 E 0
 N 0
@@ -30563,7 +30563,7 @@ S   _ = Config.name
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@c8c78ddc
+C lowering_gaps_218@c8c78ddc
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -30894,7 +30894,7 @@ T   False
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@c988d79b
+C lowering_gaps_219@c988d79b
 A run main.nomi
 E 0
 N 0
@@ -31111,7 +31111,7 @@ T 10
 T 7
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@c9a1c46b
+C lowering_gaps_220@c9a1c46b
 A run main.nomi
 E 0
 N 0
@@ -31301,7 +31301,7 @@ T 3
 T "left"
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@ca4a3171
+C lowering_gaps_221@ca4a3171
 A run main.nomi
 E 1
 N 0
@@ -31531,7 +31531,7 @@ T 155 |             Iter.flatten(["ab", "c"])
 T     |                          ^^^^^^^^^^^
 T     = help: only std can implement `Iter` for `List<String>`; wrap it in a type of your own that implements `Iter`
 T
-C TestFrontEndAcceptsSoItLowers@ca55b963
+C lowering_gaps_222@ca55b963
 A run main.nomi
 E 0
 N 0
@@ -31600,7 +31600,7 @@ T failed: open failed
 T close early
 T 5
 T
-C TestFrontEndAcceptsSoItLowers@ca997789
+C lowering_gaps_223@ca997789
 A check main.nomi
 E 1
 N 0
@@ -31625,7 +31625,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestFrontEndAcceptsSoItLowers@cca3a655
+C lowering_gaps_224@cca3a655
 A run main.nomi
 E 1
 N 0
@@ -31647,7 +31647,7 @@ T   |      ^^^
 T   = help: pick a different name
 T   = note: 'dup' is first defined here: main.nomi:1:6
 T
-C TestFrontEndAcceptsSoItLowers@cd255328
+C lowering_gaps_225@cd255328
 A run main.nomi
 E 1
 N 0
@@ -31673,7 +31673,7 @@ T   |
 T 4 |   w: Widget = api.make("Ada")
 T   |      ^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@cdb2caf6
+C lowering_gaps_226@cdb2caf6
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -31768,7 +31768,7 @@ T   True
 T   Square(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@ce65f46b
+C lowering_gaps_227@ce65f46b
 A run main.nomi
 E 1
 N 0
@@ -31792,7 +31792,7 @@ T 7 |   d: Display = Name("a")
 T   |                ^^^^^^^^^
 T   = help: add `derive Display` to `Name` or write an `impl Display for Name` block with `fn to_string(value: Name) -> String`
 T
-C TestFrontEndAcceptsSoItLowers@cfd670f3
+C lowering_gaps_228@cfd670f3
 A run main.nomi
 E 1
 N 0
@@ -32055,7 +32055,7 @@ T     |
 T 183 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(value: 0, emitter: e), owner: cs1c)
 T     |                                                                                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@d023fd3f
+C lowering_gaps_229@d023fd3f
 A run main.nomi
 E 1
 N 0
@@ -32068,7 +32068,7 @@ S
 T --- stderr ---
 T line 2: `Bytes.get(String.to_bytes("hi"), 2)` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@d1da7238
+C lowering_gaps_230@d1da7238
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -32388,7 +32388,7 @@ T   [8, 7]
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@d1dda7d5
+C lowering_gaps_231@d1dda7d5
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -32571,7 +32571,7 @@ T   1.5,e6
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@d39428b2
+C lowering_gaps_232@d39428b2
 A run main.nomi
 E 0
 N 0
@@ -32705,7 +32705,7 @@ T "d6"
 T Square(6)
 T Square(6)
 T
-C TestFrontEndAcceptsSoItLowers@d6c07356
+C lowering_gaps_233@d6c07356
 A run main.nomi
 E 1
 N 0
@@ -32728,7 +32728,7 @@ T   |
 T 8 |   dbg {..origin, z: 3}
 T   |                  ^
 T
-C TestFrontEndAcceptsSoItLowers@d7533f31
+C lowering_gaps_234@d7533f31
 A check main.nomi
 E 1
 N 0
@@ -32751,7 +32751,7 @@ T   |
 T 4 |   value: T
 T   |   ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@d8d1920e
+C lowering_gaps_235@d8d1920e
 A run main.nomi
 E 0
 N 0
@@ -33033,7 +33033,7 @@ T True
 T Square(6)
 T Square(6)
 T
-C TestFrontEndAcceptsSoItLowers@da478330
+C lowering_gaps_236@da478330
 A run main.nomi
 E 1
 N 0
@@ -33056,7 +33056,7 @@ T   |
 T 8 |   dbg {..origin}
 T   |        ^^
 T
-C TestFrontEndAcceptsSoItLowers@da86ed2a
+C lowering_gaps_237@da86ed2a
 A run main.nomi
 E 1
 N 0
@@ -33073,7 +33073,7 @@ T   |
 T 2 |   _ = not 1
 T   |       ^^^
 T
-C TestFrontEndAcceptsSoItLowers@df50687c
+C lowering_gaps_238@df50687c
 A run main.nomi
 E 1
 N 0
@@ -33241,7 +33241,7 @@ T     |
 T 125 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(e, value: 0), owner: cs1c)
 T     |                                                                               ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@df6ae420
+C lowering_gaps_239@df6ae420
 A run main.nomi
 E 0
 N 0
@@ -33402,7 +33402,7 @@ T False
 T "d10"
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@df8a60bf
+C lowering_gaps_240@df8a60bf
 A run main.nomi
 E 1
 N 0
@@ -33415,7 +33415,7 @@ S
 T --- stderr ---
 T line 2: `List.remove_at([1, 2, 3], 3)` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@dfff246d
+C lowering_gaps_241@dfff246d
 A run main.nomi
 E 1
 N 0
@@ -33440,7 +33440,7 @@ T    |
 T 10 |   _ = App.missing
 T    |           ^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@e01690ce
+C lowering_gaps_242@e01690ce
 A run main.nomi
 E 0
 N 0
@@ -33603,7 +33603,7 @@ T 6
 T []
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@e0589687
+C lowering_gaps_243@e0589687
 A run main.nomi
 E 0
 N 0
@@ -33625,7 +33625,7 @@ S
 T dbg line 9: 5 = 5
 T 10
 T
-C TestFrontEndAcceptsSoItLowers@e0ab9f71
+C lowering_gaps_244@e0ab9f71
 A run main.nomi
 E 0
 N 0
@@ -33826,7 +33826,7 @@ T 2
 T Square(2)
 T Square(2)
 T
-C TestFrontEndAcceptsSoItLowers@e12dc7d2
+C lowering_gaps_245@e12dc7d2
 A run main.nomi
 E 1
 N 0
@@ -33846,7 +33846,7 @@ T 2 |   x.name
 T   |     ^^^^
 T   = help: a type parameter has no fields; declare `fn name(value: self) -> ...` in its bound and call `T.name(value)`
 T
-C TestFrontEndAcceptsSoItLowers@e16fec50
+C lowering_gaps_246@e16fec50
 A run main.nomi
 E 1
 N 0
@@ -33873,7 +33873,7 @@ T 10 |   j: ToJson = Uuid{n: 1}
 T    |               ^^^^^^^^^^
 T    = help: add `derive ToJson` to `Uuid` or write an `impl ToJson for Uuid` block with `fn to_json(value: Uuid) -> Json`
 T
-C TestFrontEndAcceptsSoItLowers@e1e57ce9
+C lowering_gaps_247@e1e57ce9
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -34042,7 +34042,7 @@ T   (False, 3)
 T   Circle(3)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@e3a0b7db
+C lowering_gaps_248@e3a0b7db
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -34062,7 +34062,7 @@ T 2 |   [Some(1)] |> subtests Some(n)
 T   |                         ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowers@e5345573
+C lowering_gaps_249@e5345573
 A run main.nomi
 E 0
 N 0
@@ -34176,7 +34176,7 @@ T 2
 T 2
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@e6a8b980
+C lowering_gaps_250@e6a8b980
 A run main.nomi
 E 1
 N 0
@@ -34194,7 +34194,7 @@ T 2 |   _ = 1.5 &&& 2.0
 T   |           ^^^
 T   = help: only std can implement `BitwiseAnd` for `Float`; wrap it in a type of your own that implements `BitwiseAnd`
 T
-C TestFrontEndAcceptsSoItLowers@e6b4bc8e
+C lowering_gaps_251@e6b4bc8e
 A run main.nomi
 E 1
 N 0
@@ -34208,7 +34208,7 @@ S
 T --- stderr ---
 T line 3: `Vector.set(row, 1, 0)` found nothing
 T
-C TestFrontEndAcceptsSoItLowers@e6f008ef
+C lowering_gaps_252@e6f008ef
 A run main.nomi
 E 0
 N 0
@@ -34543,7 +34543,7 @@ T [Square(1)]
 T 0
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowers@e7222ba2
+C lowering_gaps_253@e7222ba2
 A run main.nomi
 E 0
 N 0
@@ -34750,7 +34750,7 @@ T Ok(5)
 T "d5"
 T Square(0)
 T
-C TestFrontEndAcceptsSoItLowers@e8c5aa78
+C lowering_gaps_254@e8c5aa78
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -35068,7 +35068,7 @@ T   Ok(False)
 T   Circle(3)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@e8ff825a
+C lowering_gaps_255@e8ff825a
 A run main.nomi
 E 0
 N 0
@@ -35082,7 +35082,7 @@ S   _ = nums
 S end
 S
 T
-C TestFrontEndAcceptsSoItLowers@e97d2e3e
+C lowering_gaps_256@e97d2e3e
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -35275,7 +35275,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@ea00d476
+C lowering_gaps_257@ea00d476
 A run main.nomi
 E 0
 N 0
@@ -35312,7 +35312,7 @@ T base
 T inner
 T base
 T
-C TestFrontEndAcceptsSoItLowers@edbfa741
+C lowering_gaps_258@edbfa741
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -35624,7 +35624,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@edd93602
+C lowering_gaps_259@edd93602
 A run main.nomi
 E 1
 N 0
@@ -35918,7 +35918,7 @@ T     |
 T 204 |                     b2 = ident
 T     |                          ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@ee37bf34
+C lowering_gaps_260@ee37bf34
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -36255,7 +36255,7 @@ T   Err("odd 1")
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@ef402914
+C lowering_gaps_261@ef402914
 A run main.nomi
 E 1
 N 0
@@ -36273,7 +36273,7 @@ T   |
 T 3 |   _same = [f] == [f]
 T   |               ^^
 T
-C TestFrontEndAcceptsSoItLowers@ef8cba3f
+C lowering_gaps_262@ef8cba3f
 A run main.nomi
 E 0
 N 0
@@ -36395,7 +36395,7 @@ T Local1{v: Ok("bc")}
 T Box{v: 1},6.5
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowers@f07026fa
+C lowering_gaps_263@f07026fa
 A run main.nomi
 E 1
 N 0
@@ -36667,7 +36667,7 @@ T     |
 T 203 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(e, value: 3), owner: cs1c)
 T     |                                                                               ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@f1450365
+C lowering_gaps_264@f1450365
 A run main.nomi
 E 0
 N 0
@@ -36815,7 +36815,7 @@ T 2
 T 2
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowers@f163184e
+C lowering_gaps_265@f163184e
 A run main.nomi
 E 1
 N 0
@@ -36833,7 +36833,7 @@ T   |
 T 2 |   count: Int = "zero"
 T   |                ^^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@f1d8a9ae
+C lowering_gaps_266@f1d8a9ae
 A run main.nomi
 E 1
 N 0
@@ -36852,7 +36852,7 @@ T 3 |   _ = Int.modulo(7, zero)
 T   |                     ^^^^
 T   = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestFrontEndAcceptsSoItLowers@f1dd3a36
+C lowering_gaps_267@f1dd3a36
 A run main.nomi
 E 0
 N 0
@@ -37162,7 +37162,7 @@ T 6
 T [10, 20, 30, 40]
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowers@f31c2ccc
+C lowering_gaps_268@f31c2ccc
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -37538,7 +37538,7 @@ T   leave
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@f3cc8c0d
+C lowering_gaps_269@f3cc8c0d
 A run main.nomi
 E 1
 N 0
@@ -37609,7 +37609,7 @@ T 13 |   _g = Vector[.., 1]
 T    |               ^^
 T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
 T
-C TestFrontEndAcceptsSoItLowers@f45722ab
+C lowering_gaps_270@f45722ab
 A run main.nomi
 E 0
 N 0
@@ -37821,7 +37821,7 @@ T 3
 T 1
 T Square(6)
 T
-C TestFrontEndAcceptsSoItLowers@f54c32f3
+C lowering_gaps_271@f54c32f3
 A run main.nomi
 E 0
 N 0
@@ -38048,7 +38048,7 @@ T seen
 T [3, 5]
 T Circle(3)
 T
-C TestFrontEndAcceptsSoItLowers@f5e88db0
+C lowering_gaps_272@f5e88db0
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -38252,7 +38252,7 @@ T   2
 T   Circle(2)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowers@f61eb3c1
+C lowering_gaps_273@f61eb3c1
 A run main.nomi
 E 1
 N 0
@@ -38547,7 +38547,7 @@ T     |
 T 206 |                 st2c = Stream.new(produce: fn e -> Emitter.emit(value: 3, emitter: e), owner: cs2c)
 T     |                                                                                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowers@f787ced9
+C lowering_gaps_274@f787ced9
 A check main.nomi
 E 1
 N 0
@@ -38571,7 +38571,7 @@ T   |
 T 9 |   dbg {..origin, x: 5, ..other}
 T   |                        ^^
 T
-C TestFrontEndAcceptsSoItLowers@f92dc4bd
+C lowering_gaps_275@f92dc4bd
 A run main.nomi
 E 0
 N 0
@@ -38774,7 +38774,7 @@ T [Some(1.5d), Some(3.5d)]
 T [5]
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@fa90f9f0
+C lowering_gaps_276@fa90f9f0
 A run main.nomi
 E 0
 N 0
@@ -39112,7 +39112,7 @@ T "left"
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@fb9abfc7
+C lowering_gaps_277@fb9abfc7
 A run main.nomi
 E 1
 N 0
@@ -39130,7 +39130,7 @@ T 2 |   _ = startup
 T   |       ^^^^^^^
 T   = help: import `std::startup`
 T
-C TestFrontEndAcceptsSoItLowers@fb9b4512
+C lowering_gaps_278@fb9b4512
 A run main.nomi
 E 1
 N 0
@@ -39148,7 +39148,7 @@ T   |
 T 2 |   b: Byte = 300
 T   |             ^^^
 T
-C TestFrontEndAcceptsSoItLowers@fdb765cc
+C lowering_gaps_279@fdb765cc
 A run main.nomi
 E 1
 N 0
@@ -39173,7 +39173,7 @@ T 9 |   _a = {..m, "b" => {.., city: "x"}}
 T   |                      ^^
 T   = help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults
 T
-C TestFrontEndAcceptsSoItLowers@fdfa835e
+C lowering_gaps_280@fdfa835e
 A run main.nomi
 E 0
 N 0
@@ -39421,7 +39421,7 @@ T leave
 T 70
 T Dot
 T
-C TestFrontEndAcceptsSoItLowers@fdfd2663
+C lowering_gaps_281@fdfd2663
 A run main.nomi
 E 0
 N 0
@@ -39818,7 +39818,7 @@ T Lk1l{n: 3}
 T 4
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowers@ffafbb6d
+C lowering_gaps_282@ffafbb6d
 A run main.nomi
 E 1
 N 0
@@ -39839,7 +39839,7 @@ T   |
 T 2 |   v: T = 0
 T   |          ^
 T
-C TestFrontEndAcceptsSoItLowers@ffda9b25
+C lowering_gaps_283@ffda9b25
 A run main.nomi
 E 1
 N 0
@@ -39872,7 +39872,7 @@ T   |
 T 4 |   inner: Counter
 T   |          ^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@00315618
+C lowering_gaps_284@00315618
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -40072,7 +40072,7 @@ T   Some(12)
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@06d6ccf1
+C lowering_gaps_285@06d6ccf1
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -40225,7 +40225,7 @@ T   4
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@08cf20de
+C lowering_gaps_286@08cf20de
 A run main.nomi
 E 0
 N 0
@@ -40555,7 +40555,7 @@ T Local1{v: <function>}
 T Ok(Unit)
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@09cc6856
+C lowering_gaps_287@09cc6856
 A run main.nomi
 E 0
 N 0
@@ -40822,7 +40822,7 @@ T tried
 T Ok(6)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@0b75a93d
+C lowering_gaps_288@0b75a93d
 A run main.nomi
 E 1
 N 0
@@ -41141,7 +41141,7 @@ T     |
 T 285 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@0e87a3f4
+C lowering_gaps_289@0e87a3f4
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -41483,7 +41483,7 @@ T   Err("low")
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@0ea95ca9
+C lowering_gaps_290@0ea95ca9
 A run main.nomi
 E 0
 N 0
@@ -41590,7 +41590,7 @@ T "2"
 T Ok(0)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@0eb42425
+C lowering_gaps_291@0eb42425
 A run main.nomi
 E 0
 N 0
@@ -41774,7 +41774,7 @@ T Some([4s, 4s])
 T 4s
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@0f070195
+C lowering_gaps_292@0f070195
 A run main.nomi
 E 1
 N 0
@@ -42007,7 +42007,7 @@ T     |
 T 180 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(value: 0, emitter: e), owner: cs1c)
 T     |                                                                                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@0fb260de
+C lowering_gaps_293@0fb260de
 A run main.nomi
 E 0
 N 0
@@ -42175,7 +42175,7 @@ T Some(2)
 T [3, 6]
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@110a07c0
+C lowering_gaps_294@110a07c0
 A run main.nomi
 E 0
 N 0
@@ -42454,7 +42454,7 @@ T 1
 T 2
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@139797e4
+C lowering_gaps_295@139797e4
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -42743,7 +42743,7 @@ T   Codepoint(99)
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@13ca6f30
+C lowering_gaps_296@13ca6f30
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -42933,7 +42933,7 @@ T   Ok(2)
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@172815bd
+C lowering_gaps_297@172815bd
 A run main.nomi
 E 0
 N 0
@@ -43120,7 +43120,7 @@ T 14
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@176d4952
+C lowering_gaps_298@176d4952
 A run main.nomi
 E 0
 N 0
@@ -43513,7 +43513,7 @@ T True
 T True
 T Circle(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@179f859c
+C lowering_gaps_299@179f859c
 A run main.nomi
 E 0
 N 0
@@ -43634,7 +43634,7 @@ T Lu1l{name: "n", age: 3}
 T Square(9)
 T Square(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@1807c79c
+C lowering_gaps_300@1807c79c
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -43895,7 +43895,7 @@ T   30
 T   Square(8)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@1867e806
+C lowering_gaps_301@1867e806
 A run main.nomi
 E 0
 N 0
@@ -44186,7 +44186,7 @@ T 11
 T Some(12)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@1af41ea4
+C lowering_gaps_302@1af41ea4
 A run main.nomi
 E 1
 N 0
@@ -44545,7 +44545,7 @@ T 273 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowersRotating@1c76e818
+C lowering_gaps_303@1c76e818
 A run main.nomi
 E 0
 N 0
@@ -44928,7 +44928,7 @@ T []
 T Some(Ok(3))
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@1cb39c25
+C lowering_gaps_304@1cb39c25
 A run main.nomi
 E 0
 N 0
@@ -45211,7 +45211,7 @@ T [8, 8, 8, 8]
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@1dc955ed
+C lowering_gaps_305@1dc955ed
 A run main.nomi
 E 0
 N 0
@@ -45375,7 +45375,7 @@ T [{"k" => 4.5d}, {"k" => 4.5d}]
 T e0/1
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowersRotating@1f6e1071
+C lowering_gaps_306@1f6e1071
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -45581,7 +45581,7 @@ T   Some(12)
 T   Circle(9)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@20e5be15
+C lowering_gaps_307@20e5be15
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -45936,7 +45936,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@249e5617
+C lowering_gaps_308@249e5617
 A run main.nomi
 E 1
 N 0
@@ -46266,7 +46266,7 @@ T 252 |                 io.inspect(dx)
 T     |                 ^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowersRotating@2564c3d8
+C lowering_gaps_309@2564c3d8
 A run main.nomi
 E 0
 N 0
@@ -46426,7 +46426,7 @@ T seen
 T [2, 4]
 T Square(3)
 T
-C TestFrontEndAcceptsSoItLowersRotating@27713314
+C lowering_gaps_310@27713314
 A run main.nomi
 E 0
 N 0
@@ -46718,7 +46718,7 @@ T ["ab", "c"]
 T [4, 4]
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@27eaec59
+C lowering_gaps_311@27eaec59
 A run main.nomi
 E 0
 N 0
@@ -47053,7 +47053,7 @@ T Err("low")
 T "left"
 T Circle(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@27eb1a60
+C lowering_gaps_312@27eb1a60
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -47185,7 +47185,7 @@ T   5
 T   Circle(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@287f2389
+C lowering_gaps_313@287f2389
 A run main.nomi
 E 0
 N 0
@@ -47410,7 +47410,7 @@ T {"k" => 0.5d}
 T [{"k" => 0.5d}, {"k" => 2.5d}]
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@2ca6cb66
+C lowering_gaps_314@2ca6cb66
 A run main.nomi
 E 0
 N 0
@@ -47537,7 +47537,7 @@ T Some([3, 3])
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@2d315cd9
+C lowering_gaps_315@2d315cd9
 A run main.nomi
 E 0
 N 0
@@ -47713,7 +47713,7 @@ T 9.5
 T Square(4)
 T Square(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@2dee8986
+C lowering_gaps_316@2dee8986
 A run main.nomi
 E 0
 N 0
@@ -48075,7 +48075,7 @@ T Lk2l{n: 2}
 T 3
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@30f094de
+C lowering_gaps_317@30f094de
 A run main.nomi
 E 1
 N 0
@@ -48366,7 +48366,7 @@ T     |
 T 110 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@325a43e9
+C lowering_gaps_318@325a43e9
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -48719,7 +48719,7 @@ T   "d3"
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@33996cbd
+C lowering_gaps_319@33996cbd
 A run main.nomi
 E 0
 N 0
@@ -49039,7 +49039,7 @@ T 50
 T Lu1l{name: "n", age: 4}
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@34adda85
+C lowering_gaps_320@34adda85
 A run main.nomi
 E 1
 N 0
@@ -49273,7 +49273,7 @@ T    |
 T 97 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(e, value: 2), owner: cs1c)
 T    |                                                                               ^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@35051837
+C lowering_gaps_321@35051837
 A run main.nomi
 E 0
 N 0
@@ -49447,7 +49447,7 @@ T tried
 T Ok(4)
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@35321506
+C lowering_gaps_322@35321506
 A run main.nomi
 E 0
 N 0
@@ -49946,7 +49946,7 @@ T 4
 T Ok(False)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@366d802f
+C lowering_gaps_323@366d802f
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -50072,7 +50072,7 @@ T   1
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@38020175
+C lowering_gaps_324@38020175
 A run main.nomi
 E 0
 N 0
@@ -50530,7 +50530,7 @@ T Lu2l{name: "n", age: 5}
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@3a0079b0
+C lowering_gaps_325@3a0079b0
 A run main.nomi
 E 0
 N 0
@@ -50851,7 +50851,7 @@ T 41
 T Some(12)
 T Circle(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@3efdcbfd
+C lowering_gaps_326@3efdcbfd
 A run main.nomi
 E 0
 N 0
@@ -51249,7 +51249,7 @@ T 11
 T Some(12)
 T Circle(5)
 T
-C TestFrontEndAcceptsSoItLowersRotating@417c73dd
+C lowering_gaps_327@417c73dd
 A run main.nomi
 E 0
 N 0
@@ -51589,7 +51589,7 @@ T True
 T "left"
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@434868b6
+C lowering_gaps_328@434868b6
 A run main.nomi
 E 0
 N 0
@@ -51800,7 +51800,7 @@ T 1
 T 0
 T Circle(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@44f9f678
+C lowering_gaps_329@44f9f678
 A run main.nomi
 E 0
 N 0
@@ -51945,7 +51945,7 @@ T first 1
 T 6
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@450e353f
+C lowering_gaps_330@450e353f
 A run main.nomi
 E 1
 N 0
@@ -52114,7 +52114,7 @@ T     |
 T 142 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@465c8b0e
+C lowering_gaps_331@465c8b0e
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -52364,7 +52364,7 @@ T   2
 T   Square(6)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@47810025
+C lowering_gaps_332@47810025
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -52678,7 +52678,7 @@ T 278 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@4aaea046
+C lowering_gaps_333@4aaea046
 A run main.nomi
 E 0
 N 0
@@ -52888,7 +52888,7 @@ T [Square(3)]
 T "d6"
 T Square(3)
 T
-C TestFrontEndAcceptsSoItLowersRotating@4ac74202
+C lowering_gaps_334@4ac74202
 A run main.nomi
 E 0
 N 0
@@ -53075,7 +53075,7 @@ T "d4"
 T Square(6)
 T Square(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@4bc64d48
+C lowering_gaps_335@4bc64d48
 A run main.nomi
 E 1
 N 0
@@ -53496,7 +53496,7 @@ T 305 |                 io.inspect(dx)
 T     |                 ^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowersRotating@4f87698c
+C lowering_gaps_336@4f87698c
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -53703,7 +53703,7 @@ T   Square(3)
 T   Square(3)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@50d6e717
+C lowering_gaps_337@50d6e717
 A run main.nomi
 E 0
 N 0
@@ -54110,7 +54110,7 @@ T [<<98, 48>>, <<98, 49>>]
 T e3/2
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@517b334e
+C lowering_gaps_338@517b334e
 A run main.nomi
 E 0
 N 0
@@ -54447,7 +54447,7 @@ T Ok(4)
 T Circle(8)
 T Circle(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@5313b117
+C lowering_gaps_339@5313b117
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -54674,7 +54674,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@5740153a
+C lowering_gaps_340@5740153a
 A run main.nomi
 E 0
 N 0
@@ -54809,7 +54809,7 @@ T [{"k" => 0.5d}, {"k" => 3.5d}]
 T False
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@58eb4432
+C lowering_gaps_341@58eb4432
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -54977,7 +54977,7 @@ T   Square(8)
 T   Square(8)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@5b130794
+C lowering_gaps_342@5b130794
 A run main.nomi
 E 0
 N 0
@@ -55292,7 +55292,7 @@ T leave
 T 40
 T Square(5)
 T
-C TestFrontEndAcceptsSoItLowersRotating@5b705bc7
+C lowering_gaps_343@5b705bc7
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -55562,7 +55562,7 @@ T   "3"
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@601978db
+C lowering_gaps_344@601978db
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -55772,7 +55772,7 @@ T   []
 T   Circle(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@60b94da4
+C lowering_gaps_345@60b94da4
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -55967,7 +55967,7 @@ T   False
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@61741e3e
+C lowering_gaps_346@61741e3e
 A run main.nomi
 E 0
 N 0
@@ -56234,7 +56234,7 @@ T 0
 T 121
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@629bdda0
+C lowering_gaps_347@629bdda0
 A run main.nomi
 E 1
 N 0
@@ -56455,7 +56455,7 @@ T 91 |                 fn local1(y2: Result<Int, String>) -> Bool
 T    |                    ^^^^^^
 T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestFrontEndAcceptsSoItLowersRotating@64928ec9
+C lowering_gaps_348@64928ec9
 A run main.nomi
 E 0
 N 0
@@ -56544,7 +56544,7 @@ T True
 T 2
 T Square(3)
 T
-C TestFrontEndAcceptsSoItLowersRotating@6745e06d
+C lowering_gaps_349@6745e06d
 A run main.nomi
 E 0
 N 0
@@ -56700,7 +56700,7 @@ T tried
 T Ok(5)
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@67990cc1
+C lowering_gaps_350@67990cc1
 A run main.nomi
 E 0
 N 0
@@ -56913,7 +56913,7 @@ T "d5"
 T Circle(6)
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@68cb1128
+C lowering_gaps_351@68cb1128
 A run main.nomi
 E 0
 N 0
@@ -57110,7 +57110,7 @@ T [0, 1]
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@705e239e
+C lowering_gaps_352@705e239e
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -57216,7 +57216,7 @@ T   2
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@75b7c111
+C lowering_gaps_353@75b7c111
 A run main.nomi
 E 1
 N 0
@@ -57562,7 +57562,7 @@ T    |
 T 84 |             Iter.map([Cell({c: show}).c], fn x3 ->
 T    |                                ^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@75c0b868
+C lowering_gaps_354@75c0b868
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -57806,7 +57806,7 @@ T     |                          ^^^^^^^^^^^
 T     = help: only std can implement `Iter` for `List<String>`; wrap it in a type of your own that implements `Iter`
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@7a60ba96
+C lowering_gaps_355@7a60ba96
 A run main.nomi
 E 0
 N 0
@@ -58038,7 +58038,7 @@ T 4
 T [[1, 1], [2]]
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@7f7988f1
+C lowering_gaps_356@7f7988f1
 A run main.nomi
 E 1
 N 0
@@ -58158,7 +58158,7 @@ T 60 |             dy =
 T    |             ^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowersRotating@7fc09695
+C lowering_gaps_357@7fc09695
 A run main.nomi
 E 0
 N 0
@@ -58335,7 +58335,7 @@ T 5
 T False
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@80cf769d
+C lowering_gaps_358@80cf769d
 A run main.nomi
 E 0
 N 0
@@ -58626,7 +58626,7 @@ T 1
 T 1
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@80d25e5b
+C lowering_gaps_359@80d25e5b
 A run main.nomi
 E 0
 N 0
@@ -58999,7 +58999,7 @@ T 3
 T "True"
 T Square(2)
 T
-C TestFrontEndAcceptsSoItLowersRotating@818fbca6
+C lowering_gaps_360@818fbca6
 A run main.nomi
 E 0
 N 0
@@ -59247,7 +59247,7 @@ T [3.4d, 0.1d]
 T 3
 T Square(2)
 T
-C TestFrontEndAcceptsSoItLowersRotating@84476da8
+C lowering_gaps_361@84476da8
 A run main.nomi
 E 1
 N 0
@@ -59515,7 +59515,7 @@ T    |
 T 91 |     v1: (Float) -> String = (Box{v: show}).v
 T    |                                     ^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@867ada80
+C lowering_gaps_362@867ada80
 A run main.nomi
 E 1
 N 0
@@ -59862,7 +59862,7 @@ T     |
 T 316 |                 st2c = Stream.new(produce: fn e -> Emitter.emit(value: 2, emitter: e), owner: cs2c)
 T     |                                                                                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@87cdabf3
+C lowering_gaps_363@87cdabf3
 A run main.nomi
 E 1
 N 0
@@ -60050,7 +60050,7 @@ T 116 |                 fn local8(y9: Int) -> Bool
 T     |                    ^^^^^^
 T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestFrontEndAcceptsSoItLowersRotating@8b30b523
+C lowering_gaps_364@8b30b523
 A run main.nomi
 E 0
 N 0
@@ -60271,7 +60271,7 @@ T 9
 T 9
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@8df9c6dc
+C lowering_gaps_365@8df9c6dc
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -60425,7 +60425,7 @@ T   Square(4)
 T   Square(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@8e2ce245
+C lowering_gaps_366@8e2ce245
 A run main.nomi
 E 0
 N 0
@@ -60568,7 +60568,7 @@ T [2]
 T Square(0)
 T Square(0)
 T
-C TestFrontEndAcceptsSoItLowersRotating@8f1e3abe
+C lowering_gaps_367@8f1e3abe
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -60785,7 +60785,7 @@ T   [2, 4]
 T   Circle(1)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@9354dc07
+C lowering_gaps_368@9354dc07
 A run main.nomi
 E 0
 N 0
@@ -60884,7 +60884,7 @@ T 8
 T 3
 T Square(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@9950c252
+C lowering_gaps_369@9950c252
 A run main.nomi
 E 0
 N 0
@@ -61197,7 +61197,7 @@ T [1, 2, 2]
 T -1
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@9a17351b
+C lowering_gaps_370@9a17351b
 A run main.nomi
 E 0
 N 0
@@ -61459,7 +61459,7 @@ T 7
 T 6
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@9ac35b90
+C lowering_gaps_371@9ac35b90
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -61650,7 +61650,7 @@ T   Ok(Unit)
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@9df0db14
+C lowering_gaps_372@9df0db14
 A run main.nomi
 E 0
 N 0
@@ -61760,7 +61760,7 @@ T False
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@9fb66828
+C lowering_gaps_373@9fb66828
 A run main.nomi
 E 0
 N 0
@@ -62003,7 +62003,7 @@ T "left"
 T "left"
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@9fc27739
+C lowering_gaps_374@9fc27739
 A run main.nomi
 E 0
 N 0
@@ -62177,7 +62177,7 @@ T True
 T True
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@a0809388
+C lowering_gaps_375@a0809388
 A run main.nomi
 E 0
 N 0
@@ -62473,7 +62473,7 @@ T [Some(98), Some(98)]
 T 3
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@a21cc445
+C lowering_gaps_376@a21cc445
 A run main.nomi
 E 0
 N 0
@@ -62631,7 +62631,7 @@ T 1
 T Circle(6)
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@a77b0779
+C lowering_gaps_377@a77b0779
 A run main.nomi
 E 1
 N 0
@@ -62851,7 +62851,7 @@ T 171 |             dy =
 T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowersRotating@a7b3bf53
+C lowering_gaps_378@a7b3bf53
 A run main.nomi
 E 1
 N 0
@@ -63171,7 +63171,7 @@ T 183 |             Iter.flatten(["ab", "c"])
 T     |                          ^^^^^^^^^^^
 T     = help: only std can implement `Iter` for `List<String>`; wrap it in a type of your own that implements `Iter`
 T
-C TestFrontEndAcceptsSoItLowersRotating@ad85fd10
+C lowering_gaps_379@ad85fd10
 A run main.nomi
 E 0
 N 0
@@ -63398,7 +63398,7 @@ T 3
 T False
 T Square(4)
 T
-C TestFrontEndAcceptsSoItLowersRotating@b0d71b74
+C lowering_gaps_380@b0d71b74
 A run main.nomi
 E 0
 N 0
@@ -63556,7 +63556,7 @@ T False
 T Circle(0)
 T Circle(0)
 T
-C TestFrontEndAcceptsSoItLowersRotating@b1720246
+C lowering_gaps_381@b1720246
 A run main.nomi
 E 1
 N 0
@@ -63860,7 +63860,7 @@ T 218 |                 io.inspect(dx)
 T     |                 ^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowersRotating@b20dccd8
+C lowering_gaps_382@b20dccd8
 A run main.nomi
 E 0
 N 0
@@ -64174,7 +64174,7 @@ T 4
 T 2
 T Square(3)
 T
-C TestFrontEndAcceptsSoItLowersRotating@b21ed83d
+C lowering_gaps_383@b21ed83d
 A run main.nomi
 E 1
 N 0
@@ -64605,7 +64605,7 @@ T 255 |                     dy =
 T     |                     ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFrontEndAcceptsSoItLowersRotating@b35399a3
+C lowering_gaps_384@b35399a3
 A run main.nomi
 E 0
 N 0
@@ -64962,7 +64962,7 @@ T first 2
 T 9
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@b681a09e
+C lowering_gaps_385@b681a09e
 A run main.nomi
 E 0
 N 0
@@ -65163,7 +65163,7 @@ T 4
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@b9040a30
+C lowering_gaps_386@b9040a30
 A run main.nomi
 E 0
 N 0
@@ -65355,7 +65355,7 @@ T 2
 T 0
 T Circle(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@b922b58a
+C lowering_gaps_387@b922b58a
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -65528,7 +65528,7 @@ T   1
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@bc789828
+C lowering_gaps_388@bc789828
 A run main.nomi
 E 0
 N 0
@@ -65747,7 +65747,7 @@ T tried
 T Ok(7)
 T Square(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@be8a79c7
+C lowering_gaps_389@be8a79c7
 A run main.nomi
 E 0
 N 0
@@ -65946,7 +65946,7 @@ T 7
 T Box{v: 5.5}
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@bec08fe0
+C lowering_gaps_390@bec08fe0
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -66292,7 +66292,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@bf62d822
+C lowering_gaps_391@bf62d822
 A run main.nomi
 E 0
 N 0
@@ -66775,7 +66775,7 @@ T None
 T Ok(Unit)
 T Square(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@c20821c3
+C lowering_gaps_392@c20821c3
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -67012,7 +67012,7 @@ T   Some([1, 3])
 T   Circle(3)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@c3eaa549
+C lowering_gaps_393@c3eaa549
 A run main.nomi
 E 0
 N 0
@@ -67245,7 +67245,7 @@ T [<<98, 48>>, <<98, 51>>]
 T 4.5
 T Square(5)
 T
-C TestFrontEndAcceptsSoItLowersRotating@c4a079a3
+C lowering_gaps_394@c4a079a3
 A run main.nomi
 E 0
 N 0
@@ -67503,7 +67503,7 @@ T Lk1l{n: 0}
 T 1
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@c4a790c0
+C lowering_gaps_395@c4a790c0
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -67907,7 +67907,7 @@ T     |             ^^
 T     = help: prefix it with '_' if the value is intentionally ignored
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@c55971c7
+C lowering_gaps_396@c55971c7
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -68204,7 +68204,7 @@ T     |                    ^^^^^^
 T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@c60acefe
+C lowering_gaps_397@c60acefe
 A run main.nomi
 E 1
 N 0
@@ -68549,7 +68549,7 @@ T 238 |                 peek(dx)
 T     |                 ^^^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowersRotating@c89d26e0
+C lowering_gaps_398@c89d26e0
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -68818,7 +68818,7 @@ T   16
 T   Square(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@cc17c47b
+C lowering_gaps_399@cc17c47b
 A run main.nomi
 E 0
 N 0
@@ -68950,7 +68950,7 @@ T [10, 20, 30, 40, 60]
 T Square(1)
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@cdb61e44
+C lowering_gaps_400@cdb61e44
 A run main.nomi
 E 0
 N 0
@@ -69122,7 +69122,7 @@ T 4
 T Dot
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@ce90ffb7
+C lowering_gaps_401@ce90ffb7
 A run main.nomi
 E 0
 N 0
@@ -69345,7 +69345,7 @@ T leave
 T Circle(6)
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@ced1a8a7
+C lowering_gaps_402@ced1a8a7
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -69518,7 +69518,7 @@ T   -1
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@cedde383
+C lowering_gaps_403@cedde383
 A run main.nomi
 E 1
 N 0
@@ -69800,7 +69800,7 @@ T     |
 T 236 |                 ident((ident, ""))
 T     |                        ^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@cfe04b6c
+C lowering_gaps_404@cfe04b6c
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -70010,7 +70010,7 @@ T   Square(0)
 T   Square(0)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d1c6a2d2
+C lowering_gaps_405@d1c6a2d2
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -70263,7 +70263,7 @@ T   3
 T   Circle(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d23a8666
+C lowering_gaps_406@d23a8666
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -70591,7 +70591,7 @@ T 219 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d25615ab
+C lowering_gaps_407@d25615ab
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -70914,7 +70914,7 @@ T   0
 T   Circle(7)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d42de088
+C lowering_gaps_408@d42de088
 A run main.nomi
 E 1
 N 0
@@ -71245,7 +71245,7 @@ T 142 |                 io.inspect(dx)
 T     |                 ^^
 T     = help: remove it
 T
-C TestFrontEndAcceptsSoItLowersRotating@d5470787
+C lowering_gaps_409@d5470787
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -71331,7 +71331,7 @@ T   Err(TimedOut)
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d7caa2c0
+C lowering_gaps_410@d7caa2c0
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -71585,7 +71585,7 @@ T   Dot
 T   Dot
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@d7f81e1c
+C lowering_gaps_411@d7f81e1c
 A run main.nomi
 E 0
 N 0
@@ -71769,7 +71769,7 @@ T first 1
 T 10
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@d9590cdc
+C lowering_gaps_412@d9590cdc
 A run main.nomi
 E 1
 N 0
@@ -71945,7 +71945,7 @@ T    |
 T 75 |                 st1c = Stream.new(produce: fn e -> Emitter.emit(e, value: 3), owner: cs1c)
 T    |                                                                               ^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@dfa3cdac
+C lowering_gaps_413@dfa3cdac
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -72117,7 +72117,7 @@ T   "left"
 T   Square(3)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@e09103ef
+C lowering_gaps_414@e09103ef
 A run main.nomi
 E 0
 N 0
@@ -72350,7 +72350,7 @@ T 1
 T e5,6.5
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@e0c185ca
+C lowering_gaps_415@e0c185ca
 A run main.nomi
 E 0
 N 0
@@ -72542,7 +72542,7 @@ T 3
 T []
 T Dot
 T
-C TestFrontEndAcceptsSoItLowersRotating@e151a72c
+C lowering_gaps_416@e151a72c
 A run main.nomi
 E 0
 N 0
@@ -72702,7 +72702,7 @@ T <function>
 T [Circle(6)]
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@e3415791
+C lowering_gaps_417@e3415791
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -72824,7 +72824,7 @@ T   Circle(4)
 T   Circle(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@e55b93f3
+C lowering_gaps_418@e55b93f3
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -73003,7 +73003,7 @@ T   Ok(True)
 T   Circle(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@e5baa407
+C lowering_gaps_419@e5baa407
 A run main.nomi
 E 0
 N 0
@@ -73257,7 +73257,7 @@ T 5
 T 2
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@e67a5d15
+C lowering_gaps_420@e67a5d15
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -73425,7 +73425,7 @@ T   Circle(4)
 T   Circle(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@e7535d9f
+C lowering_gaps_421@e7535d9f
 A run main.nomi
 E 0
 N 0
@@ -73595,7 +73595,7 @@ T Some(1..)
 T False
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@e9ddb614
+C lowering_gaps_422@e9ddb614
 A run main.nomi
 E 0
 N 0
@@ -73742,7 +73742,7 @@ T "d4"
 T Circle(8)
 T Circle(8)
 T
-C TestFrontEndAcceptsSoItLowersRotating@ec1dc800
+C lowering_gaps_423@ec1dc800
 A run main.nomi
 E 0
 N 0
@@ -74105,7 +74105,7 @@ T [10, 20, 30, 40, 60]
 T Circle(9)
 T Circle(9)
 T
-C TestFrontEndAcceptsSoItLowersRotating@ec89c645
+C lowering_gaps_424@ec89c645
 A run main.nomi
 E 0
 N 0
@@ -74210,7 +74210,7 @@ T Codepoint(99)
 T [Codepoint(99), Codepoint(100)]
 T Circle(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@ed5a2346
+C lowering_gaps_425@ed5a2346
 A run main.nomi
 E 0
 N 0
@@ -74423,7 +74423,7 @@ T True
 T [10, 30, 40]
 T Circle(6)
 T
-C TestFrontEndAcceptsSoItLowersRotating@ed6920cc
+C lowering_gaps_426@ed6920cc
 A run main.nomi
 E 0
 N 0
@@ -74620,7 +74620,7 @@ T True
 T True
 T Square(1)
 T
-C TestFrontEndAcceptsSoItLowersRotating@f48c4cd8
+C lowering_gaps_427@f48c4cd8
 A run main.nomi
 E 0
 N 0
@@ -74780,7 +74780,7 @@ T 2
 T 2
 T Circle(7)
 T
-C TestFrontEndAcceptsSoItLowersRotating@f642b374
+C lowering_gaps_428@f642b374
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -75286,7 +75286,7 @@ T     |                 ^^
 T     = help: remove it
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@f7bfc420
+C lowering_gaps_429@f7bfc420
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -75519,7 +75519,7 @@ T   False
 T   Circle(5)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@fb7bb18f
+C lowering_gaps_430@fb7bb18f
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -75697,7 +75697,7 @@ T   "d9"
 T   Circle(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@fbcacaf7
+C lowering_gaps_431@fbcacaf7
 A run main.nomi
 E 1
 N 0
@@ -75934,7 +75934,7 @@ T     |
 T 148 |             |> Iter.flat_map(fn s -> s)
 T     |                              ^^^^^^^^^
 T
-C TestFrontEndAcceptsSoItLowersRotating@fe6d9179
+C lowering_gaps_432@fe6d9179
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -76167,7 +76167,7 @@ T   Square(4)
 T   Square(4)
 T test result: ok. 1 passed, 0 failed
 T
-C TestFrontEndAcceptsSoItLowersRotating@fedaad0f
+C lowering_gaps_433@fedaad0f
 A run main.nomi
 E 0
 N 0
@@ -76448,7 +76448,7 @@ T 4
 T Dot
 T Dot
 T
-C TestKnownLoweringGaps@1c637882
+C lowering_gaps_434@1c637882
 A test --all --timeout 0 main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestPercentLiteralHoverGivesItsValue@2325cf11
+C percent_literal_001@2325cf11
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@3349aad0
+C percent_literal_002@3349aad0
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T 6 |   take(50%)
 T   |        ^^^
 T   = help: `50%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@3d203b54
+C percent_literal_003@3d203b54
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 2 |   x: Int = 2 * 50%
 T   |            ^^^^^^^
 T   = help: `50%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@3de0420e
+C percent_literal_004@3de0420e
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |   ^^^^
 T   = help: `100%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@4fa61e91
+C percent_literal_005@4fa61e91
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 3 |     100% -> 1
 T   |     ^^^^
 T   = help: `100%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@73863789
+C percent_literal_006@73863789
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 2 |   b * 50%
 T   |     ^
 T   = help: `50%` is a percent, which is a Decimal or a Float and never a Byte: convert the Byte value with `Byte.to_int` and then `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@877944f4
+C percent_literal_007@877944f4
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T 2 |   x: Int = 200%
 T   |            ^^^^
 T   = help: `200%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@9403ac98
+C percent_literal_008@9403ac98
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T 2 |   n * 50%
 T   |     ^
 T   = help: `50%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@9e77476d
+C percent_literal_009@9e77476d
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T 2 |   p: PositiveInt = 200%
 T   |                    ^^^^
 T   = help: `200%` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@9fb0e11c
+C percent_literal_010@9fb0e11c
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 2 |   -50% * n
 T   |   ^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:17
 T
-C TestPercentLiteralIsNeverAnIntOrAByte@e2ab2ae7
+C percent_literal_011@e2ab2ae7
 A check main.nomi
 E 1
 N 0
@@ -228,7 +228,7 @@ T 2 |   b: Byte = 50%
 T   |             ^^^
 T   = help: `50%` is a percent, which is a Decimal or a Float and never a Byte: convert the Byte value with `Byte.to_int` and then `Int.to_decimal` or `Int.to_float`
 T
-C TestPercentLiteralRepeatedKey@4ad077eb
+C percent_literal_012@4ad077eb
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T 2 |   {0.5d => 1, 50% => 2}
 T   |               ^^^
 T   = note: first given here: main.nomi:2:4
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@0dc7cf6f
+C percent_literal_013@0dc7cf6f
 A check main.nomi
 E 0
 N 0
@@ -265,7 +265,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@0f60b84f
+C percent_literal_014@0f60b84f
 A check main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@30fb405c
+C percent_literal_015@30fb405c
 A check main.nomi
 E 0
 N 0
@@ -291,7 +291,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@33ba81b9
+C percent_literal_016@33ba81b9
 A check main.nomi
 E 0
 N 0
@@ -304,7 +304,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@3eafaccc
+C percent_literal_017@3eafaccc
 A check main.nomi
 E 0
 N 0
@@ -320,7 +320,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@487fddd8
+C percent_literal_018@487fddd8
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@49eb4d56
+C percent_literal_019@49eb4d56
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@508ada67
+C percent_literal_020@508ada67
 A check main.nomi
 E 0
 N 0
@@ -363,7 +363,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@633eb4ae
+C percent_literal_021@633eb4ae
 A check main.nomi
 E 0
 N 0
@@ -378,7 +378,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@6f6989fb
+C percent_literal_022@6f6989fb
 A check main.nomi
 E 0
 N 0
@@ -391,7 +391,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@7c677cd8
+C percent_literal_023@7c677cd8
 A check main.nomi
 E 0
 N 0
@@ -404,7 +404,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@8096fea3
+C percent_literal_024@8096fea3
 A check main.nomi
 E 0
 N 0
@@ -418,7 +418,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@81e0d942
+C percent_literal_025@81e0d942
 A check main.nomi
 E 0
 N 0
@@ -431,7 +431,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@85a9e2e0
+C percent_literal_026@85a9e2e0
 A check main.nomi
 E 0
 N 0
@@ -444,7 +444,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@8c818ea5
+C percent_literal_027@8c818ea5
 A check main.nomi
 E 0
 N 0
@@ -458,7 +458,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@911a77ea
+C percent_literal_028@911a77ea
 A check main.nomi
 E 0
 N 0
@@ -472,7 +472,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@a6025bdf
+C percent_literal_029@a6025bdf
 A check main.nomi
 E 0
 N 0
@@ -485,7 +485,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@bae64d60
+C percent_literal_030@bae64d60
 A check main.nomi
 E 0
 N 0
@@ -499,7 +499,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@c9d55e95
+C percent_literal_031@c9d55e95
 A check main.nomi
 E 0
 N 0
@@ -512,7 +512,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@cd19f096
+C percent_literal_032@cd19f096
 A check main.nomi
 E 0
 N 0
@@ -525,7 +525,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@cd426f58
+C percent_literal_033@cd426f58
 A check main.nomi
 E 0
 N 0
@@ -539,7 +539,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@cff72ff7
+C percent_literal_034@cff72ff7
 A check main.nomi
 E 0
 N 0
@@ -553,7 +553,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@d6fcb2f1
+C percent_literal_035@d6fcb2f1
 A check main.nomi
 E 0
 N 0
@@ -566,7 +566,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@dc67bcaa
+C percent_literal_036@dc67bcaa
 A check main.nomi
 E 0
 N 0
@@ -583,7 +583,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@f42b02a7
+C percent_literal_037@f42b02a7
 A check main.nomi
 E 0
 N 0
@@ -596,7 +596,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@f4ffb06f
+C percent_literal_038@f4ffb06f
 A check main.nomi
 E 0
 N 0
@@ -609,7 +609,7 @@ S
 S
 T ok main.nomi
 T
-C TestPercentLiteralTakesItsTypeFromItsPosition@fd56cd80
+C percent_literal_039@fd56cd80
 A check main.nomi
 E 0
 N 0

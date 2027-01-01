@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestUnwrappedOneShort_NamesThePattern@365a13d7
+C unwrapped_one_short_001@365a13d7
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 9 |   _ = Int.abs(input)
 T   |               ^^^^^
 T
-C TestUnwrappedOneShort_NamesThePattern@4594730d
+C unwrapped_one_short_002@4594730d
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 7 |   _ = String.words(input)
 T   |                    ^^^^^
 T
-C TestUnwrappedOneShort_NamesThePattern@b948b4cc
+C unwrapped_one_short_003@b948b4cc
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T 8 |       _ = String.words(input)
 T   |                        ^^^^^
 T   = help: `input` is an `Option<String>`, bound one level short by the pattern on line 7; write `Some(input)` in its place there to bind the `String`
 T
-C TestUnwrappedOneShort_NamesThePattern@ffc7431d
+C unwrapped_one_short_004@ffc7431d
 A check main.nomi
 E 1
 N 0

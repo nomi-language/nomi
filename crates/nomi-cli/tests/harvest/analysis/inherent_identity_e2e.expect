@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestInherentIdentity_CrossFileDuplicateOnOneTypeStillRejected@4da62799
+C inherent_identity_e2e_001@4da62799
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 3 | impl Date
 T   | ^^^^
 T
-C TestInherentIdentity_LocalTypeOwnedFnBesideAStdlibOne@3083ec98
+C inherent_identity_e2e_002@3083ec98
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 12 |   c = Date.new("a", "b")
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestInherentIdentity_TwoFunctionsOnOneTypeStillRejected@d712728c
+C inherent_identity_e2e_003@d712728c
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestQualifiedTypeName_AppFieldThroughItsModule@78a0d9c8
+C qualifiedtypename_001@78a0d9c8
 A run entry.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T closed
 T
-C TestQualifiedTypeName_ProgramInterfaceThroughItsModule@0c7040d3
+C qualifiedtypename_002@0c7040d3
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T 13
 T
-C TestQualifiedTypeName_StdInterfaceThroughItsModule@1835afb8
+C qualifiedtypename_003@1835afb8
 A run entry.nomi
 E 0
 N 0

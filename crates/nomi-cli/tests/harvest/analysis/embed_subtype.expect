@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestEmbed_InterfaceTypeRejected@e12f11e3
+C embed_subtype_001@e12f11e3
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 5 |     embeds Renderable
 T   |            ^^^^^^^^^^
 T
-C TestEmbed_SubtypeCoercion_DistinctType_Assignment@1af57651
+C embed_subtype_002@1af57651
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_SubtypeCoercion_DistinctType_FunctionArg@f8032cb8
+C embed_subtype_003@f8032cb8
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_SubtypeCoercion_DistinctType_ListElement@6d7e5d2d
+C embed_subtype_004@6d7e5d2d
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_SubtypeCoercion_StructEmbed_Assignment@8c60c115
+C embed_subtype_005@8c60c115
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_SubtypeCoercion_StructEmbed_ListElement@c9d7d606
+C embed_subtype_006@c9d7d606
 A check main.nomi
 E 0
 N 0
@@ -129,7 +129,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_WrappingDistinct_PatternBindsInner@9e02315b
+C embed_subtype_007@9e02315b
 A check main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_WrappingDistinct_QualifiedConstructionTakesInner@3918fbf5
+C embed_subtype_008@3918fbf5
 A check main.nomi
 E 0
 N 0
@@ -166,7 +166,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_WrappingDistinct_SubtypeCoercionStillWorks@59d212e9
+C embed_subtype_009@59d212e9
 A check main.nomi
 E 0
 N 0

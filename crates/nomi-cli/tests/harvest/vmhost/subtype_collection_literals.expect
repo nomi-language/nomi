@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 221
 declared-cases 0
 failing 0
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@05fdf044
+C subtype_collection_literals_001@05fdf044
 A run main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 38 |     dbg size({"a" => 1, "b" => 2, "c" => 3})
 T    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few<String, Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@0d736e5c
+C subtype_collection_literals_002@0d736e5c
 A run main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 38 |     e: Trio<Int> = [1, 2]
 T    |                    ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Trio.option_from(...)`, an `Option<Trio<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@2da9e23a
+C subtype_collection_literals_003@2da9e23a
 A run main.nomi
 E 1
 N 0
@@ -173,7 +173,7 @@ T 38 |     c: Few<String, Int> = {"a" => 1, "b" => 2, "c" => 3}
 T    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few<String, Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@2e1d22b4
+C subtype_collection_literals_004@2e1d22b4
 A run main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ T 38 |     e: Trio<Int> = Vector[1, 2]
 T    |                    ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Trio.option_from(...)`, an `Option<Trio<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@2ee194ea
+C subtype_collection_literals_005@2ee194ea
 A run main.nomi
 E 1
 N 0
@@ -285,7 +285,7 @@ T 38 |     n: List<Short<Int>> = [[1], [2, 3, 4, 5]]
 T    |                                 ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@421a048b
+C subtype_collection_literals_006@421a048b
 A run main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T 38 |     m: Map<String, Short<Int>> = {"k" => [1, 2, 3, 4]}
 T    |                                          ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@5259757e
+C subtype_collection_literals_007@5259757e
 A run main.nomi
 E 1
 N 0
@@ -396,7 +396,7 @@ T 38 |     dbg Short([1, 2, 3, 4])
 T    |               ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@52d1ab1b
+C subtype_collection_literals_008@52d1ab1b
 A run main.nomi
 E 1
 N 0
@@ -452,7 +452,7 @@ T 38 |     o: Option<Short<Int>> = Some([1, 2, 3, 4])
 T    |                                  ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@5d3cd62c
+C subtype_collection_literals_009@5d3cd62c
 A run main.nomi
 E 1
 N 0
@@ -507,7 +507,7 @@ T 38 |     dbg count(["a", "b", "c", "d"])
 T    |               ^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<String>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@9fde1954
+C subtype_collection_literals_010@9fde1954
 A run main.nomi
 E 1
 N 0
@@ -563,7 +563,7 @@ T 38 |     b: Tiny<Int> = [1, 2, 3, 4]
 T    |                    ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@c71443a8
+C subtype_collection_literals_011@c71443a8
 A run main.nomi
 E 1
 N 0
@@ -619,7 +619,7 @@ T 38 |     b: Tiny<String> = ["x", "y"]
 T    |                       ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<String>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@c95b91fb
+C subtype_collection_literals_012@c95b91fb
 A run main.nomi
 E 1
 N 0
@@ -675,7 +675,7 @@ T 38 |     g: Some3<Int> = Set[1, 2, 3, 4]
 T    |                     ^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Some3.option_from(...)`, an `Option<Some3<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@d248e8e1
+C subtype_collection_literals_013@d248e8e1
 A run main.nomi
 E 1
 N 0
@@ -731,7 +731,7 @@ T 38 |     d: Sorted<Int> = [3, 2, 1]
 T    |                      ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted.option_from(...)`, an `Option<Sorted<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsAreCheckedWhenTheProgramIsCompiled@f95b7b5f
+C subtype_collection_literals_014@f95b7b5f
 A run main.nomi
 E 1
 N 0
@@ -787,7 +787,7 @@ T 38 |     a: Short<Int> = [1, 2, 3, 4]
 T    |                     ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_AGenericSubtypesCollectionLiteralsRun@879dc958
+C subtype_collection_literals_015@879dc958
 A run main.nomi
 E 0
 N 0
@@ -892,7 +892,7 @@ T Some([1])
 T ([1], {"a" => 1})
 T [[1], [2]]
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@2767117f
+C subtype_collection_literals_016@2767117f
 A run main.nomi
 E 1
 N 0
@@ -947,7 +947,7 @@ T 38 |     dbg count(Short[1, 2, 3, 4])
 T    |               ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@39934366
+C subtype_collection_literals_017@39934366
 A run main.nomi
 E 1
 N 0
@@ -1002,7 +1002,7 @@ T 38 |     dbg Pair[1]
 T    |         ^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Pair.option_from(...)`, an `Option<Pair>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@537ccb1a
+C subtype_collection_literals_018@537ccb1a
 A run main.nomi
 E 1
 N 0
@@ -1057,7 +1057,7 @@ T 38 |     dbg Short[1, 2, 3, 4]
 T    |         ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@6c986e11
+C subtype_collection_literals_019@6c986e11
 A run main.nomi
 E 1
 N 0
@@ -1112,7 +1112,7 @@ T 38 |     dbg Trio[1, 2]
 T    |         ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Trio.option_from(...)`, an `Option<Trio<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@6e5c26d6
+C subtype_collection_literals_020@6e5c26d6
 A run main.nomi
 E 1
 N 0
@@ -1168,7 +1168,7 @@ T 38 |     m: NonEmptyMap<String, Int> = NonEmptyMap{}
 T    |                                   ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonEmptyMap.option_from(...)`, an `Option<NonEmptyMap<String, Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@6fa0c457
+C subtype_collection_literals_021@6fa0c457
 A run main.nomi
 E 1
 N 0
@@ -1223,7 +1223,7 @@ T 38 |     dbg Some3[1, 2, 3, 4]
 T    |         ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Some3.option_from(...)`, an `Option<Some3<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@adafeb2d
+C subtype_collection_literals_022@adafeb2d
 A run main.nomi
 E 1
 N 0
@@ -1279,7 +1279,7 @@ T 38 |     p: Pair = Pair[]
 T    |               ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Pair.option_from(...)`, an `Option<Pair>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@c6864ce3
+C subtype_collection_literals_023@c6864ce3
 A run main.nomi
 E 1
 N 0
@@ -1334,7 +1334,7 @@ T 38 |     dbg Few{"a" => 1, "b" => 2, "c" => 3}
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few<String, Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@cd0bece4
+C subtype_collection_literals_024@cd0bece4
 A run main.nomi
 E 1
 N 0
@@ -1390,7 +1390,7 @@ T 38 |     xs: NonEmptyList<Int> = NonEmptyList[]
 T    |                             ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@da8b073f
+C subtype_collection_literals_025@da8b073f
 A run main.nomi
 E 1
 N 0
@@ -1446,7 +1446,7 @@ T 38 |     s: Short<PositiveInt> = Short[1, 0]
 T    |                                      ^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled@f244de21
+C subtype_collection_literals_026@f244de21
 A run main.nomi
 E 1
 N 0
@@ -1501,7 +1501,7 @@ T 38 |     dbg Tiny[1, 2, 3, 4]
 T    |         ^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<Int>>`
 T
-C TestSubtype_ALiteralHeadedByASubtypesNameRuns@68090a52
+C subtype_collection_literals_027@68090a52
 A run main.nomi
 E 0
 N 0
@@ -1609,7 +1609,7 @@ T [[1], [2]]
 T Some([1])
 T [[1], [2, 3]]
 T
-C TestSubtype_ALiteralHeadedByAnotherFilesSubtypeRuns@61c9c610
+C subtype_collection_literals_028@61c9c610
 A run main.nomi
 E 1
 N 0
@@ -1644,7 +1644,7 @@ T 9 |     dbg lib.Short[1, 2, 3, 4]
 T   |         ^^^^^^^^^^^^^^^^^^^^^
 T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<Int>>`
 T
-C TestSubtype_ALiteralHeadedByAnotherFilesSubtypeRuns@e9c89b1d
+C subtype_collection_literals_029@e9c89b1d
 A run main.nomi
 E 0
 N 0
@@ -1681,7 +1681,7 @@ T dbg line 11: lib.Scores{} = {}
 T dbg line 12: Brief["a"] = ["a"]
 T dbg line 13: Ints[3] = [3]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@00db1be7
+C subtype_collection_literals_030@00db1be7
 A run main.nomi
 E 0
 N 0
@@ -1737,7 +1737,7 @@ S
 S
 T dbg line 45: v = Set[1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@01da5efb
+C subtype_collection_literals_031@01da5efb
 A run main.nomi
 E 0
 N 0
@@ -1791,7 +1791,7 @@ S
 S
 T dbg line 43: v = []
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@033d2b1f
+C subtype_collection_literals_032@033d2b1f
 A run main.nomi
 E 0
 N 0
@@ -1845,7 +1845,7 @@ S
 S
 T dbg line 43: v = Set[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@03d29b84
+C subtype_collection_literals_033@03d29b84
 A run main.nomi
 E 0
 N 0
@@ -1899,7 +1899,7 @@ S
 S
 T dbg line 43: v = Vector[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@05901ccd
+C subtype_collection_literals_034@05901ccd
 A run main.nomi
 E 0
 N 0
@@ -1953,7 +1953,7 @@ S
 S
 T dbg line 43: v = Vector[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@072a8812
+C subtype_collection_literals_035@072a8812
 A run main.nomi
 E 0
 N 0
@@ -2009,7 +2009,7 @@ S
 S
 T dbg line 45: v = Set[1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@09128d2d
+C subtype_collection_literals_036@09128d2d
 A run main.nomi
 E 0
 N 0
@@ -2063,7 +2063,7 @@ S
 S
 T dbg line 43: v = Vector[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@09fd2f7c
+C subtype_collection_literals_037@09fd2f7c
 A run main.nomi
 E 0
 N 0
@@ -2117,7 +2117,7 @@ S
 S
 T dbg line 43: v = [Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0a758200
+C subtype_collection_literals_038@0a758200
 A run main.nomi
 E 0
 N 0
@@ -2171,7 +2171,7 @@ S
 S
 T dbg line 43: v = {1.5d => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0a9b40b6
+C subtype_collection_literals_039@0a9b40b6
 A run main.nomi
 E 0
 N 0
@@ -2225,7 +2225,7 @@ S
 S
 T dbg line 43: v = Set[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0acc88e7
+C subtype_collection_literals_040@0acc88e7
 A run main.nomi
 E 0
 N 0
@@ -2279,7 +2279,7 @@ S
 S
 T dbg line 43: v = []
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0bdab1fb
+C subtype_collection_literals_041@0bdab1fb
 A run main.nomi
 E 0
 N 0
@@ -2333,7 +2333,7 @@ S
 S
 T dbg line 43: v = Vector[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0c96d571
+C subtype_collection_literals_042@0c96d571
 A run main.nomi
 E 0
 N 0
@@ -2387,7 +2387,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0d8c8483
+C subtype_collection_literals_043@0d8c8483
 A run main.nomi
 E 0
 N 0
@@ -2441,7 +2441,7 @@ S
 S
 T dbg line 43: v = [(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0f0ca626
+C subtype_collection_literals_044@0f0ca626
 A run main.nomi
 E 0
 N 0
@@ -2497,7 +2497,7 @@ S
 S
 T dbg line 45: v = {1s => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0f4e5f4b
+C subtype_collection_literals_045@0f4e5f4b
 A run main.nomi
 E 0
 N 0
@@ -2551,7 +2551,7 @@ S
 S
 T dbg line 43: v = Set[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@0fc08685
+C subtype_collection_literals_046@0fc08685
 A run main.nomi
 E 0
 N 0
@@ -2605,7 +2605,7 @@ S
 S
 T dbg line 43: v = {}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@103490f9
+C subtype_collection_literals_047@103490f9
 A run main.nomi
 E 0
 N 0
@@ -2661,7 +2661,7 @@ S
 S
 T dbg line 45: v = [1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1165893d
+C subtype_collection_literals_048@1165893d
 A run main.nomi
 E 0
 N 0
@@ -2715,7 +2715,7 @@ S
 S
 T dbg line 43: v = {{"a" => 1} => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@15cfd314
+C subtype_collection_literals_049@15cfd314
 A run main.nomi
 E 0
 N 0
@@ -2769,7 +2769,7 @@ S
 S
 T dbg line 43: v = Set[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@179fee37
+C subtype_collection_literals_050@179fee37
 A run main.nomi
 E 0
 N 0
@@ -2823,7 +2823,7 @@ S
 S
 T dbg line 43: v = {[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1bcb5187
+C subtype_collection_literals_051@1bcb5187
 A run main.nomi
 E 0
 N 0
@@ -2877,7 +2877,7 @@ S
 S
 T dbg line 43: v = Vector[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1c520b12
+C subtype_collection_literals_052@1c520b12
 A run main.nomi
 E 0
 N 0
@@ -2931,7 +2931,7 @@ S
 S
 T dbg line 43: v = {"k" => "a"}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1e0fc285
+C subtype_collection_literals_053@1e0fc285
 A run main.nomi
 E 0
 N 0
@@ -2985,7 +2985,7 @@ S
 S
 T dbg line 43: v = [1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1eddaea4
+C subtype_collection_literals_054@1eddaea4
 A run main.nomi
 E 0
 N 0
@@ -3039,7 +3039,7 @@ S
 S
 T dbg line 43: v = {"k" => [1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1f563d08
+C subtype_collection_literals_055@1f563d08
 A run main.nomi
 E 0
 N 0
@@ -3093,7 +3093,7 @@ S
 S
 T dbg line 43: v = ["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@1fd77630
+C subtype_collection_literals_056@1fd77630
 A run main.nomi
 E 0
 N 0
@@ -3147,7 +3147,7 @@ S
 S
 T dbg line 43: v = {"k" => Vector[1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@20f7ff8d
+C subtype_collection_literals_057@20f7ff8d
 A run main.nomi
 E 0
 N 0
@@ -3201,7 +3201,7 @@ S
 S
 T dbg line 43: v = [[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@233d30e5
+C subtype_collection_literals_058@233d30e5
 A run main.nomi
 E 0
 N 0
@@ -3255,7 +3255,7 @@ S
 S
 T dbg line 43: v = Vector[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@24441acf
+C subtype_collection_literals_059@24441acf
 A run main.nomi
 E 0
 N 0
@@ -3309,7 +3309,7 @@ S
 S
 T dbg line 43: v = Set["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@244698b1
+C subtype_collection_literals_060@244698b1
 A run main.nomi
 E 0
 N 0
@@ -3363,7 +3363,7 @@ S
 S
 T dbg line 43: v = {"a" => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@244c3b86
+C subtype_collection_literals_061@244c3b86
 A run main.nomi
 E 0
 N 0
@@ -3417,7 +3417,7 @@ S
 S
 T dbg line 43: v = [1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@25ec5216
+C subtype_collection_literals_062@25ec5216
 A run main.nomi
 E 0
 N 0
@@ -3471,7 +3471,7 @@ S
 S
 T dbg line 43: v = {"k" => 1.5d}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@25f88b65
+C subtype_collection_literals_063@25f88b65
 A run main.nomi
 E 0
 N 0
@@ -3525,7 +3525,7 @@ S
 S
 T dbg line 43: v = {"k" => Set[1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@273b6289
+C subtype_collection_literals_064@273b6289
 A run main.nomi
 E 0
 N 0
@@ -3579,7 +3579,7 @@ S
 S
 T dbg line 43: v = [1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@2895d6a6
+C subtype_collection_literals_065@2895d6a6
 A run main.nomi
 E 0
 N 0
@@ -3633,7 +3633,7 @@ S
 S
 T dbg line 43: v = {"k" => {"a" => 1}}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@2a30e9fb
+C subtype_collection_literals_066@2a30e9fb
 A run main.nomi
 E 0
 N 0
@@ -3687,7 +3687,7 @@ S
 S
 T dbg line 43: v = Set[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@2a6c170a
+C subtype_collection_literals_067@2a6c170a
 A run main.nomi
 E 0
 N 0
@@ -3741,7 +3741,7 @@ S
 S
 T dbg line 43: v = {(1, "a") => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@2b4e3b52
+C subtype_collection_literals_068@2b4e3b52
 A run main.nomi
 E 0
 N 0
@@ -3795,7 +3795,7 @@ S
 S
 T dbg line 43: v = ["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@2c41ea4b
+C subtype_collection_literals_069@2c41ea4b
 A run main.nomi
 E 0
 N 0
@@ -3849,7 +3849,7 @@ S
 S
 T dbg line 43: v = Set[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@30a7c778
+C subtype_collection_literals_070@30a7c778
 A run main.nomi
 E 0
 N 0
@@ -3903,7 +3903,7 @@ S
 S
 T dbg line 43: v = {Codepoint(97) => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@33439890
+C subtype_collection_literals_071@33439890
 A run main.nomi
 E 0
 N 0
@@ -3957,7 +3957,7 @@ S
 S
 T dbg line 43: v = {1.5 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@34b3680b
+C subtype_collection_literals_072@34b3680b
 A run main.nomi
 E 0
 N 0
@@ -4011,7 +4011,7 @@ S
 S
 T dbg line 43: v = {Vector[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@364a8358
+C subtype_collection_literals_073@364a8358
 A run main.nomi
 E 0
 N 0
@@ -4065,7 +4065,7 @@ S
 S
 T dbg line 43: v = {[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@3b6fdd6e
+C subtype_collection_literals_074@3b6fdd6e
 A run main.nomi
 E 0
 N 0
@@ -4119,7 +4119,7 @@ S
 S
 T dbg line 43: v = {"a" => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@3cc07754
+C subtype_collection_literals_075@3cc07754
 A run main.nomi
 E 0
 N 0
@@ -4173,7 +4173,7 @@ S
 S
 T dbg line 43: v = [-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@3d7f8e1a
+C subtype_collection_literals_076@3d7f8e1a
 A run main.nomi
 E 0
 N 0
@@ -4227,7 +4227,7 @@ S
 S
 T dbg line 43: v = Set[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@3e6e9f31
+C subtype_collection_literals_077@3e6e9f31
 A run main.nomi
 E 0
 N 0
@@ -4281,7 +4281,7 @@ S
 S
 T dbg line 43: v = [1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@411d900c
+C subtype_collection_literals_078@411d900c
 A run main.nomi
 E 0
 N 0
@@ -4335,7 +4335,7 @@ S
 S
 T dbg line 43: v = Vector[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@420e46c1
+C subtype_collection_literals_079@420e46c1
 A run main.nomi
 E 0
 N 0
@@ -4389,7 +4389,7 @@ S
 S
 T dbg line 43: v = Vector[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@42142953
+C subtype_collection_literals_080@42142953
 A run main.nomi
 E 0
 N 0
@@ -4443,7 +4443,7 @@ S
 S
 T dbg line 43: v = {[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@47db9f4d
+C subtype_collection_literals_081@47db9f4d
 A run main.nomi
 E 0
 N 0
@@ -4497,7 +4497,7 @@ S
 S
 T dbg line 43: v = Set[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@48b503e3
+C subtype_collection_literals_082@48b503e3
 A run main.nomi
 E 0
 N 0
@@ -4551,7 +4551,7 @@ S
 S
 T dbg line 43: v = {-1 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@495cdf01
+C subtype_collection_literals_083@495cdf01
 A run main.nomi
 E 0
 N 0
@@ -4605,7 +4605,7 @@ S
 S
 T dbg line 43: v = Vector[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@49fd9df6
+C subtype_collection_literals_084@49fd9df6
 A run main.nomi
 E 0
 N 0
@@ -4659,7 +4659,7 @@ S
 S
 T dbg line 43: v = {"k" => 1.5d}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4a8ab5d3
+C subtype_collection_literals_085@4a8ab5d3
 A run main.nomi
 E 0
 N 0
@@ -4713,7 +4713,7 @@ S
 S
 T dbg line 43: v = Set[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4b0d3796
+C subtype_collection_literals_086@4b0d3796
 A run main.nomi
 E 0
 N 0
@@ -4767,7 +4767,7 @@ S
 S
 T dbg line 43: v = [[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4bba1e10
+C subtype_collection_literals_087@4bba1e10
 A run main.nomi
 E 0
 N 0
@@ -4821,7 +4821,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4bf81997
+C subtype_collection_literals_088@4bf81997
 A run main.nomi
 E 0
 N 0
@@ -4875,7 +4875,7 @@ S
 S
 T dbg line 43: v = Vector[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4d1b7c25
+C subtype_collection_literals_089@4d1b7c25
 A run main.nomi
 E 0
 N 0
@@ -4929,7 +4929,7 @@ S
 S
 T dbg line 43: v = Vector[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4d8d30d9
+C subtype_collection_literals_090@4d8d30d9
 A run main.nomi
 E 0
 N 0
@@ -4983,7 +4983,7 @@ S
 S
 T dbg line 43: v = Vector[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4e8500cc
+C subtype_collection_literals_091@4e8500cc
 A run main.nomi
 E 0
 N 0
@@ -5037,7 +5037,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@4f8b008d
+C subtype_collection_literals_092@4f8b008d
 A run main.nomi
 E 0
 N 0
@@ -5091,7 +5091,7 @@ S
 S
 T dbg line 43: v = [[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@500a023f
+C subtype_collection_literals_093@500a023f
 A run main.nomi
 E 0
 N 0
@@ -5145,7 +5145,7 @@ S
 S
 T dbg line 43: v = Set[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@508ec5fc
+C subtype_collection_literals_094@508ec5fc
 A run main.nomi
 E 0
 N 0
@@ -5199,7 +5199,7 @@ S
 S
 T dbg line 43: v = Set[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5641878d
+C subtype_collection_literals_095@5641878d
 A run main.nomi
 E 0
 N 0
@@ -5253,7 +5253,7 @@ S
 S
 T dbg line 43: v = [{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5973d79c
+C subtype_collection_literals_096@5973d79c
 A run main.nomi
 E 0
 N 0
@@ -5307,7 +5307,7 @@ S
 S
 T dbg line 43: v = Set[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5b0df0a7
+C subtype_collection_literals_097@5b0df0a7
 A run main.nomi
 E 0
 N 0
@@ -5361,7 +5361,7 @@ S
 S
 T dbg line 43: v = Set["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5b99652d
+C subtype_collection_literals_098@5b99652d
 A run main.nomi
 E 0
 N 0
@@ -5415,7 +5415,7 @@ S
 S
 T dbg line 43: v = Set[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5e0b0bc2
+C subtype_collection_literals_099@5e0b0bc2
 A run main.nomi
 E 0
 N 0
@@ -5469,7 +5469,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@5f2f9438
+C subtype_collection_literals_100@5f2f9438
 A run main.nomi
 E 0
 N 0
@@ -5523,7 +5523,7 @@ S
 S
 T dbg line 43: v = [{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6219cb1e
+C subtype_collection_literals_101@6219cb1e
 A run main.nomi
 E 0
 N 0
@@ -5577,7 +5577,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@65efdd40
+C subtype_collection_literals_102@65efdd40
 A run main.nomi
 E 0
 N 0
@@ -5631,7 +5631,7 @@ S
 S
 T dbg line 43: v = Vector[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@666c64d1
+C subtype_collection_literals_103@666c64d1
 A run main.nomi
 E 0
 N 0
@@ -5685,7 +5685,7 @@ S
 S
 T dbg line 43: v = {"k" => Codepoint(97)}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@666e3f6c
+C subtype_collection_literals_104@666e3f6c
 A run main.nomi
 E 0
 N 0
@@ -5739,7 +5739,7 @@ S
 S
 T dbg line 43: v = Vector[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6a66a53d
+C subtype_collection_literals_105@6a66a53d
 A run main.nomi
 E 0
 N 0
@@ -5793,7 +5793,7 @@ S
 S
 T dbg line 43: v = {True => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6b39a98a
+C subtype_collection_literals_106@6b39a98a
 A run main.nomi
 E 0
 N 0
@@ -5847,7 +5847,7 @@ S
 S
 T dbg line 43: v = Vector[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6b904f8a
+C subtype_collection_literals_107@6b904f8a
 A run main.nomi
 E 0
 N 0
@@ -5901,7 +5901,7 @@ S
 S
 T dbg line 43: v = Set[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6b9cc72e
+C subtype_collection_literals_108@6b9cc72e
 A run main.nomi
 E 0
 N 0
@@ -5955,7 +5955,7 @@ S
 S
 T dbg line 43: v = [[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6bd59ceb
+C subtype_collection_literals_109@6bd59ceb
 A run main.nomi
 E 0
 N 0
@@ -6009,7 +6009,7 @@ S
 S
 T dbg line 43: v = [Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6c2aa205
+C subtype_collection_literals_110@6c2aa205
 A run main.nomi
 E 0
 N 0
@@ -6063,7 +6063,7 @@ S
 S
 T dbg line 43: v = Set[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@6d43fcd3
+C subtype_collection_literals_111@6d43fcd3
 A run main.nomi
 E 0
 N 0
@@ -6117,7 +6117,7 @@ S
 S
 T dbg line 43: v = Vector[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@700307e3
+C subtype_collection_literals_112@700307e3
 A run main.nomi
 E 0
 N 0
@@ -6171,7 +6171,7 @@ S
 S
 T dbg line 43: v = [[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@719a9ef5
+C subtype_collection_literals_113@719a9ef5
 A run main.nomi
 E 0
 N 0
@@ -6225,7 +6225,7 @@ S
 S
 T dbg line 43: v = {"k" => {"a" => 1}}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@73b8b026
+C subtype_collection_literals_114@73b8b026
 A run main.nomi
 E 0
 N 0
@@ -6279,7 +6279,7 @@ S
 S
 T dbg line 43: v = Set[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@75199746
+C subtype_collection_literals_115@75199746
 A run main.nomi
 E 0
 N 0
@@ -6333,7 +6333,7 @@ S
 S
 T dbg line 43: v = {"k" => (1, "a")}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@7596e0af
+C subtype_collection_literals_116@7596e0af
 A run main.nomi
 E 0
 N 0
@@ -6387,7 +6387,7 @@ S
 S
 T dbg line 43: v = {}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@7875b639
+C subtype_collection_literals_117@7875b639
 A run main.nomi
 E 0
 N 0
@@ -6441,7 +6441,7 @@ S
 S
 T dbg line 43: v = {True => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@790c627d
+C subtype_collection_literals_118@790c627d
 A run main.nomi
 E 0
 N 0
@@ -6495,7 +6495,7 @@ S
 S
 T dbg line 43: v = {"k" => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@7c636ca2
+C subtype_collection_literals_119@7c636ca2
 A run main.nomi
 E 0
 N 0
@@ -6549,7 +6549,7 @@ S
 S
 T dbg line 43: v = [[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@7dc129a5
+C subtype_collection_literals_120@7dc129a5
 A run main.nomi
 E 0
 N 0
@@ -6603,7 +6603,7 @@ S
 S
 T dbg line 43: v = {"k" => True}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@7fff92be
+C subtype_collection_literals_121@7fff92be
 A run main.nomi
 E 0
 N 0
@@ -6657,7 +6657,7 @@ S
 S
 T dbg line 43: v = ["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8408e21c
+C subtype_collection_literals_122@8408e21c
 A run main.nomi
 E 0
 N 0
@@ -6711,7 +6711,7 @@ S
 S
 T dbg line 43: v = Vector[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@85353f8c
+C subtype_collection_literals_123@85353f8c
 A run main.nomi
 E 0
 N 0
@@ -6765,7 +6765,7 @@ S
 S
 T dbg line 43: v = {"k" => Codepoint(97)}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@85403996
+C subtype_collection_literals_124@85403996
 A run main.nomi
 E 0
 N 0
@@ -6819,7 +6819,7 @@ S
 S
 T dbg line 43: v = [1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@86e234db
+C subtype_collection_literals_125@86e234db
 A run main.nomi
 E 0
 N 0
@@ -6873,7 +6873,7 @@ S
 S
 T dbg line 43: v = {"k" => [1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@87f6cd16
+C subtype_collection_literals_126@87f6cd16
 A run main.nomi
 E 0
 N 0
@@ -6927,7 +6927,7 @@ S
 S
 T dbg line 43: v = Vector["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@893373f0
+C subtype_collection_literals_127@893373f0
 A run main.nomi
 E 0
 N 0
@@ -6981,7 +6981,7 @@ S
 S
 T dbg line 43: v = [1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@89f28f41
+C subtype_collection_literals_128@89f28f41
 A run main.nomi
 E 0
 N 0
@@ -7035,7 +7035,7 @@ S
 S
 T dbg line 43: v = [(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8b9c1e86
+C subtype_collection_literals_129@8b9c1e86
 A run main.nomi
 E 0
 N 0
@@ -7089,7 +7089,7 @@ S
 S
 T dbg line 43: v = Set[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8bcdd3e7
+C subtype_collection_literals_130@8bcdd3e7
 A run main.nomi
 E 0
 N 0
@@ -7143,7 +7143,7 @@ S
 S
 T dbg line 43: v = {"k" => "a"}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8dcb6a02
+C subtype_collection_literals_131@8dcb6a02
 A run main.nomi
 E 0
 N 0
@@ -7199,7 +7199,7 @@ S
 S
 T dbg line 45: v = [1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8e7c256f
+C subtype_collection_literals_132@8e7c256f
 A run main.nomi
 E 0
 N 0
@@ -7253,7 +7253,7 @@ S
 S
 T dbg line 43: v = Vector[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8e9350c7
+C subtype_collection_literals_133@8e9350c7
 A run main.nomi
 E 0
 N 0
@@ -7307,7 +7307,7 @@ S
 S
 T dbg line 43: v = Vector[[1], [], [2, 3]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8fa1f01c
+C subtype_collection_literals_134@8fa1f01c
 A run main.nomi
 E 0
 N 0
@@ -7361,7 +7361,7 @@ S
 S
 T dbg line 43: v = {(1, "a") => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@8fb9fb82
+C subtype_collection_literals_135@8fb9fb82
 A run main.nomi
 E 0
 N 0
@@ -7415,7 +7415,7 @@ S
 S
 T dbg line 43: v = Set[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@92acc6df
+C subtype_collection_literals_136@92acc6df
 A run main.nomi
 E 0
 N 0
@@ -7469,7 +7469,7 @@ S
 S
 T dbg line 43: v = [Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@95b236ec
+C subtype_collection_literals_137@95b236ec
 A run main.nomi
 E 0
 N 0
@@ -7523,7 +7523,7 @@ S
 S
 T dbg line 43: v = Vector[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9699b9ce
+C subtype_collection_literals_138@9699b9ce
 A run main.nomi
 E 0
 N 0
@@ -7577,7 +7577,7 @@ S
 S
 T dbg line 43: v = {"k" => [1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@96b3af3d
+C subtype_collection_literals_139@96b3af3d
 A run main.nomi
 E 0
 N 0
@@ -7631,7 +7631,7 @@ S
 S
 T dbg line 43: v = [{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@96d3e1d5
+C subtype_collection_literals_140@96d3e1d5
 A run main.nomi
 E 0
 N 0
@@ -7685,7 +7685,7 @@ S
 S
 T dbg line 43: v = Set[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9770df50
+C subtype_collection_literals_141@9770df50
 A run main.nomi
 E 0
 N 0
@@ -7739,7 +7739,7 @@ S
 S
 T dbg line 43: v = Vector[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@980d3567
+C subtype_collection_literals_142@980d3567
 A run main.nomi
 E 0
 N 0
@@ -7793,7 +7793,7 @@ S
 S
 T dbg line 43: v = [1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9a797a59
+C subtype_collection_literals_143@9a797a59
 A run main.nomi
 E 0
 N 0
@@ -7847,7 +7847,7 @@ S
 S
 T dbg line 43: v = Set[{"a" => 1}, {}]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9b2468f2
+C subtype_collection_literals_144@9b2468f2
 A run main.nomi
 E 0
 N 0
@@ -7901,7 +7901,7 @@ S
 S
 T dbg line 43: v = {Set[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9bb2c9b8
+C subtype_collection_literals_145@9bb2c9b8
 A run main.nomi
 E 0
 N 0
@@ -7955,7 +7955,7 @@ S
 S
 T dbg line 43: v = [Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9c15f6e2
+C subtype_collection_literals_146@9c15f6e2
 A run main.nomi
 E 0
 N 0
@@ -8009,7 +8009,7 @@ S
 S
 T dbg line 43: v = Vector[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9d3ab490
+C subtype_collection_literals_147@9d3ab490
 A run main.nomi
 E 0
 N 0
@@ -8063,7 +8063,7 @@ S
 S
 T dbg line 43: v = [1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@9d8e4433
+C subtype_collection_literals_148@9d8e4433
 A run main.nomi
 E 0
 N 0
@@ -8117,7 +8117,7 @@ S
 S
 T dbg line 43: v = {"k" => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@a239b281
+C subtype_collection_literals_149@a239b281
 A run main.nomi
 E 0
 N 0
@@ -8171,7 +8171,7 @@ S
 S
 T dbg line 43: v = Vector[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@a284eb87
+C subtype_collection_literals_150@a284eb87
 A run main.nomi
 E 0
 N 0
@@ -8225,7 +8225,7 @@ S
 S
 T dbg line 43: v = Set[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@a871d5d1
+C subtype_collection_literals_151@a871d5d1
 A run main.nomi
 E 0
 N 0
@@ -8279,7 +8279,7 @@ S
 S
 T dbg line 43: v = Vector[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@aa98f8c0
+C subtype_collection_literals_152@aa98f8c0
 A run main.nomi
 E 0
 N 0
@@ -8333,7 +8333,7 @@ S
 S
 T dbg line 43: v = Vector[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@ad65ff6a
+C subtype_collection_literals_153@ad65ff6a
 A run main.nomi
 E 0
 N 0
@@ -8387,7 +8387,7 @@ S
 S
 T dbg line 43: v = [1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@aefa8289
+C subtype_collection_literals_154@aefa8289
 A run main.nomi
 E 0
 N 0
@@ -8443,7 +8443,7 @@ S
 S
 T dbg line 45: v = Vector[1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b3a45a0e
+C subtype_collection_literals_155@b3a45a0e
 A run main.nomi
 E 0
 N 0
@@ -8497,7 +8497,7 @@ S
 S
 T dbg line 43: v = Set[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b3ecef61
+C subtype_collection_literals_156@b3ecef61
 A run main.nomi
 E 0
 N 0
@@ -8551,7 +8551,7 @@ S
 S
 T dbg line 43: v = {"k" => [1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b41fd94a
+C subtype_collection_literals_157@b41fd94a
 A run main.nomi
 E 0
 N 0
@@ -8605,7 +8605,7 @@ S
 S
 T dbg line 43: v = Set[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b465a3fc
+C subtype_collection_literals_158@b465a3fc
 A run main.nomi
 E 0
 N 0
@@ -8659,7 +8659,7 @@ S
 S
 T dbg line 43: v = {"k" => Set[1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b4f1c34e
+C subtype_collection_literals_159@b4f1c34e
 A run main.nomi
 E 0
 N 0
@@ -8713,7 +8713,7 @@ S
 S
 T dbg line 43: v = Vector[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b5d8bf81
+C subtype_collection_literals_160@b5d8bf81
 A run main.nomi
 E 0
 N 0
@@ -8767,7 +8767,7 @@ S
 S
 T dbg line 43: v = Set[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b7471a62
+C subtype_collection_literals_161@b7471a62
 A run main.nomi
 E 0
 N 0
@@ -8821,7 +8821,7 @@ S
 S
 T dbg line 43: v = {"k" => 1.5}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@b78a695c
+C subtype_collection_literals_162@b78a695c
 A run main.nomi
 E 0
 N 0
@@ -8875,7 +8875,7 @@ S
 S
 T dbg line 43: v = Set[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@bbaff653
+C subtype_collection_literals_163@bbaff653
 A run main.nomi
 E 0
 N 0
@@ -8929,7 +8929,7 @@ S
 S
 T dbg line 43: v = Set[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@bd598e39
+C subtype_collection_literals_164@bd598e39
 A run main.nomi
 E 0
 N 0
@@ -8983,7 +8983,7 @@ S
 S
 T dbg line 43: v = Set[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@bde91031
+C subtype_collection_literals_165@bde91031
 A run main.nomi
 E 0
 N 0
@@ -9037,7 +9037,7 @@ S
 S
 T dbg line 43: v = Vector[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@bef5ea29
+C subtype_collection_literals_166@bef5ea29
 A run main.nomi
 E 0
 N 0
@@ -9091,7 +9091,7 @@ S
 S
 T dbg line 43: v = Vector[1.5d, -2d]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@bff1a217
+C subtype_collection_literals_167@bff1a217
 A run main.nomi
 E 0
 N 0
@@ -9145,7 +9145,7 @@ S
 S
 T dbg line 43: v = [Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c134098f
+C subtype_collection_literals_168@c134098f
 A run main.nomi
 E 0
 N 0
@@ -9199,7 +9199,7 @@ S
 S
 T dbg line 43: v = {"k" => -1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c15ce7e9
+C subtype_collection_literals_169@c15ce7e9
 A run main.nomi
 E 0
 N 0
@@ -9253,7 +9253,7 @@ S
 S
 T dbg line 43: v = Vector[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c1b972d4
+C subtype_collection_literals_170@c1b972d4
 A run main.nomi
 E 0
 N 0
@@ -9307,7 +9307,7 @@ S
 S
 T dbg line 43: v = [(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c1ef63b4
+C subtype_collection_literals_171@c1ef63b4
 A run main.nomi
 E 0
 N 0
@@ -9361,7 +9361,7 @@ S
 S
 T dbg line 43: v = Set[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c4480254
+C subtype_collection_literals_172@c4480254
 A run main.nomi
 E 0
 N 0
@@ -9415,7 +9415,7 @@ S
 S
 T dbg line 43: v = {{"a" => 1} => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c6300a3c
+C subtype_collection_literals_173@c6300a3c
 A run main.nomi
 E 0
 N 0
@@ -9469,7 +9469,7 @@ S
 S
 T dbg line 43: v = {Codepoint(97) => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c6fba4e5
+C subtype_collection_literals_174@c6fba4e5
 A run main.nomi
 E 0
 N 0
@@ -9523,7 +9523,7 @@ S
 S
 T dbg line 43: v = {1.5 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@c8576100
+C subtype_collection_literals_175@c8576100
 A run main.nomi
 E 0
 N 0
@@ -9579,7 +9579,7 @@ S
 S
 T dbg line 45: v = {"k" => 1s}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@cc30543d
+C subtype_collection_literals_176@cc30543d
 A run main.nomi
 E 0
 N 0
@@ -9633,7 +9633,7 @@ S
 S
 T dbg line 43: v = [Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@cc6b9820
+C subtype_collection_literals_177@cc6b9820
 A run main.nomi
 E 0
 N 0
@@ -9687,7 +9687,7 @@ S
 S
 T dbg line 43: v = Vector[-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d03e79eb
+C subtype_collection_literals_178@d03e79eb
 A run main.nomi
 E 0
 N 0
@@ -9741,7 +9741,7 @@ S
 S
 T dbg line 43: v = Set[Vector[1], Vector[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d1b2c7f4
+C subtype_collection_literals_179@d1b2c7f4
 A run main.nomi
 E 0
 N 0
@@ -9795,7 +9795,7 @@ S
 S
 T dbg line 43: v = {"k" => True}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d1c431a2
+C subtype_collection_literals_180@d1c431a2
 A run main.nomi
 E 0
 N 0
@@ -9849,7 +9849,7 @@ S
 S
 T dbg line 43: v = {Vector[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d2bbda10
+C subtype_collection_literals_181@d2bbda10
 A run main.nomi
 E 0
 N 0
@@ -9903,7 +9903,7 @@ S
 S
 T dbg line 43: v = Vector[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d6a2e4fd
+C subtype_collection_literals_182@d6a2e4fd
 A run main.nomi
 E 0
 N 0
@@ -9957,7 +9957,7 @@ S
 S
 T dbg line 43: v = [Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@d7ebc2c8
+C subtype_collection_literals_183@d7ebc2c8
 A run main.nomi
 E 0
 N 0
@@ -10013,7 +10013,7 @@ S
 S
 T dbg line 45: v = {1s => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@da549b3a
+C subtype_collection_literals_184@da549b3a
 A run main.nomi
 E 0
 N 0
@@ -10067,7 +10067,7 @@ S
 S
 T dbg line 43: v = [True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@dad3ccfa
+C subtype_collection_literals_185@dad3ccfa
 A run main.nomi
 E 0
 N 0
@@ -10121,7 +10121,7 @@ S
 S
 T dbg line 43: v = [True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@dcb5d00c
+C subtype_collection_literals_186@dcb5d00c
 A run main.nomi
 E 0
 N 0
@@ -10175,7 +10175,7 @@ S
 S
 T dbg line 43: v = {[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@dcc83e12
+C subtype_collection_literals_187@dcc83e12
 A run main.nomi
 E 0
 N 0
@@ -10229,7 +10229,7 @@ S
 S
 T dbg line 43: v = {"k" => -1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@dd3d3f77
+C subtype_collection_literals_188@dd3d3f77
 A run main.nomi
 E 0
 N 0
@@ -10283,7 +10283,7 @@ S
 S
 T dbg line 43: v = {-1 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@dd59385e
+C subtype_collection_literals_189@dd59385e
 A run main.nomi
 E 0
 N 0
@@ -10339,7 +10339,7 @@ S
 S
 T dbg line 45: v = Set[1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e04896ce
+C subtype_collection_literals_190@e04896ce
 A run main.nomi
 E 0
 N 0
@@ -10393,7 +10393,7 @@ S
 S
 T dbg line 43: v = {1 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e1b82510
+C subtype_collection_literals_191@e1b82510
 A run main.nomi
 E 0
 N 0
@@ -10447,7 +10447,7 @@ S
 S
 T dbg line 43: v = {"k" => (1, "a")}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e1c2f055
+C subtype_collection_literals_192@e1c2f055
 A run main.nomi
 E 0
 N 0
@@ -10501,7 +10501,7 @@ S
 S
 T dbg line 43: v = Set[(1, "a"), (2, "b")]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e27ee9b7
+C subtype_collection_literals_193@e27ee9b7
 A run main.nomi
 E 0
 N 0
@@ -10555,7 +10555,7 @@ S
 S
 T dbg line 43: v = Set[[1], [2]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e2ee71f8
+C subtype_collection_literals_194@e2ee71f8
 A run main.nomi
 E 0
 N 0
@@ -10609,7 +10609,7 @@ S
 S
 T dbg line 43: v = Vector[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e3738630
+C subtype_collection_literals_195@e3738630
 A run main.nomi
 E 0
 N 0
@@ -10663,7 +10663,7 @@ S
 S
 T dbg line 43: v = Vector[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e53add71
+C subtype_collection_literals_196@e53add71
 A run main.nomi
 E 0
 N 0
@@ -10717,7 +10717,7 @@ S
 S
 T dbg line 43: v = {Set[1] => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e5685396
+C subtype_collection_literals_197@e5685396
 A run main.nomi
 E 0
 N 0
@@ -10771,7 +10771,7 @@ S
 S
 T dbg line 43: v = [-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e62f4daa
+C subtype_collection_literals_198@e62f4daa
 A run main.nomi
 E 0
 N 0
@@ -10827,7 +10827,7 @@ S
 S
 T dbg line 45: v = Vector[1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e95ea877
+C subtype_collection_literals_199@e95ea877
 A run main.nomi
 E 0
 N 0
@@ -10881,7 +10881,7 @@ S
 S
 T dbg line 43: v = Set["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@e9c3f2fb
+C subtype_collection_literals_200@e9c3f2fb
 A run main.nomi
 E 0
 N 0
@@ -10935,7 +10935,7 @@ S
 S
 T dbg line 43: v = {"k" => Vector[1]}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@ec7870c2
+C subtype_collection_literals_201@ec7870c2
 A run main.nomi
 E 0
 N 0
@@ -10989,7 +10989,7 @@ S
 S
 T dbg line 43: v = Set[Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@ed0f911a
+C subtype_collection_literals_202@ed0f911a
 A run main.nomi
 E 0
 N 0
@@ -11043,7 +11043,7 @@ S
 S
 T dbg line 43: v = {"k" => 1.5}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@ef72c310
+C subtype_collection_literals_203@ef72c310
 A run main.nomi
 E 0
 N 0
@@ -11097,7 +11097,7 @@ S
 S
 T dbg line 43: v = Vector[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@ef996dc4
+C subtype_collection_literals_204@ef996dc4
 A run main.nomi
 E 0
 N 0
@@ -11151,7 +11151,7 @@ S
 S
 T dbg line 43: v = [Set[1], Set[]]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f115c053
+C subtype_collection_literals_205@f115c053
 A run main.nomi
 E 0
 N 0
@@ -11205,7 +11205,7 @@ S
 S
 T dbg line 43: v = Set[1, 2]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f2990714
+C subtype_collection_literals_206@f2990714
 A run main.nomi
 E 0
 N 0
@@ -11259,7 +11259,7 @@ S
 S
 T dbg line 43: v = Set[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f2e22a37
+C subtype_collection_literals_207@f2e22a37
 A run main.nomi
 E 0
 N 0
@@ -11313,7 +11313,7 @@ S
 S
 T dbg line 43: v = {1 => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f5e452ae
+C subtype_collection_literals_208@f5e452ae
 A run main.nomi
 E 0
 N 0
@@ -11367,7 +11367,7 @@ S
 S
 T dbg line 43: v = Vector["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f5ebc146
+C subtype_collection_literals_209@f5ebc146
 A run main.nomi
 E 0
 N 0
@@ -11421,7 +11421,7 @@ S
 S
 T dbg line 43: v = Set[1.5, -2.5]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f6e76da4
+C subtype_collection_literals_210@f6e76da4
 A run main.nomi
 E 0
 N 0
@@ -11475,7 +11475,7 @@ S
 S
 T dbg line 43: v = {1.5d => 1}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f70fa11e
+C subtype_collection_literals_211@f70fa11e
 A run main.nomi
 E 0
 N 0
@@ -11531,7 +11531,7 @@ S
 S
 T dbg line 45: v = [1s, 2m]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f9684b1e
+C subtype_collection_literals_212@f9684b1e
 A run main.nomi
 E 0
 N 0
@@ -11585,7 +11585,7 @@ S
 S
 T dbg line 43: v = Set[True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@f9de7418
+C subtype_collection_literals_213@f9de7418
 A run main.nomi
 E 0
 N 0
@@ -11639,7 +11639,7 @@ S
 S
 T dbg line 43: v = Set[]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fa44063b
+C subtype_collection_literals_214@fa44063b
 A run main.nomi
 E 0
 N 0
@@ -11693,7 +11693,7 @@ S
 S
 T dbg line 43: v = [Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fab7ac0e
+C subtype_collection_literals_215@fab7ac0e
 A run main.nomi
 E 0
 N 0
@@ -11747,7 +11747,7 @@ S
 S
 T dbg line 43: v = Vector["a", "b"]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fac9235a
+C subtype_collection_literals_216@fac9235a
 A run main.nomi
 E 0
 N 0
@@ -11801,7 +11801,7 @@ S
 S
 T dbg line 43: v = [-1, 2, 100000000000000000000000000000]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fb5acdd6
+C subtype_collection_literals_217@fb5acdd6
 A run main.nomi
 E 0
 N 0
@@ -11855,7 +11855,7 @@ S
 S
 T dbg line 43: v = Set[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fbc6879b
+C subtype_collection_literals_218@fbc6879b
 A run main.nomi
 E 0
 N 0
@@ -11909,7 +11909,7 @@ S
 S
 T dbg line 43: v = Set[Codepoint(97), Codepoint(98)]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fcb8a042
+C subtype_collection_literals_219@fcb8a042
 A run main.nomi
 E 0
 N 0
@@ -11965,7 +11965,7 @@ S
 S
 T dbg line 45: v = {"k" => 1s}
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fd830ce3
+C subtype_collection_literals_220@fd830ce3
 A run main.nomi
 E 0
 N 0
@@ -12019,7 +12019,7 @@ S
 S
 T dbg line 43: v = [True, False]
 T
-C TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck@fe0cb32d
+C subtype_collection_literals_221@fe0cb32d
 A run main.nomi
 E 0
 N 0

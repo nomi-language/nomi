@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestBuildProject_AllowsConstrainedGenericImplBlockForCurrentPackageType@dbaf0a86
+C project_build_001@dbaf0a86
 A check todo/main.nomi
 E 0
 N 0
@@ -50,7 +50,7 @@ S
 S
 T ok todo/main.nomi
 T
-C TestBuildProject_AllowsForeignImplBlockForExternalReceiverType@dea1501f
+C project_build_002@dea1501f
 A check todo/main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T ok todo/main.nomi
 T
-C TestBuildProject_AllowsImplBlockForCurrentPackageType@ce6f1914
+C project_build_003@ce6f1914
 A check todo/main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok todo/main.nomi
 T
-C TestBuildProject_AllowsLocalAppFileAlongsideStdApp@a6fae708
+C project_build_004@a6fae708
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 5 | fn boot(_startup: Startup) -> Result<EffectsApp, String>
 T   |    ^^^^
 T
-C TestBuildProject_CrossPackageImportResolves@4c93aa86
+C project_build_005@4c93aa86
 A check todo/main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok todo/main.nomi
 T
-C TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001
+C project_build_006@cd907001
 A check main.nomi
 E 1
 N 0
@@ -219,7 +219,7 @@ T   |
 T 1 | [module
 T   | ^^^^^^^
 T
-C TestBuildProject_PrivateModuleMemberHiddenAcrossFiles@fc2f696a
+C project_build_007@fc2f696a
 A check main.nomi
 E 1
 N 0
@@ -256,7 +256,7 @@ T 6 |   api.secret(w)
 T   |       ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestBuildProject_PropagatesCrossFileImpls@4a1d9360
+C project_build_008@4a1d9360
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T 8 |   e: Holder = effects.make()
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBuildProject_RejectsDuplicateModuleFunctions@f93f66d0
+C project_build_009@f93f66d0
 A check todo/main.nomi
 E 1
 N 0
@@ -362,7 +362,7 @@ T   | 	       ^^^^
 T   = help: pick a different name
 T   = note: 'name' is first defined here: todo/main.nomi:5:9
 T
-C TestBuildProject_ResolvesTypeLevelCycles@e3a88296
+C project_build_010@e3a88296
 A check main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T 8 |   y: Option<b.B> = None
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBuildProject_SelfNameReferenceResolves@ecaa3529
+C project_build_011@ecaa3529
 A check todo/main.nomi
 E 0
 N 0
@@ -449,7 +449,7 @@ S
 S
 T ok todo/main.nomi
 T
-C TestBuildProject_UnknownCrossModuleErrorsCleanly@a7263d8c
+C project_build_012@a7263d8c
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T   |
 T 2 |     ghost::widget
 T   |     ^^^^^^^^^^^^^
 T
-C TestImplCollision_CrossModuleRejected@03eebce6
+C project_build_013@03eebce6
 A check main.nomi
 E 1
 N 0
@@ -525,7 +525,7 @@ T   |
 T 2 |   fn to_string(_n: self) -> String
 T   |                    ^^^^
 T
-C TestImplCollision_SameFileRejected@2565e695
+C project_build_014@2565e695
 A check main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T   |
 T 8 |   fn to_string(_n: self) -> String
 T   |      ^^^^^^^^^
 T
-C TestOrphanImpl_CrossPackageRejected@3a173cfc
+C project_build_015@3a173cfc
 A check todo/main.nomi
 E 1
 N 0
@@ -623,7 +623,7 @@ T   |
 T 7 |   fn to_string(_p: Pad) -> String
 T   |      ^^^^^^^^^
 T
-C TestOrphanRule_CacheFoldBranch_PreludeImplicitUse@f8886d23
+C project_build_016@f8886d23
 A check todo/main.nomi
 E 1
 N 0

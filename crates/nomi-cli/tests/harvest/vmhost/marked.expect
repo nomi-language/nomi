@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 9
 failing 2
-C TestLoadMarked_AProjectOfPackagesLoadsAsItsFiles@0ed633c0
+C marked_001@0ed633c0
 A run main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T 14 | pub fn rates(code: String) -> Option<Int>
 T    |        ^^^^^
 T    = note: the return type is declared here: tables.nomi:14:31
 T
-C TestLoadMarked_AProjectOfPackagesLoadsAsItsFiles@0f26d1a6
+C marked_002@0f26d1a6
 A run main.nomi
 E 0
 N 0
@@ -221,7 +221,7 @@ T Pound "sterling"
 T Yen ${not interpolated}
 T False
 T
-C TestLoadMarked_ARunNamesFilesFromTheProjectRoot@fc1a6bb1
+C marked_003@fc1a6bb1
 A test --all --timeout 0 app/main.nomi
 E 1
 N 1
@@ -254,7 +254,7 @@ T FAIL app/main.nomi :: unfinished
 T   todo reached at app/main.nomi:10
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestLoadMarked_RunsAnotherFilesAttachedTests@74cd5e08
+C marked_004@74cd5e08
 A check broken.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T --- stderr ---
 T error: unexpected the end of the file in pattern
 T  --> broken.nomi:2:1
 T
-C TestLoadMarked_RunsAnotherFilesAttachedTests@b6f34595
+C marked_005@b6f34595
 A run main.nomi
 E 0
 N 0
@@ -285,7 +285,7 @@ S
 S
 S
 T
-C TestLoadMarked_RunsAnotherFilesAttachedTests@ed87e8e5
+C marked_006@ed87e8e5
 A run main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T 1
 T
-C TestLoadMarked_RunsEveryFilesTests@299dc926
+C marked_007@299dc926
 A test --all --timeout 0 more_test.nomi
 E 0
 N 1
@@ -372,7 +372,7 @@ S
 T ok more_test.nomi :: on its own
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_RunsEveryFilesTests@2fff819f
+C marked_008@2fff819f
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -436,7 +436,7 @@ S
 T ok main.nomi :: entry / in the entry
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_RunsEveryFilesTests@985aa5e1
+C marked_009@985aa5e1
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1
@@ -500,7 +500,7 @@ S
 T ok main_test.nomi :: greeting / booted from the entry
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_RunsEveryFilesTests@afdcd5e5
+C marked_010@afdcd5e5
 A test --all --timeout 0 more_test.nomi
 E 0
 N 1
@@ -554,7 +554,7 @@ S
 T ok more_test.nomi :: on its own
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_RunsEveryFilesTests@cb9ab7df
+C marked_011@cb9ab7df
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -608,7 +608,7 @@ S
 T ok main.nomi :: entry / in the entry
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_RunsEveryFilesTests@fb555d4c
+C marked_012@fb555d4c
 A test --all --timeout 0 main_test.nomi
 E 0
 N 1
@@ -662,7 +662,7 @@ S
 T ok main_test.nomi :: greeting / booted from the entry
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_SiblingProjectsRunTheFirstFilesProject@3f442a82
+C marked_013@3f442a82
 A check rates/main.nomi
 E 1
 N 0
@@ -1000,7 +1000,7 @@ T 14 | pub fn rates(code: String) -> Option<Int>
 T    |        ^^^^^
 T    = note: the return type is declared here: rates/tables.nomi:14:31
 T
-C TestLoadMarked_SiblingProjectsRunTheFirstFilesProject@496744ad
+C marked_014@496744ad
 A test --all --timeout 0 rates/tables_test.nomi
 E 0
 N 1
@@ -1321,7 +1321,7 @@ S
 T ok rates/tables_test.nomi :: generated tables are current
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_SiblingProjectsRunTheFirstFilesProject@6dfd9f87
+C marked_015@6dfd9f87
 A check rates/main.nomi
 E 0
 N 0
@@ -1641,7 +1641,7 @@ S
 S
 T ok rates/main.nomi
 T
-C TestLoadMarked_SiblingProjectsRunTheFirstFilesProject@9daf5803
+C marked_016@9daf5803
 A check rates/main.nomi
 E 0
 N 0
@@ -1961,7 +1961,7 @@ S
 S
 T ok rates/main.nomi
 T
-C TestLoadMarked_SiblingProjectsRunTheFirstFilesProject@c61a2c44
+C marked_017@c61a2c44
 A test --all --timeout 0 rates/tables_test.nomi
 E 1
 N 1

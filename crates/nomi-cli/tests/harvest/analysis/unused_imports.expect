@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestFindUnusedImports_BraceItemOneOfSeveral@877f5e9a
+C unused_imports_001@877f5e9a
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | import std::comparable.{Comparable, Ordering}
 T   |                                     ^^^^^^^^
 T
-C TestFindUnusedImports_BraceItemSole@993ec26b
+C unused_imports_002@993ec26b
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 1 | import std::comparable.{Ordering}
 T   |                         ^^^^^^^^
 T
-C TestFindUnusedImports_SelfMarker@c28ac8f2
+C unused_imports_003@c28ac8f2
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 4 |     o = Ok<Int, String>(1)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFindUnusedImports_WholeModule@c4f4539a
+C unused_imports_004@c4f4539a
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T   |
 T 1 | import std::io
 T   |             ^^
 T
-C TestUnusedImport_DeriveArgIsUse@745d6f1c
+C unused_imports_005@745d6f1c
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T   |
 T 1 | import std::equatable.{Equatable}
 T   |                        ^^^^^^^^^
 T
-C TestUnusedImport_DiscardBindingValueUsesImport@6d9c6700
+C unused_imports_006@6d9c6700
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedImport_DrillThroughPerItem@b3048801
+C unused_imports_007@b3048801
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T   |
 T 1 | import std::option.Option.{Some, None}
 T   |                                  ^^^^
 T
-C TestUnusedImport_IntersectionMemberIsUse@1f1fbadd
+C unused_imports_008@1f1fbadd
 A check main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedImport_ModuleUses@456d232a
+C unused_imports_009@456d232a
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedImport_PatternIsUse@2fde133e
+C unused_imports_010@2fde133e
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 1 | import std::option.Option.{Some, None}
 T   |                                  ^^^^
 T
-C TestUnusedImport_ReExportIsUse@20de3472
+C unused_imports_011@20de3472
 A check main.nomi
 E 0
 N 0
@@ -263,7 +263,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedImport_ReExportIsUse@671a2478
+C unused_imports_012@671a2478
 A check main.nomi
 E 0
 N 0
@@ -274,7 +274,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnusedImport_SelectiveAlias@acbf71b2
+C unused_imports_013@acbf71b2
 A check main.nomi
 E 1
 N 0
@@ -294,7 +294,7 @@ T   |
 T 1 | import std::option.Option.{Some as Just, None as Nothing}
 T   |                                          ^^^^
 T
-C TestUnusedImport_SelfItem@b006d917
+C unused_imports_014@b006d917
 A check main.nomi
 E 1
 N 0
@@ -320,7 +320,7 @@ T   |
 T 1 | import std::results.Result.{self, Ok}
 T   |                             ^^^^
 T
-C TestUnusedImport_TypedLiteralTagIsUse@582ce993
+C unused_imports_015@582ce993
 A check main.nomi
 E 1
 N 0

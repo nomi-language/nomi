@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestCheck_MembershipHintIsOnlyForStdAndMembershipNames@37bdf72b
+C membership_hint_001@37bdf72b
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 1 | struct Map
 T   |        ^^^
 T
-C TestCheck_MembershipHintIsOnlyForStdAndMembershipNames@e27b4041
+C membership_hint_002@e27b4041
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 3 |   _ = Map.size_of(m)
 T   |           ^^^^^^^
 T
-C TestCheck_MembershipMemberNamesIn@0fe824c4
+C membership_hint_003@0fe824c4
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 3 |   _ = Map.contains_key(m, "a")
 T   |           ^^^^^^^^^^^^
 T   = help: test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`
 T
-C TestCheck_MembershipMemberNamesIn@4134ac8f
+C membership_hint_004@4134ac8f
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T 2 |   _ = List.includes([1], 1)
 T   |            ^^^^^^^^
 T   = help: test membership with `x in list` (it calls `List.contains?(list, x)`)
 T
-C TestCheck_MembershipMemberNamesIn@4c5c274c
+C membership_hint_005@4c5c274c
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T 3 |   _ = Set.has?(s, "a")
 T   |           ^^^^
 T   = help: test membership with `x in s` (it calls `Set.contains?(s, x)`)
 T
-C TestCheck_MembershipMemberNamesIn@897ac874
+C membership_hint_006@897ac874
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T 3 |   _ = Map.has_key(m, "a")
 T   |           ^^^^^^^
 T   = help: test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`
 T
-C TestCheck_MembershipMemberNamesIn@9476c317
+C membership_hint_007@9476c317
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T 3 |   _ = Map.has_value?(m, 1)
 T   |           ^^^^^^^^^^
 T   = help: test a value with `v in Map.values(m)`; `k in m` tests a key
 T
-C TestCheck_MembershipMemberNamesIn@b05c6fb0
+C membership_hint_008@b05c6fb0
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T 3 |   _ = Map.has_value(m, 1)
 T   |           ^^^^^^^^^
 T   = help: test a value with `v in Map.values(m)`; `k in m` tests a key
 T
-C TestCheck_MembershipMemberNamesIn@c1f25606
+C membership_hint_009@c1f25606
 A check main.nomi
 E 1
 N 0

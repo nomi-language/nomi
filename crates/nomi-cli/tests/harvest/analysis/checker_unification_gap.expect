@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestControlNotImportable@71f9f6c6
+C checker_unification_gap_001@71f9f6c6
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 3 |   io_check = 1
 T   |   ^^^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestLoopStatefulKeywordSugar_Clean@bca27b3e
+C checker_unification_gap_002@bca27b3e
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 2 |   total = Iter.loop(0, fn sum: Int ->
 T   |   ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestPartial_UserFunctionAcceptsDeepPartial@d6d3885f
+C checker_unification_gap_003@d6d3885f
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T 10 |   result = patch(base, {name: "B"})
 T    |   ^^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestPartial_UserFunctionRejectsBogusPatch@1627aec3
+C checker_unification_gap_004@1627aec3
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T    |
 T 10 |   result = patch(base, {bogus: 5})
 T    |                         ^^^^^
 T
-C TestStructsUpdate_BogusPatchField_Rejected@2a4bbb78
+C checker_unification_gap_005@2a4bbb78
 A check main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T   |
 T 7 |   updated = Struct.update(u, {bogus: 5})
 T   |                               ^^^^^
 T
-C TestStructsUpdate_ValidPartialPatch_Clean@ea7c048d
+C checker_unification_gap_006@ea7c048d
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T 7 |   updated = Struct.update(u, {name: "Bob"})
 T   |   ^^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnificationGap_MapGetWrongKey_Direct@1cf14074
+C checker_unification_gap_007@1cf14074
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T   |
 T 4 |   v = Map.get(m, "wrong")
 T   |                  ^^^^^^^
 T
-C TestUnificationGap_MapGetWrongKey_Pipe@2875014a
+C checker_unification_gap_008@2875014a
 A check main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T   |
 T 4 |   v = m |> Map.get("wrong")
 T   |                    ^^^^^^^
 T
-C TestUnificationGap_SharedTypeVarConflict_Direct@970a7c60
+C checker_unification_gap_009@970a7c60
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 5 |   x = g(1, "two")
 T   |            ^^^^^
 T
-C TestUnificationGap_SharedTypeVarConflict_Pipe@b766dbc3
+C checker_unification_gap_010@b766dbc3
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T   |
 T 5 |   x = 1 |> g("two")
 T   |              ^^^^^
 T
-C TestUnificationGap_SharedTypeVarSameType_Clean@ed51a8da
+C checker_unification_gap_011@ed51a8da
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T 5 |   x = g(1, 2)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnificationGap_UnsolvedParamIntoConcreteParam@e79ed5fa
+C checker_unification_gap_012@e79ed5fa
 A check main.nomi
 E 1
 N 0
@@ -329,7 +329,7 @@ T 8 |   r = List.concat(xs, [n])
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestUnitCallback_WrongParamType_Rejected@a93de0e7
+C checker_unification_gap_013@a93de0e7
 A check main.nomi
 E 1
 N 0
@@ -346,7 +346,7 @@ T   |
 T 2 |   Iter.each([1, 2, 3], fn s: String -> _ = s)
 T   |                        ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestUserControlEnum_OrdinaryUnification@e98d330e
+C checker_unification_gap_014@e98d330e
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestAttachedGenericVariant_InfersInEverySpelling@0328b606
+C attached_generic_variant_001@0328b606
 A check main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@4dcb69c5
+C attached_generic_variant_002@4dcb69c5
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@5412d080
+C attached_generic_variant_003@5412d080
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@62d1bf73
+C attached_generic_variant_004@62d1bf73
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@71a03e37
+C attached_generic_variant_005@71a03e37
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@71baf563
+C attached_generic_variant_006@71baf563
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@7817ae9a
+C attached_generic_variant_007@7817ae9a
 A check main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@7a1a276d
+C attached_generic_variant_008@7a1a276d
 A check main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@858373f0
+C attached_generic_variant_009@858373f0
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@bbaf7c54
+C attached_generic_variant_010@bbaf7c54
 A check main.nomi
 E 0
 N 0
@@ -350,7 +350,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@c518ab1b
+C attached_generic_variant_011@c518ab1b
 A check main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@cc04808d
+C attached_generic_variant_012@cc04808d
 A check main.nomi
 E 0
 N 0
@@ -423,7 +423,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_InfersInEverySpelling@e685ef77
+C attached_generic_variant_013@e685ef77
 A check main.nomi
 E 0
 N 0
@@ -455,7 +455,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_LiteralIsAUseOfTheImport@223ed0ea
+C attached_generic_variant_014@223ed0ea
 A check main.nomi
 E 0
 N 0
@@ -494,7 +494,7 @@ S
 S
 T ok main.nomi
 T
-C TestAttachedGenericVariant_Rejections@0684dcec
+C attached_generic_variant_015@0684dcec
 A check main.nomi
 E 1
 N 0
@@ -536,7 +536,7 @@ T   |
 T 9 |         Items[x] -> x
 T   |         ^^^^^
 T
-C TestAttachedGenericVariant_Rejections@08b1071f
+C attached_generic_variant_016@08b1071f
 A check main.nomi
 E 1
 N 0
@@ -579,7 +579,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestAttachedGenericVariant_Rejections@3aa9b57d
+C attached_generic_variant_017@3aa9b57d
 A check main.nomi
 E 1
 N 0
@@ -622,7 +622,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestAttachedGenericVariant_Rejections@4848a048
+C attached_generic_variant_018@4848a048
 A check main.nomi
 E 1
 N 0
@@ -664,7 +664,7 @@ T   |
 T 9 |         Named{"k" => v} -> v
 T   |         ^^^^^
 T
-C TestAttachedGenericVariant_Rejections@8238afa0
+C attached_generic_variant_019@8238afa0
 A check main.nomi
 E 1
 N 0
@@ -700,7 +700,7 @@ T   |
 T 4 |     b: shapes.Bag<String> = shapes.Bag.Items[1]
 T   |                                              ^
 T
-C TestAttachedGenericVariant_Rejections@b69b9ce5
+C attached_generic_variant_020@b69b9ce5
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 86
 declared-cases 0
 failing 0
-C TestOperandNeedsParensIsTheParsersAnswer@007b1db7
+C operand_parens_001@007b1db7
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T 1 | a ^^^ not b
 T   |       ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@019a5d41
+C operand_parens_002@019a5d41
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T 1 | a != b in c
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@01c5612a
+C operand_parens_003@01c5612a
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 1 | b >= c is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@04a568ca
+C operand_parens_004@04a568ca
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T 1 | b != c is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@05018f20
+C operand_parens_005@05018f20
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 1 | a <= b is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@0b425dd3
+C operand_parens_006@0b425dd3
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 1 | a == not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@0c17b56d
+C operand_parens_007@0c17b56d
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T 1 | ~~~not b
 T   |    ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@10a5e713
+C operand_parens_008@10a5e713
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T 1 | b is Some(_) * z
 T   |              ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) * ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@1977f263
+C operand_parens_009@1977f263
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T   |
 T 1 | b as Int < z
 T   |      ^^^
 T
-C TestOperandNeedsParensIsTheParsersAnswer@1e95b25b
+C operand_parens_010@1e95b25b
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T 1 | b >= c in z
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@20408523
+C operand_parens_011@20408523
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 1 | a < b in c
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@211bd7f5
+C operand_parens_012@211bd7f5
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T 1 | b <= c in z
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@24e31746
+C operand_parens_013@24e31746
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T 1 | b != c in z
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@2610d706
+C operand_parens_014@2610d706
 A check main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ T 1 | a + not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@2c46fd30
+C operand_parens_015@2c46fd30
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T 1 | a <= b in c
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@2d281f8d
+C operand_parens_016@2d281f8d
 A check main.nomi
 E 1
 N 0
@@ -261,7 +261,7 @@ T 1 | b == c is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@2f0bc7d1
+C operand_parens_017@2f0bc7d1
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T 1 | b in c >= z
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) >= ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@2f742261
+C operand_parens_018@2f742261
 A check main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T 1 | b is Some(_) ^^^ z
 T   |              ^^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) ^^^ ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@32ffa0f3
+C operand_parens_019@32ffa0f3
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T 1 | a in b <= c
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) <= ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@3b0b0a7c
+C operand_parens_020@3b0b0a7c
 A check main.nomi
 E 1
 N 0
@@ -325,7 +325,7 @@ T 1 | a <= not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@40421a97
+C operand_parens_021@40421a97
 A check main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T 1 | -not b
 T   |  ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@409a285d
+C operand_parens_022@409a285d
 A check main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T 1 | a in b is Some(_)
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) is ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@40f58408
+C operand_parens_023@40f58408
 A check main.nomi
 E 1
 N 0
@@ -373,7 +373,7 @@ T 1 | must not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@41d94965
+C operand_parens_024@41d94965
 A check main.nomi
 E 1
 N 0
@@ -389,7 +389,7 @@ T 1 | b is Some(_) > z
 T   |              ^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@43db47e1
+C operand_parens_025@43db47e1
 A check main.nomi
 E 1
 N 0
@@ -405,7 +405,7 @@ T 1 | b is Some(_) in z
 T   |              ^^
 T   = help: put the test in parentheses: `(x is P) in flags`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@4929e1da
+C operand_parens_026@4929e1da
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T 1 | try not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@496958ad
+C operand_parens_027@496958ad
 A check main.nomi
 E 1
 N 0
@@ -437,7 +437,7 @@ T 1 | dbg b |> f()
 T   | ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@4ab7b6c0
+C operand_parens_028@4ab7b6c0
 A check main.nomi
 E 1
 N 0
@@ -453,7 +453,7 @@ T 1 | a < not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@4c649ed1
+C operand_parens_029@4c649ed1
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T 1 | a == b in c
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@5043d2d1
+C operand_parens_030@5043d2d1
 A check main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T 1 | b in c == z
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) == ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@506227f3
+C operand_parens_031@506227f3
 A check main.nomi
 E 1
 N 0
@@ -501,7 +501,7 @@ T 1 | b in c > z
 T   |        ^
 T   = help: put the test in parentheses: `(x in xs) > ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@551577a4
+C operand_parens_032@551577a4
 A check main.nomi
 E 1
 N 0
@@ -517,7 +517,7 @@ T 1 | b > c in z
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@55bf2011
+C operand_parens_033@55bf2011
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T 1 | a - not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@59ad13b2
+C operand_parens_034@59ad13b2
 A check main.nomi
 E 1
 N 0
@@ -549,7 +549,7 @@ T 1 | a / not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@5d986f54
+C operand_parens_035@5d986f54
 A check main.nomi
 E 1
 N 0
@@ -565,7 +565,7 @@ T 1 | a in b in c
 T   |        ^^
 T   = help: join two tests with `and`: `x in xs and x in ys`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@5fc59f5f
+C operand_parens_036@5fc59f5f
 A check main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T 1 | b is Some(_) is Some(_)
 T   |              ^^
 T   = help: join two tests with `and`: `x is P and y is Q`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@606f3d96
+C operand_parens_037@606f3d96
 A check main.nomi
 E 1
 N 0
@@ -597,7 +597,7 @@ T 1 | a >= not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@66a5379c
+C operand_parens_038@66a5379c
 A check main.nomi
 E 1
 N 0
@@ -613,7 +613,7 @@ T 1 | b < c is Some(_)
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@677692d4
+C operand_parens_039@677692d4
 A check main.nomi
 E 1
 N 0
@@ -629,7 +629,7 @@ T 1 | b is Some(_) <= z
 T   |              ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@6a221c3f
+C operand_parens_040@6a221c3f
 A check main.nomi
 E 1
 N 0
@@ -645,7 +645,7 @@ T 1 | a ||| not b
 T   |       ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@6b961434
+C operand_parens_041@6b961434
 A check main.nomi
 E 1
 N 0
@@ -661,7 +661,7 @@ T 1 | a in b != c
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) != ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@7b393297
+C operand_parens_042@7b393297
 A check main.nomi
 E 1
 N 0
@@ -677,7 +677,7 @@ T 1 | b is Some(_) == z
 T   |              ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@819cb727
+C operand_parens_043@819cb727
 A check main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T 1 | a..not b
 T   |    ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@83fb5464
+C operand_parens_044@83fb5464
 A check main.nomi
 E 1
 N 0
@@ -709,7 +709,7 @@ T 1 | b is Some(_) &&& z
 T   |              ^^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) &&& ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@87cafbff
+C operand_parens_045@87cafbff
 A check main.nomi
 E 1
 N 0
@@ -725,7 +725,7 @@ T 1 | b is Some(_) < z
 T   |              ^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@886c097f
+C operand_parens_046@886c097f
 A check main.nomi
 E 1
 N 0
@@ -741,7 +741,7 @@ T 1 | b is Some(_) + z
 T   |              ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) + ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@8c622431
+C operand_parens_047@8c622431
 A check main.nomi
 E 1
 N 0
@@ -757,7 +757,7 @@ T 1 | a in b >= c
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) >= ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@8cf6a39f
+C operand_parens_048@8cf6a39f
 A check main.nomi
 E 1
 N 0
@@ -773,7 +773,7 @@ T 1 | b as Int as Int
 T   |          ^^
 T   = help: keep the type the value needs: `... as Int`, or drop this one
 T
-C TestOperandNeedsParensIsTheParsersAnswer@940510cb
+C operand_parens_049@940510cb
 A check main.nomi
 E 1
 N 0
@@ -789,7 +789,7 @@ T 1 | a != not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@997fbc65
+C operand_parens_050@997fbc65
 A check main.nomi
 E 1
 N 0
@@ -805,7 +805,7 @@ T 1 | a in not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@998776dc
+C operand_parens_051@998776dc
 A check main.nomi
 E 1
 N 0
@@ -821,7 +821,7 @@ T 1 | b is Some(_)..z
 T   |             ^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) .. ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@9992adae
+C operand_parens_052@9992adae
 A check main.nomi
 E 1
 N 0
@@ -837,7 +837,7 @@ T 1 | a in b > c
 T   |        ^
 T   = help: put the test in parentheses: `(x in xs) > ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@9e364c1d
+C operand_parens_053@9e364c1d
 A check main.nomi
 E 1
 N 0
@@ -853,7 +853,7 @@ T 1 | b < c in z
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@a4f2ea80
+C operand_parens_054@a4f2ea80
 A check main.nomi
 E 1
 N 0
@@ -869,7 +869,7 @@ T 1 | b in c in z
 T   |        ^^
 T   = help: join two tests with `and`: `x in xs and x in ys`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@a67e9ba0
+C operand_parens_055@a67e9ba0
 A check main.nomi
 E 1
 N 0
@@ -885,7 +885,7 @@ T 1 | b in c is Some(_)
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) is ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@a8d1a5e6
+C operand_parens_056@a8d1a5e6
 A check main.nomi
 E 1
 N 0
@@ -901,7 +901,7 @@ T 1 | b in c <= z
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) <= ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@aad7b83b
+C operand_parens_057@aad7b83b
 A check main.nomi
 E 1
 N 0
@@ -917,7 +917,7 @@ T 1 | a > not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@ab45b4eb
+C operand_parens_058@ab45b4eb
 A check main.nomi
 E 1
 N 0
@@ -933,7 +933,7 @@ T 1 | b in c != z
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) != ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@ad066f02
+C operand_parens_059@ad066f02
 A check main.nomi
 E 1
 N 0
@@ -949,7 +949,7 @@ T 1 | a * not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b22526d9
+C operand_parens_060@b22526d9
 A check main.nomi
 E 1
 N 0
@@ -965,7 +965,7 @@ T 1 | b is Some(_) |> f()
 T   |              ^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) |> ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b2e3372f
+C operand_parens_061@b2e3372f
 A check main.nomi
 E 1
 N 0
@@ -981,7 +981,7 @@ T 1 | a..=not b
 T   |     ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b36ea989
+C operand_parens_062@b36ea989
 A check main.nomi
 E 1
 N 0
@@ -997,7 +997,7 @@ T 1 | a in b == c
 T   |        ^^
 T   = help: put the test in parentheses: `(x in xs) == ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b4a94f73
+C operand_parens_063@b4a94f73
 A check main.nomi
 E 1
 N 0
@@ -1013,7 +1013,7 @@ T 1 | a &&& not b
 T   |       ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b4b106a2
+C operand_parens_064@b4b106a2
 A check main.nomi
 E 1
 N 0
@@ -1029,7 +1029,7 @@ T 1 | a >= b is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b8fb409a
+C operand_parens_065@b8fb409a
 A check main.nomi
 E 1
 N 0
@@ -1045,7 +1045,7 @@ T 1 | b is Some(_) ||| z
 T   |              ^^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) ||| ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@b965e2d3
+C operand_parens_066@b965e2d3
 A check main.nomi
 E 1
 N 0
@@ -1061,7 +1061,7 @@ T 1 | b is Some(_) / z
 T   |              ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) / ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@bc9aaf4b
+C operand_parens_067@bc9aaf4b
 A check main.nomi
 E 1
 N 0
@@ -1077,7 +1077,7 @@ T 1 | b == c in z
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@c2b3ad5a
+C operand_parens_068@c2b3ad5a
 A check main.nomi
 E 1
 N 0
@@ -1093,7 +1093,7 @@ T 1 | b > c is Some(_)
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@c39408cf
+C operand_parens_069@c39408cf
 A check main.nomi
 E 1
 N 0
@@ -1109,7 +1109,7 @@ T 1 | a > b in c
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@c6f14c05
+C operand_parens_070@c6f14c05
 A check main.nomi
 E 1
 N 0
@@ -1125,7 +1125,7 @@ T 1 | a != b is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@c75432f4
+C operand_parens_071@c75432f4
 A check main.nomi
 E 1
 N 0
@@ -1141,7 +1141,7 @@ T 1 | b is Some(_)..=z
 T   |             ^^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) ..= ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@ccef3461
+C operand_parens_072@ccef3461
 A check main.nomi
 E 1
 N 0
@@ -1157,7 +1157,7 @@ T 1 | a in b < c
 T   |        ^
 T   = help: put the test in parentheses: `(x in xs) < ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@d24eb75c
+C operand_parens_073@d24eb75c
 A check main.nomi
 E 1
 N 0
@@ -1173,7 +1173,7 @@ T 1 | b is Some(_) - z
 T   |              ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) - ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@d857562a
+C operand_parens_074@d857562a
 A check main.nomi
 E 1
 N 0
@@ -1189,7 +1189,7 @@ T 1 | b is Some(_) >= z
 T   |              ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@db935dab
+C operand_parens_075@db935dab
 A check main.nomi
 E 1
 N 0
@@ -1205,7 +1205,7 @@ T 1 | b is Some(_) >>> z
 T   |              ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) >>> ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@e04074f4
+C operand_parens_076@e04074f4
 A check main.nomi
 E 1
 N 0
@@ -1221,7 +1221,7 @@ T 1 | b <= c is Some(_)
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@e45e315b
+C operand_parens_077@e45e315b
 A check main.nomi
 E 1
 N 0
@@ -1236,7 +1236,7 @@ T   |
 T 1 | b is Some(_) as Int
 T   |              ^^
 T
-C TestOperandNeedsParensIsTheParsersAnswer@e7eadcf9
+C operand_parens_078@e7eadcf9
 A check main.nomi
 E 1
 N 0
@@ -1252,7 +1252,7 @@ T 1 | a > b is Some(_)
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@ef26178e
+C operand_parens_079@ef26178e
 A check main.nomi
 E 1
 N 0
@@ -1268,7 +1268,7 @@ T 1 | b is Some(_) != z
 T   |              ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f0b18184
+C operand_parens_080@f0b18184
 A check main.nomi
 E 1
 N 0
@@ -1284,7 +1284,7 @@ T 1 | b is Some(_) <<< z
 T   |              ^^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) <<< ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f24d3bf8
+C operand_parens_081@f24d3bf8
 A check main.nomi
 E 1
 N 0
@@ -1300,7 +1300,7 @@ T 1 | b in c < z
 T   |        ^
 T   = help: put the test in parentheses: `(x in xs) < ...`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f3fcc11c
+C operand_parens_082@f3fcc11c
 A check main.nomi
 E 1
 N 0
@@ -1316,7 +1316,7 @@ T 1 | a <<< not b
 T   |       ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f4564edf
+C operand_parens_083@f4564edf
 A check main.nomi
 E 1
 N 0
@@ -1332,7 +1332,7 @@ T 1 | a < b is Some(_)
 T   |       ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f886e758
+C operand_parens_084@f886e758
 A check main.nomi
 E 1
 N 0
@@ -1348,7 +1348,7 @@ T 1 | a >= b in c
 T   |        ^^
 T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@f891aed3
+C operand_parens_085@f891aed3
 A check main.nomi
 E 1
 N 0
@@ -1364,7 +1364,7 @@ T 1 | a >>> not b
 T   |       ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestOperandNeedsParensIsTheParsersAnswer@fafa0b4e
+C operand_parens_086@fafa0b4e
 A check main.nomi
 E 1
 N 0

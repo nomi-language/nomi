@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRAnnotation_CompletePrograms@3518ba45
+C irannotation_001@3518ba45
 A run main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ T dbg line 7: text = "answer"
 T dbg line 8: flag = True
 T dbg line 9: add(22) = 42
 T
-C TestIRAnnotation_CompletePrograms@3ac8e00a
+C irannotation_002@3ac8e00a
 A run main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ T dbg line 15: ys = []
 T dbg line 16: zs = [3]
 T dbg line 17: empty = []
 T
-C TestIRAnnotation_CompletePrograms@51cf6d3c
+C irannotation_003@51cf6d3c
 A run main.nomi
 E 0
 N 0

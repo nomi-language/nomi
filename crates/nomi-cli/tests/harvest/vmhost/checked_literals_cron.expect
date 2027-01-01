@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@0b9be127
+C checked_literals_cron_001@0b9be127
 A run main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 9 |     _ = Cron"0 0 31 4,6 *"
 T   |                  ^
 T
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@342f8ee6
+C checked_literals_cron_002@342f8ee6
 A run main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T   |
 T 9 |     _ = Cron"0 ${v} * * *"
 T   |                ^
 T
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@675c07a4
+C checked_literals_cron_003@675c07a4
 A run main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |
 T 9 |     _ = Cron"0 3 * *"
 T   |         ^
 T
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@80e11ebe
+C checked_literals_cron_004@80e11ebe
 A run main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 9 |     _ = Cron"*/0 * * * *"
 T   |                ^
 T
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@e466af96
+C checked_literals_cron_005@e466af96
 A run main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T   |
 T 9 |     _ = Cron"0 9 * * MONDAY"
 T   |                      ^
 T
-C TestCheckedLiteral_CronRefusesBadExpressionsAndSlots@f95cbff7
+C checked_literals_cron_006@f95cbff7
 A run main.nomi
 E 1
 N 0

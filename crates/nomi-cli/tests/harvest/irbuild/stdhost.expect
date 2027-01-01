@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestStdHostIdentityIsGuardedByTheFrontEndFirst@bdd86e54
+C stdhost_001@bdd86e54
 A run main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 1 | struct Byte
 T   |        ^^^^
 T
-C TestStdHostIdentityIsGuardedByTheFrontEndFirst@d0a70e5d
+C stdhost_002@d0a70e5d
 A run main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   |
 T 1 | struct Bytes
 T   |        ^^^^^
 T
-C TestStdHostInferredProjectionRequiresDeclaredIdentity@5c8901a6
+C stdhost_003@5c8901a6
 A check main.nomi
 E 0
 N 0

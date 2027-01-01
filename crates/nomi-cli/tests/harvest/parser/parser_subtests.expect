@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestParseSubtestsCountsAsATestsAssertion@2d88588e
+C parser_subtests_001@2d88588e
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T   |
 T 3 |     check(n)
 T   |     ^^^^^
 T
-C TestParseSubtestsCountsAsATestsAssertion@ceb55597
+C parser_subtests_002@ceb55597
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 4 |       check(n)
 T   |       ^^^^^
 T
-C TestParseSubtestsCountsAsATestsAssertion@f89e9371
+C parser_subtests_003@f89e9371
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseSubtestsErrors@0eea898d
+C parser_subtests_004@0eea898d
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 |   subtests cases,
 T   |   ^^^^^^^^
 T
-C TestParseSubtestsErrors@8c0d0423
+C parser_subtests_005@8c0d0423
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T   |
 T 2 |   subtests cases, row assert True
 T   |                       ^^^^^^
 T
-C TestParseSubtestsIsAContextualKeyword@67d088ee
+C parser_subtests_006@67d088ee
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T    |
 T 11 |   subtests.field
 T    |            ^^^^^
 T
-C TestParseSubtestsName@6992b9fb
+C parser_subtests_007@6992b9fb
 A check main.nomi
 E 1
 N 0
@@ -249,7 +249,7 @@ T    |
 T 23 |   subtests cases, (_description, year)
 T    |            ^^^^^
 T
-C TestParseSubtestsNameErrors@6da3f77f
+C parser_subtests_008@6da3f77f
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 2 |   subtests cases, row, name assert True
 T   |                             ^^^^^^
 T
-C TestParseSubtestsNameErrors@c651cd88
+C parser_subtests_009@c651cd88
 A check main.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseSubtestsNameErrors@d08538f8
+C parser_subtests_010@d08538f8
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T   |
 T 2 |   subtests cases, row,
 T   |   ^^^^^^^^
 T
-C TestParseSubtestsRowsAndPatterns@53bffd05
+C parser_subtests_011@53bffd05
 A check main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T    |
 T 10 |   subtests xs |> Iter.map(g), _
 T    |   ^^^^^^^^
 T
-C TestParseSubtestsStage@a8fe6631
+C parser_subtests_012@a8fe6631
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T    |
 T 12 |   |> Iter.map(g)
 T    |               ^
 T
-C TestParseSubtestsStageErrors@2de18780
+C parser_subtests_013@2de18780
 A check main.nomi
 E 1
 N 0
@@ -427,7 +427,7 @@ T   |
 T 4 |   end |> dbg
 T   |       ^^
 T
-C TestParseSubtestsStageErrors@89043403
+C parser_subtests_014@89043403
 A check main.nomi
 E 1
 N 0
@@ -452,7 +452,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestParseSubtestsStageErrors@bf0a266b
+C parser_subtests_015@bf0a266b
 A check main.nomi
 E 1
 N 0
@@ -469,7 +469,7 @@ T   |
 T 2 |   [1] |> subtests n assert True
 T   |                     ^^^^^^
 T
-C TestParseSubtestsStageErrors@f18d54dc
+C parser_subtests_016@f18d54dc
 A check main.nomi
 E 1
 N 0
@@ -494,7 +494,7 @@ T   |
 T 4 |   end)
 T   |      ^
 T
-C TestParseSubtestsStageErrors@fd603763
+C parser_subtests_017@fd603763
 A check main.nomi
 E 1
 N 0
@@ -511,7 +511,7 @@ T   |
 T 1 | once x = [1] |> subtests n
 T   |                 ^^^^^^^^
 T
-C TestParseSubtestsStageIsAContextualKeyword@1f67cace
+C parser_subtests_018@1f67cace
 A check main.nomi
 E 1
 N 0
@@ -584,7 +584,7 @@ T   |
 T 4 |   x |> subtests - 2
 T   |        ^^^^^^^^
 T
-C TestParseSubtestsStageTakesAMapOrSetPattern@9f1c856e
+C parser_subtests_019@9f1c856e
 A check main.nomi
 E 1
 N 0
@@ -612,7 +612,7 @@ T   |
 T 5 |   xs |> subtests [n]
 T   |   ^^
 T
-C TestParseSubtestsStatement@a0edc6d6
+C parser_subtests_020@a0edc6d6
 A check main.nomi
 E 1
 N 0

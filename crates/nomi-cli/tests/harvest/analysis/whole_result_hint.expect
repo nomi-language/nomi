@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestWholeResultHint@1395e663
+C whole_result_hint_001@1395e663
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 23 |     take(err)
 T    |          ^^^
 T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
 T
-C TestWholeResultHint@3c88c911
+C whole_result_hint_002@3c88c911
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T    |
 T 24 |         Err(_) -> parse_amount(input)
 T    |                   ^^^^^^^^^^^^^^^^^^^
 T
-C TestWholeResultHint@5b34129d
+C whole_result_hint_003@5b34129d
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T 24 |         none -> none
 T    |                 ^^^^
 T    = help: `none` is the whole `Option<Int>`, so its `Some` type is still `Int`; to pass the absence on, write `None -> None`, or propagate it with `try`
 T
-C TestWholeResultHint@76eb458c
+C whole_result_hint_004@76eb458c
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T 24 |         Err(_) as err -> err
 T    |                          ^^^
 T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
 T
-C TestWholeResultHint@9e46f62e
+C whole_result_hint_005@9e46f62e
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T    |
 T 24 |         err -> err
 T    |                ^^^
 T
-C TestWholeResultHint@b58309da
+C whole_result_hint_006@b58309da
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T 25 |             return err
 T    |                    ^^^
 T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
 T
-C TestWholeResultHint@e9a51e35
+C whole_result_hint_007@e9a51e35
 A check main.nomi
 E 1
 N 0

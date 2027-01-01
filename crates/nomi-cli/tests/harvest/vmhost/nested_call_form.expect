@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCallForm_ALiteralThatIsACallBreaksItsRuleOnTheWholeCall@61e77695
+C nested_call_form_001@61e77695
 A run main.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T 20 |     dbg Low(Held({low: 7, high: 9}))
 T    |             ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestCallForm_ALiteralThatIsACallBreaksItsRuleOnTheWholeCall@6b922e02
+C nested_call_form_002@6b922e02
 A run main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T 20 |     dbg Asc(3, 1)
 T    |         ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestCallForm_ALiteralThatIsACallBreaksItsRuleOnTheWholeCall@b09b8d52
+C nested_call_form_003@b09b8d52
 A run main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T 20 |     l: Low = Held({low: 4, high: 3})
 T    |              ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
 T
-C TestCallForm_ANestedCallFormIsOneDiagnosticAtItsArgument@29e6516a
+C nested_call_form_004@29e6516a
 A run main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T 11 |     m |> Small() |> Percent() |> dbg
 T    |     ^^^^^^^^^^^^
 T    = help: check the value with `Percent.option_from(m |> Small())`, an `Option<Percent>`
 T
-C TestCallForm_ANestedCallFormIsOneDiagnosticAtItsArgument@69cd140d
+C nested_call_form_005@69cd140d
 A run main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ T dbg line 11: Small(m) = 5
 T dbg line 12: Percent(Small(5)) = Percent(5)
 T dbg line 13: Percent.option_from(Small(m)) = Some(Percent(5))
 T
-C TestCallForm_ANestedCallFormIsOneDiagnosticAtItsArgument@8e11038e
+C nested_call_form_006@8e11038e
 A run main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T 11 |     dbg Percent(Small(m))
 T    |                 ^^^^^^^^
 T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
 T
-C TestCallForm_ANestedCallFormIsOneDiagnosticAtItsArgument@cb8ebce5
+C nested_call_form_007@cb8ebce5
 A run main.nomi
 E 1
 N 0

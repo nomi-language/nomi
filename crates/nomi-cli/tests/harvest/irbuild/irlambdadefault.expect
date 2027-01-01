@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestIRLambdaDefault_ALambdaTakesAShorterExpectedType@fa15976a
+C irlambdadefault_001@fa15976a
 A run main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ T 8
 T 1
 T [11, 22]
 T
-C TestIRLambdaDefault_ALocalCopyOfAFunctionKeepsItsDefaults@7be82de7
+C irlambdadefault_002@7be82de7
 A run main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ T 101
 T 15
 T Some(7)
 T
-C TestIRLambdaDefaults_CompletePrograms@0846cf27
+C irlambdadefault_003@0846cf27
 A run main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ T 11
 T 51
 T 24
 T
-C TestIRLambdaDefaults_CompletePrograms@18b544e8
+C irlambdadefault_004@18b544e8
 A run main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ T 0
 T False
 T []
 T
-C TestIRLambdaDefaults_CompletePrograms@2f8a9320
+C irlambdadefault_005@2f8a9320
 A run main.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 T 3
 T 15
 T
-C TestIRLambdaDefaults_CompletePrograms@30df3670
+C irlambdadefault_006@30df3670
 A run main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ T 9
 T 9
 T 42
 T
-C TestIRLambdaDefaults_CompletePrograms@3ec840ae
+C irlambdadefault_007@3ec840ae
 A run main.nomi
 E 0
 N 0
@@ -245,7 +245,7 @@ S end
 S
 T 2
 T
-C TestIRLambdaDefaults_CompletePrograms@89f3b731
+C irlambdadefault_008@89f3b731
 A run main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ T Hello, World!
 T 15
 T 7
 T
-C TestIRLambdaDefaults_CompletePrograms@8abfb438
+C irlambdadefault_009@8abfb438
 A run main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ T 42
 T 0
 T 12
 T
-C TestIRLambdaDefaults_CompletePrograms@8aea39a9
+C irlambdadefault_010@8aea39a9
 A run main.nomi
 E 0
 N 0
@@ -313,7 +313,7 @@ T 22
 T 42
 T 70
 T
-C TestIRLambdaDefaults_CompletePrograms@a250f8b2
+C irlambdadefault_011@a250f8b2
 A run main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 T 42
 T 6
 T
-C TestIRLambdaDefaults_CompletePrograms@aa0d6f69
+C irlambdadefault_012@aa0d6f69
 A run main.nomi
 E 0
 N 0
@@ -351,7 +351,7 @@ T choose
 T [2, 3]
 T [9]
 T
-C TestIRLambdaDefaults_CompletePrograms@fd057e96
+C irlambdadefault_013@fd057e96
 A run main.nomi
 E 0
 N 0

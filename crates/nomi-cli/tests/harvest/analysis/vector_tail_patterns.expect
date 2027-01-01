@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestVectorPatternsWithTailsCanFail@17e928d0
+C vector_tail_patterns_001@17e928d0
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 5 |     [first, .., last] = v
 T   |     ^
 T
-C TestVectorPatternsWithTailsCanFail@5dcb9316
+C vector_tail_patterns_002@5dcb9316
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 5 |     case v
 T   |     ^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestVectorPatternsWithTailsCanFail@a61eb3d2
+C vector_tail_patterns_003@a61eb3d2
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T   |
 T 5 |     [1, .., 3] = v
 T   |     ^
 T
-C TestVectorPatternsWithTailsCanFail@ba430b0f
+C vector_tail_patterns_004@ba430b0f
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCanFail@cc8da47a
+C vector_tail_patterns_005@cc8da47a
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 5 |     case v
 T   |     ^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestVectorPatternsWithTailsCanFail@d501adc0
+C vector_tail_patterns_006@d501adc0
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T 5 |     case v
 T   |     ^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestVectorPatternsWithTailsCanFail@ef232dcc
+C vector_tail_patterns_007@ef232dcc
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCover@039e523b
+C vector_tail_patterns_008@039e523b
 A check main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCover@2029a8c5
+C vector_tail_patterns_009@2029a8c5
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCover@37fe59d8
+C vector_tail_patterns_010@37fe59d8
 A check main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCover@74ac3606
+C vector_tail_patterns_011@74ac3606
 A check main.nomi
 E 0
 N 0
@@ -242,7 +242,7 @@ S
 S
 T ok main.nomi
 T
-C TestVectorPatternsWithTailsCover@8eb52cca
+C vector_tail_patterns_012@8eb52cca
 A check main.nomi
 E 0
 N 0

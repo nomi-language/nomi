@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestMarkTailCalls_AggregateLiteralArgsNotTail@7b84f99b
+C tail_position_001@7b84f99b
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_BindingRHSNotTail@50cf0702
+C tail_position_002@50cf0702
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T   |
 T 1 | fn f() -> Int
 T   |    ^
 T
-C TestMarkTailCalls_BlockPrecedingStatementsNotTail@89500e3c
+C tail_position_003@89500e3c
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 2 |   side_effect()
 T   |   ^^^^^^^^^^^
 T
-C TestMarkTailCalls_CaseBranches@017e9346
+C tail_position_004@017e9346
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T   |
 T 2 |   case scrutinee()
 T   |   ^^^^^^^^^^^^^^^^
 T
-C TestMarkTailCalls_DefaultValueNotTail@16c87a09
+C tail_position_005@16c87a09
 A check main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_ExprStmtPropagates@fd9acd67
+C tail_position_006@fd9acd67
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T   |
 T 1 | fn f() -> Int
 T   |    ^
 T
-C TestMarkTailCalls_FunctionBodyLastExpression@03f08081
+C tail_position_007@03f08081
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T   |
 T 1 | fn f(n: Int) -> Int
 T   |    ^
 T
-C TestMarkTailCalls_IfElseArms@e5175f04
+C tail_position_008@e5175f04
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_ImplBlockMethodBody@fce5e950
+C tail_position_009@fce5e950
 A check main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_ImplMethodBody@3b5783f7
+C tail_position_010@3b5783f7
 A check main.nomi
 E 0
 N 0
@@ -220,7 +220,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_LambdaBodyMarksOwnTailCall@4f7737ed
+C tail_position_011@4f7737ed
 A check main.nomi
 E 0
 N 0
@@ -236,7 +236,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_LambdaInsideNonTailDoesntInherit@dcf43bbd
+C tail_position_012@dcf43bbd
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_NamedArgValueWalked@fb755719
+C tail_position_013@fb755719
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T   |
 T 2 |     f(x: g())
 T   |       ^
 T
-C TestMarkTailCalls_PipeRHS@cff67e00
+C tail_position_014@cff67e00
 A check main.nomi
 E 0
 N 0
@@ -299,7 +299,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_ReturnValue@eba20a62
+C tail_position_015@eba20a62
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T   |
 T 1 | fn f() -> Int
 T   |    ^
 T
-C TestMarkTailCalls_ShortCircuitRHS@64c15b56
+C tail_position_016@64c15b56
 A check main.nomi
 E 0
 N 0
@@ -336,7 +336,7 @@ S
 S
 T ok main.nomi
 T
-C TestMarkTailCalls_TryOpExprNotTail@c19ae376
+C tail_position_017@c19ae376
 A check main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T   |
 T 2 |   try recurse()
 T   |   ^^^
 T
-C TestMarkTailCalls_With@212256f7
+C tail_position_018@212256f7
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestParseEnumBody_Items@ec49dedc
+C type_body_items_001@ec49dedc
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 7 |   fn size(s: Shape) -> Int
 T   |           ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestParseStructBody_Items@fb9c6fa0
+C type_body_items_002@fb9c6fa0
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T    |
 T 20 |   pub once empty: Int = 0
 T    |            ^^^^^
 T
-C TestParseTypeBody_ItemsComeLast@0b0865c2
+C type_body_items_003@0b0865c2
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T   |
 T 8 |   y: Int
 T   |   ^
 T
-C TestParseTypeBody_ItemsComeLast@771f1825
+C type_body_items_004@771f1825
 A check main.nomi
 E 1
 N 0
@@ -128,7 +128,7 @@ T   |
 T 8 |   B
 T   |   ^
 T
-C TestParseTypeBody_ItemsComeLast@f207455f
+C type_body_items_005@f207455f
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T   |
 T 8 |   when x > 0
 T   |   ^^^^
 T
-C TestParseTypeBody_ItemsComeLast@f76b40ba
+C type_body_items_006@f76b40ba
 A check main.nomi
 E 1
 N 0

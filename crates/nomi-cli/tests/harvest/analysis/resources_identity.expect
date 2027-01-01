@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestResourceIdentity_ABareNamedStdReleaseSettlesAPath@9f77ab33
+C resources_identity_001@9f77ab33
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestResourceIdentity_ACapitalizedFunctionIsNoConstructor@5376c4a9
+C resources_identity_002@5376c4a9
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T    |
 T 37 |     lock = try Lock.Take("a")
 T    |     ^^^^
 T
-C TestResourceIdentity_AProgramCloseIsNoCommit@78c38f0b
+C resources_identity_003@78c38f0b
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T    |
 T 12 |     Ok(Unit)
 T    |     ^^
 T
-C TestResourceIdentity_AProgramCloseIsNoCommit@f3660a11
+C resources_identity_004@f3660a11
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestResourceIdentity_AProgramCommitIsNoCommit@09029276
+C resources_identity_005@09029276
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestResourceIdentity_AProgramCommitIsNoCommit@b0b006eb
+C resources_identity_006@b0b006eb
 A check main.nomi
 E 1
 N 0
@@ -299,7 +299,7 @@ T    |
 T 12 |     Ok(Unit)
 T    |     ^^
 T
-C TestResourceIdentity_AProgramDiscardIsNoUsualRelease@45048afd
+C resources_identity_007@45048afd
 A check main.nomi
 E 1
 N 0
@@ -332,7 +332,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26
+C resources_identity_008@0ebcbc26
 A check main.nomi
 E 1
 N 0
@@ -378,7 +378,7 @@ T    |
 T 11 |     if not want then return Opened.Err("unwanted")
 T    |                      ^^^^^^
 T
-C TestResourceIdentity_AProgramReleaseIsNoDiscard@35389680
+C resources_identity_009@35389680
 A check main.nomi
 E 1
 N 0
@@ -411,7 +411,7 @@ T   |
 T 2 | import std::io.{self, Error, Reader, Writer}
 T   |                 ^^^^
 T
-C TestResourceIdentity_AProgramReleaseIsNoDiscard@f41b1d57
+C resources_identity_010@f41b1d57
 A check main.nomi
 E 1
 N 0
@@ -452,7 +452,7 @@ T   |
 T 7 |     Ok(Unit)
 T   |     ^^
 T
-C TestResourceIdentity_ARecheckReadsTheEditedCommit@2c257964
+C resources_identity_011@2c257964
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T    |
 T 18 |     Ok(Unit)
 T    |     ^^
 T
-C TestResourceIdentity_ARecheckReadsTheEditedCommit@78e39fbe
+C resources_identity_012@78e39fbe
 A check main.nomi
 E 1
 N 0
@@ -602,7 +602,7 @@ T    |
 T 18 |     Ok(Unit)
 T    |     ^^
 T
-C TestResourceIdentity_StdErrUnderAnotherNameFails@0108b5d3
+C resources_identity_013@0108b5d3
 A check main.nomi
 E 1
 N 0

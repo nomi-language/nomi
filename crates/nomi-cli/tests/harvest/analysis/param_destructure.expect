@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestParamDestructure_AnonStruct_Annotated@28158c14
+C param_destructure_001@28158c14
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Distinct_RedundantAnnotation@22d70e12
+C param_destructure_002@22d70e12
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Distinct_SelfTyped@48e59771
+C param_destructure_003@48e59771
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_EmbeddedDistinctVariant_Accepted@64e80531
+C param_destructure_004@64e80531
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_EmbeddedStructVariant_Accepted@2e034f50
+C param_destructure_005@2e034f50
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Lambda_Distinct_SelfTyped@99503f87
+C param_destructure_006@99503f87
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Lambda_Reject_MapPattern@30d4804b
+C param_destructure_007@30d4804b
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T   |
 T 6 | fn g() -> Kvs
 T   |    ^
 T
-C TestParamDestructure_NestedTupleOfDistinct@53bdb177
+C param_destructure_008@53bdb177
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Reject_AnonStructNoAnnotation@68dc78e4
+C param_destructure_009@68dc78e4
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T   |
 T 1 | fn f({x:, y:}) -> Int
 T   |      ^
 T
-C TestParamDestructure_Reject_DotEnumNoAnnotation@d6a3795d
+C param_destructure_010@d6a3795d
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T   |
 T 5 | fn f(.Some(x)) -> Int
 T   |      ^
 T
-C TestParamDestructure_Reject_ListPattern@b76c6443
+C param_destructure_011@b76c6443
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 1 | fn f([a, b]: List<Int>) -> Int
 T   |      ^
 T
-C TestParamDestructure_Reject_MapPattern@c476fafb
+C param_destructure_012@c476fafb
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T   |
 T 2 | fn f({"k" => v}: Kvs) -> Int
 T   |      ^
 T
-C TestParamDestructure_Reject_MultiVariantEnum@c59d26c3
+C param_destructure_013@c59d26c3
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 5 | fn f(.Some(x): Opt) -> Int
 T   |      ^
 T
-C TestParamDestructure_Reject_NestedRefutable@63e7ae47
+C param_destructure_014@63e7ae47
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 5 | fn f((.Some(x), n): (Opt, Int)) -> Int
 T   |       ^
 T
-C TestParamDestructure_Reject_TupleNoAnnotation@10aba0b9
+C param_destructure_015@10aba0b9
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T   |
 T 1 | fn f((a, b)) -> Int
 T   |      ^
 T
-C TestParamDestructure_SelfTyped_BindsInnerType@f3aeed92
+C param_destructure_016@f3aeed92
 A check main.nomi
 E 0
 N 0
@@ -282,7 +282,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_SelfTyped_CallSiteAccepts@466a8723
+C param_destructure_017@466a8723
 A check main.nomi
 E 0
 N 0
@@ -298,7 +298,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_SelfTyped_CallSiteTyped@a01c3a1b
+C param_destructure_018@a01c3a1b
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T   |
 T 6 |     unwrap("oops")
 T   |            ^^^^^^
 T
-C TestParamDestructure_SingleVariantEnum_Qualified@4b7a86f1
+C param_destructure_019@4b7a86f1
 A check main.nomi
 E 0
 N 0
@@ -334,7 +334,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_Tuple_Annotated@2eb0f132
+C param_destructure_020@2eb0f132
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParamDestructure_TypedStruct_SelfTyped@91cb6712
+C param_destructure_021@91cb6712
 A check main.nomi
 E 0
 N 0

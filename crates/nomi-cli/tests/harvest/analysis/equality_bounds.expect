@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 45
 declared-cases 0
 failing 0
-C TestEqualityBoundAcceptsATypeWithEquality@1ba0a199
+C equality_bounds_001@1ba0a199
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@4f7ef5f0
+C equality_bounds_002@4f7ef5f0
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@50e55d64
+C equality_bounds_003@50e55d64
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@51abfe96
+C equality_bounds_004@51abfe96
 A check main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@54529c63
+C equality_bounds_005@54529c63
 A check main.nomi
 E 0
 N 0
@@ -241,7 +241,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@5b1d0a09
+C equality_bounds_006@5b1d0a09
 A check main.nomi
 E 0
 N 0
@@ -288,7 +288,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@609ee475
+C equality_bounds_007@609ee475
 A check main.nomi
 E 0
 N 0
@@ -335,7 +335,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@7ac2f6ea
+C equality_bounds_008@7ac2f6ea
 A check main.nomi
 E 0
 N 0
@@ -382,7 +382,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@d2eccb5d
+C equality_bounds_009@d2eccb5d
 A check main.nomi
 E 0
 N 0
@@ -429,7 +429,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@ef1360a4
+C equality_bounds_010@ef1360a4
 A check main.nomi
 E 0
 N 0
@@ -476,7 +476,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@f41c8feb
+C equality_bounds_011@f41c8feb
 A check main.nomi
 E 0
 N 0
@@ -523,7 +523,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundAcceptsATypeWithEquality@f6bbbff3
+C equality_bounds_012@f6bbbff3
 A check main.nomi
 E 0
 N 0
@@ -570,7 +570,7 @@ T 24 | fn key<T>(a: T) -> Int where T: Hashable
 T    |        ^
 T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@1d4b553a
+C equality_bounds_013@1d4b553a
 A check main.nomi
 E 1
 N 0
@@ -616,7 +616,7 @@ T 29 |     key(Op{f: fn x -> x}) == 0
 T    |     ^^^
 T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@4d964f9c
+C equality_bounds_014@4d964f9c
 A check main.nomi
 E 1
 N 0
@@ -663,7 +663,7 @@ T    |                         ^
 T    = help: `List<T>`'s `Contains` impl requires `T: Equatable`
 T    = help: `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@87abe91d
+C equality_bounds_015@87abe91d
 A check main.nomi
 E 1
 N 0
@@ -709,7 +709,7 @@ T 29 |     Equatable.equal?([fn x: Int -> x], [])
 T    |                     ^
 T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@9da261ea
+C equality_bounds_016@9da261ea
 A check main.nomi
 E 1
 N 0
@@ -755,7 +755,7 @@ T 29 |     Hashable.hash(Some(fn x: Int -> x)) == 0
 T    |                  ^
 T    = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@cf09fb73
+C equality_bounds_017@cf09fb73
 A check main.nomi
 E 1
 N 0
@@ -801,7 +801,7 @@ T 29 |     Hashable.hash([fn x: Int -> x]) == 0
 T    |                  ^
 T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@d41cb938
+C equality_bounds_018@d41cb938
 A check main.nomi
 E 1
 N 0
@@ -847,7 +847,7 @@ T 29 |     same?(Op{f: fn x -> x}, Op{f: fn x -> x})
 T    |     ^^^^^
 T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@d7f8d64b
+C equality_bounds_019@d7f8d64b
 A check main.nomi
 E 1
 N 0
@@ -893,7 +893,7 @@ T 29 |     Hashable.hash((1, fn x: Int -> x)) == 0
 T    |                  ^
 T    = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestEqualityBoundRefusesATypeWithoutEquality@edf963af
+C equality_bounds_020@edf963af
 A check main.nomi
 E 1
 N 0
@@ -939,7 +939,7 @@ T 29 |     Hashable.hash(Some(Op{f: fn x -> x})) == 0
 T    |                  ^
 T    = help: `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Hashable for Op` block that leaves it out
 T
-C TestEqualityInterfaceValueStillNeedsAnImpl@e4e5b0d3
+C equality_bounds_021@e4e5b0d3
 A check main.nomi
 E 1
 N 0
@@ -989,7 +989,7 @@ T 33 |     hold(Point{x: 1, y: 2})
 T    |          ^^^^^^^^^^^^^^^^^
 T    = help: add `derive Hashable` to `Point` or write an `impl Hashable for Point` block with `fn hash(value: Point) -> Int`
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@021d14f6
+C equality_bounds_022@021d14f6
 A check main.nomi
 E 1
 N 0
@@ -1012,7 +1012,7 @@ T 6 |     Hashable.hash({a: [inc]}) == 0
 T   |                  ^
 T   = help: `{a: List<(Int) -> Int>}` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@089f1077
+C equality_bounds_023@089f1077
 A check main.nomi
 E 1
 N 0
@@ -1035,7 +1035,7 @@ T 6 |     Equatable.equal?(s, s)
 T   |                     ^
 T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@139e25e0
+C equality_bounds_024@139e25e0
 A check main.nomi
 E 1
 N 0
@@ -1058,7 +1058,7 @@ T 6 |     Vector.equal?(Vector[inc], Vector[inc])
 T   |                  ^
 T   = help: `Vector<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@1d6f439b
+C equality_bounds_025@1d6f439b
 A check main.nomi
 E 1
 N 0
@@ -1081,7 +1081,7 @@ T 6 |     Equatable.equal?({a: inc}, {a: inc})
 T   |                     ^
 T   = help: `{a: (Int) -> Int}` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@42a5db6e
+C equality_bounds_026@42a5db6e
 A check main.nomi
 E 1
 N 0
@@ -1104,7 +1104,7 @@ T 6 |     Equatable.equal?([inc], [inc])
 T   |                     ^
 T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@54f6911b
+C equality_bounds_027@54f6911b
 A check main.nomi
 E 1
 N 0
@@ -1127,7 +1127,7 @@ T 6 |     Hashable.hash([inc]) == 0
 T   |                  ^
 T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@56616ca0
+C equality_bounds_028@56616ca0
 A check main.nomi
 E 1
 N 0
@@ -1150,7 +1150,7 @@ T 6 |     List.equal?([[inc]], [[inc]])
 T   |                ^
 T   = help: `List<List<(Int) -> Int>>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@59870e91
+C equality_bounds_029@59870e91
 A check main.nomi
 E 1
 N 0
@@ -1173,7 +1173,7 @@ T 6 |     Result.hash((Ok(inc) as Result<(Int) -> Int, Int>)) == 0
 T   |                ^
 T   = help: `Result<(Int) -> Int, Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@5f26b38e
+C equality_bounds_030@5f26b38e
 A check main.nomi
 E 1
 N 0
@@ -1196,7 +1196,7 @@ T 6 |     Equatable.equal?({1 => inc}, {1 => inc})
 T   |                     ^
 T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@68fb09ec
+C equality_bounds_031@68fb09ec
 A check main.nomi
 E 1
 N 0
@@ -1219,7 +1219,7 @@ T 6 |     Hashable.hash(s) == 0
 T   |                  ^
 T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7711c330
+C equality_bounds_032@7711c330
 A check main.nomi
 E 1
 N 0
@@ -1242,7 +1242,7 @@ T 6 |     Hashable.hash((1, inc)) == 0
 T   |                  ^
 T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7d62c2be
+C equality_bounds_033@7d62c2be
 A check main.nomi
 E 1
 N 0
@@ -1265,7 +1265,7 @@ T 6 |     Option.equal?(Some(inc), None)
 T   |                  ^
 T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@7eaa26e9
+C equality_bounds_034@7eaa26e9
 A check main.nomi
 E 1
 N 0
@@ -1288,7 +1288,7 @@ T 6 |     Equatable.equal?(Vector[inc], Vector[inc])
 T   |                     ^
 T   = help: `Vector<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@8dad3f0e
+C equality_bounds_035@8dad3f0e
 A check main.nomi
 E 1
 N 0
@@ -1311,7 +1311,7 @@ T 6 |     Hashable.hash({1 => inc}) == 0
 T   |                  ^
 T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@94c454c5
+C equality_bounds_036@94c454c5
 A check main.nomi
 E 1
 N 0
@@ -1334,7 +1334,7 @@ T 6 |     List.equal?([(1, inc)], [(1, inc)])
 T   |                ^
 T   = help: `List<(Int, (Int) -> Int)>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@955a1c5b
+C equality_bounds_037@955a1c5b
 A check main.nomi
 E 1
 N 0
@@ -1357,7 +1357,7 @@ T 6 |     List.equal?([{a: inc}], [{a: inc}])
 T   |                ^
 T   = help: `List<{a: (Int) -> Int}>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@9b32a857
+C equality_bounds_038@9b32a857
 A check main.nomi
 E 1
 N 0
@@ -1380,7 +1380,7 @@ T 6 |     List.equal?([inc], [inc])
 T   |                ^
 T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@a17219b8
+C equality_bounds_039@a17219b8
 A check main.nomi
 E 1
 N 0
@@ -1403,7 +1403,7 @@ T 6 |     Option.hash(Some(inc)) == 0
 T   |                ^
 T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@a4aef171
+C equality_bounds_040@a4aef171
 A check main.nomi
 E 1
 N 0
@@ -1426,7 +1426,7 @@ T 6 |     Set.equal?(s, s)
 T   |               ^
 T   = help: `Set<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@b4856cf1
+C equality_bounds_041@b4856cf1
 A check main.nomi
 E 1
 N 0
@@ -1449,7 +1449,7 @@ T 6 |     Map.equal?({1 => inc}, {1 => inc})
 T   |               ^
 T   = help: `Map<Int, (Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@beb6bbfa
+C equality_bounds_042@beb6bbfa
 A check main.nomi
 E 1
 N 0
@@ -1472,7 +1472,7 @@ T 6 |     Equatable.equal?((1, inc), (1, inc))
 T   |                     ^
 T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@c6a7c6e0
+C equality_bounds_043@c6a7c6e0
 A check main.nomi
 E 1
 N 0
@@ -1495,7 +1495,7 @@ T 6 |     Option.equal?(Some([inc]), None)
 T   |                  ^
 T   = help: `Option<List<(Int) -> Int>>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@cedd8ffe
+C equality_bounds_044@cedd8ffe
 A check main.nomi
 E 1
 N 0
@@ -1518,7 +1518,7 @@ T 6 |     Result.equal?((Ok(inc) as Result<(Int) -> Int, Int>), (Ok(inc) as Resu
 T   |                  ^
 T   = help: `Result<(Int) -> Int, Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestQualifiedEqualityOverAValueWithNoEqualityIsRefused@e6470bc4
+C equality_bounds_045@e6470bc4
 A check main.nomi
 E 1
 N 0

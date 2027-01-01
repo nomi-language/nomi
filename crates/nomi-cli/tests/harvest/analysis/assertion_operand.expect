@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestAssertionAsValue_IsRejected@16886a1e
+C assertion_operand_001@16886a1e
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T 7 |   id?(assert x)
 T   |       ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@1898e988
+C assertion_operand_002@1898e988
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 7 |   ok = (assert x) |> id?()
 T   |         ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@198113f2
+C assertion_operand_003@198113f2
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T 7 |   return assert x
 T   |          ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@47d16664
+C assertion_operand_004@47d16664
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 7 |   xs = [assert x]
 T   |         ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@7c58ae95
+C assertion_operand_005@7c58ae95
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 7 |   t = (assert x, 1)
 T   |        ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@98e8af01
+C assertion_operand_006@98e8af01
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T 7 |   ok = (assert x)
 T   |         ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@a7470388
+C assertion_operand_007@a7470388
 A check main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 7 |   assert refute not x
 T   |          ^^^^^^
 T   = help: remove the outer `assert`: it would check the value this `refute` passes on, not a condition
 T
-C TestAssertionAsValue_IsRejected@affd5657
+C assertion_operand_008@affd5657
 A check main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T 7 |   assert True = assert x
 T   |                 ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@b1002e27
+C assertion_operand_009@b1002e27
 A check main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T 7 |   assert id?(assert x)
 T   |              ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@b2fbc51a
+C assertion_operand_010@b2fbc51a
 A check main.nomi
 E 1
 N 0
@@ -251,7 +251,7 @@ T 7 |   m = Some(refute not x)
 T   |            ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = refute condition`
 T
-C TestAssertionAsValue_IsRejected@caba4d70
+C assertion_operand_011@caba4d70
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T 7 |   assert case assert x
 T   |               ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_IsRejected@dc097c8c
+C assertion_operand_012@dc097c8c
 A check main.nomi
 E 1
 N 0
@@ -302,7 +302,7 @@ T 7 |   assert assert x
 T   |          ^^^^^^
 T   = help: remove the outer `assert`: it would check the value this `assert` passes on, not a condition
 T
-C TestAssertionAsValue_IsRejected@e220d9b3
+C assertion_operand_013@e220d9b3
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T 7 |   assert if assert x then True else False
 T   |             ^^^^^^
 T   = help: write the assertion on its own line, or bind its value first: `ok = assert condition`
 T
-C TestAssertionAsValue_StatementPositions@0584aead
+C assertion_operand_014@0584aead
 A check main.nomi
 E 0
 N 0
@@ -345,7 +345,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@189b395b
+C assertion_operand_015@189b395b
 A check main.nomi
 E 0
 N 0
@@ -363,7 +363,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@58ab37b7
+C assertion_operand_016@58ab37b7
 A check main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@6e6a5832
+C assertion_operand_017@6e6a5832
 A check main.nomi
 E 0
 N 0
@@ -402,7 +402,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@9ce6cfff
+C assertion_operand_018@9ce6cfff
 A check main.nomi
 E 0
 N 0
@@ -421,7 +421,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@d41e7130
+C assertion_operand_019@d41e7130
 A check main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionAsValue_StatementPositions@ef85e48e
+C assertion_operand_020@ef85e48e
 A check main.nomi
 E 0
 N 0
@@ -457,7 +457,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionOperand_IsRejected@0b2b99be
+C assertion_operand_021@0b2b99be
 A check main.nomi
 E 1
 N 0
@@ -477,7 +477,7 @@ T 2 |   x = not (refute 1 == 2)
 T   |            ^^^^^^
 T   = help: to check that a condition is false, write `refute condition` or `assert not condition`
 T
-C TestAssertionOperand_IsRejected@0d0502a3
+C assertion_operand_022@0d0502a3
 A check main.nomi
 E 1
 N 0
@@ -497,7 +497,7 @@ T 2 |   x = (assert 1 == 1) and True
 T   |        ^^^^^^
 T   = help: write the assertion as its own statement, or bind its value first: `ok = assert condition`
 T
-C TestAssertionOperand_IsRejected@748ad816
+C assertion_operand_023@748ad816
 A check main.nomi
 E 1
 N 0
@@ -516,7 +516,7 @@ T 2 |   not assert 1 == 1
 T   |       ^^^^^^
 T   = help: to check that a condition is false, write `refute condition` or `assert not condition`
 T
-C TestAssertionOperand_IsRejected@c588a7bf
+C assertion_operand_024@c588a7bf
 A check main.nomi
 E 1
 N 0
@@ -536,7 +536,7 @@ T 2 |   x = True == (assert True)
 T   |                ^^^^^^
 T   = help: write the assertion as its own statement, or bind its value first: `ok = assert condition`
 T
-C TestAssertionOperand_StatementForms@0b65ebb4
+C assertion_operand_025@0b65ebb4
 A check main.nomi
 E 0
 N 0
@@ -549,7 +549,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionOperand_StatementForms@1d5381de
+C assertion_operand_026@1d5381de
 A check main.nomi
 E 0
 N 0
@@ -563,7 +563,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionOperand_StatementForms@3790eb3f
+C assertion_operand_027@3790eb3f
 A check main.nomi
 E 0
 N 0

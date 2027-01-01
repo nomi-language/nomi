@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestUnknownType_AHealthyTypeBesideItStillReports@8f1e7406
+C unknown_type_cascade_001@8f1e7406
 A check main.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T 34 |     _ = "${p}"
 T    |            ^
 T    = help: add `derive Display` to `Point` or write an `impl Display for Point` block
 T
-C TestUnknownType_IsTheOneError@09c8af9f
+C unknown_type_cascade_002@09c8af9f
 A check main.nomi
 E 1
 N 0
@@ -115,7 +115,7 @@ T   |
 T 1 | fn f((a, b): (Int, Nope)) -> Int
 T   |                    ^^^^
 T
-C TestUnknownType_IsTheOneError@0b65f1bf
+C unknown_type_cascade_003@0b65f1bf
 A check main.nomi
 E 1
 N 0
@@ -154,7 +154,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@10e1551f
+C unknown_type_cascade_004@10e1551f
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T   |
 T 4 |     email: Option<Nope>
 T   |                   ^^^^
 T
-C TestUnknownType_IsTheOneError@12cba73b
+C unknown_type_cascade_005@12cba73b
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@16730daa
+C unknown_type_cascade_006@16730daa
 A check main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@1d717cd4
+C unknown_type_cascade_007@1d717cd4
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T   |
 T 4 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@1eec3801
+C unknown_type_cascade_008@1eec3801
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T   |
 T 2 |     port: Nope = 80
 T   |           ^^^^
 T
-C TestUnknownType_IsTheOneError@2ec9ccda
+C unknown_type_cascade_009@2ec9ccda
 A check main.nomi
 E 1
 N 0
@@ -324,7 +324,7 @@ T   |
 T 2 |     z = 3 as Nope
 T   |              ^^^^
 T
-C TestUnknownType_IsTheOneError@2f38049d
+C unknown_type_cascade_010@2f38049d
 A check main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@36e88899
+C unknown_type_cascade_011@36e88899
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T   |
 T 2 |     Email{address: Nope}
 T   |                    ^^^^
 T
-C TestUnknownType_IsTheOneError@387714f1
+C unknown_type_cascade_012@387714f1
 A check main.nomi
 E 1
 N 0
@@ -394,7 +394,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@4d760704
+C unknown_type_cascade_013@4d760704
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T   |
 T 1 | fn f(x: Nope) -> Int
 T   |         ^^^^
 T
-C TestUnknownType_IsTheOneError@6177fd59
+C unknown_type_cascade_014@6177fd59
 A check main.nomi
 E 1
 N 0
@@ -448,7 +448,7 @@ T   |
 T 7 | subtype Port Nope
 T   |              ^^^^
 T
-C TestUnknownType_IsTheOneError@6a8959c2
+C unknown_type_cascade_015@6a8959c2
 A check main.nomi
 E 1
 N 0
@@ -473,7 +473,7 @@ T   |
 T 4 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@6b9a163c
+C unknown_type_cascade_016@6b9a163c
 A check main.nomi
 E 1
 N 0
@@ -512,7 +512,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@6fecfc20
+C unknown_type_cascade_017@6fecfc20
 A check main.nomi
 E 1
 N 0
@@ -551,7 +551,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@70cee5b4
+C unknown_type_cascade_018@70cee5b4
 A check main.nomi
 E 1
 N 0
@@ -574,7 +574,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@71b07915
+C unknown_type_cascade_019@71b07915
 A check main.nomi
 E 1
 N 0
@@ -600,7 +600,7 @@ T   |
 T 1 | subtype Port Nope
 T   |              ^^^^
 T
-C TestUnknownType_IsTheOneError@79682d1e
+C unknown_type_cascade_020@79682d1e
 A check main.nomi
 E 1
 N 0
@@ -623,7 +623,7 @@ T   |
 T 3 | type Id Nope end
 T   |         ^^^^
 T
-C TestUnknownType_IsTheOneError@7b868722
+C unknown_type_cascade_021@7b868722
 A check main.nomi
 E 1
 N 0
@@ -651,7 +651,7 @@ T   |
 T 1 | type Id Nope end
 T   |         ^^^^
 T
-C TestUnknownType_IsTheOneError@7e18a1ec
+C unknown_type_cascade_022@7e18a1ec
 A check main.nomi
 E 1
 N 0
@@ -690,7 +690,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@8af301ad
+C unknown_type_cascade_023@8af301ad
 A check main.nomi
 E 1
 N 0
@@ -729,7 +729,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@8b0b3586
+C unknown_type_cascade_024@8b0b3586
 A check main.nomi
 E 1
 N 0
@@ -752,7 +752,7 @@ T   |
 T 6 |     Some(v) = none<Nope>() else return
 T   |                    ^^^^
 T
-C TestUnknownType_IsTheOneError@9031121b
+C unknown_type_cascade_025@9031121b
 A check main.nomi
 E 1
 N 0
@@ -778,7 +778,7 @@ T   |
 T 4 |     Email(Nope)
 T   |           ^^^^
 T
-C TestUnknownType_IsTheOneError@903be9a4
+C unknown_type_cascade_026@903be9a4
 A check main.nomi
 E 1
 N 0
@@ -803,7 +803,7 @@ T   |
 T 4 |     emails: List<Nope>
 T   |                  ^^^^
 T
-C TestUnknownType_IsTheOneError@9476154d
+C unknown_type_cascade_027@9476154d
 A check main.nomi
 E 1
 N 0
@@ -842,7 +842,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@a806b3cd
+C unknown_type_cascade_028@a806b3cd
 A check main.nomi
 E 1
 N 0
@@ -861,7 +861,7 @@ T   |
 T 2 |     g = fn x: Nope -> x.bar
 T   |               ^^^^
 T
-C TestUnknownType_IsTheOneError@abb937f6
+C unknown_type_cascade_029@abb937f6
 A check main.nomi
 E 1
 N 0
@@ -891,7 +891,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@b3855288
+C unknown_type_cascade_030@b3855288
 A check main.nomi
 E 1
 N 0
@@ -930,7 +930,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@c00e84fd
+C unknown_type_cascade_031@c00e84fd
 A check main.nomi
 E 1
 N 0
@@ -953,7 +953,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@c62ab3fc
+C unknown_type_cascade_032@c62ab3fc
 A check main.nomi
 E 1
 N 0
@@ -992,7 +992,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@c7250fbc
+C unknown_type_cascade_033@c7250fbc
 A check main.nomi
 E 1
 N 0
@@ -1011,7 +1011,7 @@ T   |
 T 2 |     z: Nope = 3
 T   |        ^^^^
 T
-C TestUnknownType_IsTheOneError@c8e21f83
+C unknown_type_cascade_034@c8e21f83
 A check main.nomi
 E 1
 N 0
@@ -1050,7 +1050,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@ca565ba3
+C unknown_type_cascade_035@ca565ba3
 A check main.nomi
 E 1
 N 0
@@ -1089,7 +1089,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@ce1a51b2
+C unknown_type_cascade_036@ce1a51b2
 A check main.nomi
 E 1
 N 0
@@ -1114,7 +1114,7 @@ T   |
 T 4 |     email: Maybe<String>
 T   |            ^^^^^
 T
-C TestUnknownType_IsTheOneError@d2506827
+C unknown_type_cascade_037@d2506827
 A check main.nomi
 E 1
 N 0
@@ -1137,7 +1137,7 @@ T   |
 T 2 |     email: Nope
 T   |            ^^^^
 T
-C TestUnknownType_IsTheOneError@fd459d02
+C unknown_type_cascade_038@fd459d02
 A check main.nomi
 E 1
 N 0
@@ -1157,7 +1157,7 @@ T   |
 T 1 | once limit: Nope = 3
 T   |             ^^^^
 T
-C TestUnknownType_IsTheOneError@fe045195
+C unknown_type_cascade_039@fe045195
 A check main.nomi
 E 1
 N 0

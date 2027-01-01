@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestElselessIfTypes@307d57d4
+C elseless_if_001@307d57d4
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@52699523
+C elseless_if_002@52699523
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@9806ead7
+C elseless_if_003@9806ead7
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@a6e9dce0
+C elseless_if_004@a6e9dce0
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@aede1bf4
+C elseless_if_005@aede1bf4
 A check main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@d214cb1e
+C elseless_if_006@d214cb1e
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfTypes@ea58ed62
+C elseless_if_007@ea58ed62
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@004b0a2d
+C elseless_if_008@004b0a2d
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@074b27c8
+C elseless_if_009@074b27c8
 A check main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@3ce76f4c
+C elseless_if_010@3ce76f4c
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@4499d9e4
+C elseless_if_011@4499d9e4
 A check main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 2 |     if n > 0 then Some("a") else if n < 0 then "b"
 T   |                   ^^^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@4a3e2280
+C elseless_if_012@4a3e2280
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T 2 |     if n > 0 then Some("a") else if n < 0 then Some("b")
 T   |                   ^^^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@5157ce6d
+C elseless_if_013@5157ce6d
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T 3 |         Some("a")
 T   |         ^^^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@527a59fc
+C elseless_if_014@527a59fc
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T 2 |     if n < 9 then n + 1
 T   |                   ^^^^^
 T   = help: `_ = ...` runs the branch for its effect and drops its value
 T
-C TestElselessIfValueIsRejected@6e8f411c
+C elseless_if_015@6e8f411c
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 2 |     if c then Some(.Less)
 T   |               ^^^^^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@6ecab902
+C elseless_if_016@6ecab902
 A check main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@768c78d8
+C elseless_if_017@768c78d8
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T 2 |     x = if n < 9 then n
 T   |                       ^
 T   = help: an `if` has a value only with an `else`, whose branch gives the value when no other branch runs
 T
-C TestElselessIfValueIsRejected@7d104b9d
+C elseless_if_018@7d104b9d
 A check main.nomi
 E 0
 N 0
@@ -304,7 +304,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@968435cc
+C elseless_if_019@968435cc
 A check main.nomi
 E 1
 N 0
@@ -324,7 +324,7 @@ T 2 |     if n < 9 then Some(n)
 T   |                   ^^^^^^^
 T   = help: `_ = ...` runs the branch for its effect and drops its value
 T
-C TestElselessIfValueIsRejected@96f84481
+C elseless_if_020@96f84481
 A check main.nomi
 E 0
 N 0
@@ -342,7 +342,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@9c48b8d5
+C elseless_if_021@9c48b8d5
 A check main.nomi
 E 1
 N 0
@@ -362,7 +362,7 @@ T 2 |     if n < 9 then n + 1
 T   |                   ^^^^^
 T   = help: `_ = ...` runs the branch for its effect and drops its value
 T
-C TestElselessIfValueIsRejected@a55610b2
+C elseless_if_022@a55610b2
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T 2 |     if n > 0 then "positive"
 T   |                   ^^^^^^^^^^
 T   = help: an `if` has a value only with an `else`, whose branch gives the value when no other branch runs
 T
-C TestElselessIfValueIsRejected@b77bbebc
+C elseless_if_023@b77bbebc
 A check main.nomi
 E 1
 N 0
@@ -403,7 +403,7 @@ T 3 |         Some(5)
 T   |         ^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@beacdd54
+C elseless_if_024@beacdd54
 A check main.nomi
 E 1
 N 0
@@ -422,7 +422,7 @@ T 2 |     if n > 0 then Some(5)
 T   |                   ^^^^^^^
 T   = help: an `if` has a value only with an `else`; `else None` gives it `None` when no branch runs
 T
-C TestElselessIfValueIsRejected@d399ce56
+C elseless_if_025@d399ce56
 A check main.nomi
 E 0
 N 0
@@ -438,7 +438,7 @@ S
 S
 T ok main.nomi
 T
-C TestElselessIfValueIsRejected@f24a7a61
+C elseless_if_026@f24a7a61
 A check main.nomi
 E 1
 N 0
@@ -460,7 +460,7 @@ T 3 |         n + 1
 T   |         ^^^^^
 T   = help: `_ = ...` runs the branch for its effect and drops its value
 T
-C TestElselessIfValueIsRejected@ff0f90a2
+C elseless_if_027@ff0f90a2
 A check main.nomi
 E 0
 N 0

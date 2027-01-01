@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestDirectoryImportsIncrementalAndFromInterfaces@27ceb9d8
+C directory_imports_parity_001@27ceb9d8
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 7 |     admin::user.render(detail)
 T   |     ^^^^^^^^^^^
 T   = help: did you mean `admin::users`?
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@2c98360e
+C directory_imports_parity_002@2c98360e
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@750a883f
+C directory_imports_parity_003@750a883f
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T ok main.nomi
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@7aa9f7cc
+C directory_imports_parity_004@7aa9f7cc
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T 5 | pub fn render(detail: UserDetail, width: Int) -> String
 T   |                                   ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@b6ada4bc
+C directory_imports_parity_005@b6ada4bc
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T ok main.nomi
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@daa0b83f
+C directory_imports_parity_006@daa0b83f
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T    |
 T 11 |     io.print(show(admin::users.UserDetail{name: "ada"}))
 T    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestDirectoryImportsIncrementalAndFromInterfaces@f05ca231
+C directory_imports_parity_007@f05ca231
 A check main.nomi
 E 0
 N 0
@@ -282,7 +282,7 @@ S
 S
 T ok main.nomi
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@0b7a0bec
+C directory_imports_parity_008@0b7a0bec
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T 8 |     admin::user.render(detail)
 T   |     ^^^^^^^^^^^
 T   = help: did you mean `admin::users`?
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@45ad9bdc
+C directory_imports_parity_009@45ad9bdc
 A check main.nomi
 E 1
 N 0
@@ -376,7 +376,7 @@ T 5 | pub fn render(detail: UserDetail, width: Int) -> String
 T   |                                   ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@504e2a78
+C directory_imports_parity_010@504e2a78
 A check main.nomi
 E 0
 N 0
@@ -417,7 +417,7 @@ S
 S
 T ok main.nomi
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@b021b1ed
+C directory_imports_parity_011@b021b1ed
 A check main.nomi
 E 1
 N 0
@@ -459,7 +459,7 @@ T   |
 T 3 |     std::jobs
 T   |          ^^^^
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@c42656ce
+C directory_imports_parity_012@c42656ce
 A check main.nomi
 E 0
 N 0
@@ -497,7 +497,7 @@ S
 S
 T ok main.nomi
 T
-C TestFileImportPathsIncrementalAndFromInterfaces@e2379cb8
+C directory_imports_parity_013@e2379cb8
 A check main.nomi
 E 0
 N 0

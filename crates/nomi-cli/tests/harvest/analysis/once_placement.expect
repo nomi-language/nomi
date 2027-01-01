@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestOnceInABody_NamesWhereItMayStand@56d47510
+C once_placement_001@56d47510
 A check main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T   |
 T 5 |   io.inspect(x)
 T   |              ^
 T
-C TestOnceInATypeBody_IsAccepted@927dc5c6
+C once_placement_002@927dc5c6
 A check main.nomi
 E 0
 N 0

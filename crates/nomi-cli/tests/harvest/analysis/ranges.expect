@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 125
 declared-cases 0
 failing 0
-C TestRanges_ElementsKeepTheirType@7d2beba1
+C ranges_001@7d2beba1
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@17697521
+C ranges_002@17697521
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@1938ea08
+C ranges_003@1938ea08
 A check main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@24de2c44
+C ranges_004@24de2c44
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@2c144e83
+C ranges_005@2c144e83
 A check main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@331b8e21
+C ranges_006@331b8e21
 A check main.nomi
 E 0
 N 0
@@ -364,7 +364,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@366eaa00
+C ranges_007@366eaa00
 A check main.nomi
 E 0
 N 0
@@ -433,7 +433,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@38d99e3a
+C ranges_008@38d99e3a
 A check main.nomi
 E 0
 N 0
@@ -502,7 +502,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@3ba54d69
+C ranges_009@3ba54d69
 A check main.nomi
 E 0
 N 0
@@ -571,7 +571,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@4a674ab8
+C ranges_010@4a674ab8
 A check main.nomi
 E 0
 N 0
@@ -640,7 +640,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@759a4c67
+C ranges_011@759a4c67
 A check main.nomi
 E 0
 N 0
@@ -709,7 +709,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@7e5c10d3
+C ranges_012@7e5c10d3
 A check main.nomi
 E 0
 N 0
@@ -778,7 +778,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@836dd2ec
+C ranges_013@836dd2ec
 A check main.nomi
 E 0
 N 0
@@ -848,7 +848,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@994f2cfb
+C ranges_014@994f2cfb
 A check main.nomi
 E 0
 N 0
@@ -917,7 +917,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@9bc34a0e
+C ranges_015@9bc34a0e
 A check main.nomi
 E 0
 N 0
@@ -986,7 +986,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@a07237e8
+C ranges_016@a07237e8
 A check main.nomi
 E 0
 N 0
@@ -1055,7 +1055,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@a1ff2bad
+C ranges_017@a1ff2bad
 A check main.nomi
 E 0
 N 0
@@ -1124,7 +1124,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@bc2b1421
+C ranges_018@bc2b1421
 A check main.nomi
 E 0
 N 0
@@ -1193,7 +1193,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@c0b34f55
+C ranges_019@c0b34f55
 A check main.nomi
 E 0
 N 0
@@ -1263,7 +1263,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@dc4308a8
+C ranges_020@dc4308a8
 A check main.nomi
 E 0
 N 0
@@ -1332,7 +1332,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@e357a057
+C ranges_021@e357a057
 A check main.nomi
 E 0
 N 0
@@ -1401,7 +1401,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@ecde7607
+C ranges_022@ecde7607
 A check main.nomi
 E 0
 N 0
@@ -1470,7 +1470,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@ef6d6b35
+C ranges_023@ef6d6b35
 A check main.nomi
 E 0
 N 0
@@ -1539,7 +1539,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsOfASource@fa7ff46a
+C ranges_024@fa7ff46a
 A check main.nomi
 E 0
 N 0
@@ -1608,7 +1608,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ElementsProveNothingElse@000bba2b
+C ranges_025@000bba2b
 A check main.nomi
 E 1
 N 0
@@ -1683,7 +1683,7 @@ T 58 |     Iter.reduce(1..=n, 1, fn acc, _d -> a / acc)
 T    |                                             ^^^
 T    = help: check it first (`if acc == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@168925da
+C ranges_026@168925da
 A check main.nomi
 E 1
 N 0
@@ -1757,7 +1757,7 @@ T    |
 T 58 |     0..=n |> Iter.map(pos) |> Iter.sum()
 T    |                       ^^^
 T
-C TestRanges_ElementsProveNothingElse@2e3bf8d6
+C ranges_027@2e3bf8d6
 A check main.nomi
 E 1
 N 0
@@ -1832,7 +1832,7 @@ T 58 |     0..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count(
 T    |                                                   ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@471f0e37
+C ranges_028@471f0e37
 A check main.nomi
 E 1
 N 0
@@ -1908,7 +1908,7 @@ T 59 |     ds |> Iter.map(fn d -> a / d) |> Iter.sum()
 T    |                                ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@622ef44f
+C ranges_029@622ef44f
 A check main.nomi
 E 1
 N 0
@@ -1983,7 +1983,7 @@ T 58 |     b..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count(
 T    |                                                   ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@699f3e3e
+C ranges_030@699f3e3e
 A check main.nomi
 E 1
 N 0
@@ -2058,7 +2058,7 @@ T 58 |     Iter.with_index(1..=n) |> Iter.map(fn (i, _d) -> a / i) |> Iter.sum()
 T    |                                                          ^
 T    = help: check it first (`if i == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@773c9684
+C ranges_031@773c9684
 A check main.nomi
 E 1
 N 0
@@ -2133,7 +2133,7 @@ T 58 |     Iter.iterate(1, fn d -> d + 1) |> Iter.take(3) |> Iter.map(fn d -> a 
 T    |                                                                            ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@7bf976da
+C ranges_032@7bf976da
 A check main.nomi
 E 1
 N 0
@@ -2208,7 +2208,7 @@ T 58 |     1..=n |> Iter.map(fn i -> if i > 2 then return 0 else i) |> Iter.map(
 T    |                                                                                      ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@998a802f
+C ranges_033@998a802f
 A check main.nomi
 E 1
 N 0
@@ -2283,7 +2283,7 @@ T 58 |     Iter.map(0..9, fn i -> a >>> (7 - i)) |> Iter.sum()
 T    |                                  ^
 T    = help: bind it and check it first (`d = ...`, then `if d < 0 then ...`), or check it with `NonNegativeInt.option_from(...)`
 T
-C TestRanges_ElementsProveNothingElse@bfd15557
+C ranges_034@bfd15557
 A check main.nomi
 E 1
 N 0
@@ -2358,7 +2358,7 @@ T 58 |     1..=n |> Iter.map(fn i -> i - 1) |> Iter.map(fn d -> a / d) |> Iter.s
 T    |                                                              ^
 T    = help: check it first (`if d == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ElementsProveNothingElse@d42fb080
+C ranges_035@d42fb080
 A check main.nomi
 E 1
 N 0
@@ -2433,7 +2433,7 @@ T 58 |     [3, 0] |> Iter.map(fn f -> Int.remainder(a, f)) |> Iter.sum()
 T    |                                                 ^
 T    = help: check it first (`if f == 0 then ...`) or take a NonZeroInt
 T
-C TestRanges_ProveNothingElse@001a3f56
+C ranges_036@001a3f56
 A check main.nomi
 E 1
 N 0
@@ -2516,7 +2516,7 @@ T 59 |     nn(Int.clamp(n, r))
 T    |        ^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@0700b722
+C ranges_037@0700b722
 A check main.nomi
 E 1
 N 0
@@ -2591,7 +2591,7 @@ T 58 |     if n >= 0 then pos(Int.sign(n)) else 0
 T    |                        ^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@0782d682
+C ranges_038@0782d682
 A check main.nomi
 E 1
 N 0
@@ -2673,7 +2673,7 @@ T 58 |     if n > 0 then nn(n / b) else 0
 T    |                      ^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@160d56c9
+C ranges_039@160d56c9
 A check main.nomi
 E 1
 N 0
@@ -2748,7 +2748,7 @@ T 58 |     nn(Int.clamp(n, -1..=9))
 T    |        ^^^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@34cf1124
+C ranges_040@34cf1124
 A check main.nomi
 E 1
 N 0
@@ -2823,7 +2823,7 @@ T 58 |     pos(Duration.as_seconds(Duration.nanoseconds(p)))
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@579c3287
+C ranges_041@579c3287
 A check main.nomi
 E 1
 N 0
@@ -2898,7 +2898,7 @@ T 58 |     nn(Int.sign(n))
 T    |        ^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@59a402c5
+C ranges_042@59a402c5
 A check main.nomi
 E 1
 N 0
@@ -2973,7 +2973,7 @@ T 58 |     pos(Int.pow(n, 2))
 T    |         ^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@5cc37d6d
+C ranges_043@5cc37d6d
 A check main.nomi
 E 1
 N 0
@@ -3048,7 +3048,7 @@ T 58 |     if b != 0 then nn(Int.modulo(n, b)) else 0
 T    |                       ^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@5d1d01c4
+C ranges_044@5d1d01c4
 A check main.nomi
 E 1
 N 0
@@ -3122,7 +3122,7 @@ T    |
 T 58 |     if n >= 0 then wide(n) else 0
 T    |                         ^
 T
-C TestRanges_ProveNothingElse@5fe2e903
+C ranges_045@5fe2e903
 A check main.nomi
 E 1
 N 0
@@ -3196,7 +3196,7 @@ T    |
 T 58 |     digit(Int.modulo(n, 11))
 T    |           ^^^^^^^^^^^^^^^^^
 T
-C TestRanges_ProveNothingElse@61c8da82
+C ranges_046@61c8da82
 A check main.nomi
 E 1
 N 0
@@ -3271,7 +3271,7 @@ T 58 |     if n > 0 then pos(n / 2) else 0
 T    |                       ^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@62a65171
+C ranges_047@62a65171
 A check main.nomi
 E 1
 N 0
@@ -3346,7 +3346,7 @@ T 58 |     pos(size - 1)
 T    |         ^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@75bb1d54
+C ranges_048@75bb1d54
 A check main.nomi
 E 1
 N 0
@@ -3420,7 +3420,7 @@ T    |
 T 58 |     if n == 3 then odd(n) else 0
 T    |                        ^
 T
-C TestRanges_ProveNothingElse@7c106dfc
+C ranges_049@7c106dfc
 A check main.nomi
 E 1
 N 0
@@ -3495,7 +3495,7 @@ T 58 |     if a > b then pos(a - b) else 0
 T    |                       ^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@823e4adb
+C ranges_050@823e4adb
 A check main.nomi
 E 1
 N 0
@@ -3570,7 +3570,7 @@ T 58 |     pos(Int.max(0, n))
 T    |         ^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@85cc76c4
+C ranges_051@85cc76c4
 A check main.nomi
 E 1
 N 0
@@ -3644,7 +3644,7 @@ T    |
 T 58 |     if n >= 0 then int64(n) else 0
 T    |                          ^
 T
-C TestRanges_ProveNothingElse@8673d0b4
+C ranges_052@8673d0b4
 A check main.nomi
 E 1
 N 0
@@ -3719,7 +3719,7 @@ T 58 |     nz(Int.min(1, n))
 T    |        ^^^^^^^^^^^^^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@899cf8dc
+C ranges_053@899cf8dc
 A check main.nomi
 E 1
 N 0
@@ -3794,7 +3794,7 @@ T 58 |     if a > 0 then pos(a * b) else 0
 T    |                       ^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@8f0f31de
+C ranges_054@8f0f31de
 A check main.nomi
 E 1
 N 0
@@ -3869,7 +3869,7 @@ T 58 |     if x != 0.0 then pos_float(x * x) else 0
 T    |                                ^^^^^
 T    = help: PositiveFloat is a subtype of NonNegativeFloat and NonZeroFloat; check the value with `PositiveFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
 T
-C TestRanges_ProveNothingElse@9c983f77
+C ranges_055@9c983f77
 A check main.nomi
 E 1
 N 0
@@ -3944,7 +3944,7 @@ T 58 |     pos_float(Float.clamp(x, 1.0..=9.0))
 T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveFloat is a subtype of NonNegativeFloat and NonZeroFloat; check the value with `PositiveFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
 T
-C TestRanges_ProveNothingElse@ad1ceb7a
+C ranges_056@ad1ceb7a
 A check main.nomi
 E 1
 N 0
@@ -4018,7 +4018,7 @@ T    |
 T 58 |     if n >= 0 and n <= 10 then digit(n) else 0
 T    |                                      ^
 T
-C TestRanges_ProveNothingElse@b0fb0af6
+C ranges_057@b0fb0af6
 A check main.nomi
 E 1
 N 0
@@ -4093,7 +4093,7 @@ T 58 |     nn(Int.modulo(n, -3))
 T    |        ^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@b4e523a0
+C ranges_058@b4e523a0
 A check main.nomi
 E 1
 N 0
@@ -4168,7 +4168,7 @@ T 58 |     if x > 1.0 then pos_float(x - 1.0) else 0
 T    |                               ^^^^^^^
 T    = help: PositiveFloat is a subtype of NonNegativeFloat and NonZeroFloat; check the value with `PositiveFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
 T
-C TestRanges_ProveNothingElse@c00264b4
+C ranges_059@c00264b4
 A check main.nomi
 E 1
 N 0
@@ -4243,7 +4243,7 @@ T 58 |     nn(Int.remainder(n, p))
 T    |        ^^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@c0c52221
+C ranges_060@c0c52221
 A check main.nomi
 E 1
 N 0
@@ -4318,7 +4318,7 @@ T 58 |     if n < 10 then nn(n) else 0
 T    |                       ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@ce70a3f8
+C ranges_061@ce70a3f8
 A check main.nomi
 E 1
 N 0
@@ -4393,7 +4393,7 @@ T 58 |     nn(Int.clamp(n, Range.from(-1)))
 T    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@d30dc402
+C ranges_062@d30dc402
 A check main.nomi
 E 1
 N 0
@@ -4468,7 +4468,7 @@ T 58 |     if n > 0 then pos(Int.remainder(n, 2)) else 0
 T    |                       ^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@dac9d305
+C ranges_063@dac9d305
 A check main.nomi
 E 1
 N 0
@@ -4543,7 +4543,7 @@ T 58 |     pos_duration(Duration.minutes(n))
 T    |                  ^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveDuration is a subtype of NonNegativeDuration and NonZeroDuration; check the value with `PositiveDuration.option_from(...)`, which is `Some` when it satisfies `fn d -> Duration.as_nanos(d) > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@e9b46e16
+C ranges_064@e9b46e16
 A check main.nomi
 E 1
 N 0
@@ -4617,7 +4617,7 @@ T    |
 T 58 |     digit(Int.clamp(n, 0..=10))
 T    |           ^^^^^^^^^^^^^^^^^^^^
 T
-C TestRanges_ProveNothingElse@f2655b6f
+C ranges_065@f2655b6f
 A check main.nomi
 E 1
 N 0
@@ -4692,7 +4692,7 @@ T 58 |     nn(Int.floor_div(n, p))
 T    |        ^^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@f5cd435e
+C ranges_066@f5cd435e
 A check main.nomi
 E 1
 N 0
@@ -4767,7 +4767,7 @@ T 58 |     pos(Int.modulo(n, p))
 T    |         ^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveNothingElse@fb601ca3
+C ranges_067@fb601ca3
 A check main.nomi
 E 1
 N 0
@@ -4842,7 +4842,7 @@ T 58 |     if size >= 1 then pos(size - 1) else 0
 T    |                           ^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestRanges_ProveSubtypes@0521f575
+C ranges_068@0521f575
 A check main.nomi
 E 0
 N 0
@@ -4911,7 +4911,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@0578636d
+C ranges_069@0578636d
 A check main.nomi
 E 0
 N 0
@@ -4980,7 +4980,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@0dd280b2
+C ranges_070@0dd280b2
 A check main.nomi
 E 0
 N 0
@@ -5049,7 +5049,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@0de8e26c
+C ranges_071@0de8e26c
 A check main.nomi
 E 0
 N 0
@@ -5121,7 +5121,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@13666df5
+C ranges_072@13666df5
 A check main.nomi
 E 0
 N 0
@@ -5190,7 +5190,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@195167be
+C ranges_073@195167be
 A check main.nomi
 E 0
 N 0
@@ -5259,7 +5259,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@1d2e65ad
+C ranges_074@1d2e65ad
 A check main.nomi
 E 0
 N 0
@@ -5328,7 +5328,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@1f05fe66
+C ranges_075@1f05fe66
 A check main.nomi
 E 0
 N 0
@@ -5397,7 +5397,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@2219c038
+C ranges_076@2219c038
 A check main.nomi
 E 0
 N 0
@@ -5466,7 +5466,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@26a72fc7
+C ranges_077@26a72fc7
 A check main.nomi
 E 0
 N 0
@@ -5535,7 +5535,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@27b3af93
+C ranges_078@27b3af93
 A check main.nomi
 E 0
 N 0
@@ -5604,7 +5604,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@300c4d57
+C ranges_079@300c4d57
 A check main.nomi
 E 0
 N 0
@@ -5673,7 +5673,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@4424baac
+C ranges_080@4424baac
 A check main.nomi
 E 0
 N 0
@@ -5742,7 +5742,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@464a0cdb
+C ranges_081@464a0cdb
 A check main.nomi
 E 0
 N 0
@@ -5811,7 +5811,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@481f5bc2
+C ranges_082@481f5bc2
 A check main.nomi
 E 0
 N 0
@@ -5880,7 +5880,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@4b7dcea2
+C ranges_083@4b7dcea2
 A check main.nomi
 E 0
 N 0
@@ -5949,7 +5949,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@513397ec
+C ranges_084@513397ec
 A check main.nomi
 E 0
 N 0
@@ -6018,7 +6018,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@531a71c6
+C ranges_085@531a71c6
 A check main.nomi
 E 0
 N 0
@@ -6087,7 +6087,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@5400f895
+C ranges_086@5400f895
 A check main.nomi
 E 0
 N 0
@@ -6156,7 +6156,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@607d3a92
+C ranges_087@607d3a92
 A check main.nomi
 E 0
 N 0
@@ -6225,7 +6225,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@60aceeea
+C ranges_088@60aceeea
 A check main.nomi
 E 0
 N 0
@@ -6294,7 +6294,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@67896bc7
+C ranges_089@67896bc7
 A check main.nomi
 E 0
 N 0
@@ -6363,7 +6363,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@6c9624a8
+C ranges_090@6c9624a8
 A check main.nomi
 E 0
 N 0
@@ -6432,7 +6432,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@6cefb43f
+C ranges_091@6cefb43f
 A check main.nomi
 E 0
 N 0
@@ -6501,7 +6501,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@6e1f9f47
+C ranges_092@6e1f9f47
 A check main.nomi
 E 0
 N 0
@@ -6570,7 +6570,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@7263c4db
+C ranges_093@7263c4db
 A check main.nomi
 E 0
 N 0
@@ -6639,7 +6639,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@75eb4e2a
+C ranges_094@75eb4e2a
 A check main.nomi
 E 0
 N 0
@@ -6708,7 +6708,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@77c72411
+C ranges_095@77c72411
 A check main.nomi
 E 0
 N 0
@@ -6777,7 +6777,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@7cc9e0e9
+C ranges_096@7cc9e0e9
 A check main.nomi
 E 0
 N 0
@@ -6846,7 +6846,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@80ee5b93
+C ranges_097@80ee5b93
 A check main.nomi
 E 0
 N 0
@@ -6915,7 +6915,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@90ada67b
+C ranges_098@90ada67b
 A check main.nomi
 E 0
 N 0
@@ -6984,7 +6984,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@972c9a0c
+C ranges_099@972c9a0c
 A check main.nomi
 E 0
 N 0
@@ -7053,7 +7053,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@9c42a941
+C ranges_100@9c42a941
 A check main.nomi
 E 0
 N 0
@@ -7122,7 +7122,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@a8f00a61
+C ranges_101@a8f00a61
 A check main.nomi
 E 0
 N 0
@@ -7191,7 +7191,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@a96d8aac
+C ranges_102@a96d8aac
 A check main.nomi
 E 0
 N 0
@@ -7260,7 +7260,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@ad3e6a35
+C ranges_103@ad3e6a35
 A check main.nomi
 E 0
 N 0
@@ -7330,7 +7330,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@b8dedc01
+C ranges_104@b8dedc01
 A check main.nomi
 E 0
 N 0
@@ -7399,7 +7399,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@bf701dac
+C ranges_105@bf701dac
 A check main.nomi
 E 0
 N 0
@@ -7468,7 +7468,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c010f514
+C ranges_106@c010f514
 A check main.nomi
 E 0
 N 0
@@ -7537,7 +7537,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c04c8abe
+C ranges_107@c04c8abe
 A check main.nomi
 E 0
 N 0
@@ -7606,7 +7606,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c1d9e2cd
+C ranges_108@c1d9e2cd
 A check main.nomi
 E 0
 N 0
@@ -7675,7 +7675,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c3536522
+C ranges_109@c3536522
 A check main.nomi
 E 0
 N 0
@@ -7744,7 +7744,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c46bd9b9
+C ranges_110@c46bd9b9
 A check main.nomi
 E 0
 N 0
@@ -7813,7 +7813,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@c619cc09
+C ranges_111@c619cc09
 A check main.nomi
 E 0
 N 0
@@ -7882,7 +7882,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@cb405e9a
+C ranges_112@cb405e9a
 A check main.nomi
 E 0
 N 0
@@ -7951,7 +7951,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@cca4ce0b
+C ranges_113@cca4ce0b
 A check main.nomi
 E 0
 N 0
@@ -8020,7 +8020,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@d06f2868
+C ranges_114@d06f2868
 A check main.nomi
 E 0
 N 0
@@ -8090,7 +8090,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@d0ef97a1
+C ranges_115@d0ef97a1
 A check main.nomi
 E 0
 N 0
@@ -8159,7 +8159,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@d67e2a83
+C ranges_116@d67e2a83
 A check main.nomi
 E 0
 N 0
@@ -8231,7 +8231,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@d8cc50eb
+C ranges_117@d8cc50eb
 A check main.nomi
 E 0
 N 0
@@ -8300,7 +8300,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@dbac5d72
+C ranges_118@dbac5d72
 A check main.nomi
 E 0
 N 0
@@ -8369,7 +8369,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@dca2e19b
+C ranges_119@dca2e19b
 A check main.nomi
 E 0
 N 0
@@ -8438,7 +8438,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@debc6412
+C ranges_120@debc6412
 A check main.nomi
 E 0
 N 0
@@ -8507,7 +8507,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@dfa3b547
+C ranges_121@dfa3b547
 A check main.nomi
 E 0
 N 0
@@ -8576,7 +8576,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@e3258c42
+C ranges_122@e3258c42
 A check main.nomi
 E 0
 N 0
@@ -8649,7 +8649,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@eed65b40
+C ranges_123@eed65b40
 A check main.nomi
 E 0
 N 0
@@ -8718,7 +8718,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_ProveSubtypes@f20dafe5
+C ranges_124@f20dafe5
 A check main.nomi
 E 0
 N 0
@@ -8787,7 +8787,7 @@ S
 S
 T ok main.nomi
 T
-C TestRanges_TheTypeAValueHas@894fe42d
+C ranges_125@894fe42d
 A check main.nomi
 E 0
 N 0

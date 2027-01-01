@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@93860c08
+C destructure_opaque_001@93860c08
 A check main.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T   |
 T 4 |     Token(n) = t
 T   |     ^^^^^
 T
-C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@acb53de5
+C destructure_opaque_002@acb53de5
 A check main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 S
 T ok main.nomi
 T
-C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@fb9dda7f
+C destructure_opaque_003@fb9dda7f
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 5 |         Token(n) -> n
 T   |         ^^^^^
 T
-C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@3d680a5a
+C destructure_opaque_004@3d680a5a
 A check main.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T   |
 T 4 |     {value:} = s
 T   |     ^
 T
-C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@94ba298e
+C destructure_opaque_005@94ba298e
 A check main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T ok main.nomi
 T
-C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@ed3266fc
+C destructure_opaque_006@ed3266fc
 A check main.nomi
 E 1
 N 0

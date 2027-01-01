@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestDestructurePattern_RecordsTheStatementAndItsParts@abe9248e
+C destructure_pattern_001@abe9248e
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T ok main.nomi
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@28b2a477
+C destructure_pattern_002@28b2a477
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 4 |     Meters(n) = d
 T   |     ^^^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@2d79bb5a
+C destructure_pattern_003@2d79bb5a
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T   |
 T 6 |     Opt.Many(n) = m
 T   |     ^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@4ae2612d
+C destructure_pattern_004@4ae2612d
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 6 |     Opt.Has(n) = m
 T   |     ^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@668b29bb
+C destructure_pattern_005@668b29bb
 A check main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T   |
 T 2 |     (a, b) = 5
 T   |     ^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@74c1739c
+C destructure_pattern_006@74c1739c
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T   |
 T 5 |     E.A(n) = e
 T   |     ^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@8c554ee0
+C destructure_pattern_007@8c554ee0
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T   |
 T 2 |     {w:} = 5
 T   |     ^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@a3eb2698
+C destructure_pattern_008@a3eb2698
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 5 |     {y:} = p
 T   |     ^
 T   = help: did you mean 'x'?
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@aba404b7
+C destructure_pattern_009@aba404b7
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T   |
 T 7 |         Opt.Has(bigN) -> bigN
 T   |                 ^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@b0d59aae
+C destructure_pattern_010@b0d59aae
 A check main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T 2 |     (a, a) = (1, 2)
 T   |      ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@b9c7f3b3
+C destructure_pattern_011@b9c7f3b3
 A check main.nomi
 E 1
 N 0
@@ -316,7 +316,7 @@ T   |
 T 2 |     (a, b) = (1, 2, 3)
 T   |     ^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@c9e38ba2
+C destructure_pattern_012@c9e38ba2
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T   |
 T 3 |     Meters(n) = 5
 T   |     ^^^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@e070bd58
+C destructure_pattern_013@e070bd58
 A check main.nomi
 E 1
 N 0
@@ -364,7 +364,7 @@ T   |
 T 5 |     {x: bigX} = p
 T   |         ^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@e304a101
+C destructure_pattern_014@e304a101
 A check main.nomi
 E 1
 N 0
@@ -384,7 +384,7 @@ T   |
 T 3 |     Meters(bigN) = m
 T   |            ^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@ebffc3f2
+C destructure_pattern_015@ebffc3f2
 A check main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T   |
 T 4 |         Meters(n) -> n
 T   |         ^^^^^^
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@f92e261e
+C destructure_pattern_016@f92e261e
 A check main.nomi
 E 1
 N 0
@@ -436,7 +436,7 @@ T 6 |     {x: a, y: a} = p
 T   |         ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDestructurePattern_StatementsGiveThePatternsMessages@f972e104
+C destructure_pattern_017@f972e104
 A check main.nomi
 E 1
 N 0

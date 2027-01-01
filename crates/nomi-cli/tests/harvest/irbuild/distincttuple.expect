@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 1
 failing 1
-C TestDistinctTuple_ArityIsTheFrontEndsJobForADistinctToo@221677f3
+C distincttuple_001@221677f3
 A test --all --timeout 0 entry_test.nomi
 E 1
 N 1

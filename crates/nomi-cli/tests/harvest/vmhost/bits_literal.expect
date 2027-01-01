@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestBitsLiteral_InvalidTextIsACompileError@089732b0
+C bits_literal_001@089732b0
 A run main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = Bits"__"
 T   |         ^^^^^^^^
 T
-C TestBitsLiteral_InvalidTextIsACompileError@53b9b7ed
+C bits_literal_002@53b9b7ed
 A run main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 4 |     _ = Bits"10X0"
 T   |         ^^^^^^^^^^
 T
-C TestBitsLiteral_InvalidTextIsACompileError@8be75c44
+C bits_literal_003@8be75c44
 A run main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 4 |     _ = Bits"aa0a"
 T   |         ^^^^^^^^^^
 T
-C TestBitsLiteral_InvalidTextIsACompileError@9c2ab0a6
+C bits_literal_004@9c2ab0a6
 A run main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 4 |     _ = Bits"10x2"
 T   |         ^^^^^^^^^^
 T
-C TestBitsLiteral_InvalidTextIsACompileError@ca1ede77
+C bits_literal_005@ca1ede77
 A run main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 4 |     _ = Bits"aa_bb"
 T   |         ^^^^^^^^^^^
 T
-C TestBitsLiteral_InvalidTextIsACompileError@f986eb23
+C bits_literal_006@f986eb23
 A run main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 4 |     _ = Bits``
 T   |         ^^^^^^
 T
-C TestBitsLiteral_IsTheParsedPattern@13b14580
+C bits_literal_007@13b14580
 A run main.nomi
 E 0
 N 0

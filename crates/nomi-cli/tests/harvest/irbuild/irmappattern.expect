@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIREnumField_Reads@acc7f699
+C irmappattern_001@acc7f699
 A run main.nomi
 E 0
 N 0
@@ -47,7 +47,7 @@ T 2
 T 9
 T 4
 T
-C TestIRMapFuncs_Intrinsics@3f665dfb
+C irmappattern_002@3f665dfb
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ T {False => 2, True => 3}
 T 0
 T True
 T
-C TestIRMapPattern_CaseDestructureAndAttach@d4987636
+C irmappattern_003@d4987636
 A run main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ T other
 T pos 4 5
 T Obj({"k" => Arr([Num(1), Pos(2, 3)])})
 T
-C TestIRMapPattern_MissingBoundKeyRunsElse@956797da
+C irmappattern_004@956797da
 A run entry.nomi
 E 0
 N 0

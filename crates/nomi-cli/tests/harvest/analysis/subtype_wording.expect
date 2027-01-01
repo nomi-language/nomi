@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@07b9ca72
+C subtype_wording_001@07b9ca72
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T    |
 T 71 |         Port(a, b) -> a + b
 T    |         ^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@29cd65e0
+C subtype_wording_002@29cd65e0
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T    |
 T 70 |     Meters(1, 2)
 T    |     ^^^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@34ca7bfa
+C subtype_wording_003@34ca7bfa
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T 70 |     Asc(1, 2, 3)
 T    |               ^
 T    = help: build it from the elements, `Asc(a, b)`, or from a tuple, `Asc((a, b))`
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@44e50978
+C subtype_wording_004@44e50978
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T    |
 T 70 |     Port(a, b) = p
 T    |     ^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@a60c9e04
+C subtype_wording_005@a60c9e04
 A check main.nomi
 E 1
 N 0
@@ -441,7 +441,7 @@ T    |
 T 70 |     Duo("x")
 T    |         ^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@aa2a2beb
+C subtype_wording_006@aa2a2beb
 A check main.nomi
 E 1
 N 0
@@ -527,7 +527,7 @@ T    |
 T 70 |     Port()
 T    |     ^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@afd01344
+C subtype_wording_007@afd01344
 A check main.nomi
 E 1
 N 0
@@ -613,7 +613,7 @@ T    |
 T 70 |     Port(1, 2)
 T    |     ^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@d183c025
+C subtype_wording_008@d183c025
 A check main.nomi
 E 1
 N 0
@@ -700,7 +700,7 @@ T    |
 T 70 |     Meters(a, b) = m
 T    |     ^^^^^^
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@e949119e
+C subtype_wording_009@e949119e
 A check main.nomi
 E 1
 N 0
@@ -787,7 +787,7 @@ T 70 |     Good(1, "x", 2)
 T    |                  ^
 T    = help: build it from the elements, `Good(a, b)`, or from a tuple, `Good((a, b))`
 T
-C TestSubtypeWording_ASubtypeIsASubtypeAndATypeWraps@fecf4f32
+C subtype_wording_010@fecf4f32
 A check main.nomi
 E 1
 N 0
@@ -874,7 +874,7 @@ T 70 |     Duo(1, 2, 3)
 T    |               ^
 T    = help: build it from the elements, `Duo(a, b)`, or from a tuple, `Duo((a, b))`
 T
-C TestSubtypeWording_AnImplForASubtypeIsOneError@83993d62
+C subtype_wording_011@83993d62
 A check main.nomi
 E 1
 N 0
@@ -948,7 +948,7 @@ T 57 | impl Labeled for Port
 T    | ^^^^
 T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Labeled`, declare a distinct type, `type Port Int`, and check values in its constructor
 T
-C TestSubtypeWording_AnImplForASubtypeIsOneError@eb4b295d
+C subtype_wording_012@eb4b295d
 A check main.nomi
 E 1
 N 0

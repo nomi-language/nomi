@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestOnceCycle_ACycleAcrossModulesIsAnErrorInEach@40e81706
+C once_cycle_001@40e81706
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 6 |     pub once standard: Rate = Rate{n: config.limit}
 T   |              ^^^^^^^^
 T
-C TestOnceCycle_ACycleThroughAFunctionIsAnError@e64c8e19
+C once_cycle_002@e64c8e19
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 9 | once seed: Int = grow(1)
 T   |      ^^^^
 T
-C TestOnceCycle_ADirectSelfReadIsAnError@f20e4445
+C once_cycle_003@f20e4445
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 1 | once count: Int = count + 1
 T   |      ^^^^^
 T
-C TestOnceCycle_AStoredLambdaIsNoCycleAndAnAppliedOneIs@7178fa2d
+C once_cycle_004@7178fa2d
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T   |
 T 3 | once piped: Int = 3 |> then fn v -> v + piped
 T   |      ^^^^^
 T
-C TestOnceCycle_AnInterfaceCallIsFollowedOnlyWhenTheCheckerResolvedIt@87be4154
+C once_cycle_005@87be4154
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T    |
 T 29 | once resolved: Int = Seeded.seed_of(Box{n: 1})
 T    |      ^^^^^^^^
 T
-C TestOnceCycle_TwoOncesReadingEachOtherAreEachAnError@211842b9
+C once_cycle_006@211842b9
 A check main.nomi
 E 1
 N 0

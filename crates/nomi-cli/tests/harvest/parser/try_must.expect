@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestTryMust_ABareStageIsAnError@3b81dd37
+C try_must_001@3b81dd37
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | x |> try 1
 T   |      ^^^
 T
-C TestTryMust_ABareStageIsAnError@6b6e29ed
+C try_must_002@6b6e29ed
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T   |
 T 1 | x |> try
 T   |      ^^^
 T
-C TestTryMust_ABareStageIsAnError@7e3ed8f6
+C try_must_003@7e3ed8f6
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 1 | x |> must |> parse()
 T   |      ^^^^
 T
-C TestTryMust_ABareStageIsAnError@999c91bc
+C try_must_004@999c91bc
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 1 | x |> try |> parse()
 T   |      ^^^
 T
-C TestTryMust_ABareStageIsAnError@9a0d861f
+C try_must_005@9a0d861f
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 1 | x |> try
 T   |      ^^^
 T
-C TestTryMust_ABareStageIsAnError@bcbff194
+C try_must_006@bcbff194
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 1 | x |> try parse() + 1
 T   |      ^^^
 T
-C TestTryMust_ABareStageIsAnError@ce217dcb
+C try_must_007@ce217dcb
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 1 | x |> must
 T   |      ^^^^
 T
-C TestTryMust_NameNothing@466d88c7
+C try_must_008@466d88c7
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T   |
 T 1 | fn try(x: Int) -> Int
 T   |    ^^^
 T
-C TestTryMust_NameNothing@f190c385
+C try_must_009@f190c385
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T   |
 T 1 | fn must(x: Int) -> Int
 T   |    ^^^^
 T
-C TestTryMust_NeedAnOperand@88f17a14
+C try_must_010@88f17a14
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T   |
 T 1 | x = must
 T   |     ^^^^
 T
-C TestTryMust_NeedAnOperand@b3ff829a
+C try_must_011@b3ff829a
 A check main.nomi
 E 1
 N 0

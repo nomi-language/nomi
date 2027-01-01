@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5
+C operator_type_args_001@355445e5
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@440e272b
+C operator_type_args_002@440e272b
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 3 |     f = fn x: Float -> Add.add<Float>(x, i)
 T   |                                          ^
 T
-C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@56291f60
+C operator_type_args_003@56291f60
 A check main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@61b139ff
+C operator_type_args_004@61b139ff
 A check main.nomi
 E 1
 N 0

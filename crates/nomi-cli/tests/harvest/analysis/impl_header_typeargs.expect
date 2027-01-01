@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestImplHeaderTypeArgs_ConformanceChecksRun@02884869
+C impl_header_typeargs_001@02884869
 A check main.nomi
 E 1
 N 0
@@ -41,7 +41,7 @@ T    |                             ^
 T    = help: rename it 'key'
 T    = note: interface function 'put' is declared here: main.nomi:3:8
 T
-C TestImplHeaderTypeArgs_ConformanceChecksRun@1550bcf5
+C impl_header_typeargs_002@1550bcf5
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T 10 | impl Store<String, T> for Cache<T> end
 T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'put' is declared here: main.nomi:3:8
 T
-C TestImplHeaderTypeArgs_ConformanceChecksRun@acb7103a
+C impl_header_typeargs_003@acb7103a
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T 11 |     fn get(cache: Cache<T>, key: Int) -> Option<T>
 T    |        ^^^
 T    = help: interface 'Store<String, T>' requires `fn get(store: Cache<T>, key: String) -> Option<T>`
 T
-C TestImplHeaderTypeArgs_ConformanceChecksRun@cbea5fbf
+C impl_header_typeargs_004@cbea5fbf
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T 15 |     fn put(cache: Cache<T>, key: String, value: T, more: Int) -> Cache<T>
 T    |        ^^^
 T    = help: interface 'Store<String, T>' requires `fn put(store: Cache<T>, key: String, value: T) -> Cache<T>`
 T
-C TestImplHeaderTypeArgs_ConformanceChecksRun@e4a168f1
+C impl_header_typeargs_005@e4a168f1
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T    |
 T 19 |     fn size(cache: Cache<T>) -> Int
 T    |        ^^^^
 T
-C TestImplHeaderTypeArgs_ConformanceChecksRun@eaf654ea
+C impl_header_typeargs_006@eaf654ea
 A check main.nomi
 E 1
 N 0

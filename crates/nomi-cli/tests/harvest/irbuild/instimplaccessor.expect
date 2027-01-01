@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
 failing 0
-C TestInstImplAccessors_DefaultsTheCallerCannotNameFill@03e18e2c
+C instimplaccessor_001@03e18e2c
 A run main.nomi
 E 0
 N 0
@@ -49,9 +49,9 @@ S         Greeter{greeting: "${greeting}, ${Named.name(who)}${punct}"}
 S     end
 S end
 S
-S -- main.nomi 968 --
-S // Type-qualified calls into another file's impl functions, none of which
-S // this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+S -- main.nomi 974 --
+S // Type-qualified calls into another file's impl functions, each in a shape of
+S // its own, with what a call leaves out filled in by the function's file: a
 S // generic type's constructor skipping a default that names `Duration`,
 S // which this file never imports, positionally and by name; and a concrete
 S // value entering an interface-typed parameter, with defaults left out.

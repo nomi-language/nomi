@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestEmbedWiden_StructFieldFromACall@497ac6c9
+C type_narrowing_001@497ac6c9
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ T num
 T mk
 T Wrap{shape: Circle{radius: 2.0}, n: 1}
 T
-C TestTypeNarrowing_AnElseArmNarrowsAsACaseArmDoes@5c254685
+C type_narrowing_002@5c254685
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 T 12.0 -1.0 5.0 0.0
 T 25 0 7
 T
-C TestTypeNarrowing_NarrowedValueWidensBackIntoTheEnum@85ea2034
+C type_narrowing_003@85ea2034
 A run main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ T circle of 1.0; a shape; False True; 2; Wrap{shape: Circle{radius: 1.0}}
 T a point
 T a shape
 T
-C TestTypeNarrowing_RunsInEveryArmShape@0d9511f3
+C type_narrowing_004@0d9511f3
 A run main.nomi
 E 0
 N 0

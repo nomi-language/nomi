@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestBoundErrorHelp@02545bb0
+C bound_help_001@02545bb0
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 36 |     _ = has?("abc", 3)
 T    |         ^^^^
 T    = help: only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it
 T
-C TestBoundErrorHelp@1f03ae8b
+C bound_help_002@1f03ae8b
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T 36 |     _ = total(Point{x: 1})
 T    |         ^^^^^
 T    = help: write an `impl Shape for Point` block with `fn area(s: Point) -> Float` and `fn scale(s: Point, by: Float) -> Point`
 T
-C TestBoundErrorHelp@24d0983a
+C bound_help_003@24d0983a
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T 36 |     _ = total(4)
 T    |         ^^^^^
 T    = help: write an `impl Shape for Int` block with `fn area(s: Int) -> Float` and `fn scale(s: Int, by: Float) -> Int`
 T
-C TestBoundErrorHelp@64ad9a03
+C bound_help_004@64ad9a03
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T 36 |     _ = rank(Ordering.Less, Ordering.More)
 T    |         ^^^^
 T    = help: only std can implement `Comparable` for `Ordering`; wrap it in a type of your own that implements `Comparable`
 T
-C TestBoundErrorHelp@c0ded8dc
+C bound_help_005@c0ded8dc
 A check main.nomi
 E 1
 N 0
@@ -312,7 +312,7 @@ T 36 |     _ = key(Op{f: fn x -> x})
 T    |         ^^^
 T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestBoundErrorHelp@c144ac97
+C bound_help_006@c144ac97
 A check main.nomi
 E 1
 N 0
@@ -372,7 +372,7 @@ T 36 |     _ = rank(Point{x: 1}, Point{x: 2})
 T    |         ^^^^
 T    = help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block with `fn compare(a: Point, b: Point) -> Ordering`
 T
-C TestOptionIsNoIter@20c62a78
+C bound_help_007@20c62a78
 A check main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T 6 |     _ = total(Some(2))
 T   |         ^^^^^
 T   = help: unwrap the Option first, or write `Option.to_list(x)` for zero or one elements
 T
-C TestOptionIsNoIter@ad501ad5
+C bound_help_008@ad501ad5
 A check main.nomi
 E 1
 N 0
@@ -418,7 +418,7 @@ T 6 |     _ = Iter.count(Some([1, 2, 3]))
 T   |                        ^
 T   = help: unwrap the Option first, or write `Option.to_list(x)` for zero or one elements
 T
-C TestOptionIsNoIter@e120ddf2
+C bound_help_009@e120ddf2
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T   |
 T 6 |     _ = Iter.flat_map([1, 2], fn n -> Some(n)) |> Iter.to_list()
 T   |                               ^^^^^^^^^^^^^^^
 T
-C TestOptionIsNoIter@e394c7ae
+C bound_help_010@e394c7ae
 A check main.nomi
 E 1
 N 0

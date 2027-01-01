@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 1
 failing 0
-C TestToolMarked_RunsInTheSiblingProjectsDirectory@7506e72e
+C tool_001@7506e72e
 A test --all --timeout 0 rates/tables_test.nomi
 E 0
 N 1
@@ -327,7 +327,7 @@ S
 T ok rates/tables_test.nomi :: generated tables are current
 T test result: ok. 1 passed, 0 failed
 T
-C TestToolMarked_RunsInTheSiblingProjectsDirectory@f1db658c
+C tool_002@f1db658c
 A check rates/main.nomi
 E 0
 N 0
@@ -647,7 +647,7 @@ S
 S
 T ok rates/main.nomi
 T
-C TestToolMarked_RunsInTheSiblingProjectsDirectory@f328f8d4
+C tool_003@f328f8d4
 A check csvdata/tools/generate.nomi
 E 0
 N 0
@@ -967,7 +967,7 @@ S
 S
 T ok csvdata/tools/generate.nomi
 T
-C TestToolMarked_TellsTheToolItsPackagesName@a2598d1a
+C tool_004@a2598d1a
 A run tools/name.nomi
 E 0
 N 0
@@ -994,7 +994,7 @@ S
 S
 T unset
 T
-C TestToolMarked_WritesTheProjectsFiles@556137e7
+C tool_005@556137e7
 A run tools/bump.nomi
 E 0
 N 0

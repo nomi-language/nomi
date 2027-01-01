@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRVariantPattern_CompletePrograms@00ee4ebc
+C irvariantpattern_001@00ee4ebc
 A run main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 T 42
 T 0
 T
-C TestIRVariantPattern_CompletePrograms@0977e1ab
+C irvariantpattern_002@0977e1ab
 A run main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ T positive
 T negative
 T idle
 T
-C TestIRVariantPattern_CompletePrograms@6e9e3e27
+C irvariantpattern_003@6e9e3e27
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ T greeting
 T text
 T empty
 T
-C TestIRVariantPattern_CompletePrograms@a1b1d70b
+C irvariantpattern_004@a1b1d70b
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 T subject
 T 3
 T
-C TestIRVariantPattern_CompletePrograms@aca91dad
+C irvariantpattern_005@aca91dad
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestOpaque_AllowsConstructorInsideOwningModule@517f2871
+C opaque_project_001@517f2871
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T 4 |   p = positive_int.from_int(5)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_AllowsDestructuringInsideOwningModule@c1e404e1
+C opaque_project_002@c1e404e1
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T 4 |   p = positive_int.from_int(5)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_AllowsDestructuringOnNonOpaqueOutside@09ab63aa
+C opaque_project_003@09ab63aa
 A check main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaque_AllowsParameterDestructuringInsideOwningModule@7558ba17
+C opaque_project_004@7558ba17
 A check main.nomi
 E 1
 N 0
@@ -128,7 +128,7 @@ T 4 |   p = positive_int.from_int(5)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_BlocksConstructorOutsideOwningModule@3e9f97ef
+C opaque_project_005@3e9f97ef
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T   |
 T 4 |   p = PosCount(5)
 T   |       ^^^^^^^^
 T
-C TestOpaque_BlocksDestructuringOutsideOwningModule@ab143372
+C opaque_project_006@ab143372
 A check main.nomi
 E 1
 N 0
@@ -195,7 +195,7 @@ T   |
 T 5 |     PosCount(n) -> n
 T   |     ^^^^^^^^
 T
-C TestOpaque_EnumBody_AllowsConstructorsInsideOwningModule@6701ee74
+C opaque_project_007@6701ee74
 A check main.nomi
 E 1
 N 0
@@ -230,7 +230,7 @@ T 4 |   s = status.active()
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_EnumBody_BlocksDataVariantConstructorOutsideOwningModule@d988bc41
+C opaque_project_008@d988bc41
 A check main.nomi
 E 1
 N 0
@@ -270,7 +270,7 @@ T   |
 T 4 |   s = Status.Inactive("reason")
 T   |              ^^^^^^^^
 T
-C TestOpaque_EnumBody_BlocksDestructuringOutsideOwningModule@c2389a5c
+C opaque_project_009@c2389a5c
 A check main.nomi
 E 1
 N 0
@@ -312,7 +312,7 @@ T   |
 T 6 |     Inactive(r) -> r
 T   |     ^^^^^^^^
 T
-C TestOpaque_EnumBody_BlocksVariantConstructorOutsideOwningModule@7b5c8d8f
+C opaque_project_010@7b5c8d8f
 A check main.nomi
 E 1
 N 0
@@ -352,7 +352,7 @@ T   |
 T 4 |   s = Status.Active
 T   |              ^^^^^^
 T
-C TestOpaque_IntCallOutsideOwningModuleNamesTheAccessors@b9d0441a
+C opaque_project_011@b9d0441a
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T   |
 T 3 | fn main()
 T   |    ^^^^
 T
-C TestOpaque_NonOpaqueConstructorAllowedOutside@49cd7d61
+C opaque_project_012@49cd7d61
 A check main.nomi
 E 1
 N 0
@@ -416,7 +416,7 @@ T 4 |   p = OpenInt(5)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_StructBody_AllowsAccessorsInsideOwningModule@4a4c70bb
+C opaque_project_013@4a4c70bb
 A check main.nomi
 E 1
 N 0
@@ -460,7 +460,7 @@ T 5 |   y = cal.year(d)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestOpaque_StructBody_BlocksConstructorOutsideOwningModule@c93d34fd
+C opaque_project_014@c93d34fd
 A check main.nomi
 E 1
 N 0
@@ -499,7 +499,7 @@ T   |
 T 4 |   d = Date{year: 2026, month: 5, day: 4}
 T   |       ^^^^
 T
-C TestOpaque_StructBody_BlocksDestructuringOutsideOwningModule@e4195846
+C opaque_project_015@e4195846
 A check main.nomi
 E 1
 N 0
@@ -547,7 +547,7 @@ T   |
 T 5 |     Date{year: y, month: m, day: dd} -> y
 T   |     ^^^^
 T
-C TestOpaque_StructBody_BlocksFieldAccessOutsideOwningModule@91c46d4a
+C opaque_project_016@91c46d4a
 A check main.nomi
 E 1
 N 0

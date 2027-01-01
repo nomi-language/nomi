@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestBraceLiteral_MapOrStruct@2e562cc7
+C bracket_literals_001@2e562cc7
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestBracketLiteral_KindFromExpectedType@edbf35ab
+C bracket_literals_002@edbf35ab
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestBracketPattern_KindFromSubject@7959c221
+C bracket_literals_003@7959c221
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T 3 |         [..Some(x)] -> 1
 T   |            ^^^^
 T   = help: `Some` is a variant of `Option`, not a type: take an `Option`
 T
-C TestBracketPattern_KindFromSubject@8c3d52e3
+C bracket_literals_004@8c3d52e3
 A check main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T   |
 T 3 |         [who, ..] -> 1
 T   |          ^^^
 T
-C TestBracketPattern_KindFromSubject@96fafcc6
+C bracket_literals_005@96fafcc6
 A check main.nomi
 E 1
 N 0
@@ -163,7 +163,7 @@ T   |
 T 3 |         [..rest, 1] -> 1
 T   |          ^^
 T
-C TestBracketPattern_KindFromSubject@c71ca662
+C bracket_literals_006@c71ca662
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestBracketPattern_KindFromSubject@e7a5d02a
+C bracket_literals_007@e7a5d02a
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T   |
 T 3 |         [x] -> x
 T   |         ^
 T
-C TestBracketPattern_KindFromSubject@f01b71a2
+C bracket_literals_008@f01b71a2
 A check main.nomi
 E 1
 N 0

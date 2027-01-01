@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestFunctionEquality_DerivesAndBoundsAreRejected@390a8309
+C function_equality_001@390a8309
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T 2 |     f: (Int) -> Int
 T   |     ^
 T   = help: a function value has no equality; write an `impl Equatable for W` that leaves the field out
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@62c670ef
+C function_equality_002@62c670ef
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 2 |     xs: Iter<Int>
 T   |     ^^
 T   = help: an Iter has no equality; write an `impl Equatable for W` that leaves the field out
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@879cb347
+C function_equality_003@879cb347
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T 7 |     _ = same?((1, g), (1, g))
 T   |         ^^^^^
 T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@9ca60e6b
+C function_equality_004@9ca60e6b
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T 7 |     _ = same?(g, g)
 T   |         ^^^^^
 T   = help: a function value has no equality
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@afd46512
+C function_equality_005@afd46512
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 2 |     fs: List<(Int) -> Int>
 T   |     ^^
 T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality; write an `impl Hashable for W` that leaves the field out
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@b8bbf1c1
+C function_equality_006@b8bbf1c1
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 2 |     xs: List<Iter<Int>>
 T   |     ^^
 T   = help: `List<Iter<Int>>` holds `Iter<Int>`, and an Iter has no equality; write an `impl Equatable for W` that leaves the field out
 T
-C TestFunctionEquality_DerivesAndBoundsAreRejected@e8d147d3
+C function_equality_007@e8d147d3
 A check main.nomi
 E 1
 N 0

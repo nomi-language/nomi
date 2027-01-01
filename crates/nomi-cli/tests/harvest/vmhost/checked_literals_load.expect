@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCheckedLiteral_BothInterfacesIsAnError@f75a4543
+C checked_literals_load_001@f75a4543
 A run main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 11 | impl CheckedLiteral<String, String> for Twice
 T    | ^^^^
 T    = help: keep `CheckedLiteral`, whose literal is checked when the program is checked, and parse text the program reads at run time with the type's own function
 T
-C TestCheckedLiteral_EffectfulCheckIsOneErrorAtTheCheck@8ee5f204
+C checked_literals_load_002@8ee5f204
 A run main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 9 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T   |        ^^^^^
 T   = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
 T
-C TestCheckedLiteral_IsBuildsResultInEveryQuoteStyle@3777077b
+C checked_literals_load_003@3777077b
 A run main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ T HELLO 3 TIMES
 T PLAIN
 T LINE 3
 T
-C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@7addd598
+C checked_literals_load_004@7addd598
 A run main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T    |
 T 37 |     _ = Shout"!${n}"
 T    |         ^
 T
-C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@99bdde8d
+C checked_literals_load_005@99bdde8d
 A run main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T    |
 T 37 |     _ = Shout`wow!`
 T    |                  ^
 T
-C TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace@e77a4edf
+C checked_literals_load_006@e77a4edf
 A run main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T    |
 T 37 |     _ = Shout"it is ${n} oh no! times"
 T    |                               ^
 T
-C TestCheckedLiteral_UnboundedCheckIsOneErrorAtTheCheck@a2fd1268
+C checked_literals_load_007@a2fd1268
 A run main.nomi
 E 1
 N 0

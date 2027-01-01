@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestVariantSlot_ImportedInterfaceOutranksASameNamedVariant@58f26b2e
+C variant_scope_slot_001@58f26b2e
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ T 18 | fn encode<T>(v: T) -> Json where T: ToJson
 T    |           ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestVariantSlot_ImportedTypeOutranksASameNamedVariant@c49bb41b
+C variant_scope_slot_002@c49bb41b
 A check main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantSlot_LocalTypeOutranksASameNamedVariantInEitherOrder@04dfe858
+C variant_scope_slot_003@04dfe858
 A check main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantSlot_LocalTypeOutranksASameNamedVariantInEitherOrder@294d47c8
+C variant_scope_slot_004@294d47c8
 A check main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantSlot_TwoDeclarationsStillCollide@5fab8daf
+C variant_scope_slot_005@5fab8daf
 A check main.nomi
 E 1
 N 0

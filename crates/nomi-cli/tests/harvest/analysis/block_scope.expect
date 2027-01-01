@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 38
 declared-cases 0
 failing 0
-C TestBlockScope_BindingDoesNotLeak@129cf7e3
+C block_scope_001@129cf7e3
 A check main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T    |
 T 10 | _ = inner
 T    |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@444ef921
+C block_scope_002@444ef921
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T    |
 T 12 | _ = inner
 T    |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@624ed94a
+C block_scope_003@624ed94a
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T   |
 T 8 | _ = inner
 T   |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@9cf5616d
+C block_scope_004@9cf5616d
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T    |
 T 10 | _ = inner
 T    |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@9e4e163c
+C block_scope_005@9e4e163c
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T    |
 T 10 | _ = inner
 T    |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@a6495fcc
+C block_scope_006@a6495fcc
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T   |
 T 8 | _ = inner
 T   |     ^^^^^
 T
-C TestBlockScope_BindingDoesNotLeak@f6e16718
+C block_scope_007@f6e16718
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T   |
 T 8 | _ = inner
 T   |     ^^^^^
 T
-C TestBlockScope_BlockEndingInABindingIsUnit@d41cf4ce
+C block_scope_008@d41cf4ce
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T   |
 T 6 |     2
 T   |     ^
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@12d098bd
+C block_scope_009@12d098bd
 A check main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@29a55735
+C block_scope_010@29a55735
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@29d7e32d
+C block_scope_011@29d7e32d
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@2f21859e
+C block_scope_012@2f21859e
 A check main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@32de229b
+C block_scope_013@32de229b
 A check main.nomi
 E 0
 N 0
@@ -312,7 +312,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@3cc3b3d4
+C block_scope_014@3cc3b3d4
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@87c3f890
+C block_scope_015@87c3f890
 A check main.nomi
 E 0
 N 0
@@ -356,7 +356,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@b7cf9012
+C block_scope_016@b7cf9012
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_DiscardBindingLastIsAccepted@d8e2cc4f
+C block_scope_017@d8e2cc4f
 A check main.nomi
 E 0
 N 0
@@ -398,7 +398,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_OtherBodies@0a863f3a
+C block_scope_018@0a863f3a
 A check main.nomi
 E 1
 N 0
@@ -429,7 +429,7 @@ T 12 |     total = total + App.port
 T    |     ^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_OtherBodies@2fa54943
+C block_scope_019@2fa54943
 A check main.nomi
 E 1
 N 0
@@ -457,7 +457,7 @@ T 5 |     total = total + 1
 T   |     ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_OtherBodies@d8cf9c4d
+C block_scope_020@d8cf9c4d
 A check main.nomi
 E 1
 N 0
@@ -479,7 +479,7 @@ T 5 |   total = total + 1
 T   |   ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@0bca9118
+C block_scope_021@0bca9118
 A check main.nomi
 E 1
 N 0
@@ -504,7 +504,7 @@ T 5 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@28ad7ab2
+C block_scope_022@28ad7ab2
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T 7 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@2d87874d
+C block_scope_023@2d87874d
 A check main.nomi
 E 1
 N 0
@@ -558,7 +558,7 @@ T 5 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@7365a655
+C block_scope_024@7365a655
 A check main.nomi
 E 1
 N 0
@@ -584,7 +584,7 @@ T 5 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@7e0dc3a6
+C block_scope_025@7e0dc3a6
 A check main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T 6 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@8c4e1277
+C block_scope_026@8c4e1277
 A check main.nomi
 E 1
 N 0
@@ -637,7 +637,7 @@ T 5 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@ab5c2f18
+C block_scope_027@ab5c2f18
 A check main.nomi
 E 1
 N 0
@@ -664,7 +664,7 @@ T 6 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@e9fed5f6
+C block_scope_028@e9fed5f6
 A check main.nomi
 E 1
 N 0
@@ -689,7 +689,7 @@ T 5 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowNothingReadsIsNeverRead@f73350b0
+C block_scope_029@f73350b0
 A check main.nomi
 E 1
 N 0
@@ -716,7 +716,7 @@ T 7 | total = total + 1
 T   | ^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@1c78175f
+C block_scope_030@1c78175f
 A check main.nomi
 E 0
 N 0
@@ -737,7 +737,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@3fa2b118
+C block_scope_031@3fa2b118
 A check main.nomi
 E 0
 N 0
@@ -757,7 +757,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@4522db66
+C block_scope_032@4522db66
 A check main.nomi
 E 0
 N 0
@@ -777,7 +777,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@57f3eb89
+C block_scope_033@57f3eb89
 A check main.nomi
 E 0
 N 0
@@ -798,7 +798,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@641b5fd6
+C block_scope_034@641b5fd6
 A check main.nomi
 E 0
 N 0
@@ -820,7 +820,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@9233e462
+C block_scope_035@9233e462
 A check main.nomi
 E 0
 N 0
@@ -840,7 +840,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@a0f58a20
+C block_scope_036@a0f58a20
 A check main.nomi
 E 0
 N 0
@@ -862,7 +862,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@a25a5a63
+C block_scope_037@a25a5a63
 A check main.nomi
 E 0
 N 0
@@ -886,7 +886,7 @@ S
 S
 T ok main.nomi
 T
-C TestBlockScope_ShadowReadInItsBlockIsAccepted@fe64b949
+C block_scope_038@fe64b949
 A check main.nomi
 E 0
 N 0

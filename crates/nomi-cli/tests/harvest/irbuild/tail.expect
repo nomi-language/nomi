@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTail_TheVMRunsTheDeepFixturesInConstantStack@8a7cbbda
+C tail_001@8a7cbbda
 A run tail_impl_free_deep.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T 0
 T
-C TestTail_TheVMRunsTheDeepFixturesInConstantStack@8ed01d5b
+C tail_002@8ed01d5b
 A run tail_self_deep.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T 0
 T
-C TestTail_TheVMRunsTheDeepFixturesInConstantStack@b0548959
+C tail_003@b0548959
 A run tail_impl_impl_deep.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S
 S
 T 0
 T
-C TestTail_TheVMRunsTheDeepFixturesInConstantStack@ee2afa89
+C tail_004@ee2afa89
 A run tail_mutual_deep.nomi
 E 0
 N 0

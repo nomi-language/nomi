@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestStdFuncOf_AProgramSearchesOncePerDeclaration@11f197c3
+C stdfunc_answers_001@11f197c3
 A check main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ S
 S
 T ok main.nomi
 T
-C TestStdFuncOf_AProgramSearchesOncePerDeclaration@d4689b1d
+C stdfunc_answers_002@d4689b1d
 A check main.nomi
 E 0
 N 0

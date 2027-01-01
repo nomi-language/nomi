@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 32
 declared-cases 0
 failing 0
-C TestSubtests_AdmittedForms@1d243fe8
+C subtests_001@1d243fe8
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@36e9b51f
+C subtests_002@36e9b51f
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@555f321a
+C subtests_003@555f321a
 A check main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@56943c66
+C subtests_004@56943c66
 A check main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@6382e550
+C subtests_005@6382e550
 A check main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@644c4a0a
+C subtests_006@644c4a0a
 A check main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@6a0178ef
+C subtests_007@6a0178ef
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@743da195
+C subtests_008@743da195
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@85cad387
+C subtests_009@85cad387
 A check main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@c837f5f3
+C subtests_010@c837f5f3
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@d7e50242
+C subtests_011@d7e50242
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_AdmittedForms@fdbfb074
+C subtests_012@fdbfb074
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ S end
 S
 T ok main.nomi
 T
-C TestSubtests_RejectedPlacementsAndExits@362b27cc
+C subtests_013@362b27cc
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T 4 |     subtests [1, 2], n
 T   |     ^^^^^^^^
 T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
 T
-C TestSubtests_RejectedPlacementsAndExits@394f9f34
+C subtests_014@394f9f34
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 3 |         subtests [1], x
 T   |         ^^^^^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@4a70bec0
+C subtests_015@4a70bec0
 A check main.nomi
 E 1
 N 0
@@ -315,7 +315,7 @@ T 3 |         assert n > 0
 T   |         ^^^^^^
 T   = help: move the `assert` into a function that returns a Result
 T
-C TestSubtests_RejectedPlacementsAndExits@65090de3
+C subtests_016@65090de3
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T 3 |         n = try m
 T   |             ^^^
 T   = help: assert the shape instead: `assert Ok(value) = expr` binds value or fails the row
 T
-C TestSubtests_RejectedPlacementsAndExits@74d60bda
+C subtests_017@74d60bda
 A check main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T 2 |     subtests [1], x
 T   |     ^^^^^^^^
 T   = help: move the `subtests` into a function that returns a Result
 T
-C TestSubtests_RejectedPlacementsAndExits@7a8f1fb0
+C subtests_018@7a8f1fb0
 A check main.nomi
 E 1
 N 0
@@ -376,7 +376,7 @@ T   |
 T 2 |     subtests 5, x
 T   |              ^
 T
-C TestSubtests_RejectedPlacementsAndExits@89718048
+C subtests_019@89718048
 A check main.nomi
 E 1
 N 0
@@ -405,7 +405,7 @@ T   |
 T 4 |             break
 T   |             ^^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@8ea4efa0
+C subtests_020@8ea4efa0
 A check main.nomi
 E 1
 N 0
@@ -425,7 +425,7 @@ T   |
 T 2 |     subtests xs, x
 T   |     ^^^^^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@951edf2d
+C subtests_021@951edf2d
 A check main.nomi
 E 1
 N 0
@@ -444,7 +444,7 @@ T   |
 T 2 |     subtests [Some(1)], Some(n)
 T   |                         ^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@97364b2d
+C subtests_022@97364b2d
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T 6 |     subtests [1, 2], n
 T   |     ^^^^^^^^
 T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
 T
-C TestSubtests_RejectedPlacementsAndExits@a47fbfbe
+C subtests_023@a47fbfbe
 A check main.nomi
 E 1
 N 0
@@ -491,7 +491,7 @@ T 4 |             return
 T   |             ^^^^^^
 T   = help: end the row with its last statement, or put what follows in an `if` or `case` arm
 T
-C TestSubtests_RejectedPlacementsAndExits@a6de1c44
+C subtests_024@a6de1c44
 A check main.nomi
 E 1
 N 0
@@ -515,7 +515,7 @@ T 6 |     subtests [1, 2], n, try label(n)
 T   |                         ^^^
 T   = help: handle the Result or Option inside the name with `case`, or compute the name in a function
 T
-C TestSubtests_RejectedPlacementsAndExits@c6f63210
+C subtests_025@c6f63210
 A check main.nomi
 E 1
 N 0
@@ -544,7 +544,7 @@ T 2 |     subtests [1], x
 T   |     ^^^^^^^^
 T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
 T
-C TestSubtests_RejectedPlacementsAndExits@ce43ec8f
+C subtests_026@ce43ec8f
 A check main.nomi
 E 1
 N 0
@@ -572,7 +572,7 @@ T 2 |     subtests [1, 2], n
 T   |     ^^^^^^^^
 T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
 T
-C TestSubtests_RejectedPlacementsAndExits@d814a629
+C subtests_027@d814a629
 A check main.nomi
 E 1
 N 0
@@ -591,7 +591,7 @@ T   |
 T 2 |     subtests [1], x
 T   |     ^^^^^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@d9fef4f4
+C subtests_028@d9fef4f4
 A check main.nomi
 E 1
 N 0
@@ -618,7 +618,7 @@ T 3 |         subtests [1], x
 T   |         ^^^^^^^^
 T   = help: move the rows into a test of the group
 T
-C TestSubtests_RejectedPlacementsAndExits@dc95cf29
+C subtests_029@dc95cf29
 A check main.nomi
 E 1
 N 0
@@ -647,7 +647,7 @@ T   |
 T 4 |             continue
 T   |             ^^^^^^^^
 T
-C TestSubtests_RejectedPlacementsAndExits@e6210f67
+C subtests_030@e6210f67
 A check main.nomi
 E 1
 N 0
@@ -667,7 +667,7 @@ T 2 |     subtests [1, 2], n, if n > 1 then return else "small"
 T   |                                       ^^^^^^
 T   = help: give each branch of an `if` or `case` its own value instead of exiting
 T
-C TestSubtests_RejectedPlacementsAndExits@ebc890c3
+C subtests_031@ebc890c3
 A check main.nomi
 E 1
 N 0
@@ -687,7 +687,7 @@ T 2 |     subtests [1, 2], n, n
 T   |                         ^
 T   = help: build a String from the row's values, as in `"${input}"`
 T
-C TestSubtests_RejectedPlacementsAndExits@fe0a2ccc
+C subtests_032@fe0a2ccc
 A check main.nomi
 E 1
 N 0

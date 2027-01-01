@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@04c78e91
+C index_syntax_001@04c78e91
 A check main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@16a3e058
+C index_syntax_002@16a3e058
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T   |
 T 2 |   [a, ..rest] = xs
 T   |                 ^^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@3db713a6
+C index_syntax_003@3db713a6
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T   |
 T 2 |   f(
 T   |   ^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@3f93675a
+C index_syntax_004@3f93675a
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 2 |   v = Vector[1, 2]
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@40704f18
+C index_syntax_005@40704f18
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T   |
 T 2 |   p = Path["a", "b"]
 T   |       ^^^^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@7eb43161
+C index_syntax_006@7eb43161
 A check main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T 2 |   s = Set[1, 2]
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@a2b6839c
+C index_syntax_007@a2b6839c
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T   |
 T 2 |   dbg List.empty<Int>()
 T   |            ^^^^^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@c0b5bd3b
+C index_syntax_008@c0b5bd3b
 A check main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@c3036db6
+C index_syntax_009@c3036db6
 A check main.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@dad8526b
+C index_syntax_010@dad8526b
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   |
 T 2 |   g = fn Items[x] -> x
 T   |          ^^^^^
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@f1a8aa03
+C index_syntax_011@f1a8aa03
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestParser_SubscriptCheckLeavesBracketFormsAlone@f73ea177
+C index_syntax_012@f73ea177
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T   |
 T 2 |   f(x, [1])
 T   |     ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@056f43a0
+C index_syntax_013@056f43a0
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T   |
 T 2 |   dbg some_long_module_name.some_long_field[1]
 T   |                                            ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@217f42be
+C index_syntax_014@217f42be
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T   |
 T 2 |   dbg f(x)[0]
 T   |           ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@36735e99
+C index_syntax_015@36735e99
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T   |
 T 2 |   dbg self.items[n - 1]
 T   |                 ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@5129fd6e
+C index_syntax_016@5129fd6e
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T   |
 T 2 |   dbg m["k"]
 T   |        ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@56b8f16d
+C index_syntax_017@56b8f16d
 A check main.nomi
 E 1
 N 0
@@ -345,7 +345,7 @@ T   |
 T 2 |   dbg Vector[1, 2][0]
 T   |                   ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@874d0f80
+C index_syntax_018@874d0f80
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T   |
 T 2 |   dbg xs[1]
 T   |         ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@c3161798
+C index_syntax_019@c3161798
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T   |
 T 2 |   y = xs[1] + 1
 T   |         ^
 T
-C TestParser_SubscriptIsRefusedWithItsSpelling@de64e05f
+C index_syntax_020@de64e05f
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestStructFields_NoCommaIsRejected@061a7802
+C struct_field_separator_001@061a7802
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | q = {x: 1 y: 2}
 T   |           ^
 T
-C TestStructFields_NoCommaIsRejected@0fc95605
+C struct_field_separator_002@0fc95605
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | {a: x b: y} = p
 T   |       ^
 T
-C TestStructFields_NoCommaIsRejected@11574953
+C struct_field_separator_003@11574953
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | q = Point{x: 1 y: 2}
 T   |                ^
 T
-C TestStructFields_NoCommaIsRejected@1ebbc35d
+C struct_field_separator_004@1ebbc35d
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 1 | {x: c y} = p
 T   |       ^
 T
-C TestStructFields_NoCommaIsRejected@3d4e0052
+C struct_field_separator_005@3d4e0052
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 2 |     Point{x y} -> 0
 T   |             ^
 T
-C TestStructFields_NoCommaIsRejected@51c6f74c
+C struct_field_separator_006@51c6f74c
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 2 |     {err: a b} -> 0
 T   |             ^
 T
-C TestStructFields_NoCommaIsRejected@616e37ab
+C struct_field_separator_007@616e37ab
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T   |
 T 4 |         y: b
 T   |         ^
 T
-C TestStructFields_NoCommaIsRejected@8ad9ef2f
+C struct_field_separator_008@8ad9ef2f
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T   |
 T 2 |     Point{x: (a, b) y} -> 0
 T   |                     ^
 T
-C TestStructFields_NoCommaIsRejected@b499d446
+C struct_field_separator_009@b499d446
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T   |
 T 1 | q = Point{x y}
 T   |             ^
 T
-C TestStructFields_NoCommaIsRejected@cc5e428a
+C struct_field_separator_010@cc5e428a
 A check main.nomi
 E 1
 N 0
@@ -180,7 +180,7 @@ T   |
 T 3 |     y: 2
 T   |     ^
 T
-C TestUpdates_NoCommaIsRejected@05b8f4c1
+C struct_field_separator_011@05b8f4c1
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T   |
 T 4 |     y: 8
 T   |     ^
 T
-C TestUpdates_NoCommaIsRejected@184067c0
+C struct_field_separator_012@184067c0
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T   |
 T 1 | q = {a: {.. city: "NYC"}}
 T   |             ^^^^
 T
-C TestUpdates_NoCommaIsRejected@235af667
+C struct_field_separator_013@235af667
 A check main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T   |
 T 3 |     x: 7
 T   |     ^
 T
-C TestUpdates_NoCommaIsRejected@46da76b5
+C struct_field_separator_014@46da76b5
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 1 | q = {a: {.., city: "NYC" zip: "1"}}
 T   |                          ^^^
 T
-C TestUpdates_NoCommaIsRejected@58c9fb2f
+C struct_field_separator_015@58c9fb2f
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T   |
 T 1 | q = {..m "b" => 2}
 T   |          ^^^
 T
-C TestUpdates_NoCommaIsRejected@5b3c91ab
+C struct_field_separator_016@5b3c91ab
 A check main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T   |
 T 3 |     x: 7,
 T   |     ^
 T
-C TestUpdates_NoCommaIsRejected@6933a2af
+C struct_field_separator_017@6933a2af
 A check main.nomi
 E 1
 N 0
@@ -303,7 +303,7 @@ T   |
 T 1 | q = Struct.update(u, {address: {.., city: "NYC" zip: "1"}})
 T   |                                                 ^^^
 T
-C TestUpdates_NoCommaIsRejected@724ac970
+C struct_field_separator_018@724ac970
 A check main.nomi
 E 1
 N 0
@@ -322,7 +322,7 @@ T   |
 T 3 |     city: "NYC",
 T   |     ^^^^
 T
-C TestUpdates_NoCommaIsRejected@84117185
+C struct_field_separator_019@84117185
 A check main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T   |
 T 3 |     "b" => 2
 T   |     ^^^
 T
-C TestUpdates_NoCommaIsRejected@ad1a521b
+C struct_field_separator_020@ad1a521b
 A check main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T   |
 T 1 | q = {..m, "a" => 1 "b" => 2}
 T   |                    ^^^
 T
-C TestUpdates_NoCommaIsRejected@ca479f33
+C struct_field_separator_021@ca479f33
 A check main.nomi
 E 1
 N 0
@@ -376,7 +376,7 @@ T   |
 T 3 |     "b" => 2,
 T   |     ^^^
 T
-C TestUpdates_NoCommaIsRejected@d2e379a1
+C struct_field_separator_022@d2e379a1
 A check main.nomi
 E 1
 N 0
@@ -394,7 +394,7 @@ T   |
 T 2 |     {"a" => a "b" => b} -> 0
 T   |               ^^^
 T
-C TestUpdates_NoCommaIsRejected@e593eca7
+C struct_field_separator_023@e593eca7
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T   |
 T 1 | q = {..p, x: 10 y: 20}
 T   |                 ^
 T
-C TestUpdates_NoCommaIsRejected@ede40b57
+C struct_field_separator_024@ede40b57
 A check main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T   |
 T 1 | q = {..f(p) x: 10}
 T   |             ^
 T
-C TestUpdates_NoCommaIsRejected@f586cde3
+C struct_field_separator_025@f586cde3
 A check main.nomi
 E 1
 N 0
@@ -442,7 +442,7 @@ T   |
 T 1 | q = {..p.home x: 10}
 T   |               ^
 T
-C TestUpdates_NoCommaIsRejected@fc6baac0
+C struct_field_separator_026@fc6baac0
 A check main.nomi
 E 1
 N 0
@@ -458,7 +458,7 @@ T   |
 T 1 | q = {..p x: 10}
 T   |          ^
 T
-C TestUpdates_NoCommaIsRejected@fc81de37
+C struct_field_separator_027@fc81de37
 A check main.nomi
 E 1
 N 0

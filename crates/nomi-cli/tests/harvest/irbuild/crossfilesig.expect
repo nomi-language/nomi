@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 7
 failing 0
-C TestCrossFileSignature_IterParameters@f7b0d3e7
+C crossfilesig_001@f7b0d3e7
 A test --all --timeout 0 main_test.nomi
 E 0
 N 2
@@ -64,7 +64,7 @@ T ok main_test.nomi :: a list into another file's Iter parameter
 T ok main_test.nomi :: an Iter from another file
 T test result: ok. 2 passed, 0 failed
 T
-C TestCrossFileSignature_QualifiedPreludeTypes@9ad173c3
+C crossfilesig_002@9ad173c3
 A test --all --timeout 0 main_test.nomi
 E 0
 N 2
@@ -101,7 +101,7 @@ T ok main_test.nomi :: a qualified Option in another file's signature
 T ok main_test.nomi :: a qualified Result in another file's signature
 T test result: ok. 2 passed, 0 failed
 T
-C TestCrossFileSignature_RecordsAndInfallible@4cc64c10
+C crossfilesig_003@4cc64c10
 A test --all --timeout 0 main_test.nomi
 E 0
 N 3

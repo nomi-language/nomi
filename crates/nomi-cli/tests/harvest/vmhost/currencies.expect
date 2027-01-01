@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@26f5bc41
+C currencies_001@26f5bc41
 A run main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T Err(Digits{digits: 19})
 T
-C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@402b3635
+C currencies_002@402b3635
 A run main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 S
 T Err(IsoCode{code: "EUR"})
 T
-C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@5cbf2617
+C currencies_003@5cbf2617
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T Ok(Currency"PTS:0")
 T
-C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@dea31ce2
+C currencies_004@dea31ce2
 A run main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ S
 S
 T Ok(Currency"PTS:0")
 T
-C TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError@628feaa6
+C currencies_005@628feaa6
 A run main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: did you mean `PTS:0`? nomi.toml lists it
 T   = help: write Currency"PST:0", which the compiler checks
 T
-C TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError@89c18e6d
+C currencies_006@89c18e6d
 A run main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: did you mean `PTS:0`? nomi.toml lists it
 T   = help: write Currency"PST:0", which the compiler checks
 T
-C TestCurrencyLiteral_ListedIsAccepted@7212987b
+C currencies_007@7212987b
 A run main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ T Currency"PTS:0"
 T Currency"BTC:8"
 T Currency"EUR"
 T
-C TestCurrencyLiteral_NoListAndNoModule@7d3737ae
+C currencies_008@7d3737ae
 A run main.nomi
 E 0
 N 0
@@ -219,7 +219,7 @@ S
 S
 T Currency"PTS:0"
 T
-C TestCurrencyLiteral_NoListAndNoModule@84f6abcf
+C currencies_009@84f6abcf
 A run main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T   |
 T 7 |     io.print(Debug.inspect(Currency"PTS:0"))
 T   |                            ^^^^^^^^^^^^^^^
 T
-C TestCurrencyLiteral_NoListAndNoModule@b8e744ce
+C currencies_010@b8e744ce
 A run main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T   |
 T 7 |     io.print(Debug.inspect(Currency"PTS:0"))
 T   |                            ^^^^^^^^^^^^^^^
 T
-C TestCurrencyLiteral_TheListIsPerModule@33755b8f
+C currencies_011@33755b8f
 A run app/main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ S
 T Currency"PTS:0"
 T Currency"GEMS:2"
 T
-C TestCurrencyLiteral_TheListIsPerModule@377daba4
+C currencies_012@377daba4
 A run app/main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T   |
 T 3 | pub once gems = Currency"PTS:0"
 T   |                 ^^^^^^^^^^^^^^^
 T
-C TestCurrencyLiteral_UnlistedIsACompileError@0e644044
+C currencies_013@0e644044
 A run main.nomi
 E 1
 N 0
@@ -402,7 +402,7 @@ T 7 |     io.print(Debug.inspect(Money"5 PTS:2".currency))
 T   |                            ^^^^^^^^^^^^^^
 T   = help: did you mean `PTS:0`? nomi.toml lists it
 T
-C TestCurrencyLiteral_UnlistedIsACompileError@a6199baf
+C currencies_014@a6199baf
 A run main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T 7 |     io.print(Debug.inspect(Currency"PST:0"))
 T   |                            ^^^^^^^^^^^^^^^
 T   = help: did you mean `PTS:0`? nomi.toml lists it
 T
-C TestCurrencyLiteral_UnlistedIsACompileError@d301fa59
+C currencies_015@d301fa59
 A run main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T   |
 T 7 |     io.print(Debug.inspect(Currency"GEMS:0"))
 T   |                            ^^^^^^^^^^^^^^^^
 T
-C TestCurrency_RuntimeIsUnrestricted@bbc59301
+C currencies_016@bbc59301
 A run main.nomi
 E 0
 N 0

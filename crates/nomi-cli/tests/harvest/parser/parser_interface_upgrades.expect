@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestFieldIsAnOrdinaryIdentifier@e81a23a1
+C parser_interface_upgrades_001@e81a23a1
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldOpenAreContextualKeywords@272101ef
+C parser_interface_upgrades_002@272101ef
 A check main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceFieldItemIsRefused@264f7d20
+C parser_interface_upgrades_003@264f7d20
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 2 |   field active: Bool
 T   |   ^^^^^
 T
-C TestInterfaceFieldItemIsRefused@4b78e1c6
+C parser_interface_upgrades_004@4b78e1c6
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T   |
 T 3 |   field items: List<T>
 T   |   ^^^^^
 T
-C TestInterfaceFieldItemIsRefused@5c20a57f
+C parser_interface_upgrades_005@5c20a57f
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T   |
 T 2 |   field context
 T   |   ^^^^^
 T
-C TestInterfaceFieldItemIsRefused@caac74bf
+C parser_interface_upgrades_006@caac74bf
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 2 |   field name: String
 T   |   ^^^^^
 T
-C TestInterfaceHostBackedDefault@3c54fb5f
+C parser_interface_upgrades_007@3c54fb5f
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceOpenDefault@41e53508
+C parser_interface_upgrades_008@41e53508
 A check main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceOpenRequiresDefault@2c1d61e0
+C parser_interface_upgrades_009@2c1d61e0
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T   |
 T 2 |   open fn no_body(value: self) -> Int
 T   |   ^^^^
 T
-C TestInterfacePubItemRejected@3515354a
+C parser_interface_upgrades_010@3515354a
 A check main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T   |
 T 2 |   pub fn foo(x: self) -> Int { 1 }
 T   |   ^^^
 T
-C TestInterfacePubItemRejected@b975d117
+C parser_interface_upgrades_011@b975d117
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 7
 failing 0
-C TestIRLeavingBlock_Defer@c0a2255a
+C irleavingblock_001@c0a2255a
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ T inner defer 1
 T outer defer
 T 2
 T
-C TestIRLeavingBlock_LambdasAndLoops@301b3495
+C irleavingblock_002@301b3495
 A run main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ T iteration 1
 T iteration 2
 T 200
 T
-C TestIRLeavingBlock_Returns@d43157a9
+C irleavingblock_003@d43157a9
 A run main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ T if branch
 T 201
 T 3
 T
-C TestIRLeavingBlock_TestBodies@32773ec9
+C irleavingblock_004@32773ec9
 A test --all --timeout 0 leaving_block_test.nomi
 E 0
 N 4
@@ -358,7 +358,7 @@ T ok leaving_block_test.nomi :: a bound case that returns
 T   arm
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRLeavingBlock_TestStatementOperands@b559f199
+C irleavingblock_005@b559f199
 A test --all --timeout 0 leaving_operand_test.nomi
 E 0
 N 3

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRTailReturn_CompletePrograms@5422ded8
+C irtailreturn_001@5422ded8
 A run main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S end
 S
 T dbg line 2: "done" = "done"
 T
-C TestIRTailReturn_CompletePrograms@714be124
+C irtailreturn_002@714be124
 A run main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S end
 S
 T dbg line 3: "done" = "done"
 T
-C TestIRTailReturn_CompletePrograms@8d038ab9
+C irtailreturn_003@8d038ab9
 A run main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ S
 T 8
 T 9
 T
-C TestIRTailReturn_CompletePrograms@a9f1db8c
+C irtailreturn_004@a9f1db8c
 A run main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S
 T returning
 T 5
 T
-C TestIRTailReturn_UnannotatedLambda@bbd942cf
+C irtailreturn_005@bbd942cf
 A run main.nomi
 E 0
 N 0

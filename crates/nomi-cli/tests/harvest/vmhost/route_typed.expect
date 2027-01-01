@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestRouteHandlers_AnswerAResultOfToResponse@b45e7332
+C route_typed_001@b45e7332
 A run main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ T /items/3 200 OK Ok(item 3)
 T /items/0 400 Bad Request Ok(bad item
 T )
 T
-C TestRouteHandlers_OkOnlyLambdaServes@228f2b02
+C route_typed_002@228f2b02
 A run main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ T Ok(home)
 T 404 Not Found
 T Ok(named)
 T
-C TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields@3534e1c8
+C route_typed_003@3534e1c8
 A run main.nomi
 E 1
 N 0
@@ -171,7 +171,7 @@ T   |
 T 8 |     _ = Route.to_with(Route"PATCH /todos/{name}", update)
 T   |                                          ^
 T
-C TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields@9bdedff9
+C route_typed_004@9bdedff9
 A run main.nomi
 E 1
 N 0
@@ -195,7 +195,7 @@ T   |
 T 8 |     _ = Route.to_with("PATCH /todos/{name}", update)
 T   |                                     ^
 T
-C TestRouteLiteral_ArgumentTakesTheHandlersParameters@4926885d
+C route_typed_005@4926885d
 A run main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ T 404 Not Found
 T Ok(x!)
 T Ok(42)
 T
-C TestRouteLiteral_ArgumentTakesTheParametersThroughMiddleware@e65e7782
+C route_typed_006@e65e7782
 A run main.nomi
 E 0
 N 0
@@ -291,7 +291,7 @@ T Ok(107)
 T Ok(8)
 T 404 Not Found
 T
-C TestRouteLiteral_ArgumentThroughMiddlewareRefusesOtherFields@be742f10
+C route_typed_007@be742f10
 A run main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T    |
 T 12 |     _ = Route.to_with("GET /todos/{name}", wrap(show))
 T    |                                   ^
 T
-C TestRouteLiteral_HeldAsDisplay@f4f6579c
+C route_typed_008@f4f6579c
 A run main.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ T [GET /{$}, GET /static/, GET /posts/{id}, 3]
 T GET /posts/{id}
 T <POST /x>
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@0502724f
+C route_typed_009@0502724f
 A run main.nomi
 E 1
 N 0
@@ -375,7 +375,7 @@ T   |
 T 9 |     r: Route<Int> = "GET /x"
 T   |                     ^^^^^^^^
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@14caa922
+C route_typed_010@14caa922
 A run main.nomi
 E 1
 N 0
@@ -401,7 +401,7 @@ T   |
 T 9 |     r: Route<{id: Uuid, slug: String}> = "GET /posts/{id}"
 T   |                                          ^^^^^^^^^^^^^^^^^
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@5c094d5d
+C route_typed_011@5c094d5d
 A run main.nomi
 E 1
 N 0
@@ -427,7 +427,7 @@ T   |
 T 9 |     r: Route<{id: Bool}> = "GET /flags/{id}"
 T   |                            ^^^^^^^^^^^^^^^^^
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@9db895f8
+C route_typed_012@9db895f8
 A run main.nomi
 E 1
 N 0
@@ -453,7 +453,7 @@ T   |
 T 9 |     r: Route<{rest: Int}> = "GET /files/{rest...}"
 T   |                                         ^
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@a9fbd88b
+C route_typed_013@a9fbd88b
 A run main.nomi
 E 1
 N 0
@@ -479,7 +479,7 @@ T   |
 T 9 |     r: Route<Unit> = "GET /users/{id}"
 T   |                                  ^
 T
-C TestRouteLiteral_ParametersMatchTheWildcards@f7ff8928
+C route_typed_014@f7ff8928
 A run main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T   |
 T 9 |     r: Route<{post_id: Uuid}> = "GET /posts/{id}"
 T   |                                             ^
 T
-C TestRouteLiteral_TypedParameters@9767d33c
+C route_typed_015@9767d33c
 A run main.nomi
 E 0
 N 0
@@ -557,7 +557,7 @@ T /pages/ann%20b%2Fc%3F/2
 T /files/a%20b/c
 T /about/
 T
-C TestRouteLiteral_WrongPickNamesTheOtherFunction@1658d92f
+C route_typed_016@1658d92f
 A run main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T 6 |     _ = Route.to_with(Route"GET /a", fn _ -> Response{})
 T   |                                      ^^^^^^^^^^^^^^^^^^
 T   = help: this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request
 T
-C TestRouteLiteral_WrongPickNamesTheOtherFunction@459a0ecf
+C route_typed_017@459a0ecf
 A run main.nomi
 E 1
 N 0
@@ -604,7 +604,7 @@ T 6 |     _ = Route.path(r)
 T   |                    ^
 T   = help: this route has parameters, `{id: String}`; use `Route.path_with(route, params)` to fill them into the link
 T
-C TestRouteLiteral_WrongPickNamesTheOtherFunction@ffb23238
+C route_typed_018@ffb23238
 A run main.nomi
 E 1
 N 0
@@ -627,7 +627,7 @@ T 6 |     _ = Route.to(r, fn _ -> Response{})
 T   |                  ^
 T   = help: this route has parameters, `{id: String}`; use `Route.to_with(route, fn request, params -> ...)` to hand them to the handler
 T
-C TestRoutePathWith_DeclaredParameterTypes@8137dd8a
+C route_typed_019@8137dd8a
 A run main.nomi
 E 0
 N 0

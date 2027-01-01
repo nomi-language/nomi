@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestIROptionEqualAsTheOperator_Runs@d7b9d102
+C irstructuralequal_001@d7b9d102
 A run entry.nomi
 E 0
 N 0
@@ -50,7 +50,7 @@ T False
 T True
 T True
 T
-C TestIRStructuralHashAndEqual_Runs@be0eb052
+C irstructuralequal_002@be0eb052
 A run entry.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ T True
 T True
 T False
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@290159e6
+C irstructuralequal_003@290159e6
 A run entry.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@2b8b3ceb
+C irstructuralequal_004@2b8b3ceb
 A run entry.nomi
 E 0
 N 0
@@ -129,7 +129,7 @@ S
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@4246c916
+C irstructuralequal_005@4246c916
 A run entry.nomi
 E 0
 N 0
@@ -166,7 +166,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@487710c9
+C irstructuralequal_006@487710c9
 A run entry.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@4cee238b
+C irstructuralequal_007@4cee238b
 A run entry.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@5ecdf364
+C irstructuralequal_008@5ecdf364
 A run entry.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@7437678d
+C irstructuralequal_009@7437678d
 A run entry.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@808b0550
+C irstructuralequal_010@808b0550
 A run entry.nomi
 E 0
 N 0
@@ -274,7 +274,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@88e2fa28
+C irstructuralequal_011@88e2fa28
 A run entry.nomi
 E 0
 N 0
@@ -299,7 +299,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@9da6a240
+C irstructuralequal_012@9da6a240
 A run entry.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@a6159ed5
+C irstructuralequal_013@a6159ed5
 A run entry.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@f4056779
+C irstructuralequal_014@f4056779
 A run entry.nomi
 E 0
 N 0
@@ -370,7 +370,7 @@ T True
 T True
 T True
 T
-C TestIRTypeQualifiedOperatorCalls_AgreeWithTheOperator@f6189ede
+C irstructuralequal_015@f6189ede
 A run entry.nomi
 E 0
 N 0

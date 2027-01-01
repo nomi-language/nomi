@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRHoleCall_ABoundedOpenTypeIsClosedAtAnImplementingType@7f6a6837
+C irholecall_001@7f6a6837
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ T Some(4)
 T Err(x)
 T Ok(3)
 T
-C TestIRHoleCall_AComparableOpenTypeIsClosedAtInt@41860d5e
+C irholecall_002@41860d5e
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ T None
 T None
 T Some(1)
 T
-C TestIRHoleCall_ASolvedTypeWithNoImplIsRejected@2a6b1887
+C irholecall_003@2a6b1887
 A run main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T 5 |   io.print(Option.hash(x))
 T   |                       ^
 T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestIRHoleCall_ASolvedUnitIsNotComparable@9258bb6d
+C irholecall_004@9258bb6d
 A run main.nomi
 E 1
 N 0

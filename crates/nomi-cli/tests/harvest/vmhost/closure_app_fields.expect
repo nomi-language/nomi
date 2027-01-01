@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 1
 failing 0
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@1ce40793
+C closure_app_fields_001@1ce40793
 A run main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 T p partial
 T 7 capture
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@3dedf28a
+C closure_app_fields_002@3dedf28a
 A run main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T made
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@42e264c2
+C closure_app_fields_003@42e264c2
 A run main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 T base
 T caller
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@4b403c2f
+C closure_app_fields_004@4b403c2f
 A run main.nomi
 E 0
 N 0
@@ -205,7 +205,7 @@ S
 T psst
 T psst
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@78bf8020
+C closure_app_fields_005@78bf8020
 A run main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T nested
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@798e1f2f
+C closure_app_fields_006@798e1f2f
 A run main.nomi
 E 0
 N 0
@@ -298,7 +298,7 @@ S
 S
 T supervised base
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@7d788821
+C closure_app_fields_007@7d788821
 A run main.nomi
 E 0
 N 0
@@ -350,7 +350,7 @@ S
 T body made
 T deferred made deferring
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@9afbf919
+C closure_app_fields_008@9afbf919
 A run main.nomi
 E 0
 N 0
@@ -395,7 +395,7 @@ S
 S
 T spawned
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@9fe781c6
+C closure_app_fields_009@9fe781c6
 A run main.nomi
 E 0
 N 0
@@ -447,7 +447,7 @@ T made
 T made
 T later
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@a37bf63e
+C closure_app_fields_010@a37bf63e
 A run main.nomi
 E 0
 N 0
@@ -493,7 +493,7 @@ S
 S
 T named
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@aa3f7d87
+C closure_app_fields_011@aa3f7d87
 A run main.nomi
 E 0
 N 0
@@ -539,7 +539,7 @@ S
 S
 T [a piped, b piped]
 T
-C TestClosureAppFields_AFunctionValueKeepsTheFieldsWhereItIsMade@b7cf2d7e
+C closure_app_fields_012@b7cf2d7e
 A run main.nomi
 E 0
 N 0
@@ -587,7 +587,7 @@ S
 S
 T made
 T
-C TestClosureAppFields_ASetupClosureKeepsTheSetupsFields@d65d219d
+C closure_app_fields_013@d65d219d
 A test --all --timeout 0 setup_test.nomi
 E 0
 N 1
@@ -626,7 +626,7 @@ S
 T ok setup_test.nomi :: setup closures / the test's with does not reach the setup's closure
 T test result: ok. 1 passed, 0 failed
 T
-C TestClosureAppFields_WhatKeepsNothing@2202a67a
+C closure_app_fields_014@2202a67a
 A run main.nomi
 E 0
 N 0
@@ -664,7 +664,7 @@ S
 S
 T [a base, b base]
 T
-C TestClosureAppFields_WhatKeepsNothing@88a6a74e
+C closure_app_fields_015@88a6a74e
 A run main.nomi
 E 0
 N 0
@@ -693,7 +693,7 @@ S
 S
 T caller
 T
-C TestClosureAppFields_WhatKeepsNothing@ee07e5a4
+C closure_app_fields_016@ee07e5a4
 A run main.nomi
 E 0
 N 0

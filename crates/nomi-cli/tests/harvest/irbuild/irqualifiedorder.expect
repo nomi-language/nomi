@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRQualifiedCall_ArgumentEffectsStayInSourceOrder@e38c2bc5
+C irqualifiedorder_001@e38c2bc5
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ T 1
 T 2
 T 6
 T
-C TestIRQualifiedCall_SiblingArgumentEffectsStayInSourceOrder@e4e5cdc4
+C irqualifiedorder_002@e4e5cdc4
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestFromJson_DerivedBodyGrowsLinearlyInFields@9ffdeccd
+C fromjson_size_001@9ffdeccd
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 T dbg line 30: FromJson.from_json<G>(Json.Null) = Err(Json.ShapeError{path: [], expected: "G", got: "null"})
 T dbg line 31: FromJson.from_json<E>(Json.Null) = Err(Json.ShapeError{path: [], expected: "E", got: "null"})
 T
-C TestFromJson_DerivedBodyGrowsLinearlyInFields@a21726fb
+C fromjson_size_002@a21726fb
 A run main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 T dbg line 38: FromJson.from_json<G>(Json.Null) = Err(Json.ShapeError{path: [], expected: "G", got: "null"})
 T dbg line 39: FromJson.from_json<E>(Json.Null) = Err(Json.ShapeError{path: [], expected: "E", got: "null"})
 T
-C TestFromJson_DerivedBodyGrowsLinearlyInFields@c6db4929
+C fromjson_size_003@c6db4929
 A run main.nomi
 E 0
 N 0

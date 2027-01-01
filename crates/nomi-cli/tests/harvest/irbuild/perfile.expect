@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestLowerFileKeepsAnotherFilesGenericRuleCheck@02f218e4
+C perfile_001@02f218e4
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T 2
 T
-C TestLowerFileLinksTheProgramsSharedModules@08e149b7
+C perfile_002@08e149b7
 A run main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T 7
 T
-C TestLowerFileLinksTheProgramsSharedModules@58d69d5a
+C perfile_003@58d69d5a
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T 7
 T
-C TestLowerFileMatchesTheWholeLowering@69d6ea65
+C perfile_004@69d6ea65
 A run main.nomi
 E 0
 N 0
@@ -1275,7 +1275,7 @@ S
 S
 T checksum 13
 T
-C TestLowerFileMatchesTheWholeLowering@9c55f076
+C perfile_005@9c55f076
 A run main.nomi
 E 0
 N 0
@@ -2502,7 +2502,7 @@ S
 S
 T checksum 105
 T
-C TestLowerFileMatchesTheWholeLowering@ff308238
+C perfile_006@ff308238
 A run main.nomi
 E 0
 N 0
@@ -3704,7 +3704,7 @@ S
 S
 T checksum 24
 T
-C TestLowerFileMissesARenderingOfAnotherFilesImplementers@7c9c3d7e
+C perfile_007@7c9c3d7e
 A run main.nomi
 E 0
 N 0
@@ -3744,7 +3744,7 @@ S
 S
 T Holder([Mark{k: 1}])
 T
-C TestRelowerEachFileLinksTheSubtypeChecks@72880f50
+C perfile_008@72880f50
 A run main.nomi
 E 0
 N 0
@@ -3762,7 +3762,7 @@ S
 T 10
 T 0
 T
-C TestRelowerEachFileSpellsTheStructInterface@ad8529be
+C perfile_009@ad8529be
 A run main.nomi
 E 0
 N 0

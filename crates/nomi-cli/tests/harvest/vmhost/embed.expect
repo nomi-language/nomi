@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 3
 failing 1
-C TestCall_AnUnretainedFunctionIsBlocked@d47a8b40
+C embed_001@d47a8b40
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -59,7 +59,7 @@ T       1 + 2
 T         = 3
 T test result: FAILED. 1 passed, 2 failed
 T
-C TestCheck_RunsTheFrontEndOnly@3ceffa4a
+C embed_002@3ceffa4a
 A check bad.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T 2 |   "no"
 T   |   ^^^^
 T   = note: the return type is declared here: bad.nomi:1:14
 T
-C TestCheck_RunsTheFrontEndOnly@aad11703
+C embed_003@aad11703
 A run clean.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ran
 T
-C TestLoad_AHostFnNoTableAnswersIsAFrontEndError@e6175dbb
+C embed_004@e6175dbb
 A check main.nomi
 E 1
 N 0

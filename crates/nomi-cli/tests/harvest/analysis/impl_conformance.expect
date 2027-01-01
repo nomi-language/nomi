@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 23
 declared-cases 0
 failing 0
-C TestImplFunction_MatchesTheInstantiatedRequirement@1142fff2
+C impl_conformance_001@1142fff2
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@1363dd54
+C impl_conformance_002@1363dd54
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@1453a777
+C impl_conformance_003@1453a777
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T 10 |     fn make(n: Int) -> Box<Int>
 T    |        ^^^^
 T    = help: interface 'Make' requires `fn make(n: Int) -> Box<T>`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@302ce9b9
+C impl_conformance_004@302ce9b9
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T 8 |     fn make(n: Int) -> Option<Int>
 T   |        ^^^^
 T   = help: interface 'OptionMake' requires `fn make(n: Int) -> Option<Day>`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@4b4e306a
+C impl_conformance_005@4b4e306a
 A check main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T 8 |     fn conv(x: Day) -> Int
 T   |        ^^^^
 T   = help: interface 'Conv<String>' requires `fn conv(x: Day) -> String`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@4f9d59ff
+C impl_conformance_006@4f9d59ff
 A check main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@559541f2
+C impl_conformance_007@559541f2
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T 16 |     fn add(lhs: Day) -> Day
 T    |        ^^^
 T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@5907b825
+C impl_conformance_008@5907b825
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T 8 |     fn ping(x: Day) -> Int
 T   |        ^^^^
 T   = help: interface 'Ping' requires `fn ping(x: Day)`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@657194e0
+C impl_conformance_009@657194e0
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T 8 |     fn make(n: Int) -> Int
 T   |        ^^^^
 T   = help: interface 'Make' requires `fn make(n: Int) -> Day`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@65a51e9a
+C impl_conformance_010@65a51e9a
 A check main.nomi
 E 1
 N 0
@@ -274,7 +274,7 @@ T 8 |     fn show(x: Day)
 T   |        ^^^^
 T   = help: interface 'Show' requires `fn show(x: Day) -> String`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@695b3c2d
+C impl_conformance_011@695b3c2d
 A check main.nomi
 E 0
 N 0
@@ -296,7 +296,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@832ba0ec
+C impl_conformance_012@832ba0ec
 A check main.nomi
 E 1
 N 0
@@ -331,7 +331,7 @@ T 16 |     fn add(lhs: Day, rhs: Days) -> Days
 T    |        ^^^
 T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@8db3ae21
+C impl_conformance_013@8db3ae21
 A check main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@9f96ebc0
+C impl_conformance_014@9f96ebc0
 A check main.nomi
 E 0
 N 0
@@ -375,7 +375,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@c7874e33
+C impl_conformance_015@c7874e33
 A check main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@e0ecc3f5
+C impl_conformance_016@e0ecc3f5
 A check main.nomi
 E 1
 N 0
@@ -427,7 +427,7 @@ T 16 |     fn add(lhs: Days, rhs: Days) -> Day
 T    |        ^^^
 T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
 T
-C TestImplFunction_MatchesTheInstantiatedRequirement@e926a20f
+C impl_conformance_017@e926a20f
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T 16 |     fn add(lhs: Day, rhs: Day) -> Day
 T    |        ^^^
 T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@13983946
+C impl_conformance_018@13983946
 A check main.nomi
 E 1
 N 0
@@ -501,7 +501,7 @@ T    |
 T 15 | impl Add<Map<Int>, Day> for Day
 T    |          ^^^
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@16562e33
+C impl_conformance_019@16562e33
 A check main.nomi
 E 0
 N 0
@@ -529,7 +529,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@3a930027
+C impl_conformance_020@3a930027
 A check main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T 15 | impl Add<List<Dbys>, Day> for Day
 T    |               ^^^^
 T    = help: did you mean 'Days'?
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@814f698d
+C impl_conformance_021@814f698d
 A check main.nomi
 E 0
 N 0
@@ -603,7 +603,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5
+C impl_conformance_022@ab5f9fe5
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T 15 | impl Add<Days, Dya> for Day
 T    |                ^^^
 T    = help: did you mean 'Day'?
 T
-C TestImplHeader_UnknownInterfaceTypeArgument@d5c07878
+C impl_conformance_023@d5c07878
 A check main.nomi
 E 1
 N 0

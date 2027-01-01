@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRStringHost_BesideAFunctionMapFieldRuns@ba2b3994
+C irstringhost_001@ba2b3994
 A run main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 S
 T Outer{p: [Point{x: "x"}], hooks: {}}
 T
-C TestIRStringHost_CompletePrograms@101afed5
+C irstringhost_002@101afed5
 A run main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ T Some(9223372036854775808)
 T None
 T Some(-9223372036854775808)
 T
-C TestIRStringHost_CustomDistinctEquality@b8050390
+C irstringhost_003@b8050390
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 T True
 T False
 T
-C TestIRStringHost_EffectsAndSiblingCaller@fe0719df
+C irstringhost_004@fe0719df
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ T da
 T True
 T Some(7)
 T
-C TestIRStringHost_PipelineConstructors@e51f1438
+C irstringhost_005@e51f1438
 A run main.nomi
 E 0
 N 0

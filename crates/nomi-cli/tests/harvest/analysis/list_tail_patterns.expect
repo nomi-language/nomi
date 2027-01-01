@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestListPatternTailsAreTyped@1722a048
+C list_tail_patterns_001@1722a048
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T   |
 T 5 |     [.., "x"] = xs else
 T   |          ^^^
 T
-C TestListPatternTailsAreTyped@3e752c78
+C list_tail_patterns_002@3e752c78
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T 8 |     mid
 T   |     ^^^
 T   = note: the return type is declared here: main.nomi:3:61
 T
-C TestListPatternsWithTailsCanFail@15acb5d2
+C list_tail_patterns_003@15acb5d2
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T 5 |     case xs
 T   |     ^^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestListPatternsWithTailsCanFail@3fb76304
+C list_tail_patterns_004@3fb76304
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCanFail@44ba5d64
+C list_tail_patterns_005@44ba5d64
 A check main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCanFail@98dadc8f
+C list_tail_patterns_006@98dadc8f
 A check main.nomi
 E 1
 N 0
@@ -144,7 +144,7 @@ T 5 |     case xs
 T   |     ^^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestListPatternsWithTailsCanFail@f062b013
+C list_tail_patterns_007@f062b013
 A check main.nomi
 E 0
 N 0
@@ -163,7 +163,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCanFail@fcfe48b8
+C list_tail_patterns_008@fcfe48b8
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T   |
 T 5 |     [first, .., last] = xs
 T   |     ^
 T
-C TestListPatternsWithTailsCanFail@fe54d2b9
+C list_tail_patterns_009@fe54d2b9
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T 5 |     case xs
 T   |     ^^^^^^^
 T   = help: add an arm for the missing value, or a `_` arm
 T
-C TestListPatternsWithTailsCover@02c0a156
+C list_tail_patterns_010@02c0a156
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCover@27bb6341
+C list_tail_patterns_011@27bb6341
 A check main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCover@6825c277
+C list_tail_patterns_012@6825c277
 A check main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCover@8445101a
+C list_tail_patterns_013@8445101a
 A check main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCover@b2d79852
+C list_tail_patterns_014@b2d79852
 A check main.nomi
 E 0
 N 0
@@ -309,7 +309,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternsWithTailsCover@baa0006a
+C list_tail_patterns_015@baa0006a
 A check main.nomi
 E 0
 N 0

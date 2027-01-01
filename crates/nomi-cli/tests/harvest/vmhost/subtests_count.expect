@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 20
 failing 2
-C TestSubtestRowsCountAsCases_AFailureAfterTheRows@19c1b164
+C subtests_count_001@19c1b164
 A test --all --timeout 0 rows_test.nomi
 E 1
 N 4
@@ -25,7 +25,7 @@ T   line 5: assertion failed
 T     assert 1 == 2
 T test result: FAILED. 3 passed, 1 failed
 T
-C TestSubtestRowsCountAsCases_OneFailingRow@a05053d0
+C subtests_count_002@a05053d0
 A test --all --timeout 0 rows_test.nomi
 E 1
 N 9
@@ -47,7 +47,7 @@ T         = 49
 T   1 of 9 subtests failed
 T test result: FAILED. 8 passed, 1 failed
 T
-C TestSubtestRowsCountAsCases_TwoTablesInOneTest@4fd8a49e
+C subtests_count_003@4fd8a49e
 A test --all --timeout 0 rows_test.nomi
 E 0
 N 7

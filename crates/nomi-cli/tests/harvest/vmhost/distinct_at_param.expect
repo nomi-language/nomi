@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestDistinctExpectedArgs_ANamedLiteralAtAnEnclosingParameterRuns@3d6f2d63
+C distinct_at_param_001@3d6f2d63
 A run main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ T dbg line 77: arg("a") = 3
 T dbg line 78: lambda("a") = 1
 T dbg line 80: b = Box{items: Ids([None, None])}
 T
-C TestDistinctExpectedArgs_ANamedLiteralAtAnEnclosingParameterRuns@dbe88cde
+C distinct_at_param_002@dbe88cde
 A run main.nomi
 E 1
 N 0

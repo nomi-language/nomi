@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestTodo_ABareTodoNamesOnlyItsPlace@e919ee59
+C todo_001@e919ee59
 A run main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ S
 T --- stderr ---
 T todo reached at main.nomi:3
 T
-C TestTodo_AFunctionNamedTodoShadowsTheBarePlaceholder@b95f11ea
+C todo_002@b95f11ea
 A run main.nomi
 E 1
 N 0
@@ -45,7 +45,7 @@ T 10
 T --- stderr ---
 T todo reached at main.nomi:10: still the placeholder
 T
-C TestTodo_AModuleNamedTodoLeavesTheBarePlaceholder@cf3b3527
+C todo_003@cf3b3527
 A run main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T from todo
 T --- stderr ---
 T todo reached at main.nomi:5
 T
-C TestTodo_ANameTodoIsAnOrdinaryName@19511130
+C todo_004@19511130
 A run main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T 7
 T --- stderr ---
 T todo reached at main.nomi:23
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@06bf8f8b
+C todo_005@06bf8f8b
 A run main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@19570573
+C todo_006@19570573
 A run main.nomi
 E 1
 N 0
@@ -187,7 +187,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@2178055a
+C todo_007@2178055a
 A run main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@28a4ef16
+C todo_008@28a4ef16
 A run main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ S
 T --- stderr ---
 T todo reached at main.nomi:2: negate
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@2b6ba8e9
+C todo_009@2b6ba8e9
 A run main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@517e9e06
+C todo_010@517e9e06
 A run main.nomi
 E 1
 N 0
@@ -285,7 +285,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@540320a8
+C todo_011@540320a8
 A run main.nomi
 E 1
 N 0
@@ -313,7 +313,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@5f9bd8f9
+C todo_012@5f9bd8f9
 A run main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T loud
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@6fc9121e
+C todo_013@6fc9121e
 A run main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@83546407
+C todo_014@83546407
 A run main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@8c8a12cc
+C todo_015@8c8a12cc
 A run main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@9050fbe8
+C todo_016@9050fbe8
 A run main.nomi
 E 1
 N 0
@@ -454,7 +454,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@a428762b
+C todo_017@a428762b
 A run main.nomi
 E 1
 N 0
@@ -482,7 +482,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@a8f9a79d
+C todo_018@a8f9a79d
 A run main.nomi
 E 1
 N 0
@@ -510,7 +510,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@b5fcfd5e
+C todo_019@b5fcfd5e
 A run main.nomi
 E 1
 N 0
@@ -538,7 +538,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@c8be4726
+C todo_020@c8be4726
 A run main.nomi
 E 1
 N 0
@@ -566,7 +566,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@cc3bd990
+C todo_021@cc3bd990
 A run main.nomi
 E 1
 N 0
@@ -594,7 +594,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@e1e113cf
+C todo_022@e1e113cf
 A run main.nomi
 E 1
 N 0
@@ -622,7 +622,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@e359d18b
+C todo_023@e359d18b
 A run main.nomi
 E 1
 N 0
@@ -650,7 +650,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_AnOperandTodoTrapsAtTheTodo@eeaf5137
+C todo_024@eeaf5137
 A run main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:14
 T
-C TestTodo_GenericAndPipeStageTodosTrap@215894cc
+C todo_025@215894cc
 A run main.nomi
 E 1
 N 0
@@ -701,7 +701,7 @@ T piped
 T --- stderr ---
 T todo reached at main.nomi:9
 T
-C TestTodo_GenericAndPipeStageTodosTrap@ea5c0aed
+C todo_026@ea5c0aed
 A run main.nomi
 E 1
 N 0
@@ -720,7 +720,7 @@ S
 T --- stderr ---
 T todo reached at main.nomi:3: first
 T
-C TestTodo_ReachingOneStopsTheProgram@a74a47d7
+C todo_027@a74a47d7
 A run main.nomi
 E 1
 N 0
@@ -748,7 +748,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:9: parse the header
 T
-C TestTodo_UntakenOperandTodosDoNotTrap@8e39d576
+C todo_028@8e39d576
 A run main.nomi
 E 0
 N 0
@@ -773,7 +773,7 @@ S
 S
 T False True False 7 True
 T
-C TestTodo_UntakenTodosDoNotTrapInAnyPosition@8e564a68
+C todo_029@8e564a68
 A run main.nomi
 E 0
 N 0

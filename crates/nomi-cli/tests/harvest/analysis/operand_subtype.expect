@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 55
 declared-cases 0
 failing 0
-C TestOperandSubtype_Accepted@030bdcd7
+C operand_subtype_001@030bdcd7
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@0db52951
+C operand_subtype_002@0db52951
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@1e407c0c
+C operand_subtype_003@1e407c0c
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                            ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@27d40467
+C operand_subtype_004@27d40467
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@31a7c5db
+C operand_subtype_005@31a7c5db
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@3cfda9ee
+C operand_subtype_006@3cfda9ee
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@3fdd497d
+C operand_subtype_007@3fdd497d
 A check main.nomi
 E 1
 N 0
@@ -615,7 +615,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@554d0f81
+C operand_subtype_008@554d0f81
 A check main.nomi
 E 1
 N 0
@@ -706,7 +706,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@55c71a8b
+C operand_subtype_009@55c71a8b
 A check main.nomi
 E 1
 N 0
@@ -790,7 +790,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@74e5d126
+C operand_subtype_010@74e5d126
 A check main.nomi
 E 1
 N 0
@@ -874,7 +874,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@813d809f
+C operand_subtype_011@813d809f
 A check main.nomi
 E 1
 N 0
@@ -951,7 +951,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@8239f323
+C operand_subtype_012@8239f323
 A check main.nomi
 E 1
 N 0
@@ -1042,7 +1042,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@859e5d6f
+C operand_subtype_013@859e5d6f
 A check main.nomi
 E 1
 N 0
@@ -1133,7 +1133,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@920eae98
+C operand_subtype_014@920eae98
 A check main.nomi
 E 1
 N 0
@@ -1224,7 +1224,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@96a930aa
+C operand_subtype_015@96a930aa
 A check main.nomi
 E 1
 N 0
@@ -1308,7 +1308,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@9f807a4c
+C operand_subtype_016@9f807a4c
 A check main.nomi
 E 1
 N 0
@@ -1399,7 +1399,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@a3a9b5b0
+C operand_subtype_017@a3a9b5b0
 A check main.nomi
 E 1
 N 0
@@ -1490,7 +1490,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@a5e48343
+C operand_subtype_018@a5e48343
 A check main.nomi
 E 1
 N 0
@@ -1581,7 +1581,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@a9d808e7
+C operand_subtype_019@a9d808e7
 A check main.nomi
 E 1
 N 0
@@ -1672,7 +1672,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@af0d37b2
+C operand_subtype_020@af0d37b2
 A check main.nomi
 E 1
 N 0
@@ -1756,7 +1756,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@c006cdcd
+C operand_subtype_021@c006cdcd
 A check main.nomi
 E 1
 N 0
@@ -1840,7 +1840,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@c0944320
+C operand_subtype_022@c0944320
 A check main.nomi
 E 1
 N 0
@@ -1931,7 +1931,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@c2ba5dce
+C operand_subtype_023@c2ba5dce
 A check main.nomi
 E 1
 N 0
@@ -2015,7 +2015,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@d2a4c954
+C operand_subtype_024@d2a4c954
 A check main.nomi
 E 1
 N 0
@@ -2099,7 +2099,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_Accepted@ec594684
+C operand_subtype_025@ec594684
 A check main.nomi
 E 1
 N 0
@@ -2190,7 +2190,7 @@ T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w
 T    |                                                                                                                        ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestOperandSubtype_GenericBound@36987266
+C operand_subtype_026@36987266
 A check main.nomi
 E 0
 N 0
@@ -2207,7 +2207,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperandSubtype_GenericBound@4c05def8
+C operand_subtype_027@4c05def8
 A check main.nomi
 E 1
 N 0
@@ -2230,7 +2230,7 @@ T 6 |     half(10, 2)
 T   |     ^^^^
 T   = help: `Int` implements `Divide<NonZeroInt, Int>`; Int, Float and Decimal never convert implicitly
 T
-C TestOperandSubtype_LiteralZeroDivisor@20540c9f
+C operand_subtype_028@20540c9f
 A check main.nomi
 E 1
 N 0
@@ -2307,7 +2307,7 @@ T 4 |     dbg span / 0
 T   |                ^
 T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@2ab10e07
+C operand_subtype_029@2ab10e07
 A check main.nomi
 E 1
 N 0
@@ -2384,7 +2384,7 @@ T 4 |     dbg x / (0)
 T   |             ^
 T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@4e912b37
+C operand_subtype_030@4e912b37
 A check main.nomi
 E 1
 N 0
@@ -2461,7 +2461,7 @@ T 4 |     dbg Int.remainder(x, 0)
 T   |                          ^
 T   = help: `Int.remainder` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@4fcb5435
+C operand_subtype_031@4fcb5435
 A check main.nomi
 E 1
 N 0
@@ -2538,7 +2538,7 @@ T 4 |     dbg d / 0d
 T   |             ^^
 T   = help: `/` divides by a NonZeroDecimal, and 0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
 T
-C TestOperandSubtype_LiteralZeroDivisor@53e5c4fc
+C operand_subtype_032@53e5c4fc
 A check main.nomi
 E 1
 N 0
@@ -2615,7 +2615,7 @@ T 4 |     dbg x / 0x0
 T   |             ^^^
 T   = help: `/` divides by a NonZeroInt, and 0x0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@5866f41e
+C operand_subtype_033@5866f41e
 A check main.nomi
 E 1
 N 0
@@ -2692,7 +2692,7 @@ T 4 |     dbg x / 0x0_0
 T   |             ^^^^^
 T   = help: `/` divides by a NonZeroInt, and 0x0_0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@5a500517
+C operand_subtype_034@5a500517
 A check main.nomi
 E 1
 N 0
@@ -2769,7 +2769,7 @@ T 4 |     dbg Divide.divide(x, 0)
 T   |                          ^
 T   = help: `Divide.divide` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@8ec5110f
+C operand_subtype_035@8ec5110f
 A check main.nomi
 E 1
 N 0
@@ -2846,7 +2846,7 @@ T 4 |     dbg x / 0
 T   |             ^
 T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@95e44c45
+C operand_subtype_036@95e44c45
 A check main.nomi
 E 1
 N 0
@@ -2923,7 +2923,7 @@ T 4 |     dbg p / 0
 T   |             ^
 T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@a23979cd
+C operand_subtype_037@a23979cd
 A check main.nomi
 E 1
 N 0
@@ -3000,7 +3000,7 @@ T 4 |     dbg d / -0.0d
 T   |             ^
 T   = help: `/` divides by a NonZeroDecimal, and -0.0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
 T
-C TestOperandSubtype_LiteralZeroDivisor@a5bff111
+C operand_subtype_038@a5bff111
 A check main.nomi
 E 1
 N 0
@@ -3077,7 +3077,7 @@ T 4 |     dbg Int.divide(x, 0)
 T   |                       ^
 T   = help: `Int.divide` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@ae6bfd34
+C operand_subtype_039@ae6bfd34
 A check main.nomi
 E 1
 N 0
@@ -3154,7 +3154,7 @@ T 4 |     dbg x / -0
 T   |             ^
 T   = help: `/` divides by a NonZeroInt, and -0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_LiteralZeroDivisor@b80887a7
+C operand_subtype_040@b80887a7
 A check main.nomi
 E 1
 N 0
@@ -3231,7 +3231,7 @@ T 4 |     dbg Decimal.remainder(d, 0.00d)
 T   |                              ^^^^^
 T   = help: `Decimal.remainder` divides by a NonZeroDecimal, and 0.00d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
 T
-C TestOperandSubtype_LiteralZeroDivisor@cbb81086
+C operand_subtype_041@cbb81086
 A check main.nomi
 E 1
 N 0
@@ -3308,7 +3308,7 @@ T 4 |     dbg Decimal.remainder(d, 0d)
 T   |                              ^^
 T   = help: `Decimal.remainder` divides by a NonZeroDecimal, and 0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
 T
-C TestOperandSubtype_LiteralZeroDivisor@ccca9f6c
+C operand_subtype_042@ccca9f6c
 A check main.nomi
 E 1
 N 0
@@ -3385,7 +3385,7 @@ T 4 |     dbg x / (-0)
 T   |             ^
 T   = help: `/` divides by a NonZeroInt, and -0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@1967cd07
+C operand_subtype_043@1967cd07
 A check main.nomi
 E 1
 N 0
@@ -3461,7 +3461,7 @@ T   |
 T 4 |     dbg x <<< -1
 T   |               ^
 T
-C TestOperandSubtype_UncheckedOperand@251f7daf
+C operand_subtype_044@251f7daf
 A check main.nomi
 E 1
 N 0
@@ -3531,7 +3531,7 @@ T 4 |     dbg x / z
 T   |             ^
 T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@317e71f3
+C operand_subtype_045@317e71f3
 A check main.nomi
 E 1
 N 0
@@ -3601,7 +3601,7 @@ T 4 |     dbg Int.divide(x, z)
 T   |                       ^
 T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@53687247
+C operand_subtype_046@53687247
 A check main.nomi
 E 1
 N 0
@@ -3671,7 +3671,7 @@ T 4 |     dbg x <<< z
 T   |               ^
 T   = help: check it first (`if z < 0 then ...`) or take a NonNegativeInt
 T
-C TestOperandSubtype_UncheckedOperand@81d5ff77
+C operand_subtype_047@81d5ff77
 A check main.nomi
 E 1
 N 0
@@ -3741,7 +3741,7 @@ T 4 |     dbg Int.remainder(x, z)
 T   |                          ^
 T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@8485eaf7
+C operand_subtype_048@8485eaf7
 A check main.nomi
 E 1
 N 0
@@ -3811,7 +3811,7 @@ T 4 |     dbg x >>> z
 T   |               ^
 T   = help: check it first (`if z < 0 then ...`) or take a NonNegativeInt
 T
-C TestOperandSubtype_UncheckedOperand@a843dc06
+C operand_subtype_049@a843dc06
 A check main.nomi
 E 1
 N 0
@@ -3881,7 +3881,7 @@ T 4 |     dbg x / (z - 1)
 T   |             ^
 T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.option_from(...)`
 T
-C TestOperandSubtype_UncheckedOperand@ac87fa91
+C operand_subtype_050@ac87fa91
 A check main.nomi
 E 1
 N 0
@@ -3951,7 +3951,7 @@ T 4 |     dbg span / z
 T   |                ^
 T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@c074dc78
+C operand_subtype_051@c074dc78
 A check main.nomi
 E 1
 N 0
@@ -4021,7 +4021,7 @@ T 4 |     dbg x / w
 T   |             ^
 T   = help: check it first (`if w == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UncheckedOperand@c6e17456
+C operand_subtype_052@c6e17456
 A check main.nomi
 E 1
 N 0
@@ -4091,7 +4091,7 @@ T 4 |     dbg d / e
 T   |             ^
 T   = help: check it first (`if e == 0d then ...`) or take a NonZeroDecimal
 T
-C TestOperandSubtype_UncheckedOperand@defd9982
+C operand_subtype_053@defd9982
 A check main.nomi
 E 1
 N 0
@@ -4168,7 +4168,7 @@ T 4 |     dbg Remainder.remainder(span, span)
 T   |                                   ^^^^
 T   = help: check it with `NonZeroDuration.option_from(span)` or take a NonZeroDuration
 T
-C TestOperandSubtype_UserImpl@b943d5b7
+C operand_subtype_054@b943d5b7
 A check main.nomi
 E 1
 N 0
@@ -4196,7 +4196,7 @@ T 11 |     t / z
 T    |         ^
 T    = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
 T
-C TestOperandSubtype_UserImpl@c4a2604d
+C operand_subtype_055@c4a2604d
 A check main.nomi
 E 1
 N 0

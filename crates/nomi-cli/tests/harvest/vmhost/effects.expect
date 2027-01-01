@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 26
 declared-cases 2
 failing 0
-C TestEffectCalls_ChargedToThePackageWhoseFileHoldsTheCall@dbe0eeda
+C effects_001@dbe0eeda
 A run app/main.nomi
 E 0
 N 0
@@ -61,7 +61,7 @@ S
 S
 T twice
 T
-C TestEffectCalls_EachKindOfOutsideCall@1a0f3c2f
+C effects_002@1a0f3c2f
 A run main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@48c27866
+C effects_003@48c27866
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@4d16e419
+C effects_004@4d16e419
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@5d3a7fc9
+C effects_005@5d3a7fc9
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@6607028d
+C effects_006@6607028d
 A check main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EachKindOfOutsideCall@687cdec2
+C effects_007@687cdec2
 A check main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EachKindOfOutsideCall@6f4f5cc9
+C effects_008@6f4f5cc9
 A run main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@b4aa3660
+C effects_009@b4aa3660
 A run main.nomi
 E 0
 N 0
@@ -212,7 +212,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@beaf1cce
+C effects_010@beaf1cce
 A run main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@df349f8d
+C effects_011@df349f8d
 A run main.nomi
 E 0
 N 0
@@ -241,7 +241,7 @@ S
 S
 T hi
 T
-C TestEffectCalls_EachKindOfOutsideCall@e54bd568
+C effects_012@e54bd568
 A run main.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@e7a0dd81
+C effects_013@e7a0dd81
 A run main.nomi
 E 0
 N 0
@@ -269,7 +269,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@f5e01bab
+C effects_014@f5e01bab
 A run main.nomi
 E 0
 N 0
@@ -286,7 +286,7 @@ S end
 S
 S
 T
-C TestEffectCalls_EachKindOfOutsideCall@fe713ee5
+C effects_015@fe713ee5
 A run main.nomi
 E 1
 N 0
@@ -306,7 +306,7 @@ S
 T --- stderr ---
 T error: notes.txt: not found
 T
-C TestEffectCalls_EdgeKindsSayWhyACallCounts@034402f8
+C effects_016@034402f8
 A check main.nomi
 E 0
 N 0
@@ -338,7 +338,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EdgeKindsSayWhyACallCounts@5e2d90f4
+C effects_017@5e2d90f4
 A check main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EdgeKindsSayWhyACallCounts@6f687aed
+C effects_018@6f687aed
 A check main.nomi
 E 0
 N 0
@@ -403,7 +403,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EdgeKindsSayWhyACallCounts@79b14197
+C effects_019@79b14197
 A check main.nomi
 E 0
 N 0
@@ -429,7 +429,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EdgeKindsSayWhyACallCounts@a8172488
+C effects_020@a8172488
 A check main.nomi
 E 0
 N 0
@@ -451,7 +451,7 @@ S
 S
 T ok main.nomi
 T
-C TestEffectCalls_EveryEdgeKindIsReported@a9975647
+C effects_021@a9975647
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -547,7 +547,7 @@ T   debug
 T   keys
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectCalls_FromTests@85f1f20c
+C effects_022@85f1f20c
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -583,7 +583,7 @@ T   booting
 T   hi
 T test result: ok. 1 passed, 0 failed
 T
-C TestEffectCalls_InsideCallsReachNothing@d5670281
+C effects_023@d5670281
 A run main.nomi
 E 0
 N 0
@@ -602,7 +602,7 @@ S end
 S
 S
 T
-C TestEffectCalls_InsideCallsReachNothing@db962994
+C effects_024@db962994
 A run main.nomi
 E 0
 N 0
@@ -614,7 +614,7 @@ S end
 S
 S
 T
-C TestEffectCalls_NamedByTheModuleTheProgramCalled@0f6ac5ee
+C effects_025@0f6ac5ee
 A run main.nomi
 E 0
 N 0
@@ -632,7 +632,7 @@ S end
 S
 S
 T
-C TestEffectCalls_TaskMapsDefaultIsNamedStdTasks@251b5069
+C effects_026@251b5069
 A run main.nomi
 E 0
 N 0

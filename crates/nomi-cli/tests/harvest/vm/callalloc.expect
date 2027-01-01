@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestVMCallAllocations@0c3e5a39
+C callalloc_001@0c3e5a39
 A run main.nomi
 E 0
 N 0
@@ -25,7 +25,7 @@ S
 S
 T 200
 T
-C TestVMCallAllocations@29e5e49a
+C callalloc_002@29e5e49a
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T 200
 T
-C TestVMCallAllocations@63b23c93
+C callalloc_003@63b23c93
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T 50
 T
-C TestVMCallAllocations@d6ac8724
+C callalloc_004@d6ac8724
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T 50
 T
-C TestVMClosureCallsUnderAnAppAllocateNothingMore@259bced5
+C callalloc_005@259bced5
 A run main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T 50
 T
-C TestVMClosureCallsUnderAnAppAllocateNothingMore@530a257c
+C callalloc_006@530a257c
 A run main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T 200
 T
-C TestVMClosureCallsUnderAnAppAllocateNothingMore@846c1c09
+C callalloc_007@846c1c09
 A run main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T 50
 T
-C TestVMClosureCallsUnderAnAppAllocateNothingMore@f13e4720
+C callalloc_008@f13e4720
 A run main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T 200
 T
-C TestVMCrossingAllocations@1fdf7240
+C callalloc_009@1fdf7240
 A run main.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 S
 T 3
 T
-C TestVMCrossingAllocations@5ee94d38
+C callalloc_010@5ee94d38
 A run main.nomi
 E 0
 N 0
@@ -212,7 +212,7 @@ S
 S
 T 3
 T
-C TestVMCrossingAllocations@6b5eb66b
+C callalloc_011@6b5eb66b
 A run main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T 3
 T
-C TestVMCrossingAllocations@d75cac76
+C callalloc_012@d75cac76
 A run main.nomi
 E 0
 N 0

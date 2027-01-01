@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestLoad_OrderingOverAnAnonymousStructIsACompileError@11b8966d
+C containercompare_001@11b8966d
 A run main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T 4 |   io.inspect([(1, Unit)] < [(1, Unit)])
 T   |                          ^
 T   = help: only std can implement `Comparable` for `Unit`; wrap it in a type of your own that implements `Comparable`
 T
-C TestLoad_OrderingOverAnAnonymousStructIsACompileError@60df2c00
+C containercompare_002@60df2c00
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 4 |   io.inspect(Iter.sort([{a: 2}, {a: 1}]))
 T   |                       ^
 T
-C TestLoad_OrderingOverAnAnonymousStructIsACompileError@a3e346e2
+C containercompare_003@a3e346e2
 A run main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T 4 |   io.inspect(Iter.sort([(1, Unit)]))
 T   |              ^^^^
 T   = help: `(Int, Unit)` is Comparable when each element is, and `Unit` is not: only std can implement `Comparable` for `Unit`; wrap it in a type of your own that implements `Comparable`
 T
-C TestLoad_OrderingOverAnAnonymousStructIsACompileError@ee8eb051
+C containercompare_004@ee8eb051
 A run main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 4 |   io.inspect({a: 2} < {a: 1})
 T   |                     ^
 T
-C TestRun_ContainerComparisonSurface@6066fd1d
+C containercompare_005@6066fd1d
 A run main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ T True
 T True
 T [False, True, True]
 T
-C TestRun_TuplesCompareLexicographically@8bfadd77
+C containercompare_006@8bfadd77
 A run main.nomi
 E 0
 N 0

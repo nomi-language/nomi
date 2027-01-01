@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestEnumSlotsDedupByGoTypeNotLayout@0393d32f
+C types_001@0393d32f
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@06c77336
+C types_002@06c77336
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@10e41b05
+C types_003@10e41b05
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@3b2040dd
+C types_004@3b2040dd
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@41743118
+C types_005@41743118
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@4480ac24
+C types_006@4480ac24
 A check main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@44d7f722
+C types_007@44d7f722
 A check main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@5d3a5d76
+C types_008@5d3a5d76
 A check main.nomi
 E 0
 N 0
@@ -129,7 +129,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@5e18dd62
+C types_009@5e18dd62
 A check main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@782ac5e1
+C types_010@782ac5e1
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@7979edb1
+C types_011@7979edb1
 A check main.nomi
 E 0
 N 0
@@ -176,7 +176,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@94114819
+C types_012@94114819
 A check main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@b2214192
+C types_013@b2214192
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@d2d2d210
+C types_014@d2d2d210
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumSlotsDedupByGoTypeNotLayout@d661723e
+C types_015@d661723e
 A check main.nomi
 E 0
 N 0
@@ -235,7 +235,7 @@ S
 S
 T ok main.nomi
 T
-C TestEnumTagsStartAtOne@5b39e530
+C types_016@5b39e530
 A check main.nomi
 E 0
 N 0

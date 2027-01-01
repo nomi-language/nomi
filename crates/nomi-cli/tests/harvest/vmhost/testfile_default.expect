@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 1
 failing 0
-C TestTestFile_LeavesAnInternalFunctionsDefaultOut@3d9fa637
+C testfile_default_001@3d9fa637
 A test --all --timeout 0 gap_test.nomi
 E 0
 N 1

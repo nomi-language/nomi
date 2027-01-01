@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 55
 declared-cases 0
 failing 0
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@06681b1d
+C impl_block_001@06681b1d
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 44 |     p.initial
 T    |       ^^^^^^^
 T    = help: `initial` is a function of `Person`, not a field; call it as `Person.initial(p)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@1b1b6729
+C impl_block_002@1b1b6729
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@29a7edd4
+C impl_block_003@29a7edd4
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T 44 |     f = p.name
 T    |           ^^^^
 T    = help: `name` is a function of `Person`, not a field; call it as `Person.name(p)` or `HasName.name(p)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@2ca13565
+C impl_block_004@2ca13565
 A check main.nomi
 E 0
 N 0
@@ -236,7 +236,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3961493d
+C impl_block_005@3961493d
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 44 |     f = fn v: HasName -> v.name
 T    |                            ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(v)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3a765a6c
+C impl_block_006@3a765a6c
 A check main.nomi
 E 0
 N 0
@@ -351,7 +351,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3b25e03e
+C impl_block_007@3b25e03e
 A check main.nomi
 E 1
 N 0
@@ -411,7 +411,7 @@ T 44 |     h.name
 T    |       ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@4a56056d
+C impl_block_008@4a56056d
 A check main.nomi
 E 1
 N 0
@@ -471,7 +471,7 @@ T 44 |     h.name(h)
 T    |       ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@4adfab7b
+C impl_block_009@4adfab7b
 A check main.nomi
 E 0
 N 0
@@ -526,7 +526,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@51347110
+C impl_block_010@51347110
 A check main.nomi
 E 1
 N 0
@@ -586,7 +586,7 @@ T 44 |     r.name
 T    |       ^^^^
 T    = help: `name` is a function of `Robot`, not a field; call it as `HasName.name(r)` or `Labeled.name(r)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@66c38b5c
+C impl_block_011@66c38b5c
 A check main.nomi
 E 1
 N 0
@@ -646,7 +646,7 @@ T 44 |     x.name
 T    |       ^^^^
 T    = help: bounds `HasName` and `Labeled` each declare `fn name`; call it as `HasName.name(x)` or `Labeled.name(x)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@7b9087b0
+C impl_block_012@7b9087b0
 A check main.nomi
 E 0
 N 0
@@ -700,7 +700,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@810dbc31
+C impl_block_013@810dbc31
 A check main.nomi
 E 0
 N 0
@@ -761,7 +761,7 @@ T 43 | fn read<T>(x: T) -> String where T: HasName
 T    |         ^
 T    = help: a parameter of type HasName takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@873078cd
+C impl_block_014@873078cd
 A check main.nomi
 E 1
 N 0
@@ -822,7 +822,7 @@ T 45 |     h.name
 T    |       ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@af241fe4
+C impl_block_015@af241fe4
 A check main.nomi
 E 1
 N 0
@@ -882,7 +882,7 @@ T 44 |     x.name
 T    |       ^^^^
 T    = help: `HasName` declares `fn name`; call it as `T.name(x)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@b1659537
+C impl_block_016@b1659537
 A check main.nomi
 E 0
 N 0
@@ -936,7 +936,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@ba7f6cac
+C impl_block_017@ba7f6cac
 A check main.nomi
 E 0
 N 0
@@ -990,7 +990,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@c1f5425d
+C impl_block_018@c1f5425d
 A check main.nomi
 E 1
 N 0
@@ -1051,7 +1051,7 @@ T 44 |     f = h.name
 T    |           ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@d5a1baff
+C impl_block_019@d5a1baff
 A check main.nomi
 E 0
 N 0
@@ -1106,7 +1106,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@d8134327
+C impl_block_020@d8134327
 A check main.nomi
 E 1
 N 0
@@ -1166,7 +1166,7 @@ T 44 |     o.inner.name
 T    |             ^^^^
 T    = help: `HasName` declares `fn name`; call it as `HasName.name(o.inner)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@e4bca981
+C impl_block_021@e4bca981
 A check main.nomi
 E 1
 N 0
@@ -1226,7 +1226,7 @@ T 44 |     p.name
 T    |       ^^^^
 T    = help: `name` is a function of `Person`, not a field; call it as `Person.name(p)` or `HasName.name(p)`
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@ee770cf0
+C impl_block_022@ee770cf0
 A check main.nomi
 E 0
 N 0
@@ -1280,7 +1280,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_AFunctionIsNotAFieldOfAValue@fb005df1
+C impl_block_023@fb005df1
 A check main.nomi
 E 0
 N 0
@@ -1335,7 +1335,7 @@ S end
 S
 T ok main.nomi
 T
-C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@533475d7
+C impl_block_024@533475d7
 A check main.nomi
 E 0
 N 0
@@ -1368,7 +1368,7 @@ T 15 | fn read<T>(x: T) -> String where T: HasName
 T    |         ^
 T    = help: a parameter of type HasName takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@8822356a
+C impl_block_025@8822356a
 A check main.nomi
 E 1
 N 0
@@ -1400,7 +1400,7 @@ T 16 |     n.label
 T    |       ^^^^^
 T    = help: an interface declares functions only; declare `fn label(value: self) -> ...` in 'HasName' and call `HasName.label(value)`
 T
-C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@a9a9dfbc
+C impl_block_026@a9a9dfbc
 A check main.nomi
 E 1
 N 0
@@ -1432,7 +1432,7 @@ T 16 |     x.name
 T    |       ^^^^
 T    = help: `HasName` declares `fn name`; call it as `T.name(x)`
 T
-C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@df6d02c0
+C impl_block_027@df6d02c0
 A check main.nomi
 E 0
 N 0
@@ -1458,7 +1458,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_BareOperatorInterfaceCallSelectsMatchingImplArgs@8f2a3a6f
+C impl_block_028@8f2a3a6f
 A check main.nomi
 E 1
 N 0
@@ -1495,7 +1495,7 @@ T   |
 T 1 | pub interface Divide<Rhs, Out>
 T   |               ^^^^^^
 T
-C TestImplBlock_BareSameOwnerAmbiguousInterfaceMethodRejected@61a73a00
+C impl_block_029@61a73a00
 A check main.nomi
 E 1
 N 0
@@ -1537,7 +1537,7 @@ T    |
 T 14 |   label(value)
 T    |   ^^^^^
 T
-C TestImplBlock_BareSameOwnerCallResolves@db59b290
+C impl_block_030@db59b290
 A check main.nomi
 E 0
 N 0
@@ -1557,7 +1557,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_BodylessConformance@f81cd89b
+C impl_block_031@f81cd89b
 A check main.nomi
 E 0
 N 0
@@ -1581,7 +1581,7 @@ S impl Greets for Robot end
 S
 T ok main.nomi
 T
-C TestImplBlock_ConcreteReceiverTypeResolves_Generic@a6d306e3
+C impl_block_032@a6d306e3
 A check main.nomi
 E 0
 N 0
@@ -1597,7 +1597,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_ConcreteReceiverType_GenericResolves@4e4a4387
+C impl_block_033@4e4a4387
 A check main.nomi
 E 0
 N 0
@@ -1614,7 +1614,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_DuplicateInterfaceMethodBlocksCanUseDifferentBodies@87a3b8b1
+C impl_block_034@87a3b8b1
 A check main.nomi
 E 0
 N 0
@@ -1649,7 +1649,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplBlock_DuplicateInterfaceMethodNamesAreScopedByBlock@9156ce4a
+C impl_block_035@9156ce4a
 A check main.nomi
 E 0
 N 0
@@ -1684,7 +1684,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplBlock_ImplBlockAcceptsPlainFunction@c7d2b8b3
+C impl_block_036@c7d2b8b3
 A check main.nomi
 E 0
 N 0
@@ -1708,7 +1708,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplBlock_ImplementsBlockMissingRequiredMethod@a60f1e4e
+C impl_block_037@a60f1e4e
 A check main.nomi
 E 1
 N 0
@@ -1733,7 +1733,7 @@ T 9 | impl Greeting for Guest end
 T   | ^^^^^^^^^^^^^^^^^^^^^^^
 T   = note: 'greet' is declared here: main.nomi:2:6
 T
-C TestImplBlock_InterfaceImpl_RegistersImpls@279f02b0
+C impl_block_038@279f02b0
 A check main.nomi
 E 0
 N 0
@@ -1755,7 +1755,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_ModuleFunctionCall_CrossModule@f3a2badd
+C impl_block_039@f3a2badd
 A check main.nomi
 E 1
 N 0
@@ -1780,7 +1780,7 @@ T   |
 T 3 | fn make() -> Point
 T   |              ^^^^^
 T
-C TestImplBlock_ModuleFunctionCall_CrossModuleResolvesType@597eacba
+C impl_block_040@597eacba
 A check main.nomi
 E 1
 N 0
@@ -1799,7 +1799,7 @@ T   |
 T 1 | import geo
 T   |        ^^^
 T
-C TestImplBlock_ModuleFunctionIndexed@cfe53c28
+C impl_block_041@cfe53c28
 A check main.nomi
 E 0
 N 0
@@ -1819,7 +1819,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_ModuleNestedImplementsMissingRequiredMethod@cab037c5
+C impl_block_042@cab037c5
 A check main.nomi
 E 1
 N 0
@@ -1845,7 +1845,7 @@ T   |
 T 1 | pub interface Display
 T   |               ^^^^^^^
 T
-C TestImplBlock_NotAnInterfaceErrors@8f51fa84
+C impl_block_043@8f51fa84
 A check main.nomi
 E 1
 N 0
@@ -1871,7 +1871,7 @@ T   |
 T 8 | impl Foo for Bar
 T   | ^^^^
 T
-C TestImplBlock_PlainFunctionDoesNotSatisfyImplEntry@8caf3ab0
+C impl_block_044@8caf3ab0
 A check main.nomi
 E 1
 N 0
@@ -1901,7 +1901,7 @@ T 14 | impl Greeting for Guest end
 T    | ^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: 'greet' is declared here: main.nomi:2:6
 T
-C TestImplBlock_SelfAsBodyTypeRejected@11c1da12
+C impl_block_045@11c1da12
 A check main.nomi
 E 1
 N 0
@@ -1935,7 +1935,7 @@ T   |
 T 6 |   copy: self = Box{item: b.item}
 T   |         ^^^^
 T
-C TestImplBlock_SelfAsNestedBodyTypeRejected@d4f3ed88
+C impl_block_046@d4f3ed88
 A check main.nomi
 E 1
 N 0
@@ -1964,7 +1964,7 @@ T   |
 T 5 |     wrong: self = "not a box"
 T   |            ^^^^
 T
-C TestImplBlock_SelfAsType_FreeFunctionRejected@c407ce7f
+C impl_block_047@c407ce7f
 A check main.nomi
 E 1
 N 0
@@ -1986,7 +1986,7 @@ T   |
 T 6 |   p: self = Point{x: 1}
 T   |      ^^^^
 T
-C TestImplBlock_SelfAsType_InterfaceDefaultBodyRejected@a7e2bf92
+C impl_block_048@a7e2bf92
 A check main.nomi
 E 1
 N 0
@@ -2008,7 +2008,7 @@ T   |
 T 5 |         w: self = v
 T   |            ^^^^
 T
-C TestImplBlock_SelfQualifierRejected@a0326512
+C impl_block_049@a0326512
 A check main.nomi
 E 1
 N 0
@@ -2033,7 +2033,7 @@ T    |
 T 10 |   self.get(b)
 T    |   ^^^^
 T
-C TestImplBlock_SelfResolves_Concrete@06793453
+C impl_block_050@06793453
 A check main.nomi
 E 0
 N 0
@@ -2050,7 +2050,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_VisibilityInheritance@22e752ca
+C impl_block_051@22e752ca
 A check main.nomi
 E 0
 N 0
@@ -2072,7 +2072,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_VsDecorator_SameDispatch@47661b44
+C impl_block_052@47661b44
 A check main.nomi
 E 0
 N 0
@@ -2094,7 +2094,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceDefaultBareSiblingCallInInterpolationResolves@44e4083c
+C impl_block_053@44e4083c
 A check main.nomi
 E 0
 N 0
@@ -2125,7 +2125,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceDefaultExplicitTypeParam_SigResolves@cc3ddf32
+C impl_block_054@cc3ddf32
 A check main.nomi
 E 0
 N 0
@@ -2141,7 +2141,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceHostBackedDefault_NotRequired@e24e09bf
+C impl_block_055@e24e09bf
 A check main.nomi
 E 1
 N 0

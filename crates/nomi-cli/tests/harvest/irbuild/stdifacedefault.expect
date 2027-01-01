@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestStdIfaceDefault_FrontEndAccepts@e6d94297
+C stdifacedefault_001@e6d94297
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S end
 S
 S
 T
-C TestStdIfaceDefault_LinksThroughObjects@7ea36288
+C stdifacedefault_002@7ea36288
 A run main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T None
 T
-C TestStdIfaceDefault_OpenOverrideWins@2d94bbc9
+C stdifacedefault_003@2d94bbc9
 A run main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ T Some(3)
 T Some(3)
 T Some(7)
 T
-C TestStdIfaceDefault_ProgramImplementorInherits@15f2bab4
+C stdifacedefault_004@15f2bab4
 A run main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 T None
 T None
 T
-C TestStdIfaceDefault_ProgramImplementorInherits@c23d4b97
+C stdifacedefault_005@c23d4b97
 A run main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ T None
 T None
 T None
 T
-C TestStdIfaceDefault_UnretainedBodyFillsADefaultThatIsNoLiteral@46f80c70
+C stdifacedefault_006@46f80c70
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRPreludeEnumDebug_CompletePrograms@bf4d4ed4
+C irpreludeenumdebug_001@bf4d4ed4
 A run main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ T Err("bad")
 T Static("text")
 T Dynamic(7)
 T
-C TestIRPreludeEnumDebug_CustomImplIsCalled@46dd7a7b
+C irpreludeenumdebug_002@46dd7a7b
 A run main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S end
 S
 T custom
 T
-C TestIRPreludeEnumDebug_TransparentAndOrdered@91c966b8
+C irpreludeenumdebug_003@91c966b8
 A run main.nomi
 E 0
 N 0

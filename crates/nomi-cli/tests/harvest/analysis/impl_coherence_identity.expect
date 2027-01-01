@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestImplCoherence_ASameNamedTypeArgumentTwiceIsADuplicate@43fd5aae
+C impl_coherence_identity_001@43fd5aae
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 23 | impl From<a.Error> for Failure
 T    | ^^^^
 T    = note: the other impl is here: main.nomi:11:1
 T
-C TestImplCoherence_SameNamedTypeArgumentsAreTwoInstantiations@029cf3d4
+C impl_coherence_identity_002@029cf3d4
 A check main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_SameNamedTypeArgumentsAreTwoInstantiations@06180880
+C impl_coherence_identity_003@06180880
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_SameNamedTypeArgumentsAreTwoInstantiations@2d367cd8
+C impl_coherence_identity_004@2d367cd8
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_SameNamedTypeArgumentsAreTwoInstantiations@34312fa6
+C impl_coherence_identity_005@34312fa6
 A check main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplCoherence_SameNamedTypeArgumentsAreTwoInstantiations@47f25856
+C impl_coherence_identity_006@47f25856
 A check main.nomi
 E 0
 N 0

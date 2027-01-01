@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOpenLiteralElems_MapsRun@e688962f
+C open_literal_elems_001@e688962f
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ T ({1 => [], 2 => [1]}, {[] => 1, [1] => 2}, {Ok(1) => 1, Err("e") => 2})
 T ({1 => {None => [Some(1)]}, 2 => {Some(2) => [None]}}, {1 => None, 2 => Some(3)}, [None, Some(1)])
 T Some(2) Some([])
 T
-C TestOpenLiteralElems_NestedEmptyCollectionsRun@34d7e4ff
+C open_literal_elems_002@34d7e4ff
 A run main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ T ({1 => [[]], 2 => [[1]]}, {(1, []) => 1, (2, [3]) => 2}, [(1, {}), (2, {"a" =>
 T True True Some(2)
 T 1
 T
-C TestOpenLiteralElems_SetsAndVectorsRun@dcf6d833
+C open_literal_elems_003@dcf6d833
 A run main.nomi
 E 0
 N 0

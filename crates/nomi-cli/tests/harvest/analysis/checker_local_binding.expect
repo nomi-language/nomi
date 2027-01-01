@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestLocallyDetermined_AnnotationSatisfies_Clean@2413111e
+C checker_local_binding_001@2413111e
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T 6 |   r = List.concat(xs, [5])
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestLocallyDetermined_ConcreteRHS_Clean@a4a665c4
+C checker_local_binding_002@a4a665c4
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 4 |   s = "hi"
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestLocallyDetermined_EmptyList_Rejected@b031e759
+C checker_local_binding_003@b031e759
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 2 |   xs = []
 T   |   ^^
 T
-C TestLocallyDetermined_ForwardUseDoesNotRescue@fdaca90e
+C checker_local_binding_004@fdaca90e
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T   |
 T 5 |   xs = empty(4)
 T   |   ^^
 T
-C TestLocallyDetermined_OnceUndetermined_Rejected@f42fbdf4
+C checker_local_binding_005@f42fbdf4
 A check main.nomi
 E 1
 N 0
@@ -133,7 +133,7 @@ T   |
 T 4 | once shared = empty(1)
 T   |      ^^^^^^
 T
-C TestLocallyDetermined_TurbofishSatisfies_Clean@3ffb13d3
+C checker_local_binding_006@3ffb13d3
 A check main.nomi
 E 1
 N 0
@@ -155,7 +155,7 @@ T 6 |   r = List.concat(xs, [5])
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestLocallyDetermined_UnannotatedReturnOnlyParam_Rejected@527f38fd
+C checker_local_binding_007@527f38fd
 A check main.nomi
 E 1
 N 0

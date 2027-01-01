@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 3
 failing 0
-C TestFsWatch_OnTheDisk@ee1e6f44
+C fs_watch_001@ee1e6f44
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok
 T
-C TestFsWatch_ShutdownEndsTheWatcher@b953c4fb
+C fs_watch_002@b953c4fb
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 S
 T watching
 T
-C TestFsWatch_VirtualClock@b5cf9470
+C fs_watch_003@b5cf9470
 A test --all --timeout 0 watch_test.nomi
 E 0
 N 3

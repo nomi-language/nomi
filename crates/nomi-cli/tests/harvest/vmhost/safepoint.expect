@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestSafePoint_ACanceledIterationDrivenInGoStops@31573ff2
+C safepoint_001@31573ff2
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T cleanup ran
 T stopped
 T
-C TestSafePoint_ACanceledLoopStops@350c3244
+C safepoint_002@350c3244
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 T cleanup ran
 T stopped
 T
-C TestSafePoint_ACanceledRecursionStops@f1e85d50
+C safepoint_003@f1e85d50
 A run main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S
 T cleanup ran
 T stopped
 T
-C TestSafePoint_ACanceledReduceOverARangeStops@f12b89be
+C safepoint_004@f12b89be
 A run main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 T cleanup ran
 T stopped
 T
-C TestSafePoint_ATimeLimitStopsABusyLoop@4c17031a
+C safepoint_005@4c17031a
 A run main.nomi
 E 0
 N 0

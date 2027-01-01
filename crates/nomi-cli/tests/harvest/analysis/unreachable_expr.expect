@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestUnreachable_AStatementAfterItIsUnreachableCode@5b93d4ae
+C unreachable_expr_001@5b93d4ae
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T 5 |     io.print("after")
 T   |     ^^
 T   = help: remove it
 T
-C TestUnreachable_AStatementAfterItIsUnreachableCode@ec6021ab
+C unreachable_expr_002@ec6021ab
 A check main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T 8 |     io.print("after")
 T   |     ^^
 T   = help: remove it
 T
-C TestUnreachable_AStatementAfterItIsUnreachableCode@f281fcc8
+C unreachable_expr_003@f281fcc8
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T 9 |     io.print("after")
 T   |     ^^
 T   = help: remove it
 T
-C TestUnreachable_AnUnannotatedBindingAsksForAType@951aea27
+C unreachable_expr_004@951aea27
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T   |
 T 2 |     x = unreachable "no"
 T   |     ^
 T
-C TestUnreachable_AnUnannotatedBindingAsksForAType@a8c0de1d
+C unreachable_expr_005@a8c0de1d
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T   |
 T 2 |     x = 3 |> unreachable "no"
 T   |     ^
 T
-C TestUnreachable_DoesNotExcuseUnreadParameters@33ca0907
+C unreachable_expr_006@33ca0907
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T 1 | fn f(n: Int) -> Int
 T   |      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestUnreachable_FitsEveryTypedPosition@21049634
+C unreachable_expr_007@21049634
 A check main.nomi
 E 0
 N 0

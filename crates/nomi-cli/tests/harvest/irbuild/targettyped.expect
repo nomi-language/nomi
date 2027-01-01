@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestTargetTyped_EqualToTheNamedLiteral@002f0fde
+C targettyped_001@002f0fde
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ T Point{x: 1, y: 2}
 T Point{x: 1, y: 2}
 T 1
 T
-C TestTargetTyped_EveryPositionBuildsTheNominalStruct@d5b72010
+C targettyped_002@d5b72010
 A run main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ T Address{street: "b", city: "Many", zip: "00000"}
 T {"x" => Address{street: "6 Map", city: "Wells", zip: "00000"}}
 T Some(Address{street: "7 Some", city: "Ripon", zip: "00000"})
 T
-C TestTargetTyped_GenericStruct@43e9d0a4
+C targettyped_003@43e9d0a4
 A run main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ T Box{item: 3}
 T s
 T Box{item: Pair{a: 1, b: 2}}
 T
-C TestTargetTyped_GenericStructThroughAPayload@8d7726d1
+C targettyped_004@8d7726d1
 A run main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ T None
 T Ok(("a", P{a: [Some("a")], b: [None]}))
 T 5
 T
-C TestTargetTyped_SpreadUpdateStillUpdates@73bc0b8e
+C targettyped_005@73bc0b8e
 A run main.nomi
 E 0
 N 0

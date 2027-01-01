@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestNesting_PastTheLimitIsAnError@007a4089
+C nesting_001@007a4089
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
 T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ^^^^
 T
-C TestNesting_PastTheLimitIsAnError@21bb3ce6
+C nesting_002@21bb3ce6
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T   |
 T 2 |   _x = {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@21fbb6c0
+C nesting_003@21fbb6c0
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T   |
 T 2 |   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@239f5eda
+C nesting_004@239f5eda
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 |   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@3b6d363a
+C nesting_005@3b6d363a
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T   |
 T 2 |   _x = {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{1 => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1}
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@3d4dc8f2
+C nesting_006@3d4dc8f2
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestNesting_PastTheLimitIsAnError@59d84e4a
+C nesting_007@59d84e4a
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T   |
 T 2 |   {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => x}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}} = todo
 T   |   ^
 T
-C TestNesting_PastTheLimitIsAnError@a3a13a24
+C nesting_008@a3a13a24
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 2 |   _x = ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------1
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@b28c1a9d
+C nesting_009@b28c1a9d
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T   |
 T 2 |   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@c66910df
+C nesting_010@c66910df
 A check main.nomi
 E 1
 N 0
@@ -498,7 +498,7 @@ T     |
 T 258 | begin
 T     | ^^^^^
 T
-C TestNesting_PastTheLimitIsAnError@c6ec75b4
+C nesting_011@c6ec75b4
 A check main.nomi
 E 1
 N 0
@@ -514,7 +514,7 @@ T   |
 T 1 | fn f(_x: List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<Int>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>) end
 T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^^^^
 T
-C TestNesting_PastTheLimitIsAnError@d9e5baa2
+C nesting_012@d9e5baa2
 A check main.nomi
 E 1
 N 0
@@ -532,7 +532,7 @@ T   |
 T 2 |   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 T   |                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@dda23b35
+C nesting_013@dda23b35
 A check main.nomi
 E 1
 N 0
@@ -550,7 +550,7 @@ T   |
 T 2 |   _x = "${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${1}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
 T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ^
 T
-C TestNesting_PastTheLimitIsAnError@e9a13aef
+C nesting_014@e9a13aef
 A check main.nomi
 E 1
 N 0
@@ -1180,7 +1180,7 @@ T     |
 T 258 | begin
 T     | ^^^^^
 T
-C TestNesting_PastTheLimitIsAnError@f601c3fe
+C nesting_015@f601c3fe
 A check main.nomi
 E 1
 N 0
@@ -1198,7 +1198,7 @@ T   |
 T 2 |   ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a, b, c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c) = todo
 T   |   ^
 T
-C TestNesting_PastTheLimitIsAnError@fce42f13
+C nesting_016@fce42f13
 A check main.nomi
 E 1
 N 0

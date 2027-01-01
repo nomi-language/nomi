@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 31
 declared-cases 0
 failing 0
-C TestPredicateName_BoolValuesMayHaveOne@0b1a4d0b
+C predicate_values_001@0b1a4d0b
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@11b52b25
+C predicate_values_002@11b52b25
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@54630353
+C predicate_values_003@54630353
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@58b3f5ff
+C predicate_values_004@58b3f5ff
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@734c132c
+C predicate_values_005@734c132c
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@7d02d277
+C predicate_values_006@7d02d277
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@804197ee
+C predicate_values_007@804197ee
 A check main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@89878387
+C predicate_values_008@89878387
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@8f5da3ed
+C predicate_values_009@8f5da3ed
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@ac06555b
+C predicate_values_010@ac06555b
 A check main.nomi
 E 0
 N 0
@@ -161,7 +161,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@c20e9822
+C predicate_values_011@c20e9822
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@ca79c7db
+C predicate_values_012@ca79c7db
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@cc3f8532
+C predicate_values_013@cc3f8532
 A check main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@db18be20
+C predicate_values_014@db18be20
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@e4a5ac4d
+C predicate_values_015@e4a5ac4d
 A check main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@e7861887
+C predicate_values_016@e7861887
 A check main.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@e9168f49
+C predicate_values_017@e9168f49
 A check main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_BoolValuesMayHaveOne@f85313aa
+C predicate_values_018@f85313aa
 A check main.nomi
 E 0
 N 0
@@ -282,7 +282,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@0c2dfe30
+C predicate_values_019@0c2dfe30
 A check main.nomi
 E 1
 N 0
@@ -299,7 +299,7 @@ T 1 | once count?: Int = 1
 T   |      ^^^^^^
 T   = help: name it `count`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@0e7f6430
+C predicate_values_020@0e7f6430
 A check main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T 6 |     yes?: Yes = True
 T   |     ^^^^
 T   = help: name it `yes`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@2eaaab3e
+C predicate_values_021@2eaaab3e
 A check main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T 2 |     xs |> Iter.map(fn n? -> n? + 1) |> Iter.to_list()
 T   |                       ^^
 T   = help: name it `n`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@3ad1023a
+C predicate_values_022@3ad1023a
 A check main.nomi
 E 1
 N 0
@@ -362,7 +362,7 @@ T 2 |     size? = 1
 T   |     ^^^^^
 T   = help: name it `size`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@471978e4
+C predicate_values_023@471978e4
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T 1 | fn f(size?: Int) -> Int
 T   |      ^^^^^
 T   = help: name it `size`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@6558efd3
+C predicate_values_024@6558efd3
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T 3 |         [_, ..rest?] -> List.empty?(rest?)
 T   |               ^^^^^
 T   = help: name it `rest`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@6d655f7f
+C predicate_values_025@6d655f7f
 A check main.nomi
 E 1
 N 0
@@ -430,7 +430,7 @@ T 2 |     inc? = fn n: Int -> n + 1
 T   |     ^^^^
 T   = help: name it `inc`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@736dfcd5
+C predicate_values_026@736dfcd5
 A check main.nomi
 E 1
 N 0
@@ -449,7 +449,7 @@ T 2 |     name?: String
 T   |     ^^^^^
 T   = help: name it `name`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@8328ecf7
+C predicate_values_027@8328ecf7
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T 2 |     A {n?: Int}
 T   |        ^^
 T   = help: name it `n`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@9b8b420e
+C predicate_values_028@9b8b420e
 A check main.nomi
 E 1
 N 0
@@ -488,7 +488,7 @@ T 2 |     maybe?: Option<Bool> = Some(True)
 T   |     ^^^^^^
 T   = help: name it `maybe`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@aecf92c9
+C predicate_values_029@aecf92c9
 A check main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T 2 |     (k?, _) = (1, 2)
 T   |      ^^
 T   = help: name it `k`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@c10f06f3
+C predicate_values_030@c10f06f3
 A check main.nomi
 E 1
 N 0
@@ -528,7 +528,7 @@ T 2 |     a = {ok?: 1, n: 2}
 T   |          ^^^
 T   = help: name it `ok`
 T
-C TestPredicateName_ValueOfAnotherTypeHasNone@e832aed2
+C predicate_values_031@e832aed2
 A check main.nomi
 E 1
 N 0

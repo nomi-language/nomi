@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 21
 failing 3
-C TestIRTestGroup_ABootFaultFailsTheCase@f14c31c5
+C irtestgroup_001@f14c31c5
 A test --all --timeout 0 group_test.nomi
 E 1
 N 1
@@ -39,7 +39,7 @@ T FAIL group_test.nomi :: group / never reaches its body
 T   line 10: `NonZeroInt.option_from(zero())` found nothing
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRTestGroup_ASetupReturnIsItsValue@f5f49aa0
+C irtestgroup_002@f5f49aa0
 A test --all --timeout 0 group_test.nomi
 E 0
 N 6
@@ -152,7 +152,7 @@ T   before
 T   body after a bare return
 T test result: ok. 6 passed, 0 failed
 T
-C TestIRTestGroup_ASetupWithReachesTheBody@12e94248
+C irtestgroup_003@12e94248
 A test --all --timeout 0 group_test.nomi
 E 0
 N 3
@@ -203,7 +203,7 @@ T ok group_test.nomi :: overridden / reads the setup's override
 T ok group_test.nomi :: overridden / reads its own override
 T test result: ok. 3 passed, 0 failed
 T
-C TestIRTestGroup_ASetupsFailedCheckFailsTheTest@821a9aad
+C irtestgroup_004@821a9aad
 A test --all --timeout 0 group_test.nomi
 E 1
 N 4
@@ -266,7 +266,7 @@ T     check 5 == 6
 T ok group_test.nomi :: ok / binds the Ok
 T test result: FAILED. 1 passed, 3 failed
 T
-C TestIRTestGroup_BootAndSetupAgree@a615bf16
+C irtestgroup_005@a615bf16
 A test --all --timeout 0 group_test.nomi
 E 0
 N 3
@@ -320,7 +320,7 @@ T ok group_test.nomi :: group / binds the value with a nested pattern
 T   boot [group]
 T test result: ok. 3 passed, 0 failed
 T
-C TestIRTestGroup_FailureReportsAgree@10cf0899
+C irtestgroup_006@10cf0899
 A test --all --timeout 0 group_test.nomi
 E 1
 N 2
@@ -368,7 +368,7 @@ T       word
 T         = "one"
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestIRTestGroup_VirtualClockRunsInTheBubble@e2aabd5f
+C irtestgroup_007@e2aabd5f
 A test --all --timeout 0 group_test.nomi
 E 0
 N 2

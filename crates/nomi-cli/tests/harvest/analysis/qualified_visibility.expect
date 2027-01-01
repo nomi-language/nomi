@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 33
 declared-cases 0
 failing 0
-C TestPrivateTypeOwnFileAndPublicTypesAcrossFilesAreAccepted@08e8bdca
+C qualified_visibility_001@08e8bdca
 A check main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ T 18 | fn area_of<T>(x: T) -> Int where T: Shape
 T    |            ^
 T    = help: a parameter of type Shape takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestQualifiedPrivateTypeIsRejected@03ec0ff1
+C qualified_visibility_002@03ec0ff1
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@0408e7f5
+C qualified_visibility_003@0408e7f5
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@04ae9dc3
+C qualified_visibility_004@04ae9dc3
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T 4 |   c = other.Color.Red
 T   |             ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@0843b5d0
+C qualified_visibility_005@0843b5d0
 A check main.nomi
 E 0
 N 0
@@ -332,7 +332,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@11707bd4
+C qualified_visibility_006@11707bd4
 A check main.nomi
 E 0
 N 0
@@ -386,7 +386,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@14fff82d
+C qualified_visibility_007@14fff82d
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T 4 |   other.ident<other.Meters>(3)
 T   |                     ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@2456effb
+C qualified_visibility_008@2456effb
 A check main.nomi
 E 0
 N 0
@@ -501,7 +501,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@2846fb29
+C qualified_visibility_009@2846fb29
 A check main.nomi
 E 0
 N 0
@@ -555,7 +555,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@3b71c5d2
+C qualified_visibility_010@3b71c5d2
 A check main.nomi
 E 0
 N 0
@@ -618,7 +618,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@3c767198
+C qualified_visibility_011@3c767198
 A check main.nomi
 E 0
 N 0
@@ -675,7 +675,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@3facc8c9
+C qualified_visibility_012@3facc8c9
 A check main.nomi
 E 0
 N 0
@@ -736,7 +736,7 @@ T 3 | fn f<T>(x: T) -> Int where T: other.Shape
 T   |      ^
 T   = help: a parameter of type other.Shape takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestQualifiedPrivateTypeIsRejected@4ad4ce29
+C qualified_visibility_013@4ad4ce29
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T 3 | fn f(x: other.Hidden) -> Int
 T   |               ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@4f2850d7
+C qualified_visibility_014@4f2850d7
 A check main.nomi
 E 0
 N 0
@@ -859,7 +859,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@5176a178
+C qualified_visibility_015@5176a178
 A check main.nomi
 E 1
 N 0
@@ -920,7 +920,7 @@ T 4 |   h = other.Hidden{v: 1}
 T   |             ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@5e0b47de
+C qualified_visibility_016@5e0b47de
 A check main.nomi
 E 1
 N 0
@@ -983,7 +983,7 @@ T 4 |   c = other.Color.Boxed(2)
 T   |             ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@79ffcf48
+C qualified_visibility_017@79ffcf48
 A check main.nomi
 E 1
 N 0
@@ -1043,7 +1043,7 @@ T 4 |   other.helper()
 T   |         ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@96ed8c0c
+C qualified_visibility_018@96ed8c0c
 A check main.nomi
 E 1
 N 0
@@ -1118,7 +1118,7 @@ T 4 |   h: other.Hidden = other.Hidden.make()
 T   |                                  ^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@98d78645
+C qualified_visibility_019@98d78645
 A check main.nomi
 E 1
 N 0
@@ -1184,7 +1184,7 @@ T 3 | fn f(m: other.Meters) -> Int
 T   |               ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@9d6c6128
+C qualified_visibility_020@9d6c6128
 A check main.nomi
 E 1
 N 0
@@ -1250,7 +1250,7 @@ T 7 | impl other.Shape for Sq
 T   |            ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@a384243e
+C qualified_visibility_021@a384243e
 A check main.nomi
 E 0
 N 0
@@ -1310,7 +1310,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@b18f973e
+C qualified_visibility_022@b18f973e
 A check main.nomi
 E 1
 N 0
@@ -1376,7 +1376,7 @@ T 3 | fn f(xs: List<other.Hidden>) -> Int
 T   |                     ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@b2c8f910
+C qualified_visibility_023@b2c8f910
 A check main.nomi
 E 1
 N 0
@@ -1444,7 +1444,7 @@ T 4 |   h = other.Hidden.make()
 T   |                    ^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@cbd0664d
+C qualified_visibility_024@cbd0664d
 A check main.nomi
 E 0
 N 0
@@ -1498,7 +1498,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@d3b246eb
+C qualified_visibility_025@d3b246eb
 A check main.nomi
 E 1
 N 0
@@ -1558,7 +1558,7 @@ T 3 | fn f<T>(x: T) -> Int where T: other.Shape
 T   |                                     ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestQualifiedPrivateTypeIsRejected@de995956
+C qualified_visibility_026@de995956
 A check main.nomi
 E 0
 N 0
@@ -1612,7 +1612,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedPrivateTypeIsRejected@f6ca4b6a
+C qualified_visibility_027@f6ca4b6a
 A check main.nomi
 E 1
 N 0
@@ -1701,7 +1701,7 @@ T 12 |     other.Color.Boxed(n) -> n
 T    |           ^^^^^
 T    = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@2ca1952f
+C qualified_visibility_028@2ca1952f
 A check main.nomi
 E 1
 N 0
@@ -1765,7 +1765,7 @@ T 1 | import other.{Shape}
 T   |               ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@3e6424a2
+C qualified_visibility_029@3e6424a2
 A check main.nomi
 E 1
 N 0
@@ -1829,7 +1829,7 @@ T 1 | import other.{helper}
 T   |               ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@480cf833
+C qualified_visibility_030@480cf833
 A check main.nomi
 E 1
 N 0
@@ -1893,7 +1893,7 @@ T 1 | import other.{Color}
 T   |               ^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@5c6d66c5
+C qualified_visibility_031@5c6d66c5
 A check main.nomi
 E 1
 N 0
@@ -1957,7 +1957,7 @@ T 1 | import other.helper
 T   |              ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@6dc0674b
+C qualified_visibility_032@6dc0674b
 A check main.nomi
 E 1
 N 0
@@ -2021,7 +2021,7 @@ T 1 | import other.Hidden
 T   |              ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestSelectiveImportOfPrivateDeclarationIsRejected@c5a03f23
+C qualified_visibility_033@c5a03f23
 A check main.nomi
 E 1
 N 0

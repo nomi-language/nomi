@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 12
 failing 2
-C TestLoadMarked_HeldTestFilesOfABootedBlockLoadOnTheirOwn@245f4cc0
+C marked_held_tests_001@245f4cc0
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T 9
 T
-C TestLoadMarked_HeldTestFilesOfABootedBlockLoadOnTheirOwn@87fa6554
+C marked_held_tests_002@87fa6554
 A test --all --timeout 0 shapes.nomi
 E 0
 N 2
@@ -98,7 +98,7 @@ T ok shapes.nomi :: area
 T ok shapes.nomi :: booted / the app's size
 T test result: ok. 2 passed, 0 failed
 T
-C TestLoadMarked_HeldTestFilesRunInTheEntrysProgram@1e1df43e
+C marked_held_tests_003@1e1df43e
 A test --all --timeout 0 shapes.nomi
 E 1
 N 4
@@ -174,7 +174,7 @@ T         = 4
 T ok shapes.nomi :: sides / squares
 T test result: FAILED. 3 passed, 1 failed
 T
-C TestLoadMarked_HeldTestFilesRunInTheEntrysProgram@51b21476
+C marked_held_tests_004@51b21476
 A test --all --timeout 0 sizes.nomi
 E 0
 N 1
@@ -241,7 +241,7 @@ S
 T ok sizes.nomi :: same
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_HeldTestFilesRunInTheEntrysProgram@a66cf188
+C marked_held_tests_005@a66cf188
 A test --all --timeout 0 sizes.nomi
 E 0
 N 1
@@ -315,7 +315,7 @@ S
 T ok sizes.nomi :: same
 T test result: ok. 1 passed, 0 failed
 T
-C TestLoadMarked_HeldTestFilesRunInTheEntrysProgram@ddb169f5
+C marked_held_tests_006@ddb169f5
 A test --all --timeout 0 shapes.nomi
 E 1
 N 4

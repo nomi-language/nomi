@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
@@ -11,7 +11,7 @@ A run dbg_shapes.nomi
 E 0
 N 0
 H 3fd34d39bba249841538407c2c9456675035bbff75cc770c742ce1c9dff0f575
-S -- dbg_shapes.nomi 2583 --
+S -- dbg_shapes.nomi 2552 --
 S // `dbg`'s THREE LAYOUT SHAPES, which are decided by the operand's SOURCE TEXT
 S // and not by its value.
 S //
@@ -32,14 +32,14 @@ S // The MULTI-LINE shape is reached by making the FORMATTER wrap, not by writin
 S // a newline: `format.RenderNode` re-prints the operand from the AST, so the
 S // shape depends on the rendered width rather than on how the source was typed.
 S // The two wide operands below are wide on purpose and their literals must stay
-S // long enough to wrap — `TestDbg_MultiLineShapeIsExercised` fails with a reason
-S // if a later edit shortens them, because a fixture that silently stops
+S // long enough to wrap. Nothing in the program says so when a later edit
+S // shortens them, and a fixture that silently stops
 S // exercising a shape is worse than no fixture.
 S //
 S // The EMPTY shape is not here, and its absence is the measurement rather than a
 S // gap: the pipe form renders `n.Left`, and `format.RenderNode` of a real node is
-S // never empty, so no Nomi source produces it. It is pinned directly on rt.Dbg
-S // in rt/dbg_test.go.
+S // never empty, so no Nomi source produces it. Only a direct call of what
+S // renders a `dbg` could.
 S //
 S // The PIPE rows are the other half. `21 |> double() |> dbg` renders the LEFT
 S // operand — the text of the thing piped IN — and `5 |> double() |> dbg` in a

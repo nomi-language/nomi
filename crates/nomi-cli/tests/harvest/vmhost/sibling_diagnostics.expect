@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestAnalyze_SiblingAppFieldReadLoads@74107f47
+C sibling_diagnostics_001@74107f47
 A run main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T word
 T
-C TestAnalyze_SiblingFileTypeErrorFailsTheProgram@382dcc1c
+C sibling_diagnostics_002@382dcc1c
 A run main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 3 |   case String.to_int(Nowhere.label)
 T   |                      ^^^^^^^
 T
-C TestAnalyze_SiblingFileTypeErrorFailsTheProgram@a0085622
+C sibling_diagnostics_003@a0085622
 A run main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T   |
 T 4 |   Svc.missing
 T   |       ^^^^^^^
 T
-C TestAnalyze_SiblingFileTypeErrorFailsTheProgram@d76f68e4
+C sibling_diagnostics_004@d76f68e4
 A run main.nomi
 E 1
 N 0

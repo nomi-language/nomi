@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestDistinctOverFunction_DestructuresAndCalls@57145281
+C distinct_leaf_001@57145281
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ T 1.00d
 T [2.00d]
 T [2.0d]
 T
-C TestDistinctOverLeaf_RunsEveryShape@23639fc2
+C distinct_leaf_002@23639fc2
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ T False True
 T Some(2)
 T True False
 T
-C TestDistinctOverLeaf_RunsEveryShape@36691471
+C distinct_leaf_003@36691471
 A run main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ T Regex"b"
 T S{w: W(Regex"a+")}
 T a+
 T
-C TestDistinctOverLeaf_RunsEveryShape@3c829ebe
+C distinct_leaf_004@3c829ebe
 A run main.nomi
 E 0
 N 0
@@ -257,7 +257,7 @@ T True False
 T True False
 T Money(1.5)
 T
-C TestDistinctOverLeaf_RunsEveryShape@b45d7947
+C distinct_leaf_005@b45d7947
 A run main.nomi
 E 0
 N 0
@@ -316,7 +316,7 @@ T W(Unit)
 T Unit
 T S{w: W(Unit)}
 T
-C TestDistinctOverLeaf_RunsEveryShape@c10760c8
+C distinct_leaf_006@c10760c8
 A run main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ T W(Empty{})
 T Empty{}
 T S{w: W(Empty{})}
 T
-C TestDistinctOverLeaf_RunsEveryShape@c4f331c5
+C distinct_leaf_007@c4f331c5
 A run main.nomi
 E 0
 N 0
@@ -450,7 +450,7 @@ T True False
 T True False
 T 1.5
 T
-C TestDistinctOverLeaf_RunsEveryShape@f04ec652
+C distinct_leaf_008@f04ec652
 A run main.nomi
 E 0
 N 0
@@ -520,7 +520,7 @@ T Some(2)
 T True False
 T Bytes(1)
 T
-C TestDistinctOverLeaf_RunsEveryShape@fbd229a2
+C distinct_leaf_009@fbd229a2
 A run main.nomi
 E 0
 N 0
@@ -597,7 +597,7 @@ T Some(2)
 T True False
 T 1
 T
-C TestListOfUnit_Builds@0681a1bf
+C distinct_leaf_010@0681a1bf
 A run main.nomi
 E 0
 N 0

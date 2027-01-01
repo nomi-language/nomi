@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 34
 declared-cases 24
 failing 3
-C TestTourDoctest_AStepFenceIsTheBuildBlocksProgram@245f4029
+C tour_doctest_001@245f4029
 A run main.nomi
 E 0
 N 0
@@ -18,7 +18,7 @@ S end
 S
 T dbg line 2: 2 = 2
 T
-C TestTourDoctest_AStepFenceIsTheBuildBlocksProgram@4ac5ef71
+C tour_doctest_002@4ac5ef71
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T dbg line 2: 2 = 2
 T
-C TestTourDoctest_AStepFenceIsTheBuildBlocksProgram@92ffcdc3
+C tour_doctest_003@92ffcdc3
 A run main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 2 |     dbg nope
 T   |         ^^^^
 T
-C TestTourDoctests@059e1ef2
+C tour_doctest_004@059e1ef2
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ T dbg line 2: "Hello" = "Hello"
 T dbg line 3: 40 + 2 = 42
 T dbg line 4: 10 > 3 = True
 T
-C TestTourDoctests@06ee18c6
+C tour_doctest_005@06ee18c6
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -85,7 +85,7 @@ S
 T ok main.nomi :: assert can match an error variant
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@10080c7b
+C tour_doctest_006@10080c7b
 A run main.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S end
 S
 T echo ${HOME} costs $5
 T
-C TestTourDoctests@162a29b7
+C tour_doctest_007@162a29b7
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S end
 S
 T dbg line 3: greeting = "Hello, Nomi!"
 T
-C TestTourDoctests@211e4dcc
+C tour_doctest_008@211e4dcc
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -132,7 +132,7 @@ S
 T ok main.nomi :: a teen and a child
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@21ca13dc
+C tour_doctest_009@21ca13dc
 A test --all --timeout 0 main.nomi
 E 1
 N 2
@@ -162,7 +162,7 @@ T       12
 T         = 12
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTourDoctests@234d0690
+C tour_doctest_010@234d0690
 A run main.nomi
 E 0
 N 0
@@ -176,7 +176,7 @@ S
 T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
 T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
 T
-C TestTourDoctests@2ffe8f4e
+C tour_doctest_011@2ffe8f4e
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -195,7 +195,7 @@ S
 T ok main.nomi :: an older diver and a younger one
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@4e8a29c0
+C tour_doctest_012@4e8a29c0
 A run main.nomi
 E 1
 N 0
@@ -214,7 +214,7 @@ T   |
 T 2 |     m = {} // error: nothing here says what the map holds
 T   |     ^
 T
-C TestTourDoctests@4f49ea69
+C tour_doctest_013@4f49ea69
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -229,7 +229,7 @@ S
 T ok main.nomi :: double //! test lines 1-2
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@59a97503
+C tour_doctest_014@59a97503
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ S
 T dbg line 2: Range.contains?("a".."m", "h") = True
 T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
 T
-C TestTourDoctests@709fc354
+C tour_doctest_015@709fc354
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -270,7 +270,7 @@ T ok main.nomi :: no fish, a long fish and a short fish
 T ok main.nomi :: two long fish are two
 T test result: ok. 2 passed, 0 failed
 T
-C TestTourDoctests@7129cdab
+C tour_doctest_016@7129cdab
 A run main.nomi
 E 0
 N 0
@@ -285,7 +285,7 @@ S
 T dbg line 3: point = {x: 10, y: 20}
 T dbg line 4: point.x + point.y = 30
 T
-C TestTourDoctests@7758cbb3
+C tour_doctest_017@7758cbb3
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -305,7 +305,7 @@ S
 T ok main.nomi :: no fish, a long fish and a short fish
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@7866bf96
+C tour_doctest_018@7866bf96
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -332,7 +332,7 @@ T ok main.nomi :: an older diver and a younger one
 T ok main.nomi :: exactly at the limit, and one below
 T test result: ok. 2 passed, 0 failed
 T
-C TestTourDoctests@78f6d1a6
+C tour_doctest_019@78f6d1a6
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -354,7 +354,7 @@ S
 T ok main.nomi :: no fish, a long fish and a short fish
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@9100c296
+C tour_doctest_020@9100c296
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -375,7 +375,7 @@ S
 T ok main.nomi :: an older diver and a younger one
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@9524a3da
+C tour_doctest_021@9524a3da
 A run main.nomi
 E 0
 N 0
@@ -389,7 +389,7 @@ S
 T dbg line 2: 0.1 + 0.2 = 0.30000000000000004
 T dbg line 3: 0.1d + 0.2d = 0.3d
 T
-C TestTourDoctests@961f65b8
+C tour_doctest_022@961f65b8
 A run main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T   |
 T 2 |     dbg 3 + "4"
 T   |           ^
 T
-C TestTourDoctests@9c8f1677
+C tour_doctest_023@9c8f1677
 A test --all --timeout 0 hello_world_test.nomi
 E 0
 N 1
@@ -430,7 +430,7 @@ S
 T ok hello_world_test.nomi :: Say Hi!
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@c136671b
+C tour_doctest_024@c136671b
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -458,7 +458,7 @@ T ok main.nomi :: a teen and a child
 T ok main.nomi :: the edges
 T test result: ok. 2 passed, 0 failed
 T
-C TestTourDoctests@c8ca0f3e
+C tour_doctest_025@c8ca0f3e
 A test --all --timeout 0 main.nomi
 E 1
 N 2
@@ -489,7 +489,7 @@ T       19
 T         = 19
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTourDoctests@c9707e57
+C tour_doctest_026@c9707e57
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -504,7 +504,7 @@ S
 T ok main.nomi :: pipeline result is true
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@e3b25c63
+C tour_doctest_027@e3b25c63
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -519,7 +519,7 @@ S
 T ok main.nomi :: assert can destructure expected shapes
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@e6fef3a1
+C tour_doctest_028@e6fef3a1
 A test --all --timeout 0 main.nomi
 E 1
 N 2
@@ -549,7 +549,7 @@ T       keepers([25, 12, 22])
 T         = 1
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTourDoctests@e9f28144
+C tour_doctest_029@e9f28144
 A run main.nomi
 E 0
 N 0
@@ -562,7 +562,7 @@ S end
 S
 T dbg line 3: "done" = "done"
 T
-C TestTourDoctests@e9f77876
+C tour_doctest_030@e9f77876
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -576,7 +576,7 @@ S
 T ok main.nomi :: arithmetic has the expected shape
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@eda10d67
+C tour_doctest_031@eda10d67
 A run main.nomi
 E 0
 N 0
@@ -588,7 +588,7 @@ S end
 S
 T dbg line 2: 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() = [1, 4, 9, 16, 25]
 T
-C TestTourDoctests@efabadf9
+C tour_doctest_032@efabadf9
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -606,7 +606,7 @@ S
 T ok main.nomi :: a teen and a child
 T test result: ok. 1 passed, 0 failed
 T
-C TestTourDoctests@f4f120fa
+C tour_doctest_033@f4f120fa
 A run main.nomi
 E 0
 N 0
@@ -621,7 +621,7 @@ S
 T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
 T dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
 T
-C TestTourDoctests@f840b023
+C tour_doctest_034@f840b023
 A run main.nomi
 E 0
 N 0

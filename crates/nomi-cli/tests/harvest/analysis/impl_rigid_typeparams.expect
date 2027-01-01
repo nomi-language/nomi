@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestImplRigidTypeParams_Accepted@3a7a3d2d
+C impl_rigid_typeparams_001@3a7a3d2d
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@44d417f8
+C impl_rigid_typeparams_002@44d417f8
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@69e1930e
+C impl_rigid_typeparams_003@69e1930e
 A check main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@79583a79
+C impl_rigid_typeparams_004@79583a79
 A check main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@8f12007e
+C impl_rigid_typeparams_005@8f12007e
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@a7b30362
+C impl_rigid_typeparams_006@a7b30362
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Accepted@f0b6718d
+C impl_rigid_typeparams_007@f0b6718d
 A check main.nomi
 E 0
 N 0
@@ -221,7 +221,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplRigidTypeParams_Rejected@2ee86352
+C impl_rigid_typeparams_008@2ee86352
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T    |
 T 14 |     fn show(_s: Cache<T>, x: T) -> String where T: Named
 T    |        ^^^^
 T
-C TestImplRigidTypeParams_Rejected@433e4a77
+C impl_rigid_typeparams_009@433e4a77
 A check main.nomi
 E 1
 N 0
@@ -303,7 +303,7 @@ T 20 |     fn both<X>(b: Bag<T>, f: (T) -> X, g: (T) -> X) -> (List<X>, List<X>)
 T    |        ^^^^
 T    = help: interface 'Mapper<T>' requires `fn both(m: Bag<T>, f: (T) -> U, g: (T) -> W) -> (List<U>, List<W>)`
 T
-C TestImplRigidTypeParams_Rejected@4e60ebdf
+C impl_rigid_typeparams_010@4e60ebdf
 A check main.nomi
 E 1
 N 0
@@ -338,7 +338,7 @@ T 15 |     fn put(h: Shelf<T>, x: Int) -> Shelf<T>
 T    |        ^^^
 T    = help: interface 'Holder' requires `fn put(h: Shelf<T>, x: T) -> Shelf<T>`
 T
-C TestImplRigidTypeParams_Rejected@628b7bab
+C impl_rigid_typeparams_011@628b7bab
 A check main.nomi
 E 1
 N 0
@@ -380,7 +380,7 @@ T    |
 T 24 |     fn pick<U>(_b: Bag<T>, x: U, y: U) -> U where U: Equatable and Named
 T    |        ^^^^
 T
-C TestImplRigidTypeParams_Rejected@86649919
+C impl_rigid_typeparams_012@86649919
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T 11 |     fn first(t: Two<A, B>) -> B
 T    |        ^^^^^
 T    = help: interface 'Pair<A, B>' requires `fn first(p: Two<A, B>) -> A`
 T
-C TestImplRigidTypeParams_Rejected@99dee9c1
+C impl_rigid_typeparams_013@99dee9c1
 A check main.nomi
 E 1
 N 0
@@ -445,7 +445,7 @@ T 15 |     fn put(cache: Cache<T>, key: String, value: Int) -> Cache<T>
 T    |        ^^^
 T    = help: interface 'Store<String, T>' requires `fn put(store: Cache<T>, key: String, value: T) -> Cache<T>`
 T
-C TestImplRigidTypeParams_Rejected@a5ca58a2
+C impl_rigid_typeparams_014@a5ca58a2
 A check main.nomi
 E 1
 N 0
@@ -481,7 +481,7 @@ T 11 |     fn get(cache: Cache<T>, key: String) -> Option<List<Int>>
 T    |        ^^^
 T    = help: interface 'Store<String, List<T>>' requires `fn get(store: Cache<T>, key: String) -> Option<List<T>>`
 T
-C TestImplRigidTypeParams_Rejected@a935f0f0
+C impl_rigid_typeparams_015@a935f0f0
 A check main.nomi
 E 1
 N 0
@@ -516,7 +516,7 @@ T 11 |     fn get(cache: Cache<T>, key: String) -> Option<Int>
 T    |        ^^^
 T    = help: interface 'Store<String, T>' requires `fn get(store: Cache<T>, key: String) -> Option<T>`
 T
-C TestImplRigidTypeParams_Rejected@d62cc97c
+C impl_rigid_typeparams_016@d62cc97c
 A check main.nomi
 E 1
 N 0
@@ -566,7 +566,7 @@ T 16 |     fn apply(b: Bag<T>, f: (T) -> T) -> List<T>
 T    |        ^^^^^
 T    = help: interface 'Mapper<T>' requires `fn apply(m: Bag<T>, f: (T) -> U) -> List<U>`
 T
-C TestImplRigidTypeParams_Rejected@f2a0e85a
+C impl_rigid_typeparams_017@f2a0e85a
 A check main.nomi
 E 1
 N 0

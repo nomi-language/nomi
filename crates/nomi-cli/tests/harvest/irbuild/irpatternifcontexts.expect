@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRPatternIf_ElselessPatternRetains@e60a34de
+C irpatternifcontexts_001@e60a34de
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ T 7
 T True
 T True
 T
-C TestIRPatternIf_LambdaBody@23746a55
+C irpatternifcontexts_002@23746a55
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 T 7
 T 0
 T
-C TestIRPatternIf_ListPayloadRetains@f7ce66af
+C irpatternifcontexts_003@f7ce66af
 A run main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ T 7
 T 0
 T 0
 T
-C TestIRPatternIf_ResultValueAndNestedBranches@1847fba8
+C irpatternifcontexts_004@1847fba8
 A run main.nomi
 E 0
 N 0

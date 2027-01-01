@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRNestedStruct_CurrentValueOld@0616e082
+C irnestedstruct_001@0616e082
 A run main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ T dbg line 42: Struct.update(p, {visits: 30, address: {.., city: String.uppercas
 T dbg line 44: {..record, n: old + 1, s: old + old} = {n: 2, s: "aa"}
 T dbg line 46: {..counts, "a" => old + [2], "b" => old + [3]} = {"a" => [1, 2], "b" => [3]}
 T
-C TestIRNestedStruct_ProjectionPatchAndDebug@cdbba670
+C irnestedstruct_002@cdbba670
 A run main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ T shout Leeds
 T dbg line 34: Struct.update(ada, {address: {street: shout("3 Oak"), city: shout("Leeds")}, age: 40}) = Person{name: "Ada", age: 40, address: Address{street: "3 Oak!", city: "Leeds!"}}
 T Bath
 T
-C TestIRNestedStruct_RecordPatch@0a308212
+C irnestedstruct_003@0a308212
 A run main.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S
 S
 T dbg line 4: updated = {n: 0, p: {x: 5, y: 2}}
 T
-C TestIRNestedStruct_TourNestedPatch@a6157e7c
+C irnestedstruct_004@a6157e7c
 A run main.nomi
 E 0
 N 0

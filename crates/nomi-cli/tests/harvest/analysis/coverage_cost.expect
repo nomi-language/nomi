@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@0b9e8526
+C coverage_cost_001@0b9e8526
 A check main.nomi
 E 0
 N 0
@@ -121,7 +121,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@2b65a1da
+C coverage_cost_002@2b65a1da
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@2bf583ab
+C coverage_cost_003@2bf583ab
 A check main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@3618bee8
+C coverage_cost_004@3618bee8
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@3877c452
+C coverage_cost_005@3877c452
 A check main.nomi
 E 0
 N 0
@@ -487,7 +487,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@3c94b42b
+C coverage_cost_006@3c94b42b
 A check main.nomi
 E 0
 N 0
@@ -552,7 +552,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@5def3f01
+C coverage_cost_007@5def3f01
 A check main.nomi
 E 0
 N 0
@@ -617,7 +617,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@600cd66a
+C coverage_cost_008@600cd66a
 A check main.nomi
 E 0
 N 0
@@ -633,7 +633,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@8d1c4957
+C coverage_cost_009@8d1c4957
 A check main.nomi
 E 0
 N 0
@@ -849,7 +849,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@a15502af
+C coverage_cost_010@a15502af
 A check main.nomi
 E 0
 N 0
@@ -918,7 +918,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@a4db86e3
+C coverage_cost_011@a4db86e3
 A check main.nomi
 E 0
 N 0
@@ -934,7 +934,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@b7a9a264
+C coverage_cost_012@b7a9a264
 A check main.nomi
 E 0
 N 0
@@ -1750,7 +1750,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@cf713e4e
+C coverage_cost_013@cf713e4e
 A check main.nomi
 E 0
 N 0
@@ -2165,7 +2165,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@dcf23c78
+C coverage_cost_014@dcf23c78
 A check main.nomi
 E 0
 N 0
@@ -2580,7 +2580,7 @@ S
 S
 T ok main.nomi
 T
-C TestCoverage_CostGrowsWithTheSquareOfTheArms@e2cf3e65
+C coverage_cost_015@e2cf3e65
 A check main.nomi
 E 0
 N 0

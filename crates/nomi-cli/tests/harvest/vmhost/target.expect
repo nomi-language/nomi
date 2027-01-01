@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestCheckTarget_ACrossingDeepInStdIsReportedAtTheProgramsCall@d4bf8c47
+C target_001@d4bf8c47
 A run scratch.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 S
 T Ok(0)
 T
-C TestCheckTarget_NamesTheProgramsOwnCallSites@cc5372fd
+C target_002@cc5372fd
 A run notes.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ S
 T --- stderr ---
 T error: notes.txt: not found
 T
-C TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient@25ed4027
+C target_003@25ed4027
 A check build.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok build.nomi
 T
-C TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient@32030058
+C target_004@32030058
 A run build.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T dbg line 5: http.Listener.address(listener) = "[::]:80"
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@266c9747
+C target_005@266c9747
 A run sockets.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@3dffd157
+C target_006@3dffd157
 A run sockets.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@535fbb2b
+C target_007@535fbb2b
 A run sockets.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@71af907e
+C target_008@71af907e
 A run sockets.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@8ce0415c
+C target_009@8ce0415c
 A run sockets.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S
 S
 T False
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@e6200279
+C target_010@e6200279
 A run sockets.nomi
 E 0
 N 0
@@ -198,7 +198,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets@eb46578b
+C target_011@eb46578b
 A run sockets.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S
 S
 T True
 T
-C TestCheckTarget_WebAssemblyRefusesProcesses@90ca62fa
+C target_012@90ca62fa
 A check build.nomi
 E 0
 N 0

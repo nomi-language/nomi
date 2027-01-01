@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestGenericFieldDefault_AGenericCallOnAnEmptyLiteralRunsAtEachInstance@9ab2976f
+C generic_field_default_001@9ab2976f
 A run main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ T dbg line 48: d = Rec{items: Some([]), n: 4}
 T dbg line 50: e = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 5}
 T dbg line 51: local() = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 9}
 T
-C TestGenericFieldDefault_AGenericCallOnAnEmptyLiteralRunsAtEachInstance@ba99c63e
+C generic_field_default_002@ba99c63e
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 40
 declared-cases 0
 failing 0
-C TestHtmlTemplate_AProgramsOwnHtmlIsAnOrdinaryPrefix@66b93684
+C html_template_001@66b93684
 A check main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_Accepted@0abec0e5
+C html_template_002@0abec0e5
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@2337436f
+C html_template_003@2337436f
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_Accepted@4430907f
+C html_template_004@4430907f
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@4bdacbde
+C html_template_005@4bdacbde
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@6059c08e
+C html_template_006@6059c08e
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@893efbcf
+C html_template_007@893efbcf
 A check main.nomi
 E 1
 N 0
@@ -163,7 +163,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |         ^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@8a45890c
+C html_template_008@8a45890c
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@ba6610d9
+C html_template_009@ba6610d9
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@d38928a5
+C html_template_010@d38928a5
 A check main.nomi
 E 1
 N 0
@@ -243,7 +243,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_Accepted@e840c0d6
+C html_template_011@e840c0d6
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@2fea2219
+C html_template_012@2fea2219
 A check main.nomi
 E 0
 N 0
@@ -294,7 +294,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@3288c561
+C html_template_013@3288c561
 A check main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T 12 |     Html"<td>${x}</td>"
 T    |                ^
 T    = help: an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@3e0805cb
+C html_template_014@3e0805cb
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@69365abb
+C html_template_015@69365abb
 A check main.nomi
 E 0
 N 0
@@ -369,7 +369,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@7181478e
+C html_template_016@7181478e
 A check main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T 12 |     Html"<td>${x}</td>"
 T    |                ^
 T    = help: a value known only as a `Display` may hold an `Option`, a list or a tuple, which would show as `Some(...)`, `[a, b]` or `(a, b)`: take a `ToHtml`, or write it as text first, `"${...}"`
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@73143737
+C html_template_017@73143737
 A check main.nomi
 E 1
 N 0
@@ -427,7 +427,7 @@ T 12 |     Html"<td>${x}</td>"
 T    |                ^
 T    = help: a value known only as a `Display` may hold an `Option`, a list or a tuple, which would show as `Some(...)`, `[a, b]` or `(a, b)`: take a `ToHtml`, or write it as text first, `"${...}"`
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@c76c356a
+C html_template_018@c76c356a
 A check main.nomi
 E 1
 N 0
@@ -456,7 +456,7 @@ T 12 |     Html"<td>${x}</td>"
 T    |                ^
 T    = help: an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@c9ed0ead
+C html_template_019@c9ed0ead
 A check main.nomi
 E 0
 N 0
@@ -479,7 +479,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@d119e39d
+C html_template_020@d119e39d
 A check main.nomi
 E 0
 N 0
@@ -502,7 +502,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@d33880ed
+C html_template_021@d33880ed
 A check main.nomi
 E 0
 N 0
@@ -525,7 +525,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@d7c39f0e
+C html_template_022@d7c39f0e
 A check main.nomi
 E 1
 N 0
@@ -554,7 +554,7 @@ T 12 |     Html"<td>${x}</td>"
 T    |                ^
 T    = help: an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing
 T
-C TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay@f9600dc5
+C html_template_023@f9600dc5
 A check main.nomi
 E 0
 N 0
@@ -577,7 +577,7 @@ S
 S
 T ok main.nomi
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@135ce96f
+C html_template_024@135ce96f
 A check main.nomi
 E 1
 N 0
@@ -618,7 +618,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@2c991791
+C html_template_025@2c991791
 A check main.nomi
 E 1
 N 0
@@ -652,7 +652,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@925486ed
+C html_template_026@925486ed
 A check main.nomi
 E 1
 N 0
@@ -686,7 +686,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@9dd96e2e
+C html_template_027@9dd96e2e
 A check main.nomi
 E 1
 N 0
@@ -724,7 +724,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@c6e3b212
+C html_template_028@c6e3b212
 A check main.nomi
 E 1
 N 0
@@ -758,7 +758,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@d3981f3f
+C html_template_029@d3981f3f
 A check main.nomi
 E 1
 N 0
@@ -792,7 +792,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_MarkupErrorsAreAtTheirCharacter@eb67903f
+C html_template_030@eb67903f
 A check main.nomi
 E 1
 N 0
@@ -832,7 +832,7 @@ T 3 | fn page(name: String, n: Int, h: Html) -> Html
 T   |                               ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@0c72d596
+C html_template_031@0c72d596
 A check main.nomi
 E 1
 N 0
@@ -874,7 +874,7 @@ T 4 |     Html"<p>${fn x: Int -> x}</p>"
 T   |               ^^^^^^^^^^^^^^
 T   = help: an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@2255589a
+C html_template_032@2255589a
 A check main.nomi
 E 1
 N 0
@@ -909,7 +909,7 @@ T 4 |     Html"<title>${h}</title>"
 T   |                   ^
 T   = help: `<title>` and `<textarea>` hold text, not markup: pass a `String`
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@246a3d70
+C html_template_033@246a3d70
 A check main.nomi
 E 1
 N 0
@@ -944,7 +944,7 @@ T 4 |     Html"<p>${(n, n)}</p>"
 T   |               ^^^^^^
 T   = help: a tuple would show as `(a, b)`: put each part in a slot of its own
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4041ee9c
+C html_template_034@4041ee9c
 A check main.nomi
 E 1
 N 0
@@ -979,7 +979,7 @@ T 4 |     Html"<p class='${Some(h)}'></p>"
 T   |                      ^^^^^^^
 T   = help: an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4dacc1ae
+C html_template_035@4dacc1ae
 A check main.nomi
 E 1
 N 0
@@ -1014,7 +1014,7 @@ T 4 |     Html"<b style='${name}'></b>"
 T   |                      ^^^^
 T   = help: a `style` value takes a number, or a `Css` the program vouches for
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@4f78b3d6
+C html_template_036@4f78b3d6
 A check main.nomi
 E 1
 N 0
@@ -1049,7 +1049,7 @@ T 4 |     Html"<a href='${name}'>x</a>"
 T   |                     ^^^^
 T   = help: a URL attribute's value starts with a `Url` (`Url.parse(text)`) or a `SafeUrl` the program vouches for, so data cannot make a `javascript:` link
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@92c3bdaf
+C html_template_037@92c3bdaf
 A check main.nomi
 E 1
 N 0
@@ -1084,7 +1084,7 @@ T 4 |     Html"<input checked=${name}>"
 T   |                           ^^^^
 T   = help: `name=${...}` writes the attribute or leaves it out: pass a `Bool` or an `Option<String>`; to write text, quote the value, `name="${...}"`
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@b8f01562
+C html_template_038@b8f01562
 A check main.nomi
 E 1
 N 0
@@ -1119,7 +1119,7 @@ T 4 |     Html"<p class='${Some(Some(n))}'></p>"
 T   |                      ^^^^^^^^^^^^^
 T   = help: an `Option` writes its value or nothing, and the inner `Option` would show as `Some(...)`: flatten it with `Option.flatten`
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d3422158
+C html_template_039@d3422158
 A check main.nomi
 E 1
 N 0
@@ -1154,7 +1154,7 @@ T 4 |     Html"<p>${Some(n > 0)}</p>"
 T   |               ^^^^^^^^^^^
 T   = help: an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing
 T
-C TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes@d78dce22
+C html_template_040@d78dce22
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestFileOrder_ImplAboveTheGenericStructItIsFor@4b853b13
+C file_order_001@4b853b13
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 T wrap 1
 T shown 7
 T
-C TestFileOrder_ImplHeaderOfAnInterfaceFromAnotherFile@9ccc72bf
+C file_order_002@9ccc72bf
 A run main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T 2 x
 T
-C TestFileOrder_ImplHeaderOfAnInterfaceFromAnotherFile@a6717eee
+C file_order_003@a6717eee
 A run main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ S
 S
 T 2 x
 T
-C TestFileOrder_ImplOverAGenericStructFromAnotherFile@3a3bbfee
+C file_order_004@3a3bbfee
 A run main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 T wrap 1
 T shown 7
 T
-C TestFileOrder_ImplOverAGenericStructFromAnotherFile@f9f59965
+C file_order_005@f9f59965
 A run main.nomi
 E 0
 N 0

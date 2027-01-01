@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestHandleElement_DeeplyNestedLowersAndRuns@4b3571ab
+C handle_element_001@4b3571ab
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T 0
 T
-C TestHandleElement_DeeplyNestedLowersAndRuns@cd67ca2e
+C handle_element_002@cd67ca2e
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T 1
 T
-C TestHandleElement_MutuallyRecursiveTypesLowerAndRun@1b872b8f
+C handle_element_003@1b872b8f
 A run main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S
 S
 T 2
 T
-C TestHandleElement_MutuallyRecursiveTypesLowerAndRun@acd48e30
+C handle_element_004@acd48e30
 A run main.nomi
 E 0
 N 0

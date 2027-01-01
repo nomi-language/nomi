@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestOnceType_CycleIsRejectedAtEachDeclaration@c78acfe0
+C once_type_001@c78acfe0
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   |
 T 3 | pub once second = [first]
 T   |          ^^^^^^
 T
-C TestOnceType_FileQualifiedReadIsTyped@f34e0b69
+C once_type_002@f34e0b69
 A check main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T ok main.nomi
 T
-C TestOnceType_InferredOnceIsTypedAtEveryRead@ebdaf3d5
+C once_type_003@ebdaf3d5
 A check main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S
 S
 T ok main.nomi
 T
-C TestOnceType_OwnerLevelOnceIsTypedAboveItsDeclaration@c9c099e3
+C once_type_004@c9c099e3
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T ok main.nomi
 T
-C TestOnceType_WrongUseOfInferredOnceIsRejected@be44b502
+C once_type_005@be44b502
 A check main.nomi
 E 1
 N 0

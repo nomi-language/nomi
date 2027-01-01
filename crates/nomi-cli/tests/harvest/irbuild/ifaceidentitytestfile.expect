@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 3
 failing 1
-C TestIRIfaceIdentity_ATestFileCallsTheInterfaceItNames@2b9fbafe
+C ifaceidentitytestfile_001@2b9fbafe
 A test --all --timeout 0 user_test.nomi
 E 0
 N 1
@@ -55,7 +55,7 @@ S
 T ok user_test.nomi :: each Show
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRIfaceIdentity_ATestFileHasNoImplOfAnotherShow@9ead5650
+C ifaceidentitytestfile_002@9ead5650
 A test --all --timeout 0 user_test.nomi
 E 1
 N 1
@@ -102,7 +102,7 @@ T   |                       ^
 T   = help: write an `impl b.Show for User` block
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRIfaceIdentity_ATestFileImplementsItsModulesInterface@1e0cea14
+C ifaceidentitytestfile_003@1e0cea14
 A test --all --timeout 0 shape_test.nomi
 E 0
 N 1

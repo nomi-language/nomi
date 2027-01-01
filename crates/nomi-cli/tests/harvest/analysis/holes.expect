@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestHole_NamesTheExpectedTypeAndWhatFits@001e30f2
+C holes_001@001e30f2
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   = help: for a function of the missing arguments, write a lambda: `fn x -> Op
 T   = help: as a hole, it stands for a value of type `String`
 T   = help: in scope with that type: `label`, `fallback`
 T
-C TestHole_NamesTheTypeWhenNothingFits@3c658ad5
+C holes_002@3c658ad5
 A check main.nomi
 E 1
 N 0

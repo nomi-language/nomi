@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestParse_CommentLineDoesNotJoinStatements@70e2f140
+C comment_line_statement_001@70e2f140
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 4 |     -1
 T   |     ^^
 T
-C TestParse_CommentLineDoesNotJoinStatements@ba35c1c8
+C comment_line_statement_002@ba35c1c8
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 4 |     (x, 2)
 T   |      ^
 T
-C TestParse_CommentLineDoesNotJoinStatements@e55eeed1
+C comment_line_statement_003@e55eeed1
 A check main.nomi
 E 1
 N 0

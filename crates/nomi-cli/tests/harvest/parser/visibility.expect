@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 55
 declared-cases 0
 failing 0
-C TestVisibility_DocCommentAttachesThroughPrivate@6d4b3c74
+C visibility_001@6d4b3c74
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@055b953f
+C visibility_002@055b953f
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@0cbe26a4
+C visibility_003@0cbe26a4
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@11f1bef5
+C visibility_004@11f1bef5
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@1657bf28
+C visibility_005@1657bf28
 A check main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@1d583846
+C visibility_006@1d583846
 A check main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@25cbe777
+C visibility_007@25cbe777
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@27957211
+C visibility_008@27957211
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - now	(entry:1:13)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestVisibility_EveryPlacementTakesEachLevel@2f00ff20
+C visibility_009@2f00ff20
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@368b23a3
+C visibility_010@368b23a3
 A check main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@37140c21
+C visibility_011@37140c21
 A check main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@4240a4b1
+C visibility_012@4240a4b1
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - now	(entry:1:17)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestVisibility_EveryPlacementTakesEachLevel@4c61fecc
+C visibility_013@4c61fecc
 A check main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@4dab64a8
+C visibility_014@4dab64a8
 A check main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@53bcbc93
+C visibility_015@53bcbc93
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@565e3757
+C visibility_016@565e3757
 A check main.nomi
 E 0
 N 0
@@ -209,7 +209,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@6c8737e0
+C visibility_017@6c8737e0
 A check main.nomi
 E 0
 N 0
@@ -220,7 +220,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@76176264
+C visibility_018@76176264
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@7b7703ec
+C visibility_019@7b7703ec
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - now	(entry:1:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestVisibility_EveryPlacementTakesEachLevel@7d3e7b27
+C visibility_020@7d3e7b27
 A check main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@8e634629
+C visibility_021@8e634629
 A check main.nomi
 E 0
 N 0
@@ -269,7 +269,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@a9dfb4e2
+C visibility_022@a9dfb4e2
 A check main.nomi
 E 0
 N 0
@@ -280,7 +280,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@ab395a51
+C visibility_023@ab395a51
 A check main.nomi
 E 0
 N 0
@@ -291,7 +291,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@b02b1cff
+C visibility_024@b02b1cff
 A check main.nomi
 E 0
 N 0
@@ -304,7 +304,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@b4ca0cc0
+C visibility_025@b4ca0cc0
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@b5b54848
+C visibility_026@b5b54848
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ T 1 | embed assets `x.txt`
 T   |               ^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestVisibility_EveryPlacementTakesEachLevel@b700ec88
+C visibility_027@b700ec88
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@c2de98a3
+C visibility_028@c2de98a3
 A check main.nomi
 E 0
 N 0
@@ -359,7 +359,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@c54471e9
+C visibility_029@c54471e9
 A check main.nomi
 E 0
 N 0
@@ -370,7 +370,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@ca36eb1e
+C visibility_030@ca36eb1e
 A check main.nomi
 E 0
 N 0
@@ -381,7 +381,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@d1099f50
+C visibility_031@d1099f50
 A check main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@d7ee1aa8
+C visibility_032@d7ee1aa8
 A check main.nomi
 E 0
 N 0
@@ -410,7 +410,7 @@ T 1 | pub embed assets `x.txt`
 T   |                   ^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestVisibility_EveryPlacementTakesEachLevel@e5e2b411
+C visibility_033@e5e2b411
 A check main.nomi
 E 0
 N 0
@@ -428,7 +428,7 @@ T 1 | private embed assets `x.txt`
 T   |                       ^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestVisibility_EveryPlacementTakesEachLevel@e683e234
+C visibility_034@e683e234
 A check main.nomi
 E 0
 N 0
@@ -441,7 +441,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@e82302ec
+C visibility_035@e82302ec
 A check main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@ed670d7b
+C visibility_036@ed670d7b
 A check main.nomi
 E 0
 N 0
@@ -467,7 +467,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@ed6d5623
+C visibility_037@ed6d5623
 A check main.nomi
 E 0
 N 0
@@ -478,7 +478,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@f1e63912
+C visibility_038@f1e63912
 A check main.nomi
 E 0
 N 0
@@ -489,7 +489,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@f318a0e2
+C visibility_039@f318a0e2
 A check main.nomi
 E 0
 N 0
@@ -502,7 +502,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@f84f57ae
+C visibility_040@f84f57ae
 A check main.nomi
 E 0
 N 0
@@ -513,7 +513,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_EveryPlacementTakesEachLevel@fbb77b8e
+C visibility_041@fbb77b8e
 A check main.nomi
 E 0
 N 0
@@ -526,7 +526,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_MisplacedModifiersAreRefused@01325cb9
+C visibility_042@01325cb9
 A check main.nomi
 E 1
 N 0
@@ -542,7 +542,7 @@ T   |
 T 1 | private opaque fn f() end
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@168df556
+C visibility_043@168df556
 A check main.nomi
 E 1
 N 0
@@ -558,7 +558,7 @@ T   |
 T 1 | pub private fn f() end
 T   | ^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@2efaaff4
+C visibility_044@2efaaff4
 A check main.nomi
 E 1
 N 0
@@ -578,7 +578,7 @@ T   |
 T 4 | private impl P
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@37c62526
+C visibility_045@37c62526
 A check main.nomi
 E 1
 N 0
@@ -610,7 +610,7 @@ T    |
 T 11 | end
 T    | ^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@4e163b2e
+C visibility_046@4e163b2e
 A check main.nomi
 E 1
 N 0
@@ -626,7 +626,7 @@ T   |
 T 1 | private pub fn f() end
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@631f2f74
+C visibility_047@631f2f74
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T   |
 T 1 | private test "t"
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@65a16e17
+C visibility_048@65a16e17
 A check main.nomi
 E 1
 N 0
@@ -659,7 +659,7 @@ T   |
 T 1 | private import std::io
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@74fcc4fe
+C visibility_049@74fcc4fe
 A check main.nomi
 E 1
 N 0
@@ -675,7 +675,7 @@ T   |
 T 1 | private private fn f() end
 T   | ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@d9d2cbbe
+C visibility_050@d9d2cbbe
 A check main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T   |
 T 2 |     private fn f(s: self) -> Int
 T   |     ^^^^^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@e04f23b3
+C visibility_051@e04f23b3
 A check main.nomi
 E 1
 N 0
@@ -717,7 +717,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@f03a1c0a
+C visibility_052@f03a1c0a
 A check main.nomi
 E 1
 N 0
@@ -743,7 +743,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestVisibility_MisplacedModifiersAreRefused@fccadb97
+C visibility_053@fccadb97
 A check main.nomi
 E 1
 N 0
@@ -759,7 +759,7 @@ T   |
 T 1 | private export fn f() end
 T   | ^^^^^^^
 T
-C TestVisibility_PrivateIsANameOutsideTheModifierPosition@efe5d2c2
+C visibility_054@efe5d2c2
 A check main.nomi
 E 0
 N 0
@@ -782,7 +782,7 @@ S
 S
 T ok main.nomi
 T
-C TestVisibility_TypeBodyItemsTakeEachLevel@e42baf98
+C visibility_055@e42baf98
 A check main.nomi
 E 0
 N 0

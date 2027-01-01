@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@01686a8f
+C structural_part_demand_001@01686a8f
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 23 |   _ = ToJson.to_json({v: X{n: 1}})
 T    |                     ^
 T    = help: add `derive ToJson` to `X` or write an `impl ToJson for X` block
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@20ada5e7
+C structural_part_demand_002@20ada5e7
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T 23 |   _ = parse.write_fields({v: [1] |> Iter.map(fn n -> n)})
 T    |                          ^
 T    = help: take a type parameter bounded by both instead of `Iter<Int>`: `where T: Iter<Int> and Display`
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@25fbdc29
+C structural_part_demand_003@25fbdc29
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T 23 |   _ = parse.read_fields<{v: Display}>({"v" => "1"})
 T    |                                      ^
 T    = help: take a type parameter bounded by both instead of `Display`: `where T: Display and Parse`
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@70cd5594
+C structural_part_demand_004@70cd5594
 A check main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ T 23 |   _ = Json.decode_as<{v: Iter<Int>}>("{}")
 T    |                                     ^
 T    = help: take a type parameter bounded by both instead of `Iter<Int>`: `where T: Iter<Int> and FromJson`
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@7fea97d9
+C structural_part_demand_005@7fea97d9
 A check main.nomi
 E 1
 N 0
@@ -283,7 +283,7 @@ T 23 |   _ = ToJson.to_json({v: (1 as Display)})
 T    |                      ^
 T    = help: take a type parameter bounded by both instead of `Display`: `where T: Display and ToJson`
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@a4d8743a
+C structural_part_demand_006@a4d8743a
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 23 |   _ = ToJson.to_json({v: [1] |> Iter.map(fn n -> n)})
 T    |                      ^
 T    = help: take a type parameter bounded by both instead of `Iter<Int>`: `where T: Iter<Int> and ToJson`
 T
-C TestStructuralParts_AFieldHasOnlyWhatItsTypeGuarantees@d61eb3ea
+C structural_part_demand_007@d61eb3ea
 A check main.nomi
 E 1
 N 0
@@ -391,7 +391,7 @@ T 23 |   _ = parse.write_fields({v: (1 as Display)})
 T    |                          ^
 T    = help: take a type parameter bounded by both instead of `Display`: `where T: Display and Parse`
 T
-C TestStructuralParts_ATypeParameterFieldAsksItsBounds@6f0a4a6c
+C structural_part_demand_008@6f0a4a6c
 A check main.nomi
 E 1
 N 0

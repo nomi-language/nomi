@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 63
 declared-cases 0
 failing 0
-C TestFieldAndVariantAsOrdinaryIdentifiers@fcfe0cd2
+C parser_type_body_001@fcfe0cd2
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseConformanceBlock_Rejected@890daa3c
+C parser_type_body_002@890daa3c
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 2 |   impl { }
 T   |   ^^^^
 T
-C TestParseConformanceLine_DeriveBodyRejected@7f49d265
+C parser_type_body_003@7f49d265
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 3 |     fn eq?(a: Dog, b: Dog) -> Bool { True }
 T   |                                    ^
 T
-C TestParseConformanceLine_ForClauseRejected@c3239aa8
+C parser_type_body_004@c3239aa8
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 2 |   impl Speech for Dog
 T   |   ^^^^
 T
-C TestParseConformanceLine_ImplementsForAndTypeArgRejected@b6dc0b24
+C parser_type_body_005@b6dc0b24
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T   |
 T 2 |   impl iter<T>
 T   |   ^^^^
 T
-C TestParseEnumBody_DocCommentOnVariant@0abe4cf1
+C parser_type_body_006@0abe4cf1
 A check main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseEnumBody_FieldItemRejected@11da3f76
+C parser_type_body_007@11da3f76
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T   |
 T 3 |   field x: Int
 T   |   ^^^^^
 T
-C TestParseEnumBody_NewlineEndsAVariantAtAnyIndent@6758a23b
+C parser_type_body_008@6758a23b
 A check main.nomi
 E 0
 N 0
@@ -148,7 +148,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseEnumBody_PipeFormRejected@688a313b
+C parser_type_body_009@688a313b
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T   |
 T 1 | enum Color { Red | Green | Blue }
 T   |            ^
 T
-C TestParseEnumBody_PipeFormRejected@9e90aaf8
+C parser_type_body_010@9e90aaf8
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 3 |   | Green
 T   |   ^
 T
-C TestParseEnumBody_VariantDefaultsAreRejectedByName@30013761
+C parser_type_body_011@30013761
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseEnumBody_VariantDefaultsAreRejectedByName@37935b11
+C parser_type_body_012@37935b11
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T   |
 T 2 |   North = 1
 T   |         ^
 T
-C TestParseEnumBody_VariantDefaultsAreRejectedByName@8c7afba5
+C parser_type_body_013@8c7afba5
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T   |
 T 2 |   Circle Float = 3.14
 T   |                ^
 T
-C TestParseEnumBody_VariantKeywordItems@d25e4fd6
+C parser_type_body_014@d25e4fd6
 A check main.nomi
 E 1
 N 0
@@ -268,7 +268,7 @@ T   |
 T 9 |   fn to_string(_s: self) -> String
 T   |                    ^^^^
 T
-C TestParseExternType_BodilessUnchanged@8839c0be
+C parser_type_body_015@8839c0be
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseExternType_BodyHoldsFunctions@091d49c3
+C parser_type_body_016@091d49c3
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T   |
 T 1 | pub host type Bytes
 T   |               ^^^^^
 T
-C TestParseExternType_BracesRejected@ad33b859
+C parser_type_body_017@ad33b859
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T   |
 T 1 | pub host type List<T> {
 T   |                       ^
 T
-C TestParseImplBlock_GenericBounds@e9679c87
+C parser_type_body_018@e9679c87
 A check main.nomi
 E 1
 N 0
@@ -338,7 +338,7 @@ T   |
 T 3 | impl iter for Box<T> where T: Display end
 T   | ^^^^
 T
-C TestParseInterfaceDef_DocCommentsOnMembers@987ab682
+C parser_type_body_019@987ab682
 A check main.nomi
 E 0
 N 0
@@ -359,7 +359,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseInterfaceDef_PlainFnWithBodyStaysFinalDefault@03499fc2
+C parser_type_body_020@03499fc2
 A check main.nomi
 E 0
 N 0
@@ -373,7 +373,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseSourceDeriveDecoratorRejected@28c72016
+C parser_type_body_021@28c72016
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T   |
 T 1 | @derive Equatable
 T   |  ^^^^^^
 T
-C TestParseSourceDeriveDecoratorRejected@37dc05ad
+C parser_type_body_022@37dc05ad
 A check main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T   |
 T 1 | @derive Equatable, Hashable
 T   |  ^^^^^^
 T
-C TestParseSourceDeriveDecoratorRejected@a8d1261f
+C parser_type_body_023@a8d1261f
 A check main.nomi
 E 1
 N 0
@@ -428,7 +428,7 @@ T   |
 T 1 | @derive Debug
 T   |  ^^^^^^
 T
-C TestParseSourceDeriveDecoratorRejected@d542190d
+C parser_type_body_024@d542190d
 A check main.nomi
 E 1
 N 0
@@ -445,7 +445,7 @@ T   |
 T 1 | @derive Hashable
 T   |  ^^^^^^
 T
-C TestParseStructBody_CommaSeparatedFieldsRejected@6dd20475
+C parser_type_body_025@6dd20475
 A check main.nomi
 E 1
 N 0
@@ -464,7 +464,7 @@ T   |
 T 2 |   x: Int,
 T   |         ^
 T
-C TestParseStructBody_CommaSeparatedFieldsRejected@b2767a0d
+C parser_type_body_026@b2767a0d
 A check main.nomi
 E 1
 N 0
@@ -480,7 +480,7 @@ T   |
 T 1 | struct Point {x: Int, y: Int}
 T   |              ^
 T
-C TestParseStructBody_ConformanceAndDeriveItems@83bd98d7
+C parser_type_body_027@83bd98d7
 A check main.nomi
 E 1
 N 0
@@ -520,7 +520,7 @@ T    |
 T 10 |   fn speak(_d: self) -> String
 T    |                ^^^^
 T
-C TestParseStructBody_DocCommentsOnItems@3d87c661
+C parser_type_body_028@3d87c661
 A check main.nomi
 E 1
 N 0
@@ -543,7 +543,7 @@ T   |
 T 8 | impl Speech for Dog end
 T   | ^^^^
 T
-C TestParseStructBody_EnumVariantShapeRejected@78495a0f
+C parser_type_body_029@78495a0f
 A check main.nomi
 E 1
 N 0
@@ -561,7 +561,7 @@ T   |
 T 2 |   variant Pending
 T   |           ^^^^^^^
 T
-C TestParseStructBody_FieldItemNamedField@6de86d96
+C parser_type_body_030@6de86d96
 A check main.nomi
 E 0
 N 0
@@ -574,7 +574,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseStructBody_FieldKeywordItems@84390538
+C parser_type_body_031@84390538
 A check main.nomi
 E 0
 N 0
@@ -587,7 +587,7 @@ S end
 S
 T ok main.nomi
 T
-C TestParseStructBody_InlineImplementsDeriveEntry@dc63ae58
+C parser_type_body_032@dc63ae58
 A check main.nomi
 E 1
 N 0
@@ -605,7 +605,7 @@ T   |
 T 2 |   derive Equatable
 T   |   ^^^^^^
 T
-C TestParseStructBody_InlineImplementsEntry@03299acf
+C parser_type_body_033@03299acf
 A check main.nomi
 E 1
 N 0
@@ -623,7 +623,7 @@ T   |
 T 2 |   impl Speech
 T   |   ^^^^
 T
-C TestParseStructBody_MultipleDerivedConformances@f40f526b
+C parser_type_body_034@f40f526b
 A check main.nomi
 E 1
 N 0
@@ -656,7 +656,7 @@ T   |
 T 8 |   fn speak(_d: self) -> String
 T   |                ^^^^
 T
-C TestParseStructBody_UnsupportedConformanceSpellingsRejected@1e61d99e
+C parser_type_body_035@1e61d99e
 A check main.nomi
 E 1
 N 0
@@ -674,7 +674,7 @@ T   |
 T 2 |   derives Equatable
 T   |   ^^^^^^^
 T
-C TestParseStructBody_UnsupportedConformanceSpellingsRejected@aa7014a6
+C parser_type_body_036@aa7014a6
 A check main.nomi
 E 1
 N 0
@@ -692,7 +692,7 @@ T   |
 T 2 |   derive impl Equatable
 T   |   ^^^^^^
 T
-C TestParseStructBody_WithSiblingImplBlocks@dcbe96e6
+C parser_type_body_037@dcbe96e6
 A check main.nomi
 E 1
 N 0
@@ -732,7 +732,7 @@ T   |
 T 9 |   fn speak(_d: self) -> String
 T   |                ^^^^
 T
-C TestParseTypeBody_ImplBlockPubFnRejected@4898ddee
+C parser_type_body_038@4898ddee
 A check main.nomi
 E 1
 N 0
@@ -757,7 +757,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestParseTypeBody_ImplBlockPubFnRejected@e1fc1771
+C parser_type_body_039@e1fc1771
 A check main.nomi
 E 1
 N 0
@@ -780,7 +780,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseTypeBody_NestedImplBlock@efe0f812
+C parser_type_body_040@efe0f812
 A check main.nomi
 E 1
 N 0
@@ -806,7 +806,7 @@ T   |
 T 3 |     fn speak(d: self) -> String { "woof" }
 T   |                                 ^
 T
-C TestParseTypeBody_TestItemsRejected@048f10b5
+C parser_type_body_041@048f10b5
 A check main.nomi
 E 1
 N 0
@@ -833,7 +833,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@35981e41
+C parser_type_body_042@35981e41
 A check main.nomi
 E 1
 N 0
@@ -851,7 +851,7 @@ T   |
 T 2 |     x: Int = 1 y: Int
 T   |                ^
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@a4390b6b
+C parser_type_body_043@a4390b6b
 A check main.nomi
 E 0
 N 0
@@ -865,7 +865,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@b7b12406
+C parser_type_body_044@b7b12406
 A check main.nomi
 E 1
 N 0
@@ -883,7 +883,7 @@ T   |
 T 2 |     fn name(value: self) -> String    fn other(value: self) -> String
 T   |                                       ^^
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@bee6b03c
+C parser_type_body_045@bee6b03c
 A check main.nomi
 E 1
 N 0
@@ -901,7 +901,7 @@ T   |
 T 2 |     x: Int    y: Int
 T   |               ^
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@c11790fc
+C parser_type_body_046@c11790fc
 A check main.nomi
 E 0
 N 0
@@ -915,7 +915,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@c2f1bd5a
+C parser_type_body_047@c2f1bd5a
 A check main.nomi
 E 1
 N 0
@@ -933,7 +933,7 @@ T   |
 T 2 |     x: Int    x: Int
 T   |               ^
 T
-C TestParseTypeBody_TwoItemsOnOneLineRejected@ce866d8d
+C parser_type_body_048@ce866d8d
 A check main.nomi
 E 0
 N 0
@@ -947,7 +947,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeDefBody_Refusals@35534cbc
+C parser_type_body_049@35534cbc
 A check main.nomi
 E 1
 N 0
@@ -965,7 +965,7 @@ T   |
 T 2 |     n: Int
 T   |     ^
 T
-C TestParseTypeDefBody_Refusals@3cdb7338
+C parser_type_body_050@3cdb7338
 A check main.nomi
 E 1
 N 0
@@ -993,7 +993,7 @@ T   |
 T 7 | end
 T   | ^^^
 T
-C TestParseTypeDefBody_Refusals@47b30454
+C parser_type_body_051@47b30454
 A check main.nomi
 E 1
 N 0
@@ -1009,7 +1009,7 @@ T   |
 T 1 | host type Conn
 T   | ^^^^
 T
-C TestParseTypeDefBody_Refusals@53bca484
+C parser_type_body_052@53bca484
 A check main.nomi
 E 1
 N 0
@@ -1033,7 +1033,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseTypeDefBody_Refusals@93a3dcc4
+C parser_type_body_053@93a3dcc4
 A check main.nomi
 E 1
 N 0
@@ -1053,7 +1053,7 @@ T   |
 T 1 | type Meters Int
 T   | ^^^^
 T
-C TestParseTypeDefBody_Refusals@a4f677df
+C parser_type_body_054@a4f677df
 A check main.nomi
 E 1
 N 0
@@ -1069,7 +1069,7 @@ T   |
 T 1 | subtype Sorted<T> List<T> where T: Comparable when fn xs -> True
 T   |                                               ^^^^
 T
-C TestParseTypeDefBody_Refusals@c86ae25f
+C parser_type_body_055@c86ae25f
 A check main.nomi
 E 1
 N 0
@@ -1085,7 +1085,7 @@ T   |
 T 1 | subtype Port Int when fn p -> p > 0
 T   |                  ^^^^
 T
-C TestParseTypeDefBody_Refusals@eb2a4da6
+C parser_type_body_056@eb2a4da6
 A check main.nomi
 E 1
 N 0
@@ -1110,7 +1110,7 @@ T   |
 T 4 | end
 T   | ^^^
 T
-C TestParseTypeDefBody_Refusals@f6e14060
+C parser_type_body_057@f6e14060
 A check main.nomi
 E 1
 N 0
@@ -1126,7 +1126,7 @@ T   |
 T 1 | type Id Int end when fn n -> n > 0
 T   |                 ^^^^
 T
-C TestParseTypeDef_BareFieldBodyStillRejected@f3f0de24
+C parser_type_body_058@f3f0de24
 A check main.nomi
 E 1
 N 0
@@ -1142,7 +1142,7 @@ T   |
 T 1 | type MyStruct {x: Int}
 T   |               ^
 T
-C TestParseTypeDef_BodilessUnchanged@dd88fb4f
+C parser_type_body_059@dd88fb4f
 A check main.nomi
 E 0
 N 0
@@ -1153,7 +1153,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeDef_BodyHoldsRuleAndItems@b7f245f3
+C parser_type_body_060@b7f245f3
 A check main.nomi
 E 0
 N 0
@@ -1172,7 +1172,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseTypeDef_BracesRejected@1520330f
+C parser_type_body_061@1520330f
 A check main.nomi
 E 1
 N 0
@@ -1190,7 +1190,7 @@ T   |
 T 1 | type Id Int {
 T   |             ^
 T
-C TestParseTypeDef_OpaqueDistinctWithBody@300f43ab
+C parser_type_body_062@300f43ab
 A check main.nomi
 E 1
 N 0
@@ -1213,7 +1213,7 @@ T   |
 T 1 | pub opaque type NonZeroInt Int end
 T   |                 ^^^^^^^^^^
 T
-C TestParseTypeDef_ZeroSizedWithLiteralImpl@e0f1068d
+C parser_type_body_063@e0f1068d
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestParseWhenRule_PlainDeclarationsHaveNoRule@eb82eee3
+C when_rule_001@eb82eee3
 A check main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseWhenRule_Rejections@2766f46e
+C when_rule_002@2766f46e
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | type Port Int when fn p -> p > 0
 T   |               ^^^^
 T
-C TestParseWhenRule_Rejections@2e9e1c83
+C when_rule_003@2e9e1c83
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 1 | struct Span end when fn s -> True
 T   |                 ^^^^
 T
-C TestParseWhenRule_Rejections@2eb435e0
+C when_rule_004@2eb435e0
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestParseWhenRule_Rejections@560642c1
+C when_rule_005@560642c1
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 2 |     when fn s -> True
 T   |     ^^^^
 T
-C TestParseWhenRule_Rejections@7d927aae
+C when_rule_006@7d927aae
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T   |
 T 3 |     when
 T   |     ^^^^
 T
-C TestParseWhenRule_Rejections@b2d746b4
+C when_rule_007@b2d746b4
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T   |
 T 2 |     when fn x -> True
 T   |     ^^^^
 T
-C TestParseWhenRule_Rejections@b58a26bc
+C when_rule_008@b58a26bc
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T   |
 T 2 |     when
 T   |     ^^^^
 T
-C TestParseWhenRule_Rejections@ee3e377b
+C when_rule_009@ee3e377b
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T   |
 T 3 | end when fn s -> True
 T   |     ^^^^
 T
-C TestParseWhenRule_SeveralParents@7fa91d5c
+C when_rule_010@7fa91d5c
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T   |
 T 1 | type Shape Priced and Costed end
 T   |            ^^^^^^
 T
-C TestParseWhenRule_SeveralParents@9d872388
+C when_rule_011@9d872388
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T   |
 T 1 | pub subtype PositiveInt NonNegativeInt and NonZeroInt
 T   |             ^^^^^^^^^^^
 T
-C TestParseWhenRule_StructRuleEndsTheBody@ff78187f
+C when_rule_012@ff78187f
 A check main.nomi
 E 0
 N 0
@@ -219,7 +219,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseWhenRule_StructRuleOverSeveralLines@df9cba4c
+C when_rule_013@df9cba4c
 A check main.nomi
 E 0
 N 0
@@ -238,7 +238,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseWhenRule_TypeWithLambdaRule@f1cb495d
+C when_rule_014@f1cb495d
 A check main.nomi
 E 0
 N 0
@@ -251,7 +251,7 @@ S
 S
 T ok main.nomi
 T
-C TestParseWhenRule_TypeWithNamedRule@39f2acae
+C when_rule_015@39f2acae
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 2
 failing 0
-C TestBlockImport_ABlockLocalTypeNamesIt@5ea6d7b4
+C blockimport_001@5ea6d7b4
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T Local{x: B{v: 3}}
 T
-C TestBlockImport_AnInterfaceOnlyATestImports@75b36c0e
+C blockimport_002@75b36c0e
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -85,7 +85,7 @@ T ok main.nomi :: double //! test lines 2-9
 T ok main.nomi :: an interface the test imports
 T test result: ok. 2 passed, 0 failed
 T
-C TestBlockImport_ClosesATypeCycle@7d116916
+C blockimport_003@7d116916
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T Local{x: B{a: A{n: 1}}}
 T
-C TestBlockImport_OneQualifierOfTwoFiles@20ec6580
+C blockimport_004@20ec6580
 A run main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ T null
 T ["true", "true"]
 T 2000
 T
-C TestBlockImport_ProjectFileRuns@677a2e3a
+C blockimport_005@677a2e3a
 A run main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T 60
 T
-C TestBlockImport_TypesThroughTheQualifier@10d9f504
+C blockimport_006@10d9f504
 A run main.nomi
 E 0
 N 0

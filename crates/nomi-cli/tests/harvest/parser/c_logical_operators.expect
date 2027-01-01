@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCFamilyLogicalOperatorsNameTheKeyword@005e39c2
+C c_logical_operators_001@005e39c2
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     a || { b }
 T   |       ^
 T
-C TestCFamilyLogicalOperatorsNameTheKeyword@51d948fe
+C c_logical_operators_002@51d948fe
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T   |
 T 2 |     if a || b { 1 } else { 2 }
 T   |          ^
 T
-C TestCFamilyLogicalOperatorsNameTheKeyword@54a63d9b
+C c_logical_operators_003@54a63d9b
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T   |
 T 2 |     ok = a || b
 T   |            ^
 T
-C TestCFamilyLogicalOperatorsNameTheKeyword@676da703
+C c_logical_operators_004@676da703
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T   |
 T 2 |     a && b
 T   |       ^^
 T
-C TestCFamilyLogicalOperatorsNameTheKeyword@ba2a8e02
+C c_logical_operators_005@ba2a8e02
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 2 |     a || b
 T   |       ^
 T
-C TestZeroParameterLambdasStillParse@318609c7
+C c_logical_operators_006@318609c7
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 3 |         fn -> b
 T   |         ^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:28
 T
-C TestZeroParameterLambdasStillParse@ca9a512c
+C c_logical_operators_007@ca9a512c
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRInferredBranch_CompletePrograms@02611c4a
+C irinferredbranch_001@02611c4a
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 T 2
 T other
 T
-C TestIRInferredBranch_CompletePrograms@1abdf0a4
+C irinferredbranch_002@1abdf0a4
 A run main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 T 7
 T 1
 T
-C TestIRInferredBranch_CompletePrograms@3e82d61f
+C irinferredbranch_003@3e82d61f
 A run main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ T 1
 T 2
 T 4
 T
-C TestIRInferredBranch_CompletePrograms@c134d826
+C irinferredbranch_004@c134d826
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ T 4
 T 4
 T other
 T
-C TestIRInferredBranch_CompletePrograms@de961f68
+C irinferredbranch_005@de961f68
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 T 7
 T 8
 T
-C TestIRInferredBranch_ListArmBesideASequenceArm@ca6602a2
+C irinferredbranch_006@ca6602a2
 A run entry.nomi
 E 0
 N 0

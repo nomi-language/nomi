@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRSignal_CaseArmSignalLeavesTheCallback@e01774f6
+C irsignal_001@e01774f6
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ T 1
 T 11
 T 4
 T
-C TestIRSignal_ReduceAndAdapterOutcomes@1e8c97d6
+C irsignal_002@1e8c97d6
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ T dbg line 21: until = [10, 20, 30]
 T dbg line 26: last = [1, 2, 99]
 T dbg line 31: kept = [2, 4]
 T
-C TestIRSignal_TourBreakAndContinue@39c31032
+C irsignal_003@39c31032
 A run main.nomi
 E 0
 N 0

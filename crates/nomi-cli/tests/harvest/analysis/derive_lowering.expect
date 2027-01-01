@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestLowerDerives_ConstrainedImplBlockKeepsBounds@dbbc99f2
+C derive_lowering_001@dbbc99f2
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T   |
 T 1 | struct Range<T> where T: Comparable end
 T   |        ^^^^^
 T
-C TestLowerDerives_DeriveWhereClausePropagatesToSynthImpl@232190ba
+C derive_lowering_002@232190ba
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestLowerDerives_DistinctAndZeroSizedTypeBodies@490f57fe
+C derive_lowering_003@490f57fe
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 12 |   fn from_fragments(_fragments: List<Fragment<String>>) -> String
 T    |                                      ^^^^^^^^
 T    = help: import `std::literals.Fragment`
 T
-C TestLowerDerives_ExternTypeBodyIsParseError@d4d9fffd
+C derive_lowering_004@d4d9fffd
 A check main.nomi
 E 1
 N 0
@@ -115,7 +115,7 @@ T   |
 T 5 | end
 T   | ^^^
 T
-C TestLowerDerives_GenericImplBlockPassesThrough@a1b564f8
+C derive_lowering_005@a1b564f8
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T   |
 T 5 | impl Container for Box<T> end
 T   | ^^^^
 T
-C TestLowerDerives_Idempotent@5c6d456e
+C derive_lowering_006@5c6d456e
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 6 | impl Speech for Dog
 T   | ^^^^
 T
-C TestLowerDerives_ImplBlockPassesThrough@6d14794d
+C derive_lowering_007@6d14794d
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T   |
 T 7 |   fn speak(_d: self) -> String
 T   |                ^^^^
 T
-C TestLowerDerives_ImplBlocksKeepStableOrder@60d2cafd
+C derive_lowering_008@60d2cafd
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T    |
 T 13 | impl Speech for Status
 T    | ^^^^
 T
-C TestLowerDerives_ImplReceiverPositionsAreReal@4c102645
+C derive_lowering_009@4c102645
 A check main.nomi
 E 0
 N 0
@@ -251,7 +251,7 @@ S
 S
 T ok main.nomi
 T
-C TestLowerDerives_ImplReceiverPositionsAreReal@fb411110
+C derive_lowering_010@fb411110
 A check main.nomi
 E 0
 N 0
@@ -275,7 +275,7 @@ S
 S
 T ok main.nomi
 T
-C TestLowerDerives_LoweredBlocksFollowTheirDecl@72abc145
+C derive_lowering_011@72abc145
 A check main.nomi
 E 1
 N 0
@@ -322,7 +322,7 @@ T   |
 T 6 |   fn speak(_d: self) -> String
 T   |                ^^^^
 T
-C TestLowerDerives_NestedImplPreservesGenericBounds@690e92c9
+C derive_lowering_012@690e92c9
 A check main.nomi
 E 1
 N 0
@@ -354,7 +354,7 @@ T   |
 T 6 | impl Iter for StepByRange<T, S>
 T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestLowerDerives_NoBodiesPassThrough@abe0c058
+C derive_lowering_013@abe0c058
 A check main.nomi
 E 1
 N 0
@@ -384,7 +384,7 @@ T    |
 T 15 |     1
 T    |     ^
 T
-C TestLowerDerives_TypeBodyImplIsParseError@b5e5c4fe
+C derive_lowering_014@b5e5c4fe
 A check main.nomi
 E 1
 N 0

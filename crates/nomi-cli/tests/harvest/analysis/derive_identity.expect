@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@5a87f6fc
+C derive_identity_001@5a87f6fc
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 7 | impl ToJson for User
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:13:8
 T
-C TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@98294c38
+C derive_identity_002@98294c38
 A check main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T 8 | impl ToJson for User
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:14:8
 T
-C TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@a8a49169
+C derive_identity_003@a8a49169
 A check main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ T 8 | impl json.ToJson for User
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:14:8
 T
-C TestDeriveIdentity_ADeriveBesideAHandWrittenImpl@d0064a9e
+C derive_identity_004@d0064a9e
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T 7 | impl Comparable for P
 T   | ^^^^
 T   = note: the other impl is here: main.nomi:5:8
 T
-C TestDeriveIdentity_AFilesOwnInterfaceIsOneError@eb6baccf
+C derive_identity_005@eb6baccf
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |
 T 9 | derive FromJson for User
 T   |        ^^^^^^^^
 T
-C TestDeriveIdentity_AFilesOwnInterfaceIsOneError@f160e61c
+C derive_identity_006@f160e61c
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T   |
 T 9 | derive ToJson for User
 T   |        ^^^^^^
 T
-C TestDeriveIdentity_ANonDerivableInterface@d810a236
+C derive_identity_007@d810a236
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T   |
 T 9 | derive Assertable for User
 T   |        ^^^^^^^^^^
 T
-C TestDeriveIdentity_AQualifiedInterfaceMustBeInScope@61230f51
+C derive_identity_008@61230f51
 A check main.nomi
 E 1
 N 0
@@ -230,7 +230,7 @@ T   |
 T 5 | derive json.ToJson for User
 T   |        ^^^^
 T
-C TestDeriveIdentity_AQualifiedSiblingInterfaceIsOneError@7e3b815b
+C derive_identity_009@7e3b815b
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T   |
 T 7 | derive a.ToJson for User
 T   |        ^
 T
-C TestDeriveIdentity_BesideAnImplOfASiblingsInterface@52acf177
+C derive_identity_010@52acf177
 A check main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@09399223
+C derive_identity_011@09399223
 A check main.nomi
 E 0
 N 0
@@ -310,7 +310,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@40b67820
+C derive_identity_012@40b67820
 A check main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@5df42e77
+C derive_identity_013@5df42e77
 A check main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@5fc0796d
+C derive_identity_014@5fc0796d
 A check main.nomi
 E 0
 N 0
@@ -365,7 +365,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@6ec20cfa
+C derive_identity_015@6ec20cfa
 A check main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@733a45e8
+C derive_identity_016@733a45e8
 A check main.nomi
 E 0
 N 0
@@ -401,7 +401,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@7886fa4d
+C derive_identity_017@7886fa4d
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@86b21251
+C derive_identity_018@86b21251
 A check main.nomi
 E 0
 N 0
@@ -440,7 +440,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@8d6e4a8b
+C derive_identity_019@8d6e4a8b
 A check main.nomi
 E 0
 N 0
@@ -459,7 +459,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@919411ae
+C derive_identity_020@919411ae
 A check main.nomi
 E 0
 N 0
@@ -478,7 +478,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@c600a2ed
+C derive_identity_021@c600a2ed
 A check main.nomi
 E 0
 N 0
@@ -497,7 +497,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@cea2b1a4
+C derive_identity_022@cea2b1a4
 A check main.nomi
 E 0
 N 0
@@ -514,7 +514,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@d1d3a2d1
+C derive_identity_023@d1d3a2d1
 A check main.nomi
 E 0
 N 0
@@ -531,7 +531,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@e5809e54
+C derive_identity_024@e5809e54
 A check main.nomi
 E 0
 N 0
@@ -548,7 +548,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@ea8b1ab2
+C derive_identity_025@ea8b1ab2
 A check main.nomi
 E 0
 N 0
@@ -567,7 +567,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_EveryInterfaceBareAndQualified@f6e6200e
+C derive_identity_026@f6e6200e
 A check main.nomi
 E 0
 N 0
@@ -586,7 +586,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveIdentity_QualifiedBesideALocalInterfaceOfItsName@4ac132a5
+C derive_identity_027@4ac132a5
 A check main.nomi
 E 0
 N 0

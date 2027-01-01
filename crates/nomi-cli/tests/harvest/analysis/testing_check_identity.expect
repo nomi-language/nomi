@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@0d3d4ab9
+C testing_check_identity_001@0d3d4ab9
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = testing.check<Bool>(True)
 T   |                       ^^^^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@1e4cf9b8
+C testing_check_identity_002@1e4cf9b8
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T 7 |     f: (Int) -> Result<Int, AssertionFailure> = check
 T   |                                                 ^^^^^
 T   = help: pass a function that checks a Bool, as in `fn n -> testing.check(n > 0)`
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@29620877
+C testing_check_identity_003@29620877
 A check main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T   |
 T 4 |     _ = check(5)
 T   |              ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@2e3e9931
+C testing_check_identity_004@2e3e9931
 A check main.nomi
 E 1
 N 0
@@ -91,7 +91,7 @@ T   |
 T 4 |     _ = checked(5)
 T   |                ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@31995e69
+C testing_check_identity_005@31995e69
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T 4 |     _ = [1, 2] |> Iter.map(testing.check) |> Iter.to_list()
 T   |                            ^^^^^^^^^^^^^
 T   = help: pass a function that checks a Bool, as in `fn n -> testing.check(n > 0)`
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@57303767
+C testing_check_identity_006@57303767
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 4 |     _ = testing.check(5)
 T   |                      ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@5e18f023
+C testing_check_identity_007@5e18f023
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T   |
 T 4 |     _ = t.check(5)
 T   |                ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@67c9d388
+C testing_check_identity_008@67c9d388
 A check main.nomi
 E 1
 N 0
@@ -173,7 +173,7 @@ T 4 |     _ = [1, 2] |> Iter.map(check) |> Iter.to_list()
 T   |                            ^^^^^
 T   = help: pass a function that checks a Bool, as in `fn n -> testing.check(n > 0)`
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@70970fa0
+C testing_check_identity_009@70970fa0
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T   |
 T 4 |     _ = check(5)
 T   |              ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@7e3fa7b0
+C testing_check_identity_010@7e3fa7b0
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T   |
 T 4 |     _ = 5 |> check()
 T   |                   ^
 T
-C TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects@a6a2afbb
+C testing_check_identity_011@a6a2afbb
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T   |
 T 4 |     _ = check<Bool>(True)
 T   |               ^^^^
 T
-C TestTestingCheck_AnImportedCheckIsTheKeywordForm@d62f9234
+C testing_check_identity_012@d62f9234
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestTestingCheck_TheQualifierIsStdTestingByIdentity@bf743ae7
+C testing_check_identity_013@bf743ae7
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestTestingCheck_TheQualifierIsStdTestingByIdentity@d349817d
+C testing_check_identity_014@d349817d
 A check main.nomi
 E 0
 N 0
@@ -300,7 +300,7 @@ S
 S
 T ok main.nomi
 T
-C TestTestingCheck_TheQualifierIsStdTestingByIdentity@eab04176
+C testing_check_identity_015@eab04176
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestRedundantPreludeImport_BraceItemsReportedIndividually@f3f967aa
+C redundant_prelude_imports_001@f3f967aa
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 1 | import std::comparable.{Comparable, Ordering}
 T   |                                     ^^^^^^^^
 T
-C TestRedundantPreludeImport_DiagnosticCarriesCode@a6171111
+C redundant_prelude_imports_002@a6171111
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 1 | import std::strings.String
 T   |                     ^^^^^^
 T
-C TestRedundantPreludeImport_LifecycleTypes@5f62e124
+C redundant_prelude_imports_003@5f62e124
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T   |
 T 2 | fn pass(x: Input) -> Input { x }
 T   |                            ^
 T
-C TestRedundantPreludeImport_LifecycleTypes@a0c3b416
+C redundant_prelude_imports_004@a0c3b416
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 2 | fn pass(x: Startup) -> Startup { x }
 T   |                                ^
 T
-C TestRedundantPreludeImport_LifecycleTypes@b2dab211
+C redundant_prelude_imports_005@b2dab211
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T   |
 T 2 | fn pass(x: Input) -> Input { x }
 T   |                            ^
 T
-C TestRedundantPreludeImport_LifecycleTypes@dc4d9a87
+C redundant_prelude_imports_006@dc4d9a87
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T   |
 T 2 | fn pass(x: ConcurrentScope) -> ConcurrentScope { x }
 T   |                                                ^
 T
-C TestRedundantPreludeImport_LoadBearingImportsExempt@27d73685
+C redundant_prelude_imports_007@27d73685
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantPreludeImport_LoadBearingImportsExempt@5daa0ac4
+C redundant_prelude_imports_008@5daa0ac4
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T    |
 T 15 |   end
 T    |      ^
 T
-C TestRedundantPreludeImport_LoadBearingImportsExempt@b215a7af
+C redundant_prelude_imports_009@b215a7af
 A check main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantPreludeImport_LoadBearingImportsExempt@da31f583
+C redundant_prelude_imports_010@da31f583
 A check main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantPreludeImport_LoadBearingImportsExempt@fba04550
+C redundant_prelude_imports_011@fba04550
 A check main.nomi
 E 0
 N 0
@@ -220,7 +220,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantPreludeImport_SelfItemUnderPreludeType@2aa5aa7b
+C redundant_prelude_imports_012@2aa5aa7b
 A check main.nomi
 E 1
 N 0
@@ -246,7 +246,7 @@ T   |
 T 1 | import std::option.Option.{self, None}
 T   |                            ^^^^
 T
-C TestRedundantPreludeImport_StdlibExempt@70318f65
+C redundant_prelude_imports_013@70318f65
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 1 | import std::iter.Iter
 T   |                  ^^^^
 T
-C TestRedundantPreludeImport_UsedNameStillReported@2438e3ab
+C redundant_prelude_imports_014@2438e3ab
 A check main.nomi
 E 1
 N 0

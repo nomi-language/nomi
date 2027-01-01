@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestOptionFrom_ALocalSourceAdmitsAForeignTarget@6500df6e
+C option_from_001@6500df6e
 A check main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_AssignabilityComesFirst@c767eb6d
+C option_from_002@c767eb6d
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ok main.nomi
 T
-C TestOptionFrom_NoImplIsTheMismatch@32002950
+C option_from_003@32002950
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T    |
 T 49 |     n = try io()
 T    |         ^^^
 T
-C TestOptionFrom_NoImplIsTheMismatch@709bde1c
+C option_from_004@709bde1c
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T 53 |     n = try code()
 T    |         ^^^
 T    = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestOptionFrom_NoImplIsTheMismatch@b69af447
+C option_from_005@b69af447
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T    |
 T 53 |     r: Result<Int, ApiError> = g()
 T    |                                ^^^
 T
-C TestOptionFrom_NoImplIsTheMismatch@d2bdec2b
+C option_from_006@d2bdec2b
 A check main.nomi
 E 1
 N 0
@@ -377,7 +377,7 @@ T    |
 T 53 |     n = try disk(True)
 T    |         ^^^
 T
-C TestOptionFrom_NoImplIsTheMismatch@de8f8232
+C option_from_007@de8f8232
 A check main.nomi
 E 1
 N 0
@@ -449,7 +449,7 @@ T 54 |     n = try disk(True)
 T    |         ^^^
 T    = help: wrap the error in `Wrapped.Disk`: `|> try Result.map_err(Wrapped.Disk)`
 T
-C TestOptionFrom_TheImplConverts@4b93699d
+C option_from_008@4b93699d
 A check main.nomi
 E 0
 N 0

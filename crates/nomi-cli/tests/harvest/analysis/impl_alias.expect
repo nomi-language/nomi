@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestImplAlias_AProgramInterfaceNamedLikeStdsIsNotStds@da227a27
+C impl_alias_001@da227a27
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T 23 |     io.print(std_text(P{x: 2}))
 T    |              ^^^^^^^^
 T    = help: write an `impl localize.Localize for P` block with `fn localize(value: P, locale: Locale) -> String`
 T
-C TestImplAlias_AProgramInterfaceUnderAnotherName@cac25fc1
+C impl_alias_002@cac25fc1
 A check main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplAlias_AReleaseImplUnderAnotherNameHoldsItsAcquisitions@632935d8
+C impl_alias_003@632935d8
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T   |
 T 7 |     l = lock()
 T   |     ^
 T
-C TestImplAlias_AReleaseImplUnderAnotherNameHoldsItsAcquisitions@9af10a3e
+C impl_alias_004@9af10a3e
 A check main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplAlias_TwoNamesOfOneInterfaceAreADuplicateImpl@487fa70d
+C impl_alias_005@487fa70d
 A check main.nomi
 E 1
 N 0

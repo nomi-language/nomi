@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestLocaleLiteral_InvalidTagIsACompileError@4f50f852
+C locale_literal_001@4f50f852
 A run main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     _ = Locale"pt_BR"
 T   |         ^^^^^^^^^^^^^
 T
-C TestLocaleLiteral_InvalidTagIsACompileError@7ff51563
+C locale_literal_002@7ff51563
 A run main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T   |
 T 2 |     _ = Locale``
 T   |         ^^^^^^^^
 T
-C TestLocaleLiteral_InvalidTagIsACompileError@8ed4c653
+C locale_literal_003@8ed4c653
 A run main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T   |
 T 2 |     _ = Locale"en--US"
 T   |         ^^^^^^^^^^^^^^
 T
-C TestLocaleLiteral_InvalidTagIsACompileError@ea375e30
+C locale_literal_004@ea375e30
 A run main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 |     _ = Locale"xx"
 T   |         ^^^^^^^^^^
 T
-C TestLocaleLiteral_IsItsCanonicalLocale@ef6f4194
+C locale_literal_005@ef6f4194
 A run main.nomi
 E 0
 N 0

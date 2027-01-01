@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestVMCrossModuleDistinctArguments@eebb89d9
+C vmvariantargs_001@eebb89d9
 A run forward.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S end
 S
 S
 T
-C TestVMTagOnlyEnumArgumentsAndForwarding@c14574a6
+C vmvariantargs_002@c14574a6
 A run signals.nomi
 E 0
 N 0

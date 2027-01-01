@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 152
 declared-cases 0
 failing 0
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@12f3a6bb
+C reserved_names_001@12f3a6bb
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 1 | pub struct Hashable
 T   |            ^^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@31cf5d3d
+C reserved_names_002@31cf5d3d
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   |
 T 1 | pub struct True
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@35d608e8
+C reserved_names_003@35d608e8
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T   |
 T 1 | pub struct Ordering
 T   |            ^^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@3be34529
+C reserved_names_004@3be34529
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T   |
 T 1 | pub struct Vector
 T   |            ^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@413d0989
+C reserved_names_005@413d0989
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T   |
 T 1 | pub struct Option
 T   |            ^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@4aeef8d5
+C reserved_names_006@4aeef8d5
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T   |
 T 1 | pub struct False
 T   |            ^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@4e11c9b9
+C reserved_names_007@4e11c9b9
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T   |
 T 1 | pub struct String
 T   |            ^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@5b5d5b2f
+C reserved_names_008@5b5d5b2f
 A check main.nomi
 E 1
 N 0
@@ -182,7 +182,7 @@ T   |
 T 1 | pub struct Equatable
 T   |            ^^^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@684ff171
+C reserved_names_009@684ff171
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T   |
 T 1 | pub struct Infallible
 T   |            ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@68639c96
+C reserved_names_010@68639c96
 A check main.nomi
 E 1
 N 0
@@ -226,7 +226,7 @@ T   |
 T 1 | pub struct Int
 T   |            ^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@72d8a71f
+C reserved_names_011@72d8a71f
 A check main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T   |
 T 1 | pub struct Some
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@7c57a40e
+C reserved_names_012@7c57a40e
 A check main.nomi
 E 1
 N 0
@@ -270,7 +270,7 @@ T   |
 T 1 | pub struct Unit
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@95f6e1ba
+C reserved_names_013@95f6e1ba
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 1 | pub struct Float
 T   |            ^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@aa73c8b4
+C reserved_names_014@aa73c8b4
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T   |
 T 1 | pub struct Err
 T   |            ^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@ab01bbae
+C reserved_names_015@ab01bbae
 A check main.nomi
 E 1
 N 0
@@ -336,7 +336,7 @@ T   |
 T 1 | pub struct Map
 T   |            ^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@afe785a0
+C reserved_names_016@afe785a0
 A check main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T   |
 T 1 | pub struct Startup
 T   |            ^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@b0d5e400
+C reserved_names_017@b0d5e400
 A check main.nomi
 E 1
 N 0
@@ -380,7 +380,7 @@ T   |
 T 1 | pub struct None
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@b2cb87d9
+C reserved_names_018@b2cb87d9
 A check main.nomi
 E 1
 N 0
@@ -402,7 +402,7 @@ T   |
 T 1 | pub struct Ok
 T   |            ^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@b4aeec8a
+C reserved_names_019@b4aeec8a
 A check main.nomi
 E 1
 N 0
@@ -424,7 +424,7 @@ T   |
 T 1 | pub struct Debug
 T   |            ^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@bea6c23e
+C reserved_names_020@bea6c23e
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T   |
 T 1 | pub struct Range
 T   |            ^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@c15418d6
+C reserved_names_021@c15418d6
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T   |
 T 1 | pub struct Display
 T   |            ^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@db227a9c
+C reserved_names_022@db227a9c
 A check main.nomi
 E 1
 N 0
@@ -490,7 +490,7 @@ T   |
 T 1 | pub struct Result
 T   |            ^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@dc1c54b4
+C reserved_names_023@dc1c54b4
 A check main.nomi
 E 1
 N 0
@@ -512,7 +512,7 @@ T   |
 T 1 | pub struct List
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@ee7ce73b
+C reserved_names_024@ee7ce73b
 A check main.nomi
 E 1
 N 0
@@ -534,7 +534,7 @@ T   |
 T 1 | pub struct Bool
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@f8ecbaed
+C reserved_names_025@f8ecbaed
 A check main.nomi
 E 1
 N 0
@@ -556,7 +556,7 @@ T   |
 T 1 | pub struct Set
 T   |            ^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@fabbc9f7
+C reserved_names_026@fabbc9f7
 A check main.nomi
 E 1
 N 0
@@ -578,7 +578,7 @@ T   |
 T 1 | pub struct ConcurrentScope
 T   |            ^^^^^^^^^^^^^^^
 T
-C TestCheckReservedTypeName_BroadenedSetFromPrelude@fb948a20
+C reserved_names_027@fb948a20
 A check main.nomi
 E 1
 N 0
@@ -600,7 +600,7 @@ T   |
 T 1 | pub struct Comparable
 T   |            ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@01a59cae
+C reserved_names_028@01a59cae
 A check main.nomi
 E 1
 N 0
@@ -622,7 +622,7 @@ T   |
 T 1 | interface Some
 T   |           ^^^^
 T
-C TestCheckReservedTypeName_InABody@056930ee
+C reserved_names_029@056930ee
 A check main.nomi
 E 1
 N 0
@@ -644,7 +644,7 @@ T   |
 T 1 | interface Range
 T   |           ^^^^^
 T
-C TestCheckReservedTypeName_InABody@0a3afde2
+C reserved_names_030@0a3afde2
 A check main.nomi
 E 1
 N 0
@@ -666,7 +666,7 @@ T   |
 T 2 |     enum Display
 T   |          ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@0b78994e
+C reserved_names_031@0b78994e
 A check main.nomi
 E 1
 N 0
@@ -687,7 +687,7 @@ T   |
 T 2 |     interface Range
 T   |               ^^^^^
 T
-C TestCheckReservedTypeName_InABody@0f698c33
+C reserved_names_032@0f698c33
 A check main.nomi
 E 1
 N 0
@@ -707,7 +707,7 @@ T   |
 T 1 | type Display Int end
 T   |      ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@1185dce1
+C reserved_names_033@1185dce1
 A check main.nomi
 E 1
 N 0
@@ -729,7 +729,7 @@ T   |
 T 2 |     enum Range
 T   |          ^^^^^
 T
-C TestCheckReservedTypeName_InABody@1ba9c2e1
+C reserved_names_034@1ba9c2e1
 A check main.nomi
 E 1
 N 0
@@ -748,7 +748,7 @@ T   |
 T 2 |     type Display Int end
 T   |          ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@1d04da8c
+C reserved_names_035@1d04da8c
 A check main.nomi
 E 1
 N 0
@@ -771,7 +771,7 @@ T   |
 T 1 | enum Noun
 T   |      ^^^^
 T
-C TestCheckReservedTypeName_InABody@1e1e2a36
+C reserved_names_036@1e1e2a36
 A check main.nomi
 E 1
 N 0
@@ -792,7 +792,7 @@ T   |
 T 2 |     struct Some
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_InABody@21d56b81
+C reserved_names_037@21d56b81
 A check main.nomi
 E 1
 N 0
@@ -812,7 +812,7 @@ T   |
 T 1 | type Range Int end
 T   |      ^^^^^
 T
-C TestCheckReservedTypeName_InABody@25735cc9
+C reserved_names_038@25735cc9
 A check main.nomi
 E 1
 N 0
@@ -832,7 +832,7 @@ T   |
 T 1 | typealias Some Int
 T   |           ^^^^
 T
-C TestCheckReservedTypeName_InABody@29c875c7
+C reserved_names_039@29c875c7
 A check main.nomi
 E 0
 N 0
@@ -855,7 +855,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_InABody@2c9e968a
+C reserved_names_040@2c9e968a
 A check main.nomi
 E 1
 N 0
@@ -878,7 +878,7 @@ T   |
 T 1 | enum Display
 T   |      ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@2d474046
+C reserved_names_041@2d474046
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T   |
 T 2 |     struct Noun
 T   |            ^^^^
 T
-C TestCheckReservedTypeName_InABody@30731259
+C reserved_names_042@30731259
 A check main.nomi
 E 1
 N 0
@@ -921,7 +921,7 @@ T   |
 T 1 | struct Range
 T   |        ^^^^^
 T
-C TestCheckReservedTypeName_InABody@36a4c0ea
+C reserved_names_043@36a4c0ea
 A check main.nomi
 E 1
 N 0
@@ -942,7 +942,7 @@ T   |
 T 2 |     struct Display
 T   |            ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@38a2bdb9
+C reserved_names_044@38a2bdb9
 A check main.nomi
 E 1
 N 0
@@ -962,7 +962,7 @@ T   |
 T 1 | type String Int end
 T   |      ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@38d45746
+C reserved_names_045@38d45746
 A check main.nomi
 E 1
 N 0
@@ -981,7 +981,7 @@ T   |
 T 2 |     typealias Some Int
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_InABody@39029c64
+C reserved_names_046@39029c64
 A check main.nomi
 E 1
 N 0
@@ -1003,7 +1003,7 @@ T   |
 T 1 | struct Noun
 T   |        ^^^^
 T
-C TestCheckReservedTypeName_InABody@3be66290
+C reserved_names_047@3be66290
 A check main.nomi
 E 1
 N 0
@@ -1022,7 +1022,7 @@ T   |
 T 2 |     type Some Int end
 T   |          ^^^^
 T
-C TestCheckReservedTypeName_InABody@407cb615
+C reserved_names_048@407cb615
 A check main.nomi
 E 1
 N 0
@@ -1041,7 +1041,7 @@ T   |
 T 2 |     typealias String Int
 T   |               ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@45128532
+C reserved_names_049@45128532
 A check main.nomi
 E 1
 N 0
@@ -1064,7 +1064,7 @@ T   |
 T 1 | enum String
 T   |      ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@4b5ea838
+C reserved_names_050@4b5ea838
 A check main.nomi
 E 1
 N 0
@@ -1084,7 +1084,7 @@ T   |
 T 1 | typealias Display Int
 T   |           ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@565feb8d
+C reserved_names_051@565feb8d
 A check main.nomi
 E 1
 N 0
@@ -1103,7 +1103,7 @@ T   |
 T 2 |     type Noun Int end
 T   |          ^^^^
 T
-C TestCheckReservedTypeName_InABody@5a2d94fe
+C reserved_names_052@5a2d94fe
 A check main.nomi
 E 1
 N 0
@@ -1124,7 +1124,7 @@ T   |
 T 2 |     interface String
 T   |               ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@5b72d41e
+C reserved_names_053@5b72d41e
 A check main.nomi
 E 1
 N 0
@@ -1146,7 +1146,7 @@ T   |
 T 1 | struct Display
 T   |        ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@5dc7ff19
+C reserved_names_054@5dc7ff19
 A check main.nomi
 E 1
 N 0
@@ -1168,7 +1168,7 @@ T   |
 T 1 | interface Noun
 T   |           ^^^^
 T
-C TestCheckReservedTypeName_InABody@636fc16a
+C reserved_names_055@636fc16a
 A check main.nomi
 E 0
 N 0
@@ -1194,7 +1194,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_InABody@64c057fe
+C reserved_names_056@64c057fe
 A check main.nomi
 E 1
 N 0
@@ -1214,7 +1214,7 @@ T   |
 T 1 | type Some Int end
 T   |      ^^^^
 T
-C TestCheckReservedTypeName_InABody@6617bb61
+C reserved_names_057@6617bb61
 A check main.nomi
 E 1
 N 0
@@ -1235,7 +1235,7 @@ T   |
 T 2 |     interface Display
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@68b1cb3d
+C reserved_names_058@68b1cb3d
 A check main.nomi
 E 1
 N 0
@@ -1257,7 +1257,7 @@ T   |
 T 1 | interface String
 T   |           ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@70d6ff0d
+C reserved_names_059@70d6ff0d
 A check main.nomi
 E 1
 N 0
@@ -1276,7 +1276,7 @@ T   |
 T 2 |     typealias Range Int
 T   |               ^^^^^
 T
-C TestCheckReservedTypeName_InABody@738b77b2
+C reserved_names_060@738b77b2
 A check main.nomi
 E 1
 N 0
@@ -1298,7 +1298,7 @@ T   |
 T 1 | interface Decimal
 T   |           ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@7f80d248
+C reserved_names_061@7f80d248
 A check main.nomi
 E 1
 N 0
@@ -1320,7 +1320,7 @@ T   |
 T 2 |     enum Decimal
 T   |          ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@81120eda
+C reserved_names_062@81120eda
 A check main.nomi
 E 1
 N 0
@@ -1340,7 +1340,7 @@ T   |
 T 1 | typealias String Int
 T   |           ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@88ecf06c
+C reserved_names_063@88ecf06c
 A check main.nomi
 E 1
 N 0
@@ -1360,7 +1360,7 @@ T   |
 T 1 | typealias Range Int
 T   |           ^^^^^
 T
-C TestCheckReservedTypeName_InABody@8ad77f86
+C reserved_names_064@8ad77f86
 A check main.nomi
 E 1
 N 0
@@ -1380,7 +1380,7 @@ T   |
 T 1 | type Decimal Int end
 T   |      ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@8ff6bd39
+C reserved_names_065@8ff6bd39
 A check main.nomi
 E 1
 N 0
@@ -1400,7 +1400,7 @@ T   |
 T 1 | type Noun Int end
 T   |      ^^^^
 T
-C TestCheckReservedTypeName_InABody@9054d9b4
+C reserved_names_066@9054d9b4
 A check main.nomi
 E 1
 N 0
@@ -1419,7 +1419,7 @@ T   |
 T 2 |     typealias Noun Int
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_InABody@95373f0d
+C reserved_names_067@95373f0d
 A check main.nomi
 E 1
 N 0
@@ -1440,7 +1440,7 @@ T   |
 T 2 |     interface Noun
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_InABody@9737035c
+C reserved_names_068@9737035c
 A check main.nomi
 E 1
 N 0
@@ -1462,7 +1462,7 @@ T   |
 T 2 |     enum String
 T   |          ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@98222265
+C reserved_names_069@98222265
 A check main.nomi
 E 1
 N 0
@@ -1483,7 +1483,7 @@ T   |
 T 2 |     struct Range
 T   |            ^^^^^
 T
-C TestCheckReservedTypeName_InABody@99ce3fb7
+C reserved_names_070@99ce3fb7
 A check main.nomi
 E 1
 N 0
@@ -1502,7 +1502,7 @@ T   |
 T 2 |     type String Int end
 T   |          ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@9b28fa2e
+C reserved_names_071@9b28fa2e
 A check main.nomi
 E 1
 N 0
@@ -1524,7 +1524,7 @@ T   |
 T 1 | struct String
 T   |        ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@a542853f
+C reserved_names_072@a542853f
 A check main.nomi
 E 1
 N 0
@@ -1543,7 +1543,7 @@ T   |
 T 2 |     type Range Int end
 T   |          ^^^^^
 T
-C TestCheckReservedTypeName_InABody@a6e2f11a
+C reserved_names_073@a6e2f11a
 A check main.nomi
 E 1
 N 0
@@ -1564,7 +1564,7 @@ T   |
 T 2 |     struct Decimal
 T   |            ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@ae28f731
+C reserved_names_074@ae28f731
 A check main.nomi
 E 1
 N 0
@@ -1583,7 +1583,7 @@ T   |
 T 2 |     type Decimal Int end
 T   |          ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@ae8bb9dc
+C reserved_names_075@ae8bb9dc
 A check main.nomi
 E 1
 N 0
@@ -1605,7 +1605,7 @@ T   |
 T 2 |     enum Noun
 T   |          ^^^^
 T
-C TestCheckReservedTypeName_InABody@ba908744
+C reserved_names_076@ba908744
 A check main.nomi
 E 1
 N 0
@@ -1627,7 +1627,7 @@ T   |
 T 1 | struct Decimal
 T   |        ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@bcf56eba
+C reserved_names_077@bcf56eba
 A check main.nomi
 E 1
 N 0
@@ -1650,7 +1650,7 @@ T   |
 T 1 | enum Range
 T   |      ^^^^^
 T
-C TestCheckReservedTypeName_InABody@bd051e2f
+C reserved_names_078@bd051e2f
 A check main.nomi
 E 1
 N 0
@@ -1672,7 +1672,7 @@ T   |
 T 1 | interface Display
 T   |           ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@c5c809f0
+C reserved_names_079@c5c809f0
 A check main.nomi
 E 1
 N 0
@@ -1692,7 +1692,7 @@ T   |
 T 1 | typealias Decimal Int
 T   |           ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@d0bfe83a
+C reserved_names_080@d0bfe83a
 A check main.nomi
 E 1
 N 0
@@ -1713,7 +1713,7 @@ T   |
 T 2 |     interface Decimal
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@d10806bf
+C reserved_names_081@d10806bf
 A check main.nomi
 E 1
 N 0
@@ -1736,7 +1736,7 @@ T   |
 T 1 | enum Some
 T   |      ^^^^
 T
-C TestCheckReservedTypeName_InABody@d1680295
+C reserved_names_082@d1680295
 A check main.nomi
 E 0
 N 0
@@ -1753,7 +1753,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_InABody@d475bb4c
+C reserved_names_083@d475bb4c
 A check main.nomi
 E 1
 N 0
@@ -1775,7 +1775,7 @@ T   |
 T 2 |     enum Some
 T   |          ^^^^
 T
-C TestCheckReservedTypeName_InABody@d4fadb85
+C reserved_names_084@d4fadb85
 A check main.nomi
 E 0
 N 0
@@ -1792,7 +1792,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_InABody@da7d12fc
+C reserved_names_085@da7d12fc
 A check main.nomi
 E 1
 N 0
@@ -1813,7 +1813,7 @@ T   |
 T 2 |     struct String
 T   |            ^^^^^^
 T
-C TestCheckReservedTypeName_InABody@dca11651
+C reserved_names_086@dca11651
 A check main.nomi
 E 1
 N 0
@@ -1836,7 +1836,7 @@ T   |
 T 1 | enum Decimal
 T   |      ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@e71fac60
+C reserved_names_087@e71fac60
 A check main.nomi
 E 1
 N 0
@@ -1857,7 +1857,7 @@ T   |
 T 2 |     interface Some
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_InABody@f160eeb8
+C reserved_names_088@f160eeb8
 A check main.nomi
 E 1
 N 0
@@ -1876,7 +1876,7 @@ T   |
 T 2 |     typealias Display Int
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@f17b712b
+C reserved_names_089@f17b712b
 A check main.nomi
 E 1
 N 0
@@ -1896,7 +1896,7 @@ T   |
 T 1 | typealias Noun Int
 T   |           ^^^^
 T
-C TestCheckReservedTypeName_InABody@f7dd4047
+C reserved_names_090@f7dd4047
 A check main.nomi
 E 0
 N 0
@@ -1919,7 +1919,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_InABody@faab4b0f
+C reserved_names_091@faab4b0f
 A check main.nomi
 E 1
 N 0
@@ -1938,7 +1938,7 @@ T   |
 T 2 |     typealias Decimal Int
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_InABody@fcbcbe3d
+C reserved_names_092@fcbcbe3d
 A check main.nomi
 E 1
 N 0
@@ -1960,7 +1960,7 @@ T   |
 T 1 | struct Some
 T   |        ^^^^
 T
-C TestCheckReservedTypeName_InterfaceRemedyIsFollowable@6a21cffe
+C reserved_names_093@6a21cffe
 A check main.nomi
 E 1
 N 0
@@ -1978,7 +1978,7 @@ T   |
 T 1 | pub interface Display
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@0b565624
+C reserved_names_094@0b565624
 A check main.nomi
 E 0
 N 0
@@ -1991,7 +1991,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@3bf66758
+C reserved_names_095@3bf66758
 A check main.nomi
 E 0
 N 0
@@ -2004,7 +2004,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@3c3ab6d3
+C reserved_names_096@3c3ab6d3
 A check main.nomi
 E 0
 N 0
@@ -2017,7 +2017,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@53926dec
+C reserved_names_097@53926dec
 A check main.nomi
 E 0
 N 0
@@ -2030,7 +2030,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@59ed5208
+C reserved_names_098@59ed5208
 A check main.nomi
 E 0
 N 0
@@ -2043,7 +2043,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@c9e4a69e
+C reserved_names_099@c9e4a69e
 A check main.nomi
 E 0
 N 0
@@ -2056,7 +2056,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@db545c07
+C reserved_names_100@db545c07
 A check main.nomi
 E 0
 N 0
@@ -2069,7 +2069,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeInterfacesAllowed@ea60c75e
+C reserved_names_101@ea60c75e
 A check main.nomi
 E 0
 N 0
@@ -2082,7 +2082,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@068a9ae0
+C reserved_names_102@068a9ae0
 A check main.nomi
 E 0
 N 0
@@ -2099,7 +2099,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@0e3b8409
+C reserved_names_103@0e3b8409
 A check main.nomi
 E 0
 N 0
@@ -2116,7 +2116,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@11f9f898
+C reserved_names_104@11f9f898
 A check main.nomi
 E 0
 N 0
@@ -2133,7 +2133,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@1dd9cd82
+C reserved_names_105@1dd9cd82
 A check main.nomi
 E 0
 N 0
@@ -2150,7 +2150,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@3daa1304
+C reserved_names_106@3daa1304
 A check main.nomi
 E 0
 N 0
@@ -2167,7 +2167,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@4474e230
+C reserved_names_107@4474e230
 A check main.nomi
 E 0
 N 0
@@ -2184,7 +2184,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@4de79de3
+C reserved_names_108@4de79de3
 A check main.nomi
 E 0
 N 0
@@ -2201,7 +2201,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@68cfa1ff
+C reserved_names_109@68cfa1ff
 A check main.nomi
 E 0
 N 0
@@ -2218,7 +2218,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@6bcb10d6
+C reserved_names_110@6bcb10d6
 A check main.nomi
 E 0
 N 0
@@ -2235,7 +2235,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@989806ba
+C reserved_names_111@989806ba
 A check main.nomi
 E 1
 N 0
@@ -2257,7 +2257,7 @@ T   |
 T 1 | pub struct io.Error
 T   |            ^^
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@ae3b9a2e
+C reserved_names_112@ae3b9a2e
 A check main.nomi
 E 0
 N 0
@@ -2274,7 +2274,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@b16b9322
+C reserved_names_113@b16b9322
 A check main.nomi
 E 0
 N 0
@@ -2291,7 +2291,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@b9376ab5
+C reserved_names_114@b9376ab5
 A check main.nomi
 E 0
 N 0
@@ -2308,7 +2308,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@ccfaca7a
+C reserved_names_115@ccfaca7a
 A check main.nomi
 E 0
 N 0
@@ -2325,7 +2325,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@d11c5a45
+C reserved_names_116@d11c5a45
 A check main.nomi
 E 0
 N 0
@@ -2342,7 +2342,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@d915a965
+C reserved_names_117@d915a965
 A check main.nomi
 E 0
 N 0
@@ -2359,7 +2359,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@e243b8a3
+C reserved_names_118@e243b8a3
 A check main.nomi
 E 0
 N 0
@@ -2376,7 +2376,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@e308f042
+C reserved_names_119@e308f042
 A check main.nomi
 E 0
 N 0
@@ -2393,7 +2393,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_NonPreludeNamesAllowed@e4a5dd18
+C reserved_names_120@e4a5dd18
 A check main.nomi
 E 0
 N 0
@@ -2410,7 +2410,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@0e8d712f
+C reserved_names_121@0e8d712f
 A check main.nomi
 E 1
 N 0
@@ -2428,7 +2428,7 @@ T   |
 T 1 | pub interface Release
 T   |               ^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@155cc4f9
+C reserved_names_122@155cc4f9
 A check main.nomi
 E 1
 N 0
@@ -2446,7 +2446,7 @@ T   |
 T 1 | pub interface Hashable
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@18769ed9
+C reserved_names_123@18769ed9
 A check main.nomi
 E 1
 N 0
@@ -2464,7 +2464,7 @@ T   |
 T 1 | pub interface Struct
 T   |               ^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@2453a5d5
+C reserved_names_124@2453a5d5
 A check main.nomi
 E 1
 N 0
@@ -2482,7 +2482,7 @@ T   |
 T 1 | pub interface From
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@4769588c
+C reserved_names_125@4769588c
 A check main.nomi
 E 1
 N 0
@@ -2500,7 +2500,7 @@ T   |
 T 1 | pub interface Iter
 T   |               ^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@4902d65b
+C reserved_names_126@4902d65b
 A check main.nomi
 E 1
 N 0
@@ -2518,7 +2518,7 @@ T   |
 T 1 | pub interface Subtract
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@503a9ab2
+C reserved_names_127@503a9ab2
 A check main.nomi
 E 1
 N 0
@@ -2536,7 +2536,7 @@ T   |
 T 1 | pub interface Discrete
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@6214b765
+C reserved_names_128@6214b765
 A check main.nomi
 E 1
 N 0
@@ -2554,7 +2554,7 @@ T   |
 T 1 | pub interface Contains
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@67446dc8
+C reserved_names_129@67446dc8
 A check main.nomi
 E 1
 N 0
@@ -2572,7 +2572,7 @@ T   |
 T 1 | pub interface Productable
 T   |               ^^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@72384dcc
+C reserved_names_130@72384dcc
 A check main.nomi
 E 1
 N 0
@@ -2590,7 +2590,7 @@ T   |
 T 1 | pub interface Comparable
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@74a1b98f
+C reserved_names_131@74a1b98f
 A check main.nomi
 E 1
 N 0
@@ -2608,7 +2608,7 @@ T   |
 T 1 | pub interface BitwiseOr
 T   |               ^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@839af0e2
+C reserved_names_132@839af0e2
 A check main.nomi
 E 1
 N 0
@@ -2626,7 +2626,7 @@ T   |
 T 1 | pub interface BitwiseXor
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@8a0db34a
+C reserved_names_133@8a0db34a
 A check main.nomi
 E 1
 N 0
@@ -2644,7 +2644,7 @@ T   |
 T 1 | pub interface Variants
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@8f272a0a
+C reserved_names_134@8f272a0a
 A check main.nomi
 E 1
 N 0
@@ -2662,7 +2662,7 @@ T   |
 T 1 | pub interface Remainder
 T   |               ^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@8ff779f8
+C reserved_names_135@8ff779f8
 A check main.nomi
 E 1
 N 0
@@ -2680,7 +2680,7 @@ T   |
 T 1 | pub interface Multiply
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@94a91c07
+C reserved_names_136@94a91c07
 A check main.nomi
 E 1
 N 0
@@ -2698,7 +2698,7 @@ T   |
 T 1 | pub interface ShiftLeft
 T   |               ^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@97861c28
+C reserved_names_137@97861c28
 A check main.nomi
 E 1
 N 0
@@ -2716,7 +2716,7 @@ T   |
 T 1 | pub interface Debug
 T   |               ^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@9cbdda98
+C reserved_names_138@9cbdda98
 A check main.nomi
 E 1
 N 0
@@ -2734,7 +2734,7 @@ T   |
 T 1 | pub interface Divide
 T   |               ^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@9d467cc0
+C reserved_names_139@9d467cc0
 A check main.nomi
 E 1
 N 0
@@ -2752,7 +2752,7 @@ T   |
 T 1 | pub interface Summable
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@a561983c
+C reserved_names_140@a561983c
 A check main.nomi
 E 1
 N 0
@@ -2770,7 +2770,7 @@ T   |
 T 1 | pub interface ShiftRight
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@b472bb89
+C reserved_names_141@b472bb89
 A check main.nomi
 E 1
 N 0
@@ -2788,7 +2788,7 @@ T   |
 T 1 | pub interface BitwiseAnd
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@b6c66b71
+C reserved_names_142@b6c66b71
 A check main.nomi
 E 1
 N 0
@@ -2806,7 +2806,7 @@ T   |
 T 1 | pub interface Distinct
 T   |               ^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@ba968f43
+C reserved_names_143@ba968f43
 A check main.nomi
 E 1
 N 0
@@ -2824,7 +2824,7 @@ T   |
 T 1 | pub interface Commit
 T   |               ^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@e0ebcc46
+C reserved_names_144@e0ebcc46
 A check main.nomi
 E 1
 N 0
@@ -2842,7 +2842,7 @@ T   |
 T 1 | pub interface Equatable
 T   |               ^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@e4492322
+C reserved_names_145@e4492322
 A check main.nomi
 E 1
 N 0
@@ -2860,7 +2860,7 @@ T   |
 T 1 | pub interface BitwiseNot
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@e87d0902
+C reserved_names_146@e87d0902
 A check main.nomi
 E 1
 N 0
@@ -2878,7 +2878,7 @@ T   |
 T 1 | pub interface Steppable
 T   |               ^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@f165a0cb
+C reserved_names_147@f165a0cb
 A check main.nomi
 E 1
 N 0
@@ -2896,7 +2896,7 @@ T   |
 T 1 | pub interface Averageable
 T   |               ^^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@fb288393
+C reserved_names_148@fb288393
 A check main.nomi
 E 1
 N 0
@@ -2914,7 +2914,7 @@ T   |
 T 1 | pub interface Add
 T   |               ^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceNames@fc5ced1c
+C reserved_names_149@fc5ced1c
 A check main.nomi
 E 1
 N 0
@@ -2932,7 +2932,7 @@ T   |
 T 1 | pub interface OptionFrom
 T   |               ^^^^^^^^^^
 T
-C TestCheckReservedTypeName_PreludeInterfaceSetIsExactlyWhatPreludeInjects@53f48bcb
+C reserved_names_150@53f48bcb
 A check main.nomi
 E 0
 N 0
@@ -2945,7 +2945,7 @@ S
 S
 T ok main.nomi
 T
-C TestReservedInterfaceName_ClosesAStaticToRuntimeSoundnessGap@8a3f19ac
+C reserved_names_151@8a3f19ac
 A check main.nomi
 E 1
 N 0
@@ -2972,7 +2972,7 @@ T 10 |   _s = show(Point{ x: 1 })
 T    |        ^^^^
 T    = help: add `derive Display` to `Point` or write an `impl Display for Point` block with `fn to_string(value: Point) -> String`
 T
-C TestReservedInterfaceName_ClosesAStaticToRuntimeSoundnessGap@a1d2c206
+C reserved_names_152@a1d2c206
 A check main.nomi
 E 1
 N 0

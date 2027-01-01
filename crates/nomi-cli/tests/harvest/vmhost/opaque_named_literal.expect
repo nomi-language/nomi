@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestOpaque_ANamedCollectionLiteralIsPrivateToItsFile@0d85a8ea
+C opaque_named_literal_001@0d85a8ea
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T (<opaque Ids>, <opaque Kvs>, <opaque Kvs>, <opaque Path>, <opaque Tags>)
 T
-C TestOpaque_ANamedCollectionLiteralIsPrivateToItsFile@b150800f
+C opaque_named_literal_002@b150800f
 A run main.nomi
 E 1
 N 0

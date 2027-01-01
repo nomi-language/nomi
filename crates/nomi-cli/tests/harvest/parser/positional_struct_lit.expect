@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestPositionalStructLit_ParseErrors@0e567ca1
+C positional_struct_lit_001@0e567ca1
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | Point{=}
 T   |       ^
 T
-C TestPositionalStructLit_ParseErrors@97d0f70f
+C positional_struct_lit_002@97d0f70f
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | Point{a.b c.d}
 T   |           ^
 T
-C TestPositionalStructLit_ParseErrors@9cf9880d
+C positional_struct_lit_003@9cf9880d
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 1 | Point{x = 1}
 T   |         ^
 T
-C TestPositionalStructLit_ParseErrors@c368bb0d
+C positional_struct_lit_004@c368bb0d
 A check main.nomi
 E 1
 N 0

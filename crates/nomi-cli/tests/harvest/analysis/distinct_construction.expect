@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 32
 declared-cases 0
 failing 0
-C TestDistinctCtor_AcceptedForms@330acef5
+C distinct_construction_001@330acef5
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@5cec7ebd
+C distinct_construction_002@5cec7ebd
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@9f8a37d8
+C distinct_construction_003@9f8a37d8
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@a9849d98
+C distinct_construction_004@a9849d98
 A check main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@b67ded86
+C distinct_construction_005@b67ded86
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@c1b3e75d
+C distinct_construction_006@c1b3e75d
 A check main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@c254a46a
+C distinct_construction_007@c254a46a
 A check main.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@e717ebcd
+C distinct_construction_008@e717ebcd
 A check main.nomi
 E 0
 N 0
@@ -246,7 +246,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@e8649ed8
+C distinct_construction_009@e8649ed8
 A check main.nomi
 E 0
 N 0
@@ -276,7 +276,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@ed262308
+C distinct_construction_010@ed262308
 A check main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_AcceptedForms@fe477276
+C distinct_construction_011@fe477276
 A check main.nomi
 E 0
 N 0
@@ -336,7 +336,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@26328e05
+C distinct_construction_012@26328e05
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T    |
 T 18 |   _ = Id(1, 2)
 T    |       ^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@281ab221
+C distinct_construction_013@281ab221
 A check main.nomi
 E 1
 N 0
@@ -404,7 +404,7 @@ T    |
 T 18 |   _ = Tags(5)
 T    |            ^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@35418d4f
+C distinct_construction_014@35418d4f
 A check main.nomi
 E 1
 N 0
@@ -438,7 +438,7 @@ T    |
 T 18 |   _ = 5 |> Expired()
 T    |            ^^^^^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@421e0dcd
+C distinct_construction_015@421e0dcd
 A check main.nomi
 E 1
 N 0
@@ -472,7 +472,7 @@ T    |
 T 18 |   _ = 1 |> Pair()
 T    |       ^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@44b43562
+C distinct_construction_016@44b43562
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T    |
 T 18 |   _ = Id("x")
 T    |          ^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@c8dacba4
+C distinct_construction_017@c8dacba4
 A check main.nomi
 E 1
 N 0
@@ -540,7 +540,7 @@ T    |
 T 18 |   _ = 1 |> Pair("x")
 T    |            ^^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@e1164283
+C distinct_construction_018@e1164283
 A check main.nomi
 E 1
 N 0
@@ -574,7 +574,7 @@ T    |
 T 18 |   _ = Expired()
 T    |       ^^^^^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@e13a38de
+C distinct_construction_019@e13a38de
 A check main.nomi
 E 1
 N 0
@@ -608,7 +608,7 @@ T    |
 T 18 |   _ = "x" |> Id()
 T    |       ^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@ed3b005f
+C distinct_construction_020@ed3b005f
 A check main.nomi
 E 1
 N 0
@@ -642,7 +642,7 @@ T    |
 T 18 |   _ = ("x", 1) |> Pair()
 T    |       ^^^^^^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@ee76bbd1
+C distinct_construction_021@ee76bbd1
 A check main.nomi
 E 1
 N 0
@@ -676,7 +676,7 @@ T    |
 T 18 |   _ = "x" |> Shape.Id()
 T    |       ^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@f45c7be9
+C distinct_construction_022@f45c7be9
 A check main.nomi
 E 1
 N 0
@@ -710,7 +710,7 @@ T    |
 T 18 |   _ = Shape.Expired()
 T    |             ^^^^^^^
 T
-C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@f6051b8c
+C distinct_construction_023@f6051b8c
 A check main.nomi
 E 1
 N 0
@@ -744,7 +744,7 @@ T    |
 T 18 |   _ = Shape.Id("x")
 T    |                ^^^
 T
-C TestStructVariantValue_IsRejected@1df94a41
+C distinct_construction_024@1df94a41
 A check main.nomi
 E 1
 N 0
@@ -788,7 +788,7 @@ T    |
 T 27 |   f = build(Shape.Rect)
 T    |                   ^^^^
 T
-C TestStructVariantValue_IsRejected@47c46c9a
+C distinct_construction_025@47c46c9a
 A check main.nomi
 E 0
 N 0
@@ -827,7 +827,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantValue_IsRejected@713de564
+C distinct_construction_026@713de564
 A check main.nomi
 E 0
 N 0
@@ -866,7 +866,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantValue_IsRejected@8b2111e6
+C distinct_construction_027@8b2111e6
 A check main.nomi
 E 0
 N 0
@@ -905,7 +905,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantValue_IsRejected@95836f8c
+C distinct_construction_028@95836f8c
 A check main.nomi
 E 0
 N 0
@@ -944,7 +944,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantValue_IsRejected@aa106773
+C distinct_construction_029@aa106773
 A check main.nomi
 E 1
 N 0
@@ -988,7 +988,7 @@ T    |
 T 27 |   f = Shape.Circle
 T    |             ^^^^^^
 T
-C TestStructVariantValue_IsRejected@d20f71e6
+C distinct_construction_030@d20f71e6
 A check main.nomi
 E 1
 N 0
@@ -1032,7 +1032,7 @@ T    |
 T 27 |   f = Shape.Rect
 T    |             ^^^^
 T
-C TestStructVariantValue_IsRejected@ed988f59
+C distinct_construction_031@ed988f59
 A check main.nomi
 E 0
 N 0
@@ -1071,7 +1071,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantValue_IsRejected@f2473955
+C distinct_construction_032@f2473955
 A check main.nomi
 E 0
 N 0

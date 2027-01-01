@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestIRList_CompletePrograms@348a95c1
+C irlist_001@348a95c1
 A run main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ T dbg line 11: nested() = [[], [1]]
 T dbg line 12: choose(0) = []
 T dbg line 13: choose(2) = [2]
 T
-C TestIRList_CompletePrograms@5cac8f7b
+C irlist_002@5cac8f7b
 A run main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ T 1
 T 2
 T dbg line 11: xs = [1, 2]
 T
-C TestIRList_CompletePrograms@6a957ddc
+C irlist_003@6a957ddc
 A run main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ T dbg line 5: [[1, 2], [3]] = [[1, 2], [3]]
 T dbg line 6: [True, False] = [True, False]
 T dbg line 7: [1.5, 2.5] = [1.5, 2.5]
 T
-C TestIRList_CompletePrograms@6c6ea684
+C irlist_004@6c6ea684
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ T dbg line 14: [1, ..empty()] = [1]
 T empty
 T dbg line 15: [empty(), [2]] = [[], [2]]
 T
-C TestIRList_CompletePrograms@81611c5e
+C irlist_005@81611c5e
 A run main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ T dbg line 17: [empty(), [1]] = [[], [1]]
 T dbg line 18: [[2], empty()] = [[2], []]
 T dbg line 19: choose(0) = []
 T
-C TestIRList_CompletePrograms@997cc3bb
+C irlist_006@997cc3bb
 A run main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ T 5
 T 6
 T dbg line 14: ys = [5, 6]
 T
-C TestIRList_CompletePrograms@9c36ac18
+C irlist_007@9c36ac18
 A run main.nomi
 E 0
 N 0
@@ -209,7 +209,7 @@ T mark
 T empty
 T dbg line 15: pair(n: mark(), xs: empty()) = [2]
 T
-C TestIRList_CompletePrograms@a8910665
+C irlist_008@a8910665
 A run main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ S end
 S
 T dbg line 3: xs = ["a\nb\t\"\\z"]
 T
-C TestIRList_CompletePrograms@d903efbc
+C irlist_009@d903efbc
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ T empty
 T empty
 T dbg line 7: [..empty(), ..empty()] = []
 T
-C TestIRList_CompletePrograms@ea633e00
+C irlist_010@ea633e00
 A run main.nomi
 E 0
 N 0
@@ -265,7 +265,7 @@ T dbg line 6: xs = [1, 2]
 T dbg line 8: whole = [0, 1, 2]
 T dbg line 9: xs = [1, 2]
 T
-C TestIRList_CompletePrograms@f59db444
+C irlist_011@f59db444
 A run main.nomi
 E 0
 N 0

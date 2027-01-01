@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestDrillThroughGenericVariant_AnnotationSeedsTheArguments@ec46ed70
+C drillthrough_generic_variant_001@ec46ed70
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 5 |     h: shapes.Holder<String> = Of{value: 1}
 T   |                                   ^^^^^
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@4f50cbf9
+C drillthrough_generic_variant_002@4f50cbf9
 A check main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@522c1bd3
+C drillthrough_generic_variant_003@522c1bd3
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@5c16008d
+C drillthrough_generic_variant_004@5c16008d
 A check main.nomi
 E 0
 N 0
@@ -159,7 +159,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@7cb46ee8
+C drillthrough_generic_variant_005@7cb46ee8
 A check main.nomi
 E 0
 N 0
@@ -195,7 +195,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@8d8e7fb5
+C drillthrough_generic_variant_006@8d8e7fb5
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@a4ad4fdd
+C drillthrough_generic_variant_007@a4ad4fdd
 A check main.nomi
 E 0
 N 0
@@ -275,7 +275,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@e9b4dc8e
+C drillthrough_generic_variant_008@e9b4dc8e
 A check main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T   |
 T 1 | import shapes
 T   |        ^^^^^^
 T
-C TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling@f124e7c5
+C drillthrough_generic_variant_009@f124e7c5
 A check main.nomi
 E 0
 N 0
@@ -354,7 +354,7 @@ S
 S
 T ok main.nomi
 T
-C TestDrillThroughGenericVariant_SameFileBareStructPatternIsRejected@736e95cb
+C drillthrough_generic_variant_010@736e95cb
 A check main.nomi
 E 1
 N 0

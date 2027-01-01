@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 64
 declared-cases 0
 failing 0
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@15311b75
+C subtype_tuple_lit_001@15311b75
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@4b1f65e7
+C subtype_tuple_lit_002@4b1f65e7
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@6f0a1581
+C subtype_tuple_lit_003@6f0a1581
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@81172266
+C subtype_tuple_lit_004@81172266
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@82f29089
+C subtype_tuple_lit_005@82f29089
 A check main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@8475581b
+C subtype_tuple_lit_006@8475581b
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@87dc4609
+C subtype_tuple_lit_007@87dc4609
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@c6248bcb
+C subtype_tuple_lit_008@c6248bcb
 A check main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@c8a94d3d
+C subtype_tuple_lit_009@c8a94d3d
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@ceb77822
+C subtype_tuple_lit_010@ceb77822
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@e8751740
+C subtype_tuple_lit_011@e8751740
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@e8fe0df6
+C subtype_tuple_lit_012@e8fe0df6
 A check main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeOptionFrom_RecordsEveryParentTypeExpression@eedd8810
+C subtype_tuple_lit_013@eedd8810
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@169ae94c
+C subtype_tuple_lit_014@169ae94c
 A check main.nomi
 E 1
 N 0
@@ -243,7 +243,7 @@ T    |              ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@1fdaf35a
+C subtype_tuple_lit_015@1fdaf35a
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T    |                  ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@202b61fe
+C subtype_tuple_lit_016@202b61fe
 A check main.nomi
 E 1
 N 0
@@ -338,7 +338,7 @@ T    |             ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@2a3eb286
+C subtype_tuple_lit_017@2a3eb286
 A check main.nomi
 E 1
 N 0
@@ -385,7 +385,7 @@ T    |         ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@483492a0
+C subtype_tuple_lit_018@483492a0
 A check main.nomi
 E 1
 N 0
@@ -432,7 +432,7 @@ T    |               ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@552017d3
+C subtype_tuple_lit_019@552017d3
 A check main.nomi
 E 1
 N 0
@@ -479,7 +479,7 @@ T    |              ^
 T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`
 T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@74f5e0bf
+C subtype_tuple_lit_020@74f5e0bf
 A check main.nomi
 E 1
 N 0
@@ -526,7 +526,7 @@ T    |              ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@84a0cbf2
+C subtype_tuple_lit_021@84a0cbf2
 A check main.nomi
 E 1
 N 0
@@ -573,7 +573,7 @@ T    |                    ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@86ea5afd
+C subtype_tuple_lit_022@86ea5afd
 A check main.nomi
 E 1
 N 0
@@ -619,7 +619,7 @@ T 29 |     Ordered(t)
 T    |             ^
 T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@a4102656
+C subtype_tuple_lit_023@a4102656
 A check main.nomi
 E 1
 N 0
@@ -665,7 +665,7 @@ T 29 |     Ordered((1, n))
 T    |                 ^
 T    = help: check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@aec0e2d3
+C subtype_tuple_lit_024@aec0e2d3
 A check main.nomi
 E 1
 N 0
@@ -711,7 +711,7 @@ T 29 |     Held(t)
 T    |          ^
 T    = help: check the value with `Held.option_from(t)`, an `Option<Held>`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@c151b8da
+C subtype_tuple_lit_025@c151b8da
 A check main.nomi
 E 1
 N 0
@@ -758,7 +758,7 @@ T    |                     ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@c40a72e3
+C subtype_tuple_lit_026@c40a72e3
 A check main.nomi
 E 1
 N 0
@@ -805,7 +805,7 @@ T    |          ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@d31bbe66
+C subtype_tuple_lit_027@d31bbe66
 A check main.nomi
 E 1
 N 0
@@ -851,7 +851,7 @@ T 29 |     Ordered(1, n)
 T    |                ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@e9963515
+C subtype_tuple_lit_028@e9963515
 A check main.nomi
 E 1
 N 0
@@ -898,7 +898,7 @@ T    |                ^
 T    = help: build a Sorted2 from values known only when the program runs with `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Sorted2(name)`: in a `case` arm, as `if Sorted2(name) = value`, or as `value is Sorted2(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@f90a54ec
+C subtype_tuple_lit_029@f90a54ec
 A check main.nomi
 E 1
 N 0
@@ -945,7 +945,7 @@ T    |            ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute@f9c474b9
+C subtype_tuple_lit_030@f9c474b9
 A check main.nomi
 E 1
 N 0
@@ -992,7 +992,7 @@ T    |         ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@0228d16f
+C subtype_tuple_lit_031@0228d16f
 A check main.nomi
 E 0
 N 0
@@ -1032,7 +1032,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@047254c3
+C subtype_tuple_lit_032@047254c3
 A check main.nomi
 E 0
 N 0
@@ -1074,7 +1074,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@0fc53b23
+C subtype_tuple_lit_033@0fc53b23
 A check main.nomi
 E 0
 N 0
@@ -1114,7 +1114,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@1bf2d04e
+C subtype_tuple_lit_034@1bf2d04e
 A check main.nomi
 E 0
 N 0
@@ -1154,7 +1154,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@429d93a0
+C subtype_tuple_lit_035@429d93a0
 A check main.nomi
 E 0
 N 0
@@ -1194,7 +1194,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@47c2998f
+C subtype_tuple_lit_036@47c2998f
 A check main.nomi
 E 0
 N 0
@@ -1234,7 +1234,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@4bd9903e
+C subtype_tuple_lit_037@4bd9903e
 A check main.nomi
 E 0
 N 0
@@ -1274,7 +1274,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@4c24e8cc
+C subtype_tuple_lit_038@4c24e8cc
 A check main.nomi
 E 0
 N 0
@@ -1314,7 +1314,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@4d231e64
+C subtype_tuple_lit_039@4d231e64
 A check main.nomi
 E 0
 N 0
@@ -1354,7 +1354,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@54e05fb2
+C subtype_tuple_lit_040@54e05fb2
 A check main.nomi
 E 0
 N 0
@@ -1394,7 +1394,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@68f4127a
+C subtype_tuple_lit_041@68f4127a
 A check main.nomi
 E 0
 N 0
@@ -1435,7 +1435,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@7596c9fe
+C subtype_tuple_lit_042@7596c9fe
 A check main.nomi
 E 0
 N 0
@@ -1475,7 +1475,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@8210932e
+C subtype_tuple_lit_043@8210932e
 A check main.nomi
 E 0
 N 0
@@ -1515,7 +1515,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@97076094
+C subtype_tuple_lit_044@97076094
 A check main.nomi
 E 0
 N 0
@@ -1555,7 +1555,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@97b355f8
+C subtype_tuple_lit_045@97b355f8
 A check main.nomi
 E 0
 N 0
@@ -1595,7 +1595,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@a928f03a
+C subtype_tuple_lit_046@a928f03a
 A check main.nomi
 E 0
 N 0
@@ -1635,7 +1635,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@d56aa2ce
+C subtype_tuple_lit_047@d56aa2ce
 A check main.nomi
 E 0
 N 0
@@ -1675,7 +1675,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@d8c1f5b3
+C subtype_tuple_lit_048@d8c1f5b3
 A check main.nomi
 E 0
 N 0
@@ -1715,7 +1715,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@dc2bd858
+C subtype_tuple_lit_049@dc2bd858
 A check main.nomi
 E 0
 N 0
@@ -1755,7 +1755,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@e6b13b4e
+C subtype_tuple_lit_050@e6b13b4e
 A check main.nomi
 E 0
 N 0
@@ -1795,7 +1795,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@ed2906a2
+C subtype_tuple_lit_051@ed2906a2
 A check main.nomi
 E 0
 N 0
@@ -1835,7 +1835,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute@fa88f902
+C subtype_tuple_lit_052@fa88f902
 A check main.nomi
 E 0
 N 0
@@ -1875,7 +1875,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ARangeLiteralInTheCallForm@1d36074d
+C subtype_tuple_lit_053@1d36074d
 A check main.nomi
 E 0
 N 0
@@ -1893,7 +1893,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_ARangeLiteralInTheCallForm@a44d740d
+C subtype_tuple_lit_054@a44d740d
 A check main.nomi
 E 1
 N 0
@@ -1917,7 +1917,7 @@ T   |             ^
 T   = help: build a Wide from values known only when the program runs with `Wide.option_from(...)`, an `Option<Wide>`, which checks `fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)`
 T   = help: or test a value with the pattern `Wide(name)`: in a `case` arm, as `if Wide(name) = value`, or as `value is Wide(_)`
 T
-C TestSubtypeTuple_AValueOfTheSubtypePassesItsCallForm@65d1e829
+C subtype_tuple_lit_055@65d1e829
 A check main.nomi
 E 0
 N 0
@@ -1957,7 +1957,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@0d88be47
+C subtype_tuple_lit_056@0d88be47
 A check main.nomi
 E 1
 N 0
@@ -2002,7 +2002,7 @@ T    |
 T 29 |     _a: Asc = (1, 2, 3)
 T    |               ^^^^^^^^^
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@2b7b017c
+C subtype_tuple_lit_057@2b7b017c
 A check main.nomi
 E 1
 N 0
@@ -2047,7 +2047,7 @@ T    |
 T 29 |     _a = Asc("x", 1)
 T    |              ^^^
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@42d91d6b
+C subtype_tuple_lit_058@42d91d6b
 A check main.nomi
 E 1
 N 0
@@ -2094,7 +2094,7 @@ T    |     ^
 T    = help: Asc is a subtype of (Int, Int); check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = note: the return type is declared here: main.nomi:28:24
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@49c369b2
+C subtype_tuple_lit_059@49c369b2
 A check main.nomi
 E 1
 N 0
@@ -2139,7 +2139,7 @@ T    |
 T 29 |     _a = Asc(("x", 1))
 T    |              ^^^^^^^^
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@80cbd73d
+C subtype_tuple_lit_060@80cbd73d
 A check main.nomi
 E 1
 N 0
@@ -2186,7 +2186,7 @@ T    |     ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@a5c7e14a
+C subtype_tuple_lit_061@a5c7e14a
 A check main.nomi
 E 1
 N 0
@@ -2231,7 +2231,7 @@ T    |
 T 29 |     _a = Asc((1, 2, 3))
 T    |              ^^^^^^^^^
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@a8834537
+C subtype_tuple_lit_062@a8834537
 A check main.nomi
 E 1
 N 0
@@ -2277,7 +2277,7 @@ T 29 |     _a: Ordered = (1, 2)
 T    |                   ^^^^^^
 T    = help: Ordered is a new type, which nothing converts to; build one with `Ordered(...)` from a literal, or check a value with `Ordered.option_from(...)`
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@aa0fe0ad
+C subtype_tuple_lit_063@aa0fe0ad
 A check main.nomi
 E 1
 N 0
@@ -2323,7 +2323,7 @@ T 29 |     _a = Asc(1, 2, 3)
 T    |                    ^
 T    = help: build it from the elements, `Asc(a, b)`, or from a tuple, `Asc((a, b))`
 T
-C TestSubtypeTuple_OtherValuesAreNotTheSubtype@b0b9bfed
+C subtype_tuple_lit_064@b0b9bfed
 A check main.nomi
 E 1
 N 0

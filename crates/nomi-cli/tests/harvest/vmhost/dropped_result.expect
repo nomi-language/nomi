@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestDroppedResult_ACallbackEndsInADbg@3ebc95d0
+C dropped_result_001@3ebc95d0
 A run main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ T dbg line 42: half(n) = Err("odd")
 T dbg line 42: half(n) = Ok(4)
 T dbg line 43: half(n) = Err("odd")
 T
-C TestDroppedResult_AGenericCallbackRunsTheFunction@ff464aa3
+C dropped_result_002@ff464aa3
 A run main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 T five ran
 T done
 T
-C TestDroppedResult_AProducerEndsInALoopThatNeverBreaks@2123d851
+C dropped_result_003@2123d851
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T [1, 2, 3]
 T
-C TestDroppedResult_ATypesFunctionRunsADiscardedLoop@d58e931f
+C dropped_result_004@d58e931f
 A run main.nomi
 E 0
 N 0
@@ -173,7 +173,7 @@ T at 3
 T at 4
 T at 5
 T
-C TestDroppedResult_IterEachRunsADiscardingLambda@ae7e2ae3
+C dropped_result_005@ae7e2ae3
 A run main.nomi
 E 0
 N 0
@@ -199,7 +199,7 @@ T b
 T c
 T d
 T
-C TestDroppedResult_TaskSpawnTakesABodyOfAnyResult@cbf04f70
+C dropped_result_006@cbf04f70
 A run main.nomi
 E 0
 N 0

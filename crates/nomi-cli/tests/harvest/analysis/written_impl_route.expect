@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 77
 declared-cases 0
 failing 0
-C TestWrittenImplRoute_AWrittenEquatableIsAKeyOnlyWithAHashable@41b1c51f
+C written_impl_route_001@41b1c51f
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T 73 |     _ = Set[m, m]
 T    |         ^^^
 T    = help: write `impl Hashable for Measure<P>` whose `hash` reads only what `equal?` compares
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@001a6d1c
+C written_impl_route_002@001a6d1c
 A check main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T    |                         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@01ea910a
+C written_impl_route_003@01ea910a
 A check main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T    |                ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@0619b701
+C written_impl_route_004@0619b701
 A check main.nomi
 E 1
 N 0
@@ -362,7 +362,7 @@ T    |               ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@09f9b687
+C written_impl_route_005@09f9b687
 A check main.nomi
 E 1
 N 0
@@ -448,7 +448,7 @@ T    |           ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@125965fd
+C written_impl_route_006@125965fd
 A check main.nomi
 E 1
 N 0
@@ -534,7 +534,7 @@ T    |                           ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@12b68187
+C written_impl_route_007@12b68187
 A check main.nomi
 E 0
 N 0
@@ -613,7 +613,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1507b04d
+C written_impl_route_008@1507b04d
 A check main.nomi
 E 0
 N 0
@@ -692,7 +692,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1a2a8ab6
+C written_impl_route_009@1a2a8ab6
 A check main.nomi
 E 1
 N 0
@@ -778,7 +778,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1b783c69
+C written_impl_route_010@1b783c69
 A check main.nomi
 E 0
 N 0
@@ -857,7 +857,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1f32a26b
+C written_impl_route_011@1f32a26b
 A check main.nomi
 E 0
 N 0
@@ -936,7 +936,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@21d1df5a
+C written_impl_route_012@21d1df5a
 A check main.nomi
 E 1
 N 0
@@ -1022,7 +1022,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@24b4eaed
+C written_impl_route_013@24b4eaed
 A check main.nomi
 E 1
 N 0
@@ -1108,7 +1108,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@24d5699a
+C written_impl_route_014@24d5699a
 A check main.nomi
 E 0
 N 0
@@ -1187,7 +1187,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da
+C written_impl_route_015@29c9a6da
 A check main.nomi
 E 1
 N 0
@@ -1273,7 +1273,7 @@ T    |              ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@2f9720b0
+C written_impl_route_016@2f9720b0
 A check main.nomi
 E 0
 N 0
@@ -1352,7 +1352,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3115d158
+C written_impl_route_017@3115d158
 A check main.nomi
 E 1
 N 0
@@ -1438,7 +1438,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3269fa88
+C written_impl_route_018@3269fa88
 A check main.nomi
 E 0
 N 0
@@ -1517,7 +1517,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3adf414e
+C written_impl_route_019@3adf414e
 A check main.nomi
 E 1
 N 0
@@ -1603,7 +1603,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3b016927
+C written_impl_route_020@3b016927
 A check main.nomi
 E 1
 N 0
@@ -1689,7 +1689,7 @@ T    |                ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3e4e4544
+C written_impl_route_021@3e4e4544
 A check main.nomi
 E 1
 N 0
@@ -1775,7 +1775,7 @@ T    |                    ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4905436b
+C written_impl_route_022@4905436b
 A check main.nomi
 E 1
 N 0
@@ -1861,7 +1861,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4980bdc3
+C written_impl_route_023@4980bdc3
 A check main.nomi
 E 1
 N 0
@@ -1947,7 +1947,7 @@ T    |                 ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4ef07529
+C written_impl_route_024@4ef07529
 A check main.nomi
 E 1
 N 0
@@ -2033,7 +2033,7 @@ T    |                 ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4f6966db
+C written_impl_route_025@4f6966db
 A check main.nomi
 E 1
 N 0
@@ -2119,7 +2119,7 @@ T    |             ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4fa87050
+C written_impl_route_026@4fa87050
 A check main.nomi
 E 0
 N 0
@@ -2198,7 +2198,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4fde5927
+C written_impl_route_027@4fde5927
 A check main.nomi
 E 0
 N 0
@@ -2277,7 +2277,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@55b4e1a0
+C written_impl_route_028@55b4e1a0
 A check main.nomi
 E 0
 N 0
@@ -2356,7 +2356,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@63c07f31
+C written_impl_route_029@63c07f31
 A check main.nomi
 E 0
 N 0
@@ -2435,7 +2435,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@63f95ead
+C written_impl_route_030@63f95ead
 A check main.nomi
 E 0
 N 0
@@ -2514,7 +2514,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@6d5654a7
+C written_impl_route_031@6d5654a7
 A check main.nomi
 E 0
 N 0
@@ -2593,7 +2593,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@6f6ad469
+C written_impl_route_032@6f6ad469
 A check main.nomi
 E 1
 N 0
@@ -2679,7 +2679,7 @@ T    |              ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@70a5a426
+C written_impl_route_033@70a5a426
 A check main.nomi
 E 0
 N 0
@@ -2758,7 +2758,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@754bd89d
+C written_impl_route_034@754bd89d
 A check main.nomi
 E 1
 N 0
@@ -2844,7 +2844,7 @@ T    |              ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@7e16cfe7
+C written_impl_route_035@7e16cfe7
 A check main.nomi
 E 1
 N 0
@@ -2930,7 +2930,7 @@ T    |               ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@803c1c4a
+C written_impl_route_036@803c1c4a
 A check main.nomi
 E 1
 N 0
@@ -3016,7 +3016,7 @@ T    |               ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@831cf3e9
+C written_impl_route_037@831cf3e9
 A check main.nomi
 E 0
 N 0
@@ -3095,7 +3095,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@887c085b
+C written_impl_route_038@887c085b
 A check main.nomi
 E 0
 N 0
@@ -3174,7 +3174,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8923b160
+C written_impl_route_039@8923b160
 A check main.nomi
 E 0
 N 0
@@ -3253,7 +3253,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8932f56c
+C written_impl_route_040@8932f56c
 A check main.nomi
 E 1
 N 0
@@ -3339,7 +3339,7 @@ T    |                 ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8a29edfd
+C written_impl_route_041@8a29edfd
 A check main.nomi
 E 0
 N 0
@@ -3418,7 +3418,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8cb768b6
+C written_impl_route_042@8cb768b6
 A check main.nomi
 E 1
 N 0
@@ -3504,7 +3504,7 @@ T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@961fbae4
+C written_impl_route_043@961fbae4
 A check main.nomi
 E 0
 N 0
@@ -3583,7 +3583,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99707f83
+C written_impl_route_044@99707f83
 A check main.nomi
 E 0
 N 0
@@ -3662,7 +3662,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99a77ff2
+C written_impl_route_045@99a77ff2
 A check main.nomi
 E 0
 N 0
@@ -3741,7 +3741,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99e1b0c8
+C written_impl_route_046@99e1b0c8
 A check main.nomi
 E 1
 N 0
@@ -3827,7 +3827,7 @@ T    |                      ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f54dc8a
+C written_impl_route_047@9f54dc8a
 A check main.nomi
 E 1
 N 0
@@ -3914,7 +3914,7 @@ T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T    = note: also required here by a `where` bound: main.nomi:68:13
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f8ae5f2
+C written_impl_route_048@9f8ae5f2
 A check main.nomi
 E 0
 N 0
@@ -3993,7 +3993,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a016a104
+C written_impl_route_049@a016a104
 A check main.nomi
 E 1
 N 0
@@ -4079,7 +4079,7 @@ T    |         ^^^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a28b2049
+C written_impl_route_050@a28b2049
 A check main.nomi
 E 1
 N 0
@@ -4165,7 +4165,7 @@ T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a58e4db3
+C written_impl_route_051@a58e4db3
 A check main.nomi
 E 0
 N 0
@@ -4244,7 +4244,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a593b1da
+C written_impl_route_052@a593b1da
 A check main.nomi
 E 1
 N 0
@@ -4330,7 +4330,7 @@ T    |             ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a5a2233e
+C written_impl_route_053@a5a2233e
 A check main.nomi
 E 0
 N 0
@@ -4409,7 +4409,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a5eac6c8
+C written_impl_route_054@a5eac6c8
 A check main.nomi
 E 1
 N 0
@@ -4495,7 +4495,7 @@ T    |         ^^^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a992904b
+C written_impl_route_055@a992904b
 A check main.nomi
 E 0
 N 0
@@ -4574,7 +4574,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@b4285817
+C written_impl_route_056@b4285817
 A check main.nomi
 E 0
 N 0
@@ -4653,7 +4653,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@b7ede449
+C written_impl_route_057@b7ede449
 A check main.nomi
 E 0
 N 0
@@ -4732,7 +4732,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@bc42ddac
+C written_impl_route_058@bc42ddac
 A check main.nomi
 E 1
 N 0
@@ -4818,7 +4818,7 @@ T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@beea7b4e
+C written_impl_route_059@beea7b4e
 A check main.nomi
 E 1
 N 0
@@ -4904,7 +4904,7 @@ T    |           ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c1603a7c
+C written_impl_route_060@c1603a7c
 A check main.nomi
 E 0
 N 0
@@ -4983,7 +4983,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2d1b3e3
+C written_impl_route_061@c2d1b3e3
 A check main.nomi
 E 1
 N 0
@@ -5069,7 +5069,7 @@ T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2f8c902
+C written_impl_route_062@c2f8c902
 A check main.nomi
 E 1
 N 0
@@ -5155,7 +5155,7 @@ T    |                      ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c3af47f3
+C written_impl_route_063@c3af47f3
 A check main.nomi
 E 0
 N 0
@@ -5234,7 +5234,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d071280c
+C written_impl_route_064@d071280c
 A check main.nomi
 E 0
 N 0
@@ -5313,7 +5313,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d1020754
+C written_impl_route_065@d1020754
 A check main.nomi
 E 1
 N 0
@@ -5399,7 +5399,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d14ce90e
+C written_impl_route_066@d14ce90e
 A check main.nomi
 E 0
 N 0
@@ -5478,7 +5478,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d314a443
+C written_impl_route_067@d314a443
 A check main.nomi
 E 0
 N 0
@@ -5557,7 +5557,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@da6d4b56
+C written_impl_route_068@da6d4b56
 A check main.nomi
 E 0
 N 0
@@ -5636,7 +5636,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0
+C written_impl_route_069@e24aa6d0
 A check main.nomi
 E 1
 N 0
@@ -5722,7 +5722,7 @@ T    |         ^^^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e6c2ba4e
+C written_impl_route_070@e6c2ba4e
 A check main.nomi
 E 1
 N 0
@@ -5808,7 +5808,7 @@ T    |           ^^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@eee6f3f7
+C written_impl_route_071@eee6f3f7
 A check main.nomi
 E 0
 N 0
@@ -5887,7 +5887,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@efc6e9b1
+C written_impl_route_072@efc6e9b1
 A check main.nomi
 E 1
 N 0
@@ -5973,7 +5973,7 @@ T    |                  ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f05b1fa9
+C written_impl_route_073@f05b1fa9
 A check main.nomi
 E 0
 N 0
@@ -6052,7 +6052,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f6c615e2
+C written_impl_route_074@f6c615e2
 A check main.nomi
 E 1
 N 0
@@ -6138,7 +6138,7 @@ T    |           ^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f6f90bf1
+C written_impl_route_075@f6f90bf1
 A check main.nomi
 E 0
 N 0
@@ -6217,7 +6217,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@fed13ae7
+C written_impl_route_076@fed13ae7
 A check main.nomi
 E 0
 N 0
@@ -6296,7 +6296,7 @@ S
 S
 T ok main.nomi
 T
-C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@ffa6626e
+C written_impl_route_077@ffa6626e
 A check main.nomi
 E 0
 N 0

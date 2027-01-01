@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 31
 declared-cases 0
 failing 0
-C TestCollision_TwoInterfacesOfOneNameAreTwo@07be667d
+C interface_demand_identity_001@07be667d
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T    |
 T 28 |     io.print(User.show(u))
 T    |                   ^^^^
 T
-C TestCollision_TwoInterfacesOfOneNameAreTwo@4f47bf60
+C interface_demand_identity_002@4f47bf60
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T    |
 T 25 |     io.print(User.show(u))
 T    |                   ^^^^
 T
-C TestCollision_TwoInterfacesOfOneNameAreTwo@b3cc06b2
+C interface_demand_identity_003@b3cc06b2
 A check main.nomi
 E 1
 N 0
@@ -164,7 +164,7 @@ T    |
 T 27 |     io.print(User.to_json(User{name: "ann"}))
 T    |                   ^^^^^^^
 T
-C TestCollision_TwoInterfacesOfOneNameAreTwo@cb637f21
+C interface_demand_identity_004@cb637f21
 A check main.nomi
 E 0
 N 0
@@ -211,7 +211,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@0ef20419
+C interface_demand_identity_005@0ef20419
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T 26 |     io.print(render(User{name: "ann"}))
 T    |              ^^^^^^
 T    = help: `Show` is declared inside a body, where no impl can name it; declare it at module level to write an `impl Show for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@17b8c22d
+C interface_demand_identity_006@17b8c22d
 A check main.nomi
 E 1
 N 0
@@ -313,7 +313,7 @@ T 22 |     io.print(Show.show(User{name: "ann"}))
 T    |                       ^
 T    = help: `Show` is declared inside a body, where no impl can name it; declare it at module level to write an `impl Show for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02
+C interface_demand_identity_007@456e5a02
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T 8 |     b.Show.show(x)
 T   |                 ^
 T   = help: require it in the signature: `fn render<T>(x: T) -> String where T: Show and b.Show`
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@4e4d9752
+C interface_demand_identity_008@4e4d9752
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T 19 |     s: b.Show = u
 T    |                 ^
 T    = help: write an `impl b.Show for User` block with `fn show(value: User) -> String`
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@689dc5f7
+C interface_demand_identity_009@689dc5f7
 A check main.nomi
 E 1
 N 0
@@ -456,7 +456,7 @@ T 19 |     io.print(u |> b.Show.show())
 T    |                ^^
 T    = help: write an `impl b.Show for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@9a78a838
+C interface_demand_identity_010@9a78a838
 A check main.nomi
 E 1
 N 0
@@ -517,7 +517,7 @@ T 26 |     j: ToJson = User{name: "bob"}
 T    |                 ^^^^^^^^^^^^^^^^^
 T    = help: write an `impl main.ToJson for User` block with `fn to_json(value: User) -> String`
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@bda9d123
+C interface_demand_identity_011@bda9d123
 A check main.nomi
 E 1
 N 0
@@ -566,7 +566,7 @@ T 22 |     io.print(Show.show(u))
 T    |                       ^
 T    = help: write an `impl main.Show for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@cc9c6189
+C interface_demand_identity_012@cc9c6189
 A check main.nomi
 E 1
 N 0
@@ -612,7 +612,7 @@ T 19 |     io.print(Show.show(u))
 T    |                       ^
 T    = help: write an `impl b.Show for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@cd3b9cd3
+C interface_demand_identity_013@cd3b9cd3
 A check main.nomi
 E 1
 N 0
@@ -660,7 +660,7 @@ T 21 |     io.print(ToJson.to_json(User{name: "ann"}))
 T    |                            ^
 T    = help: write an `impl main.ToJson for User` block
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@ed97729e
+C interface_demand_identity_014@ed97729e
 A check main.nomi
 E 1
 N 0
@@ -710,7 +710,7 @@ T 23 |     io.print(render(u))
 T    |              ^^^^^^
 T    = help: write an `impl b.Show for User` block with `fn show(value: User) -> String`
 T
-C TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@f90a2d2c
+C interface_demand_identity_015@f90a2d2c
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T 19 |     io.print(b.Show.show(u))
 T    |                         ^
 T    = help: write an `impl b.Show for User` block
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@1615b4a3
+C interface_demand_identity_016@1615b4a3
 A check main.nomi
 E 1
 N 0
@@ -792,7 +792,7 @@ T 10 |     dbg Pair.pair(Other{x: 1}, 2)
 T    |                  ^
 T    = help: write an `impl Pair<A, B> for Other` block
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@2e99fb04
+C interface_demand_identity_017@2e99fb04
 A check main.nomi
 E 1
 N 0
@@ -820,7 +820,7 @@ T 11 |     dbg sum(Other{x: 1}, Other{x: 2})
 T    |         ^^^
 T    = help: write an `impl Add<Rhs, Out> for Other` block with `fn add(lhs: Other, rhs: Rhs) -> Out`
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@2fbc695a
+C interface_demand_identity_018@2fbc695a
 A check main.nomi
 E 1
 N 0
@@ -855,7 +855,7 @@ T 18 |     dbg twice(Other{x: 1})
 T    |         ^^^^^
 T    = help: write an `impl Scale<Int> for Other` block with `fn scale(x: Other, by: Int) -> Other`
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@32d6bba4
+C interface_demand_identity_019@32d6bba4
 A check main.nomi
 E 1
 N 0
@@ -891,7 +891,7 @@ T 10 |     dbg scale.Scale.scale(Other{x: 1}, 2)
 T    |                          ^
 T    = help: write an `impl Scale<N> for Other` block
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@44c24d68
+C interface_demand_identity_020@44c24d68
 A check main.nomi
 E 1
 N 0
@@ -915,7 +915,7 @@ T 7 |     dbg Other{x: 1} + Other{x: 2}
 T   |                     ^
 T   = help: write an `impl Add<Rhs, Out> for Other` block with `fn add(lhs: Other, rhs: Rhs) -> Out`
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@4ad8fad2
+C interface_demand_identity_021@4ad8fad2
 A check main.nomi
 E 1
 N 0
@@ -955,7 +955,7 @@ T 14 |     dbg twice(Other{x: 1})
 T    |         ^^^^^
 T    = help: write an `impl Scale<Int> for Other` block with `fn scale(x: Other, by: Int) -> Other`
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@54e8bb0b
+C interface_demand_identity_022@54e8bb0b
 A check main.nomi
 E 1
 N 0
@@ -986,7 +986,7 @@ T 14 |     dbg Scale.scale(Other{x: 1}, 2)
 T    |                    ^
 T    = help: write an `impl Scale<N> for Other` block
 T
-C TestMissingImpl_AGenericInterfaceHelpNamesItsParameters@837bb27f
+C interface_demand_identity_023@837bb27f
 A check main.nomi
 E 1
 N 0
@@ -1017,7 +1017,7 @@ T 14 |     dbg Pair.pair(Other{x: 1}, 2)
 T    |                  ^
 T    = help: write an `impl Pair<A, B> for Other` block
 T
-C TestMissingImpl_AQualifiedHeaderNamesOnlyItsModulesInterface@58f69b15
+C interface_demand_identity_024@58f69b15
 A check main.nomi
 E 1
 N 0
@@ -1066,7 +1066,7 @@ T 21 |     io.print(Show.show(User{name: "ann"}))
 T    |                       ^
 T    = help: write an `impl Show for User` block
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@117da5c5
+C interface_demand_identity_025@117da5c5
 A check main.nomi
 E 0
 N 0
@@ -1121,7 +1121,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@299e8bc1
+C interface_demand_identity_026@299e8bc1
 A check main.nomi
 E 0
 N 0
@@ -1194,7 +1194,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@45c2e3dd
+C interface_demand_identity_027@45c2e3dd
 A check main.nomi
 E 0
 N 0
@@ -1249,7 +1249,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@697538f9
+C interface_demand_identity_028@697538f9
 A check main.nomi
 E 1
 N 0
@@ -1331,7 +1331,7 @@ T   |
 T 4 |     scale_b
 T   |     ^^^^^^^
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@74800e31
+C interface_demand_identity_029@74800e31
 A check main.nomi
 E 0
 N 0
@@ -1387,7 +1387,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@b73d6962
+C interface_demand_identity_030@b73d6962
 A check main.nomi
 E 1
 N 0
@@ -1464,7 +1464,7 @@ T 18 |     _ = scale_b.Scale.scale(Money{cents: 3}, 2)
 T    |                            ^
 T    = help: write an `impl scale_b.Scale<F> for Money` block
 T
-C TestMissingImpl_AnImplOfTheNamedInterfaceSupplies@fbb0c933
+C interface_demand_identity_031@fbb0c933
 A check main.nomi
 E 0
 N 0

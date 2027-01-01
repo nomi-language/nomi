@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestInterfaceIdentity_ABoundNamesOneDeclarationNotASpelling@584caf17
+C interface_identity_001@584caf17
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 7 |   _drawn = svg.draw(Point{x: 1, y: 2})
 T   |            ^^^
 T   = help: write an `impl svg.Renderer for Point` block with `fn render(value: Point) -> String`
 T
-C TestInterfaceIdentity_ADuplicateOfOneDeclarationIsStillRejected@c0ef6248
+C interface_identity_002@c0ef6248
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T 7 | impl Renderer for Point
 T   | ^^^^
 T   = note: the other impl is here: ascii.nomi:4:1
 T
-C TestInterfaceIdentity_OneDeclarationStillSatisfiesItsOwnBound@c41a0bad
+C interface_identity_003@c41a0bad
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ T 13 | pub fn draw<T>(x: T) -> String where T: Renderer
 T    |             ^
 T    = help: a parameter of type Renderer takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceIdentity_StdlibBoundsStillHold@e576253c
+C interface_identity_004@e576253c
 A check main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ T 3 | fn describe<T>(x: T) -> String where T: Display
 T   |             ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceIdentity_TwoSameNamedInterfacesForOneReceiverAreAccepted@0d16d8a4
+C interface_identity_005@0d16d8a4
 A check main.nomi
 E 0
 N 0

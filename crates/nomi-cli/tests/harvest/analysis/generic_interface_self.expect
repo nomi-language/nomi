@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestGenericInterfaceSelf_InADefaultIsTheDefaultsSelf@15ed2b40
+C generic_interface_self_001@15ed2b40
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericInterfaceSelf_OnAnInterfaceValueReturnsNoSelf@cd48acb9
+C generic_interface_self_002@cd48acb9
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 116 |     dbg Scale.scale(s, 2)
 T     |                     ^
 T     = help: take a type parameter bounded by Scale instead, so the implementor is known: `where T: Scale<Int>`
 T
-C TestGenericInterfaceSelf_StdInterfaces@6fa310d9
+C generic_interface_self_003@6fa310d9
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericInterfaceSelf_ThroughItsModule@2f80b585
+C generic_interface_self_004@2f80b585
 A check main.nomi
 E 0
 N 0

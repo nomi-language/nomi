@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 47
 declared-cases 0
 failing 0
-C TestBracketPatterns@4421f9f5
+C hash_syntax_001@4421f9f5
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |     [a, .., b, ..] -> 0
 T   |                ^^
 T
-C TestCollectionLiterals@6746a4b7
+C hash_syntax_002@6746a4b7
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |
 T 1 | m = {"a" => 1, b: 2}
 T   |                 ^
 T
-C TestCollectionLiterals@9f3c52cd
+C hash_syntax_003@9f3c52cd
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | p = {a: 1, "b" => 2}
 T   |            ^^^
 T
-C TestDeclarationOrLambda@0186ffc5
+C hash_syntax_004@0186ffc5
 A check main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T 5 |     g = fn n -> helper(n)
 T   |            ^
 T   = help: annotate the parameter with its type, as in `fn n: T -> ...`; a later use of the lambda does not give it one
 T
-C TestDeclarationOrLambda@0550b002
+C hash_syntax_005@0550b002
 A check main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDeclarationOrLambda@292b7d63
+C hash_syntax_006@292b7d63
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDeclarationOrLambda@c79e6198
+C hash_syntax_007@c79e6198
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T   |
 T 2 |     fn -> 1
 T   |     ^^^^^^^
 T
-C TestDeclarationOrLambda@edb72f0c
+C hash_syntax_008@edb72f0c
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T   |
 T 2 |     fn x -> x
 T   |     ^^^^^^^^^
 T
-C TestHashTupleNamesTheParenthesizedForm@679da512
+C hash_syntax_009@679da512
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T 1 | f = fn #(a, b) -> a
 T   |        ^
 T   = help: a tuple is its parentheses alone
 T
-C TestHashTupleNamesTheParenthesizedForm@87d76448
+C hash_syntax_010@87d76448
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T 2 |     #(a, _) -> a
 T   |     ^
 T   = help: a tuple is its parentheses alone
 T
-C TestHashTupleNamesTheParenthesizedForm@cc7d705e
+C hash_syntax_011@cc7d705e
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T 1 | x = #(1, 2)
 T   |     ^
 T   = help: a tuple is its parentheses alone
 T
-C TestHashTupleNamesTheParenthesizedForm@e3eca1dc
+C hash_syntax_012@e3eca1dc
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T 1 | fn f() -> #(Int, String) { x }
 T   |           ^
 T   = help: a tuple is its parentheses alone
 T
-C TestHashTupleNamesTheParenthesizedForm@fbfef299
+C hash_syntax_013@fbfef299
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 1 | #(a, b) = pair
 T   | ^
 T   = help: a tuple is its parentheses alone
 T
-C TestHashTupleType@4b4efcdd
+C hash_syntax_014@4b4efcdd
 A check main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S end
 S
 T ok main.nomi
 T
-C TestHashTuples@be6b703e
+C hash_syntax_015@be6b703e
 A check main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNamedShapeLiterals@7a798c65
+C hash_syntax_016@7a798c65
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T   |
 T 1 | p = Point{..q, x: 1}
 T   |           ^^
 T
-C TestOldSpellingsAreErrors@1777acda
+C hash_syntax_017@1777acda
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T 1 | p = P{x}
 T   |       ^
 T   = help: write `P{x:}`
 T
-C TestOldSpellingsAreErrors@253f0710
+C hash_syntax_018@253f0710
 A check main.nomi
 E 1
 N 0
@@ -286,7 +286,7 @@ T   |
 T 1 | fn f(p: .{x: Int}) -> Int { p.x }
 T   |         ^
 T
-C TestOldSpellingsAreErrors@6af960c5
+C hash_syntax_019@6af960c5
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T   |
 T 1 | fn f(p: {}) -> Int { 1 }
 T   |         ^
 T
-C TestOldSpellingsAreErrors@762aee6a
+C hash_syntax_020@762aee6a
 A check main.nomi
 E 1
 N 0
@@ -318,7 +318,7 @@ T   |
 T 2 |     fn name(value: self): String
 T   |                         ^
 T
-C TestOldSpellingsAreErrors@7d0a9c76
+C hash_syntax_021@7d0a9c76
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T 1 | s = {1, 2}
 T   |     ^
 T   = help: a list is `[a, b]`
 T
-C TestOldSpellingsAreErrors@9d822fc7
+C hash_syntax_022@9d822fc7
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T   |
 T 1 | p = .{x: 1}
 T   |     ^
 T
-C TestOldSpellingsAreErrors@bf8adb42
+C hash_syntax_023@bf8adb42
 A check main.nomi
 E 1
 N 0
@@ -364,7 +364,7 @@ T   |
 T 1 | f = |x| x + 1
 T   |     ^
 T
-C TestOldSpellingsAreErrors@e2f78776
+C hash_syntax_024@e2f78776
 A check main.nomi
 E 1
 N 0
@@ -379,7 +379,7 @@ T   |
 T 1 | fn f(x: Int): Int { x }
 T   |             ^
 T
-C TestOldSpellingsAreErrors@f77db693
+C hash_syntax_025@f77db693
 A check main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T 1 | p = {x, y: 1}
 T   |      ^
 T   = help: write `{x:}`
 T
-C TestReturnArrow@77c74e68
+C hash_syntax_026@77c74e68
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - now	(entry:1:13)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestReturnArrow@aea7b89d
+C hash_syntax_027@aea7b89d
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S end
 S
 T ok main.nomi
 T
-C TestReturnArrow@d869b917
+C hash_syntax_028@d869b917
 A check main.nomi
 E 0
 N 0
@@ -432,7 +432,7 @@ S end
 S
 T ok main.nomi
 T
-C TestReturnArrow@da6a59dd
+C hash_syntax_029@da6a59dd
 A check main.nomi
 E 0
 N 0
@@ -451,7 +451,7 @@ T 1 | fn shown<T>(x: T) -> String where T: Display
 T   |          ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestReturnArrow@f22e277b
+C hash_syntax_030@f22e277b
 A check main.nomi
 E 0
 N 0
@@ -463,7 +463,7 @@ S end
 S
 T ok main.nomi
 T
-C TestShapePatternsAndTypes@2265858e
+C hash_syntax_031@2265858e
 A check main.nomi
 E 1
 N 0
@@ -487,7 +487,7 @@ T   |
 T 1 | fn f({x:, y:}: Point) -> Int
 T   |                ^^^^^
 T
-C TestShapePatternsAndTypes@3914b58e
+C hash_syntax_032@3914b58e
 A check main.nomi
 E 1
 N 0
@@ -511,7 +511,7 @@ T   |
 T 1 | fn f(Point{x:, y:}) -> Int
 T   |      ^^^^^
 T
-C TestShapePatternsAndTypes@f66b1ced
+C hash_syntax_033@f66b1ced
 A check main.nomi
 E 0
 N 0
@@ -523,7 +523,7 @@ S end
 S
 T ok main.nomi
 T
-C TestShapeSymbolRefusals@0594cbd3
+C hash_syntax_034@0594cbd3
 A check main.nomi
 E 1
 N 0
@@ -538,7 +538,7 @@ T   |
 T 1 | type Wrap {x: Int}
 T   |           ^
 T
-C TestSigilsAreErrors@179df619
+C hash_syntax_035@179df619
 A check main.nomi
 E 1
 N 0
@@ -555,7 +555,7 @@ T   |
 T 2 |     %{"k" => v} -> v
 T   |     ^
 T
-C TestSigilsAreErrors@2c430d78
+C hash_syntax_036@2c430d78
 A check main.nomi
 E 1
 N 0
@@ -570,7 +570,7 @@ T   |
 T 1 | m = %{"a" => 1}
 T   |     ^
 T
-C TestSigilsAreErrors@2e6e8674
+C hash_syntax_037@2e6e8674
 A check main.nomi
 E 1
 N 0
@@ -585,7 +585,7 @@ T   |
 T 1 | v = #[1, 2]
 T   |     ^
 T
-C TestSigilsAreErrors@34750b94
+C hash_syntax_038@34750b94
 A check main.nomi
 E 1
 N 0
@@ -602,7 +602,7 @@ T   |
 T 2 |     %["a", ..] -> 1
 T   |     ^
 T
-C TestSigilsAreErrors@5ae400e0
+C hash_syntax_039@5ae400e0
 A check main.nomi
 E 1
 N 0
@@ -617,7 +617,7 @@ T   |
 T 1 | k = %Kvs{"a" => 1}
 T   |     ^
 T
-C TestSigilsAreErrors@71c2ece3
+C hash_syntax_040@71c2ece3
 A check main.nomi
 E 1
 N 0
@@ -632,7 +632,7 @@ T   |
 T 1 | j: Json = %.Obj{"a" => 1}
 T   |           ^
 T
-C TestSigilsAreErrors@95cd85f6
+C hash_syntax_041@95cd85f6
 A check main.nomi
 E 1
 N 0
@@ -647,7 +647,7 @@ T   |
 T 1 | p = #Path[1]
 T   |     ^
 T
-C TestSigilsAreErrors@b406b179
+C hash_syntax_042@b406b179
 A check main.nomi
 E 1
 N 0
@@ -664,7 +664,7 @@ T   |
 T 2 |     #[a, ..] -> a
 T   |     ^
 T
-C TestSigilsAreErrors@e45e88a6
+C hash_syntax_043@e45e88a6
 A check main.nomi
 E 1
 N 0
@@ -679,7 +679,7 @@ T   |
 T 1 | s = %[1, 2]
 T   |     ^
 T
-C TestTupleNeedsTwoItems@b5fb6226
+C hash_syntax_044@b5fb6226
 A check main.nomi
 E 1
 N 0
@@ -694,7 +694,7 @@ T   |
 T 1 | x = (1,)
 T   |     ^
 T
-C TestTupleNeedsTwoItems@b9dfdef1
+C hash_syntax_045@b9dfdef1
 A check main.nomi
 E 1
 N 0
@@ -709,7 +709,7 @@ T   |
 T 1 | x: (Int,) = y
 T   |    ^
 T
-C TestTupleNeedsTwoItems@d03e9b3b
+C hash_syntax_046@d03e9b3b
 A check main.nomi
 E 1
 N 0
@@ -726,7 +726,7 @@ T   |
 T 2 |     (a,) -> a
 T   |        ^
 T
-C TestTupleNeedsTwoItems@e4be2761
+C hash_syntax_047@e4be2761
 A check main.nomi
 E 1
 N 0

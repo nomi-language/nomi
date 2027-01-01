@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTopLevelOnlyDeclarationsInABodyAreRejected@09bfba22
+C nested_test_decl_001@09bfba22
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T   |
 T 2 |     group "g"
 T   |     ^^^^^
 T
-C TestTopLevelOnlyDeclarationsInABodyAreRejected@733896a5
+C nested_test_decl_002@733896a5
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 1 | //! test "x"
 T   |     ^^^^
 T
-C TestTopLevelOnlyDeclarationsInABodyAreRejected@905900a0
+C nested_test_decl_003@905900a0
 A check main.nomi
 E 1
 N 0
@@ -79,7 +79,7 @@ T   |
 T 4 |     test "inner"
 T   |     ^^^^
 T
-C TestTopLevelOnlyDeclarationsInABodyAreRejected@f8dd819f
+C nested_test_decl_004@f8dd819f
 A check main.nomi
 E 1
 N 0

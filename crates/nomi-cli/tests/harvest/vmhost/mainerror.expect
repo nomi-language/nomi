@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestLoad_MainReturningAValueIsRejected@68133281
+C mainerror_001@68133281
 A run main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 1 | fn main() -> Int
 T   |              ^^^
 T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
 T
-C TestLoad_MainReturningAValueIsRejected@8478c0ca
+C mainerror_002@8478c0ca
 A run main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 1 | fn main() -> Option<Int>
 T   |              ^^^^^^^^^^^
 T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
 T
-C TestLoad_MainReturningAValueIsRejected@c567e7a3
+C mainerror_003@c567e7a3
 A run main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 1 | fn main() -> Result<String, String>
 T   |              ^^^^^^^^^^^^^^^^^^^^^^
 T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
 T
-C TestRun_MainErrIsAMainError@04ac8734
+C mainerror_004@04ac8734
 A run main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ S
 T --- stderr ---
 T error: oops 7
 T
-C TestRun_MainErrIsAMainError@7173529b
+C mainerror_005@7173529b
 A run main.nomi
 E 1
 N 0
@@ -101,7 +101,7 @@ S
 T --- stderr ---
 T error: 42
 T
-C TestRun_MainErrIsAMainError@a7704bc1
+C mainerror_006@a7704bc1
 A run main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ S
 T --- stderr ---
 T error: Oops{zeta: "z", alpha: 1}
 T
-C TestRun_MainErrIsAMainError@a84615e3
+C mainerror_007@a84615e3
 A run main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ S
 T --- stderr ---
 T error: [a, b]
 T
-C TestRun_MainErrIsAMainError@d5c31813
+C mainerror_008@d5c31813
 A run main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ S
 T --- stderr ---
 T error: boom
 T
-C TestRun_MainOkAndUnitMainsSucceed@c8329a1c
+C mainerror_009@c8329a1c
 A run main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ S end
 S
 S
 T
-C TestRun_MainOkAndUnitMainsSucceed@d2373fa0
+C mainerror_010@d2373fa0
 A run main.nomi
 E 0
 N 0

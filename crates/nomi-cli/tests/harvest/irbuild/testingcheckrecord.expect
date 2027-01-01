@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 12
 failing 5
-C TestTestingCheck_AProjectModuleNamedTestingKeepsItsCheck@02cce66b
+C testingcheckrecord_001@02cce66b
 A test --all --timeout 0 alias_test.nomi
 E 1
 N 2
@@ -73,7 +73,7 @@ T     assert t.check(1 == 2)
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "1 == 2", keyword: "check", line: 8, reason: "check failed", subtests: [], values: []})
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTestingCheck_AProjectModuleNamedTestingKeepsItsCheck@230bc0a9
+C testingcheckrecord_002@230bc0a9
 A test --all --timeout 0 both_test.nomi
 E 1
 N 2
@@ -140,7 +140,7 @@ T     assert testing.check(mine.check(True) == 1)
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "mine.check(True) == 1", keyword: "check", line: 12, reason: "check failed", subtests: [], values: [AssertionValue{expression: "mine.check(True)", pipeline: [], value: "0"}]})
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTestingCheck_AProjectModuleNamedTestingKeepsItsCheck@70cc2bab
+C testingcheckrecord_003@70cc2bab
 A test --all --timeout 0 own_test.nomi
 E 1
 N 2
@@ -209,7 +209,7 @@ T       testing.check(True)
 T         = 0
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTestingCheck_AProjectModuleNamedTestingKeepsItsCheck@92aee559
+C testingcheckrecord_004@92aee559
 A test --all --timeout 0 by_name_test.nomi
 E 1
 N 2
@@ -276,7 +276,7 @@ T     assert check(1 == 2)
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "1 == 2", keyword: "check", line: 8, reason: "check failed", subtests: [], values: []})
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestTestingCheck_TheRecordedCalleeIsStdTestingsCheck@fffe49ab
+C testingcheckrecord_005@fffe49ab
 A test --all --timeout 0 check_test.nomi
 E 1
 N 4

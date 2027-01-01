@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestPlainCounterpart_HintsTheSubtypesFunction@052f2ac1
+C plain_counterpart_001@052f2ac1
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@0d0db383
+C plain_counterpart_002@0d0db383
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@4558582e
+C plain_counterpart_003@4558582e
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@4d3a91cc
+C plain_counterpart_004@4d3a91cc
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@8fcef7cb
+C plain_counterpart_005@8fcef7cb
 A check main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@91d0f3cd
+C plain_counterpart_006@91d0f3cd
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@984f4cf1
+C plain_counterpart_007@984f4cf1
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@9e12c099
+C plain_counterpart_008@9e12c099
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@a085453e
+C plain_counterpart_009@a085453e
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@a8e77150
+C plain_counterpart_010@a8e77150
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@ab5a33cb
+C plain_counterpart_011@ab5a33cb
 A check main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@bc98f78b
+C plain_counterpart_012@bc98f78b
 A check main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@c4cac680
+C plain_counterpart_013@c4cac680
 A check main.nomi
 E 0
 N 0
@@ -175,7 +175,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@cb06bf7b
+C plain_counterpart_014@cb06bf7b
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@d366b87e
+C plain_counterpart_015@d366b87e
 A check main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@df9fc8a9
+C plain_counterpart_016@df9fc8a9
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@f173d643
+C plain_counterpart_017@f173d643
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@f338bb11
+C plain_counterpart_018@f338bb11
 A check main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@f9787f7f
+C plain_counterpart_019@f9787f7f
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_HintsTheSubtypesFunction@fe4d2b07
+C plain_counterpart_020@fe4d2b07
 A check main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_NoHintWithoutACounterpart@4c4f4c8a
+C plain_counterpart_021@4c4f4c8a
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_NoHintWithoutACounterpart@5568fb7d
+C plain_counterpart_022@5568fb7d
 A check main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_NoHintWithoutACounterpart@c567e74f
+C plain_counterpart_023@c567e74f
 A check main.nomi
 E 0
 N 0
@@ -305,7 +305,7 @@ S
 S
 T ok main.nomi
 T
-C TestPlainCounterpart_NoHintWithoutACounterpart@dc6abbcf
+C plain_counterpart_024@dc6abbcf
 A check main.nomi
 E 0
 N 0

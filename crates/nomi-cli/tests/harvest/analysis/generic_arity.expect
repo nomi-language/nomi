@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestGenericArity_LeavesTheLegitimateFormsAlone@10dd1d5a
+C generic_arity_001@10dd1d5a
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericArity_LeavesTheLegitimateFormsAlone@7084fd39
+C generic_arity_002@7084fd39
 A check main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericArity_LeavesTheLegitimateFormsAlone@7698998d
+C generic_arity_003@7698998d
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericArity_LeavesTheLegitimateFormsAlone@a705eac9
+C generic_arity_004@a705eac9
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericArity_LeavesTheLegitimateFormsAlone@b4e43497
+C generic_arity_005@b4e43497
 A check main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericArity_RejectsAtTheDeclaration@04ee0c11
+C generic_arity_006@04ee0c11
 A check main.nomi
 E 1
 N 0
@@ -131,7 +131,7 @@ T   |
 T 9 | type Wrapper Box end
 T   |              ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@2fd2a552
+C generic_arity_007@2fd2a552
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T    |
 T 10 |   Holds { held: Box }
 T    |                 ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@417eefcd
+C generic_arity_008@417eefcd
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T   |
 T 9 | fn shown<T>(_x: T) -> Int where T: Shown
 T   |                                    ^^^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@59be0ab7
+C generic_arity_009@59be0ab7
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T    |
 T 10 |   Wraps Box
 T    |         ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@5d4f8147
+C generic_arity_010@5d4f8147
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T   |
 T 9 | fn make() -> Box
 T   |              ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@735c128e
+C generic_arity_011@735c128e
 A check main.nomi
 E 1
 N 0
@@ -261,7 +261,7 @@ T    |
 T 10 |   b: Box
 T    |      ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@a27602bc
+C generic_arity_012@a27602bc
 A check main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T   |
 T 9 | fn each(_xs: List<Box>) -> Int
 T   |                   ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@a8669e0c
+C generic_arity_013@a8669e0c
 A check main.nomi
 E 1
 N 0
@@ -321,7 +321,7 @@ T    |
 T 10 |   held: Box = Box{inner: 1}
 T    |         ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@ae5709cf
+C generic_arity_014@ae5709cf
 A check main.nomi
 E 1
 N 0
@@ -347,7 +347,7 @@ T    |
 T 10 |   fn handle(b: Box) -> Int
 T    |                ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@b3d109de
+C generic_arity_015@b3d109de
 A check main.nomi
 E 1
 N 0
@@ -373,7 +373,7 @@ T   |
 T 9 | fn take(_b: Box<Int, Int>) -> Int
 T   |             ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@cb392598
+C generic_arity_016@cb392598
 A check main.nomi
 E 1
 N 0
@@ -403,7 +403,7 @@ T    |
 T 13 | fn take(_h: Probe.Held) -> Int
 T    |             ^^^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@eacb7228
+C generic_arity_017@eacb7228
 A check main.nomi
 E 1
 N 0
@@ -427,7 +427,7 @@ T   |
 T 9 | typealias Alias Box
 T   |                 ^^^
 T
-C TestGenericArity_RejectsAtTheDeclaration@ed3cd1ea
+C generic_arity_018@ed3cd1ea
 A check main.nomi
 E 1
 N 0

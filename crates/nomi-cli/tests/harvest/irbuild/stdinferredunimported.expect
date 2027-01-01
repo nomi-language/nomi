@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestProjectStd_InferredWithoutTheNameInScope@68c2232c
+C stdinferredunimported_001@68c2232c
 A run main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ T Ok(1)
 T Err(invalid value: month out of range: 13)
 T [2s, 5ms]
 T
-C TestQualifiedStdType_InASignature@61c470d4
+C stdinferredunimported_002@61c470d4
 A run std_qualified_type.nomi
 E 0
 N 0

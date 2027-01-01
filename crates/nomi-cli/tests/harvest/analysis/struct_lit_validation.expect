@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestCheck_AnonStruct_IsStructuralAndUnvalidated@6372d8ba
+C struct_lit_validation_001@6372d8ba
 A check main.nomi
 E 1
 N 0
@@ -33,7 +33,7 @@ T   |
 T 5 |   _a = Cfg({bogus: 1})
 T   |            ^
 T
-C TestCheck_AnonStruct_IsStructuralAndUnvalidated@c4681b1c
+C struct_lit_validation_002@c4681b1c
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 3 |   take({b: 1})
 T   |        ^^^^^^
 T
-C TestCheck_AnonStruct_IsStructuralAndUnvalidated@ce9e880f
+C struct_lit_validation_003@ce9e880f
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_AnonStruct_IsStructuralAndUnvalidated@f8f3c14c
+C struct_lit_validation_004@f8f3c14c
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_InterfaceFieldRefusalUsesTheSharedWording@d87d1829
+C struct_lit_validation_005@d87d1829
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T 11 |   _a = Cfg{c: NoClock{t: 1}}
 T    |               ^^^^^^^^^^^^^
 T    = help: write an `impl Clock for NoClock` block with `fn at(c: NoClock) -> Int`
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@2b63c430
+C struct_lit_validation_006@2b63c430
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@385b6a68
+C struct_lit_validation_007@385b6a68
 A check main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@8720beb3
+C struct_lit_validation_008@8720beb3
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@ad534dc3
+C struct_lit_validation_009@ad534dc3
 A check main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@ca91ebad
+C struct_lit_validation_010@ca91ebad
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@f37ea9e4
+C struct_lit_validation_011@f37ea9e4
 A check main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructLit_ValidatesFields@33ae4897
+C struct_lit_validation_012@33ae4897
 A check main.nomi
 E 1
 N 0
@@ -246,7 +246,7 @@ T    |
 T 15 |   _a = Box{}
 T    |        ^^^
 T
-C TestCheck_StructLit_ValidatesFields@4d9fe1a2
+C struct_lit_validation_013@4d9fe1a2
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T    |
 T 15 |   _a = Weight{kg: Box{v: 1}.v}
 T    |                   ^^^^^^^^^^^
 T
-C TestCheck_StructLit_ValidatesFields@9cbbe24e
+C struct_lit_validation_014@9cbbe24e
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T    |
 T 15 |   _a = Box{bogus: 1}
 T    |        ^^^
 T
-C TestCheck_StructLit_ValidatesFields@a49cb3e0
+C struct_lit_validation_015@a49cb3e0
 A check main.nomi
 E 1
 N 0
@@ -345,7 +345,7 @@ T    |
 T 15 |   _a = Point{x: "s", y: 1}
 T    |                 ^^^
 T
-C TestCheck_StructLit_ValidatesFields@bec8e043
+C struct_lit_validation_016@bec8e043
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T    |
 T 15 |   _a = Point{bogus: 1}
 T    |        ^^^^^
 T
-C TestCheck_StructLit_ValidatesFields@e8e01cae
+C struct_lit_validation_017@e8e01cae
 A check main.nomi
 E 1
 N 0
@@ -419,7 +419,7 @@ T    |
 T 15 |   _a = Holder{p: 3}
 T    |                  ^
 T
-C TestCheck_StructVariantLit_RequiresNonDefaultedFields@37b32324
+C struct_lit_validation_018@37b32324
 A check main.nomi
 E 0
 N 0
@@ -435,7 +435,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructVariantLit_RequiresNonDefaultedFields@3ae67b53
+C struct_lit_validation_019@3ae67b53
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T   |
 T 5 |   _s = Shape.Wrap{bogus: 1}
 T   |              ^^^^
 T
-C TestCheck_StructVariantLit_RequiresNonDefaultedFields@8130685b
+C struct_lit_validation_020@8130685b
 A check main.nomi
 E 0
 N 0
@@ -478,7 +478,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_StructVariantLit_RequiresNonDefaultedFields@aef6b3e7
+C struct_lit_validation_021@aef6b3e7
 A check main.nomi
 E 1
 N 0

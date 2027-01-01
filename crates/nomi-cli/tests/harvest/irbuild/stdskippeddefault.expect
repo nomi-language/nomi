@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 2
 failing 1
-C TestStdSkippedDefault_APositionalOperandPastADefault@f8aa1241
+C stdskippeddefault_001@f8aa1241
 A run main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ T Vector[a, bb, ccc]
 T [3, 2, 1]
 T Descending
 T
-C TestStdSkippedDefault_InAnAssertion@fd070718
+C stdskippeddefault_002@fd070718
 A test --all --timeout 0 main.nomi
 E 1
 N 2

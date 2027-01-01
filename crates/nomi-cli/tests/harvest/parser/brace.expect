@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestBrace_AlwaysData@35b6419a
+C brace_001@35b6419a
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | q = {-a}
 T   |      ^
 T
-C TestBrace_AlwaysData@a42f8eb3
+C brace_002@a42f8eb3
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | q = {a: Int = 1
 T   |             ^
 T
-C TestBrace_AlwaysData@bf659a1a
+C brace_003@bf659a1a
 A check main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T   |
 T 1 | q = {f(a)}
 T   |       ^
 T
-C TestBrace_BodiesAreBlocks@c9f81305
+C brace_004@c9f81305
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestBrace_EveryBarePunInOnePass@f5120561
+C brace_005@f5120561
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T 17 |     {x, y} = q
 T    |         ^
 T    = help: write `{y:}`
 T
-C TestBrace_NameAloneIsABarePun@08832001
+C brace_006@08832001
 A check main.nomi
 E 1
 N 0
@@ -173,7 +173,7 @@ T 1 | x = {article}
 T   |      ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_NameAloneIsABarePun@1a49d705
+C brace_007@1a49d705
 A check main.nomi
 E 1
 N 0
@@ -189,7 +189,7 @@ T 1 | g = fn -> {article}
 T   |            ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_NameAloneIsABarePun@4b00705e
+C brace_008@4b00705e
 A check main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBrace_NameAloneIsABarePun@8b2e1872
+C brace_009@8b2e1872
 A check main.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ T 1 | r = Response.json({article})
 T   |                    ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_NameAloneIsABarePun@a6778dc1
+C brace_010@a6778dc1
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T 2 |     _ -> {article}
 T   |           ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_NameAloneIsABarePun@b27cca5e
+C brace_011@b27cca5e
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBrace_NameAloneIsABarePun@bbe3a51a
+C brace_012@bbe3a51a
 A check main.nomi
 E 1
 N 0
@@ -263,7 +263,7 @@ T 1 | r = f(1, { article })
 T   |            ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_NameAloneIsABarePun@f2461d5b
+C brace_013@f2461d5b
 A check main.nomi
 E 1
 N 0
@@ -279,7 +279,7 @@ T 1 | xs = [{article}]
 T   |        ^^^^^^^
 T   = help: write `{article:}`
 T
-C TestBrace_OldFormsAreErrors@1986cbfa
+C brace_014@1986cbfa
 A check main.nomi
 E 1
 N 0
@@ -296,7 +296,7 @@ T   |
 T 2 |     .{a:} -> a
 T   |     ^
 T
-C TestBrace_OldFormsAreErrors@2f466d51
+C brace_015@2f466d51
 A check main.nomi
 E 1
 N 0
@@ -311,7 +311,7 @@ T   |
 T 1 | q = .{a: 1}
 T   |     ^
 T
-C TestBrace_OldFormsAreErrors@4756a2ed
+C brace_016@4756a2ed
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T   |
 T 1 | fn f(p: .{a: Int}) -> Int { p.a }
 T   |         ^
 T
-C TestBrace_OldFormsAreErrors@5af59a77
+C brace_017@5af59a77
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T 2 |     P{a} -> a
 T   |       ^
 T   = help: write `P{a:}`
 T
-C TestBrace_OldFormsAreErrors@cc2327fd
+C brace_018@cc2327fd
 A check main.nomi
 E 1
 N 0
@@ -360,7 +360,7 @@ T 1 | q = {a, b: 1}
 T   |      ^
 T   = help: write `{a:}`
 T
-C TestBrace_OldFormsAreErrors@dcd415c6
+C brace_019@dcd415c6
 A check main.nomi
 E 1
 N 0

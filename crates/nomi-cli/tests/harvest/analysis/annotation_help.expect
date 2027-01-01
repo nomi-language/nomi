@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestAnnotationHelp_NamesTheAnnotation@24c9d15f
+C annotation_help_001@24c9d15f
 A check main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T 44 |   xs = if c then [("a", page)] else routes()
 T    |                                     ^^^^^^^^
 T    = help: annotate the binding: `xs: List<(String, Handler)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@4cc3bcf2
+C annotation_help_002@4cc3bcf2
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 47 |   r = mine + routes()
 T    |            ^
 T    = help: annotate the binding: `mine: List<(String, Responder)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@6b17c44b
+C annotation_help_003@6b17c44b
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 46 |     False -> [("b", note)]
 T    |              ^^^^^^^^^^^^^
 T    = help: annotate the binding: `xs: List<(String, Handler)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@72a0685b
+C annotation_help_004@72a0685b
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T 44 |   all = [("a", page), ("b", note)]
 T    |                       ^^^^^^^^^^^
 T    = help: annotate the binding: `all: List<(String, Handler)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@742b64e1
+C annotation_help_005@742b64e1
 A check main.nomi
 E 1
 N 0
@@ -367,7 +367,7 @@ T 49 |   r = mine + replies()
 T    |            ^
 T    = help: annotate the binding: `mine: List<(Int) -> Reply> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@81e4e820
+C annotation_help_006@81e4e820
 A check main.nomi
 E 1
 N 0
@@ -431,7 +431,7 @@ T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_NamesTheAnnotation@c34ee59d
+C annotation_help_007@c34ee59d
 A check main.nomi
 E 1
 N 0
@@ -502,7 +502,7 @@ T 45 |   r = mine + routes()
 T    |            ^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@e940ab4a
+C annotation_help_008@e940ab4a
 A check main.nomi
 E 1
 N 0
@@ -573,7 +573,7 @@ T 45 |   r = [..mine, ..routes()]
 T    |                ^^^^^^^^^^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
-C TestAnnotationHelp_NamesTheAnnotation@f961b1da
+C annotation_help_009@f961b1da
 A check main.nomi
 E 1
 N 0
@@ -613,7 +613,7 @@ T 14 |   r = mine + routes()
 T    |            ^
 T    = help: annotate the binding: `mine: List<(http.Route<Unit>, http.Handler)> = ...`
 T
-C TestAnnotationHelp_NoneWithoutOneCommonType@94c11bc0
+C annotation_help_010@94c11bc0
 A check main.nomi
 E 1
 N 0
@@ -684,7 +684,7 @@ T    |
 T 46 |   r = a + b
 T    |         ^
 T
-C TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710
+C annotation_help_011@a63ba710
 A check main.nomi
 E 1
 N 0
@@ -754,7 +754,7 @@ T 44 |   h = if c then page else note
 T    |                           ^^^^
 T    = help: annotate the binding: `h: Handler = ...`
 T
-C TestAnnotationHelp_NoneWithoutOneCommonType@c4f493f6
+C annotation_help_012@c4f493f6
 A check main.nomi
 E 1
 N 0
@@ -824,7 +824,7 @@ T    |
 T 45 |   r = mine + routes()
 T    |            ^
 T
-C TestAnnotationHelp_NoneWithoutOneCommonType@e935ea3c
+C annotation_help_013@e935ea3c
 A check main.nomi
 E 1
 N 0
@@ -896,7 +896,7 @@ T    |
 T 47 |   r = mine + routes()
 T    |            ^
 T
-C TestAnnotationHelp_TheAnnotationChecks@1d6d8432
+C annotation_help_014@1d6d8432
 A check main.nomi
 E 1
 N 0
@@ -960,7 +960,7 @@ T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@2014128a
+C annotation_help_015@2014128a
 A check main.nomi
 E 1
 N 0
@@ -1024,7 +1024,7 @@ T 45 |   r = [..mine, ..routes()]
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@411b3ce2
+C annotation_help_016@411b3ce2
 A check main.nomi
 E 1
 N 0
@@ -1088,7 +1088,7 @@ T 45 |   r = mine + routes()
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@8a923933
+C annotation_help_017@8a923933
 A check main.nomi
 E 1
 N 0
@@ -1156,7 +1156,7 @@ T 49 |   r = mine + replies()
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@9e9515ab
+C annotation_help_018@9e9515ab
 A check main.nomi
 E 1
 N 0
@@ -1219,7 +1219,7 @@ T 44 |   all: List<(String, Handler)> = [("a", page), ("b", note)]
 T    |   ^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@c26196d6
+C annotation_help_019@c26196d6
 A check main.nomi
 E 1
 N 0
@@ -1282,7 +1282,7 @@ T 44 |   xs: List<(String, Handler)> = if c then [("a", page)] else routes()
 T    |   ^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@c8792890
+C annotation_help_020@c8792890
 A check main.nomi
 E 1
 N 0
@@ -1348,7 +1348,7 @@ T 47 |   r = mine + routes()
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@db916fb0
+C annotation_help_021@db916fb0
 A check main.nomi
 E 1
 N 0
@@ -1381,7 +1381,7 @@ T 14 |   r = mine + routes()
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAnnotationHelp_TheAnnotationChecks@db998765
+C annotation_help_022@db998765
 A check main.nomi
 E 1
 N 0

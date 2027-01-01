@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestVariantAsTypeIsRefusedWithAHint@1b73b84c
+C variant_as_type_001@1b73b84c
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T 12 | fn f(_: Shape.Circle) -> Int
 T    |         ^^^^^
 T    = help: write `Circle`, the embedded variant's own type
 T
-C TestVariantAsTypeIsRefusedWithAHint@3dc33a21
+C variant_as_type_002@3dc33a21
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 12 | fn f(_: Rectangle) -> Int
 T    |         ^^^^^^^^^
 T    = help: `Rectangle` is a variant of `Shape`, not a type: take a `Shape`, or declare `Rectangle` on its own and write `embeds Rectangle` in `Shape`
 T
-C TestVariantAsTypeIsRefusedWithAHint@a41bfdf1
+C variant_as_type_003@a41bfdf1
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T 12 | fn f(_: Shape.Rectangle) -> Int
 T    |         ^^^^^
 T    = help: `Rectangle` is a variant of `Shape`, not a type: take a `Shape`, or declare `Rectangle` on its own and write `embeds Rectangle` in `Shape`
 T
-C TestVariantAsTypeIsRefusedWithAHint@eea5063f
+C variant_as_type_004@eea5063f
 A check main.nomi
 E 1
 N 0

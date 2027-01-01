@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRDecimal_CompletePrograms@23dbb52f
+C irdecimal_001@23dbb52f
 A run main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ T 1000000000000000000000000000000d
 T 4.50d
 T amount 1.50
 T
-C TestIRDecimal_Division@61f544b3
+C irdecimal_002@61f544b3
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ T 0.25d
 T 2d
 T -3.5d
 T
-C TestIRDecimal_EffectsAndBranchValues@0e02c73f
+C irdecimal_003@0e02c73f
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestDefaultSelfLambda_InterfaceInASiblingFile@e78a638f
+C default_self_lambda_001@e78a638f
 A run main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ T -
 T C,C
 T F,F
 T
-C TestDefaultSelfLambda_InterfaceValueStaysExistential@cd589700
+C default_self_lambda_002@cd589700
 A run main.nomi
 E 0
 N 0
@@ -239,7 +239,7 @@ T C vs KK vs K
 T K vs CC vs C
 T C vs CC vs C
 T
-C TestDefaultSelfLambda_Runs@067cd143
+C default_self_lambda_003@067cd143
 A run main.nomi
 E 0
 N 0

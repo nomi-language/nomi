@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@0b2f0daf
+C question_001@0b2f0daf
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T 2 |     x = try (found)
 T   |     ^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@12379faf
+C question_002@12379faf
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@12955626
+C question_003@12955626
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 2 |     x = must y == z
 T   |     ^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@1ef5b545
+C question_004@1ef5b545
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T 2 |     x = s |> try parse()
 T   |     ^^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@1fac9303
+C question_005@1fac9303
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 2 |     x = (try (handler))(1)
 T   |     ^^^^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@272e89a6
+C question_006@272e89a6
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 2 |     x = s |> parse()! |> g()
 T   |                     ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@2e5e59ef
+C question_007@2e5e59ef
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T 2 |     x = (try load()).name
 T   |     ^^^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@2e5ef1ec
+C question_008@2e5ef1ec
 A check main.nomi
 E 1
 N 0
@@ -242,7 +242,7 @@ T   |
 T 2 |     x = resp.body !
 T   |                   ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@3d4fac2c
+C question_009@3d4fac2c
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T 2 |     x = must parse(s)
 T   |     ^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@41054577
+C question_010@41054577
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T 2 |     x = try Some(1)
 T   |     ^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@4713de1d
+C question_011@4713de1d
 A check main.nomi
 E 1
 N 0
@@ -348,7 +348,7 @@ T 2 |     x = try parse(s)
 T   |     ^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@47d8b470
+C question_012@47d8b470
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T 2 |     x = s |> try then fn v -> parse(v)
 T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@4b7ced41
+C question_013@4b7ced41
 A check main.nomi
 E 1
 N 0
@@ -412,7 +412,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@4e7551d1
+C question_014@4e7551d1
 A check main.nomi
 E 1
 N 0
@@ -430,7 +430,7 @@ T   |
 T 2 |     x = found ?
 T   |               ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@5ac25404
+C question_015@5ac25404
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T 1 | fn f() -> Option<Int>
 T   |    ^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@68416fc4
+C question_016@68416fc4
 A check main.nomi
 E 1
 N 0
@@ -483,7 +483,7 @@ T   |
 T 2 |     x = (handler)?(1)
 T   |                  ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@68d65c09
+C question_017@68d65c09
 A check main.nomi
 E 1
 N 0
@@ -515,7 +515,7 @@ T 2 |     x = not try ready()
 T   |     ^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@6ee9573c
+C question_018@6ee9573c
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T   |
 T 2 |     x = Some(1)?
 T   |                ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@810213fa
+C question_019@810213fa
 A check main.nomi
 E 1
 N 0
@@ -551,7 +551,7 @@ T   |
 T 2 |     x = parse(s)!
 T   |                 ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@84ab88a1
+C question_020@84ab88a1
 A check main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T   |
 T 4 |     end?
 T   |        ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@8e0b4dca
+C question_021@8e0b4dca
 A check main.nomi
 E 1
 N 0
@@ -603,7 +603,7 @@ T 2 |     x = must resp.body
 T   |     ^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@95fb5fd3
+C question_022@95fb5fd3
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T   |
 T 2 |     x = parse(s) ?
 T   |                  ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@a66b9d24
+C question_023@a66b9d24
 A check main.nomi
 E 1
 N 0
@@ -641,7 +641,7 @@ T   |
 T 4 |         """!
 T   |            ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@a76a0da9
+C question_024@a76a0da9
 A check main.nomi
 E 1
 N 0
@@ -673,7 +673,7 @@ T 2 |     x = try found
 T   |     ^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@ba600db3
+C question_025@ba600db3
 A check main.nomi
 E 1
 N 0
@@ -691,7 +691,7 @@ T   |
 T 2 |     x = load()?.name
 T   |               ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@c44db619
+C question_026@c44db619
 A check main.nomi
 E 1
 N 0
@@ -738,7 +738,7 @@ T 2 |     x = s |> must parse() |> g()
 T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@d1b5ed56
+C question_027@d1b5ed56
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T   |
 T 2 |     x = a()? + b()
 T   |            ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@d5a0f50a
+C question_028@d5a0f50a
 A check main.nomi
 E 1
 N 0
@@ -805,7 +805,7 @@ T 1 | fn f() -> Option<Int>
 T   |    ^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@e1389e31
+C question_029@e1389e31
 A check main.nomi
 E 1
 N 0
@@ -823,7 +823,7 @@ T   |
 T 2 |     x = y! == z
 T   |          ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@e55b7af2
+C question_030@e55b7af2
 A check main.nomi
 E 1
 N 0
@@ -841,7 +841,7 @@ T   |
 T 2 |     x = not ready()?
 T   |                    ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@f2aa0a35
+C question_031@f2aa0a35
 A check main.nomi
 E 1
 N 0
@@ -859,7 +859,7 @@ T   |
 T 2 |     x = s |> parse()?
 T   |                     ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@f559024d
+C question_032@f559024d
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T 2 |     x = try a() + b()
 T   |     ^^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@fa8a4e35
+C question_033@fa8a4e35
 A check main.nomi
 E 1
 N 0
@@ -917,7 +917,7 @@ T   |
 T 2 |     x = parse(s)?
 T   |                 ^
 T
-C TestMark_AfterAnExpressionIsAnErrorWithAFix@fe49d1ef
+C question_034@fe49d1ef
 A check main.nomi
 E 1
 N 0
@@ -935,7 +935,7 @@ T   |
 T 2 |     x = (found)?
 T   |                ^
 T
-C TestMark_ElsewhereIsAnError@05077257
+C question_035@05077257
 A check main.nomi
 E 1
 N 0
@@ -953,7 +953,7 @@ T   |
 T 2 |     x = !!ready
 T   |         ^
 T
-C TestMark_ElsewhereIsAnError@20d9d1ae
+C question_036@20d9d1ae
 A check main.nomi
 E 1
 N 0
@@ -971,7 +971,7 @@ T   |
 T 2 |     x = !ready
 T   |         ^
 T
-C TestMark_ElsewhereIsAnError@2c28722a
+C question_037@2c28722a
 A check main.nomi
 E 1
 N 0
@@ -989,7 +989,7 @@ T   |
 T 2 |     x = ?
 T   |         ^
 T
-C TestMark_ElsewhereIsAnError@7526d010
+C question_038@7526d010
 A check main.nomi
 E 1
 N 0
@@ -1008,7 +1008,7 @@ T   |
 T 3 |     ?
 T   |     ^
 T
-C TestMark_ElsewhereIsAnError@a6c34e9a
+C question_039@a6c34e9a
 A check main.nomi
 E 1
 N 0

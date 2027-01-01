@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestReexport_EveryFileOrder@039128fd
+C reexport_order_001@039128fd
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@2abe692e
+C reexport_order_002@2abe692e
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@471a7409
+C reexport_order_003@471a7409
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@56249e85
+C reexport_order_004@56249e85
 A check main.nomi
 E 0
 N 0
@@ -236,7 +236,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@62e872c2
+C reexport_order_005@62e872c2
 A check main.nomi
 E 0
 N 0
@@ -291,7 +291,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@6dc6f215
+C reexport_order_006@6dc6f215
 A check main.nomi
 E 0
 N 0
@@ -339,7 +339,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@88d9b753
+C reexport_order_007@88d9b753
 A check main.nomi
 E 0
 N 0
@@ -399,7 +399,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@9f8610df
+C reexport_order_008@9f8610df
 A check main.nomi
 E 0
 N 0
@@ -463,7 +463,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@a4453240
+C reexport_order_009@a4453240
 A check main.nomi
 E 0
 N 0
@@ -507,7 +507,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@aed83384
+C reexport_order_010@aed83384
 A check main.nomi
 E 0
 N 0
@@ -571,7 +571,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@b9c47695
+C reexport_order_011@b9c47695
 A check main.nomi
 E 0
 N 0
@@ -635,7 +635,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@cdeedce0
+C reexport_order_012@cdeedce0
 A check main.nomi
 E 0
 N 0
@@ -683,7 +683,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@ce3806f2
+C reexport_order_013@ce3806f2
 A check main.nomi
 E 0
 N 0
@@ -738,7 +738,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@ceca24b3
+C reexport_order_014@ceca24b3
 A check main.nomi
 E 0
 N 0
@@ -782,7 +782,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@d013e436
+C reexport_order_015@d013e436
 A check main.nomi
 E 0
 N 0
@@ -842,7 +842,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@d329ebae
+C reexport_order_016@d329ebae
 A check main.nomi
 E 0
 N 0
@@ -901,7 +901,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@dba3d60f
+C reexport_order_017@dba3d60f
 A check main.nomi
 E 0
 N 0
@@ -949,7 +949,7 @@ S
 S
 T ok main.nomi
 T
-C TestReexport_EveryFileOrder@e398a061
+C reexport_order_018@e398a061
 A check main.nomi
 E 0
 N 0

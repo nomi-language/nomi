@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestCheckedLiteral_ACheckThatReadsAnAppFieldIsAnError@df7339c7
+C app_inputs_001@df7339c7
 A run main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T 18 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
 T    |        ^^^^^
 T    = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
 T
-C TestEvaluate_RefusesAFunctionThatReadsAnAppField@c6cd5994
+C app_inputs_002@c6cd5994
 A run evaluate.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S
 S
 T 4 other
 T
-C TestLiteralWithoutSlots_AHandlerThatReadsAnAppFieldIsAnError@14c16353
+C app_inputs_003@14c16353
 A run main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T 26 |     io.inspect(Capped`x`)
 T    |                ^^^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Capped`'s functions instead, such as its `parse`, and handle its result
 T
-C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@46b84f37
+C app_inputs_004@46b84f37
 A run main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T 15 |     when fn t -> t.tag != App.label and t.n < App.limit
 T    |     ^^^^
 T    = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
 T
-C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@5825bb0c
+C app_inputs_005@5825bb0c
 A run main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T 17 |     when fn n -> below_limit?(n)
 T    |     ^^^^
 T    = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
 T
-C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@a84dd928
+C app_inputs_006@a84dd928
 A run main.nomi
 E 0
 N 0

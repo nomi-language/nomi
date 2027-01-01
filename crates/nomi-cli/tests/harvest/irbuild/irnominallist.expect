@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRNominalList_ContainerDebugCallsImpls@6abbb05c
+C irnominallist_001@6abbb05c
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ T (P{x: 3}, count=5)
 T dbg line 22: {p: P{x: 4}, n: 1} = {n: 1, p: P{x: 4}}
 T done
 T
-C TestIRNominalList_TourMoneySort@c4db42d4
+C irnominallist_002@c4db42d4
 A run main.nomi
 E 0
 N 0

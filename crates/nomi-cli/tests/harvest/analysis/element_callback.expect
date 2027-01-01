@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestElementCallback_AnUnprovenRangeIsRejected@39ddaf34
+C element_callback_001@39ddaf34
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 6 |     Iter.map(xs, verse) |> Iter.to_list()
 T   |                  ^^^^^
 T
-C TestElementCallback_AnUnprovenRangeIsRejected@5aa3122e
+C element_callback_002@5aa3122e
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |
 T 6 |     [0, 1] |> Iter.map(verse) |> Iter.to_list()
 T   |                        ^^^^^
 T
-C TestElementCallback_AnUnprovenRangeIsRejected@8d0b31c8
+C element_callback_003@8d0b31c8
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 6 |     Iter.map([0, 1], verse) |> Iter.to_list()
 T   |                      ^^^^^
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@68212d5d
+C element_callback_004@68212d5d
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@7d67bbc3
+C element_callback_005@7d67bbc3
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@7e16975f
+C element_callback_006@7e16975f
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@9df8d42e
+C element_callback_007@9df8d42e
 A check main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@af5ac3ba
+C element_callback_008@af5ac3ba
 A check main.nomi
 E 0
 N 0
@@ -171,7 +171,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@af7bc1ca
+C element_callback_009@af7bc1ca
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestElementCallback_EveryFormTakesWhatTheRangeProves@f908398c
+C element_callback_010@f908398c
 A check main.nomi
 E 0
 N 0

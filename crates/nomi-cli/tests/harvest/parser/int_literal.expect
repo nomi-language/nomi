@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestIntLiteralMalformed@f1fe6b3c
+C int_literal_001@f1fe6b3c
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T   |
 T 2 |     0b1__1
 T   |     ^^^^^^
 T
-C TestIntLiteralOfAnySize@2aadefa6
+C int_literal_002@2aadefa6
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@3f3e3f0f
+C int_literal_003@3f3e3f0f
 A check main.nomi
 E 0
 N 0
@@ -47,7 +47,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@43b0df35
+C int_literal_004@43b0df35
 A check main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@614b4f00
+C int_literal_005@614b4f00
 A check main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@89962073
+C int_literal_006@89962073
 A check main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@8c42a7c4
+C int_literal_007@8c42a7c4
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@b8267f76
+C int_literal_008@b8267f76
 A check main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@d0acaea1
+C int_literal_009@d0acaea1
 A check main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ S end
 S
 T ok main.nomi
 T
-C TestIntLiteralOfAnySize@e9e607f9
+C int_literal_010@e9e607f9
 A check main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S end
 S
 T ok main.nomi
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@01f98106
+C int_literal_011@01f98106
 A check main.nomi
 E 1
 N 0
@@ -163,7 +163,7 @@ T   |
 T 3 |         077 -> 1
 T   |         ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@026656ba
+C int_literal_012@026656ba
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T   |
 T 3 |         1 or 077 -> 1
 T   |              ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@10f51c3e
+C int_literal_013@10f51c3e
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 3 |         -077 -> 1
 T   |          ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@2235012b
+C int_literal_014@2235012b
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T   |
 T 2 |     n is 077
 T   |          ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@29734efe
+C int_literal_015@29734efe
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T   |
 T 2 |     [1, 077]
 T   |         ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@3e791383
+C int_literal_016@3e791383
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T   |
 T 2 |     "${077}"
 T   |        ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@7db351ad
+C int_literal_017@7db351ad
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T   |
 T 2 |     1 + 077
 T   |         ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@81037b0b
+C int_literal_018@81037b0b
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T   |
 T 3 |         (_, -077) -> 1
 T   |              ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@9fe11e37
+C int_literal_019@9fe11e37
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T   |
 T 2 |     -077
 T   |      ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@ca71edb9
+C int_literal_020@ca71edb9
 A check main.nomi
 E 1
 N 0
@@ -325,7 +325,7 @@ T   |
 T 2 |     077
 T   |     ^^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@ea1725b1
+C int_literal_021@ea1725b1
 A check main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T   |
 T 2 |     Date.new(2026, 08, 5)
 T   |                    ^^
 T
-C TestLeadingZeroIsOneErrorAtTheNumber@ec6dacf1
+C int_literal_022@ec6dacf1
 A check main.nomi
 E 1
 N 0

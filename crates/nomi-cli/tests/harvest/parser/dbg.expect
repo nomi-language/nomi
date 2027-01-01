@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestDbg_InFrontOfAStageIsAnError@3b85a2bf
+C dbg_001@3b85a2bf
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | x |> assert dbg f()
 T   |             ^^^
 T
-C TestDbg_InFrontOfAStageIsAnError@46a7d0bf
+C dbg_002@46a7d0bf
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | x |> dbg f()
 T   |      ^^^
 T
-C TestDbg_InFrontOfAStageIsAnError@53e851ec
+C dbg_003@53e851ec
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 1 | x |> dbg then fn v -> v
 T   |      ^^^
 T
-C TestDbg_InFrontOfAStageIsAnError@60f379b6
+C dbg_004@60f379b6
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 1 | x |> dbg f() |> g()
 T   |      ^^^
 T
-C TestDbg_InFrontOfAStageIsAnError@b2ff2e63
+C dbg_005@b2ff2e63
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |
 T 1 | x |> dbg try f()
 T   |      ^^^
 T
-C TestDbg_InFrontOfAStageIsAnError@c8b3cf5b
+C dbg_006@c8b3cf5b
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T   |
 T 1 | x |> dbg tap fn v -> v
 T   |      ^^^
 T
-C TestDbg_OverAPipeIsAnError@0da363cf
+C dbg_007@0da363cf
 A check main.nomi
 E 1
 N 0
@@ -115,7 +115,7 @@ T 2 |     dbg not xs |> List.first() is None
 T   |     ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@188d22fb
+C dbg_008@188d22fb
 A check main.nomi
 E 1
 N 0
@@ -133,7 +133,7 @@ T   |
 T 2 |     dbg (not xs |> List.first() is None)
 T   |              ^^
 T
-C TestDbg_OverAPipeIsAnError@23897513
+C dbg_009@23897513
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T 2 |     n = 1 + dbg x |> f()
 T   |             ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@296064fd
+C dbg_010@296064fd
 A check main.nomi
 E 1
 N 0
@@ -171,7 +171,7 @@ T 2 |     dbg xs |> Iter.to_list() as List<Int>
 T   |     ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@34d60810
+C dbg_011@34d60810
 A check main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T 2 |     n = if c then 1 else dbg x |> f()
 T   |                          ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@4b1de2d3
+C dbg_012@4b1de2d3
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 2 |     n = 1 + (x |> f() |> dbg)
 T   |              ^
 T
-C TestDbg_OverAPipeIsAnError@4cf887ef
+C dbg_013@4cf887ef
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T   |
 T 2 |     xs |> Iter.count() |> dbg
 T   |     ^^
 T
-C TestDbg_OverAPipeIsAnError@51a8f9da
+C dbg_014@51a8f9da
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 2 |     dbg xs |> Iter.count()
 T   |     ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@a76ef296
+C dbg_015@a76ef296
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T 2 |     n = dbg xs |> f() |> g() // 3
 T   |         ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@a7a39155
+C dbg_016@a7a39155
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T   |
 T 2 |     n = if c then 1 else (x |> f() |> dbg)
 T   |                           ^
 T
-C TestDbg_OverAPipeIsAnError@b07f310c
+C dbg_017@b07f310c
 A check main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T 2 |     dbg [1, 2]
 T   |     ^^^
 T   = help: to see the head's value, put the `dbg` and the head in parentheses: `(dbg x) |> f()`
 T
-C TestDbg_OverAPipeIsAnError@da429257
+C dbg_018@da429257
 A check main.nomi
 E 1
 N 0
@@ -353,7 +353,7 @@ T   |
 T 2 |     xs |> Iter.to_list() as List<Int> |> dbg
 T   |     ^^
 T
-C TestDbg_OverAPipeIsAnError@ddaf3531
+C dbg_019@ddaf3531
 A check main.nomi
 E 1
 N 0
@@ -390,7 +390,7 @@ T   |
 T 2 |     n = xs |> f() |> g() |> dbg // 3
 T   |         ^^
 T
-C TestDbg_TheFixKeepsWhatItShows@f0443113
+C dbg_020@f0443113
 A check main.nomi
 E 1
 N 0

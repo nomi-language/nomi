@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 4
 failing 2
-C TestEffectError_GroupsCallsByNameAndList@d13bf111
+C effects_reach_001@d13bf111
 A test --all --timeout 0 app/main.nomi
 E 1
 N 1
@@ -49,7 +49,7 @@ T    = help: add "std::io" to effects_in_tests under [effects.self] in nomi.toml
 T    = help: and 1 more call has the effect std::io; --all-calls lists it
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTightestLists_PassAndEveryNameIsNeeded@0b746bf3
+C effects_reach_002@0b746bf3
 A test --all --timeout 0 pricing_test.nomi
 E 1
 N 1
@@ -128,7 +128,7 @@ T   | ^
 T   = help: add "pricing_test" under [effects.self.modules] in nomi.toml
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestTightestLists_PassAndEveryNameIsNeeded@1481b16f
+C effects_reach_003@1481b16f
 A test --all --timeout 0 app/main.nomi
 E 0
 N 1
@@ -170,7 +170,7 @@ S
 T ok app/main.nomi :: loads
 T test result: ok. 1 passed, 0 failed
 T
-C TestTightestLists_PassAndEveryNameIsNeeded@378ceb6f
+C effects_reach_004@378ceb6f
 A test --all --timeout 0 app/main.nomi
 E 0
 N 1
@@ -218,7 +218,7 @@ S
 T ok app/main.nomi :: reads
 T test result: ok. 1 passed, 0 failed
 T
-C TestTightestLists_PassAndEveryNameIsNeeded@a7fec148
+C effects_reach_005@a7fec148
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |          ^^^^
 T   = help: reached from `main`; `main` calls `total`; `total` calls `rates`
 T   = help: add "std::http" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestTightestLists_PassAndEveryNameIsNeeded@bd89a5ef
+C effects_reach_006@bd89a5ef
 A run app/main.nomi
 E 0
 N 0

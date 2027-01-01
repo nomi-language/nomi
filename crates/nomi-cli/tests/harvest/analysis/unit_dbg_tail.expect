@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestUnitDbgTail_Accepted@1063bd85
+C unit_dbg_tail_001@1063bd85
 A check main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_Accepted@1f3fd438
+C unit_dbg_tail_002@1f3fd438
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_Accepted@59380b1a
+C unit_dbg_tail_003@59380b1a
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_Accepted@aa412320
+C unit_dbg_tail_004@aa412320
 A check main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_Accepted@c9f96371
+C unit_dbg_tail_005@c9f96371
 A check main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_Accepted@df1b2d3c
+C unit_dbg_tail_006@df1b2d3c
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_NonUnitBodyReturnsTheValue@2bc155dd
+C unit_dbg_tail_007@2bc155dd
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnitDbgTail_NonUnitBodyReturnsTheValue@87bd5f11
+C unit_dbg_tail_008@87bd5f11
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T 2 |     dbg n * 2
 T   |     ^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:21
 T
-C TestUnitDbgTail_OtherValuesStillRejected@2691cb04
+C unit_dbg_tail_009@2691cb04
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 2 |     n + 1
 T   |     ^^^^^
 T   = note: the return type is declared here: main.nomi:1:20
 T
-C TestUnitDbgTail_OtherValuesStillRejected@a7146be1
+C unit_dbg_tail_010@a7146be1
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 6 |     twice(2)
 T   |     ^^^^^^^^
 T
-C TestUnitDbgTail_OtherValuesStillRejected@ab984770
+C unit_dbg_tail_011@ab984770
 A check main.nomi
 E 1
 N 0
@@ -207,7 +207,7 @@ T   |
 T 3 |     x
 T   |     ^
 T
-C TestUnitDbgTail_OtherValuesStillRejected@cb0c7c32
+C unit_dbg_tail_012@cb0c7c32
 A check main.nomi
 E 1
 N 0

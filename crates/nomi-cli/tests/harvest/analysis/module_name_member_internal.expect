@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestModuleNameIsNotAUserFileMember@16ff682c
+C module_name_member_internal_001@16ff682c
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 4 |   x = shapes.other.thing()
 T   |              ^^^^^
 T
-C TestModuleNameIsNotAUserFileMember@2cfa6799
+C module_name_member_internal_002@2cfa6799
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T 4 |   x = shapes.shapes.f
 T   |              ^^^^^^
 T   = help: did you mean 'Shape'?
 T
-C TestModuleNameIsNotAUserFileMember@50e7478b
+C module_name_member_internal_003@50e7478b
 A check main.nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T 4 |   x = shapes.shapes.f()
 T   |              ^^^^^^
 T   = help: did you mean 'Shape'?
 T
-C TestModuleNameIsNotAUserFileMember@6d4617a4
+C module_name_member_internal_004@6d4617a4
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T   |
 T 4 |   x = shapes.Shape.Shape.Empty
 T   |                    ^^^^^
 T
-C TestModuleNameIsNotAUserFileMember@c1ff6444
+C module_name_member_internal_005@c1ff6444
 A check main.nomi
 E 0
 N 0
@@ -193,7 +193,7 @@ S
 S
 T ok main.nomi
 T
-C TestModuleNameIsNotAUserFileMember@dc8bd374
+C module_name_member_internal_006@dc8bd374
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 4 |   x = shapes.other
 T   |              ^^^^^
 T
-C TestModuleNameIsNotAUserFileMember@e86add86
+C module_name_member_internal_007@e86add86
 A check main.nomi
 E 1
 N 0

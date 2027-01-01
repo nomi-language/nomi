@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestParse_AnonStructTypeField_TrailingComment@af0f489e
+C trailing_member_comment_001@af0f489e
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T 1 | fn f(p: {
 T   |      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestParse_EnumVariant_TrailingComment@112f3324
+C trailing_member_comment_002@112f3324
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@17da20a1
+C trailing_member_comment_003@17da20a1
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 3 |     embeds P // p
 T   |            ^
 T   = help: did you mean 'E'?
 T
-C TestParse_EnumVariant_TrailingComment@4e6788e6
+C trailing_member_comment_004@4e6788e6
 A check main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@b8b7143a
+C trailing_member_comment_005@b8b7143a
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@bdd5ce4b
+C trailing_member_comment_006@bdd5ce4b
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@cab68440
+C trailing_member_comment_007@cab68440
 A check main.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@e263b3e2
+C trailing_member_comment_008@e263b3e2
 A check main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@e850b4e9
+C trailing_member_comment_009@e850b4e9
 A check main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@fa454891
+C trailing_member_comment_010@fa454891
 A check main.nomi
 E 0
 N 0
@@ -163,7 +163,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingComment@ff448081
+C trailing_member_comment_011@ff448081
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_EnumVariant_TrailingThenOwnLineComment@1e646f77
+C trailing_member_comment_012@1e646f77
 A check main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_InterfaceMember_TrailingComment@851ba3e7
+C trailing_member_comment_013@851ba3e7
 A check main.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ T 3 |     fn twice(s: self) -> Int
 T   |              ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestParse_StructField_TrailingComment@4bb05c1f
+C trailing_member_comment_014@4bb05c1f
 A check main.nomi
 E 0
 N 0
@@ -232,7 +232,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_StructVariantField_TrailingComment@70501a73
+C trailing_member_comment_015@70501a73
 A check main.nomi
 E 0
 N 0
@@ -249,7 +249,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_StructVariantField_TrailingComment@f5951bc4
+C trailing_member_comment_016@f5951bc4
 A check main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_TrailingComment_OtherItemPositions@1464d83f
+C trailing_member_comment_017@1464d83f
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 3 |     std::strings // s
 T   |          ^^^^^^^
 T
-C TestParse_TrailingComment_OtherItemPositions@27a08d83
+C trailing_member_comment_018@27a08d83
 A check main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T ok main.nomi
 T
-C TestParse_TrailingComment_OtherItemPositions@aa7845c4
+C trailing_member_comment_019@aa7845c4
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T   |
 T 3 |     boot server.boot() // b
 T   |     ^^^^
 T
-C TestParse_TrailingComment_OtherItemPositions@d866e387
+C trailing_member_comment_020@d866e387
 A check main.nomi
 E 1
 N 0

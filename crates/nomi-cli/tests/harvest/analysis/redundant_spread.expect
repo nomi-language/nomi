@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestRedundantSpread_AcceptsOtherValues@15c8c6f3
+C redundant_spread_001@15c8c6f3
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantSpread_AcceptsOtherValues@1e72924c
+C redundant_spread_002@1e72924c
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantSpread_AcceptsOtherValues@41ca72ed
+C redundant_spread_003@41ca72ed
 A check main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantSpread_AcceptsOtherValues@e2cb88d6
+C redundant_spread_004@e2cb88d6
 A check main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ S
 S
 T ok main.nomi
 T
-C TestRedundantSpread_RefusesTheFieldsOwnValue@456274d8
+C redundant_spread_005@456274d8
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T 18 |   _a = {..ada, address: {.., geo: {..ada.address.geo, lat: 1}}}
 T    |                                    ^^^^^^^^^^^^^^^^^
 T    = help: a bare `..` at a field of an update stands for the value the field already holds
 T
-C TestRedundantSpread_RefusesTheFieldsOwnValue@4cb890d6
+C redundant_spread_006@4cb890d6
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T 18 |   _a = Struct.update(ada, {address: {..ada.address, city: "NYC"}})
 T    |                                      ^^^^^^^^^^^^^
 T    = help: a bare `..` at a field of an update stands for the value the field already holds
 T
-C TestRedundantSpread_RefusesTheFieldsOwnValue@8c09844c
+C redundant_spread_007@8c09844c
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T 18 |   _a = {..ada, address: {..ada.address, city: "NYC"}}
 T    |                          ^^^^^^^^^^^^^
 T    = help: a bare `..` at a field of an update stands for the value the field already holds
 T
-C TestRedundantSpread_RefusesTheFieldsOwnValue@fcef2a53
+C redundant_spread_008@fcef2a53
 A check main.nomi
 E 1
 N 0

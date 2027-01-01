@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 49
 declared-cases 0
 failing 0
-C TestNumericSubtypes_AUserSubtypeGetsNothingNew@089ee1a5
+C numeric_subtypes_001@089ee1a5
 A check main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T 16 |     _ = small(v)
 T    |               ^
 T    = help: Small is a subtype of NonNegativeInt; check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T
-C TestNumericSubtypes_AUserSubtypeGetsNothingNew@41f50a66
+C numeric_subtypes_002@41f50a66
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_AUserSubtypeGetsNothingNew@665ccf75
+C numeric_subtypes_003@665ccf75
 A check main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_AUserSubtypeGetsNothingNew@68e33215
+C numeric_subtypes_004@68e33215
 A check main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_AUserSubtypeGetsNothingNew@7ad43680
+C numeric_subtypes_005@7ad43680
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T 16 |     _ = small(v)
 T    |               ^
 T    = help: Small is a subtype of NonNegativeInt; check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@01454de6
+C numeric_subtypes_006@01454de6
 A check main.nomi
 E 1
 N 0
@@ -243,7 +243,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@03c04af4
+C numeric_subtypes_007@03c04af4
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@083f4055
+C numeric_subtypes_008@083f4055
 A check main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@14467b1e
+C numeric_subtypes_009@14467b1e
 A check main.nomi
 E 0
 N 0
@@ -465,7 +465,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@19ce36d0
+C numeric_subtypes_010@19ce36d0
 A check main.nomi
 E 0
 N 0
@@ -537,7 +537,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@1ee7d21a
+C numeric_subtypes_011@1ee7d21a
 A check main.nomi
 E 1
 N 0
@@ -615,7 +615,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@2b8d47df
+C numeric_subtypes_012@2b8d47df
 A check main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@2c739511
+C numeric_subtypes_013@2c739511
 A check main.nomi
 E 1
 N 0
@@ -771,7 +771,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@2f144c92
+C numeric_subtypes_014@2f144c92
 A check main.nomi
 E 1
 N 0
@@ -849,7 +849,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@323ef566
+C numeric_subtypes_015@323ef566
 A check main.nomi
 E 1
 N 0
@@ -927,7 +927,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@403f83a0
+C numeric_subtypes_016@403f83a0
 A check main.nomi
 E 1
 N 0
@@ -1005,7 +1005,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@40b8beb1
+C numeric_subtypes_017@40b8beb1
 A check main.nomi
 E 1
 N 0
@@ -1083,7 +1083,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@44f46c17
+C numeric_subtypes_018@44f46c17
 A check main.nomi
 E 0
 N 0
@@ -1155,7 +1155,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@52b6f933
+C numeric_subtypes_019@52b6f933
 A check main.nomi
 E 1
 N 0
@@ -1233,7 +1233,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@561a8979
+C numeric_subtypes_020@561a8979
 A check main.nomi
 E 1
 N 0
@@ -1311,7 +1311,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@58dee269
+C numeric_subtypes_021@58dee269
 A check main.nomi
 E 0
 N 0
@@ -1386,7 +1386,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@5ccc2def
+C numeric_subtypes_022@5ccc2def
 A check main.nomi
 E 1
 N 0
@@ -1464,7 +1464,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@600c7275
+C numeric_subtypes_023@600c7275
 A check main.nomi
 E 1
 N 0
@@ -1542,7 +1542,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@66456de1
+C numeric_subtypes_024@66456de1
 A check main.nomi
 E 0
 N 0
@@ -1614,7 +1614,7 @@ S
 S
 T ok main.nomi
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@701bc960
+C numeric_subtypes_025@701bc960
 A check main.nomi
 E 1
 N 0
@@ -1692,7 +1692,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@7c6b11a3
+C numeric_subtypes_026@7c6b11a3
 A check main.nomi
 E 1
 N 0
@@ -1770,7 +1770,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@8013a043
+C numeric_subtypes_027@8013a043
 A check main.nomi
 E 1
 N 0
@@ -1848,7 +1848,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@8158bf2d
+C numeric_subtypes_028@8158bf2d
 A check main.nomi
 E 1
 N 0
@@ -1926,7 +1926,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@83479184
+C numeric_subtypes_029@83479184
 A check main.nomi
 E 1
 N 0
@@ -2004,7 +2004,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@976f263a
+C numeric_subtypes_030@976f263a
 A check main.nomi
 E 1
 N 0
@@ -2082,7 +2082,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@aa2b2051
+C numeric_subtypes_031@aa2b2051
 A check main.nomi
 E 1
 N 0
@@ -2160,7 +2160,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@bb177d0e
+C numeric_subtypes_032@bb177d0e
 A check main.nomi
 E 1
 N 0
@@ -2238,7 +2238,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@bf647c55
+C numeric_subtypes_033@bf647c55
 A check main.nomi
 E 1
 N 0
@@ -2316,7 +2316,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@cc6068f1
+C numeric_subtypes_034@cc6068f1
 A check main.nomi
 E 1
 N 0
@@ -2394,7 +2394,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@dd1f0fb9
+C numeric_subtypes_035@dd1f0fb9
 A check main.nomi
 E 1
 N 0
@@ -2472,7 +2472,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_KeptWhereTheyProvablyHold@f515fdfa
+C numeric_subtypes_036@f515fdfa
 A check main.nomi
 E 1
 N 0
@@ -2550,7 +2550,7 @@ T 48 |     c = True
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@4f4659a9
+C numeric_subtypes_037@4f4659a9
 A check main.nomi
 E 1
 N 0
@@ -2635,7 +2635,7 @@ T 60 |     _ = nz(v)
 T    |            ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@64e7d561
+C numeric_subtypes_038@64e7d561
 A check main.nomi
 E 1
 N 0
@@ -2720,7 +2720,7 @@ T 60 |     _ = pos(v)
 T    |             ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@6aaddddb
+C numeric_subtypes_039@6aaddddb
 A check main.nomi
 E 1
 N 0
@@ -2805,7 +2805,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@74c4b1a2
+C numeric_subtypes_040@74c4b1a2
 A check main.nomi
 E 1
 N 0
@@ -2890,7 +2890,7 @@ T 60 |     _ = pos_float(v)
 T    |                   ^
 T    = help: PositiveFloat is a subtype of NonNegativeFloat and NonZeroFloat; check the value with `PositiveFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@7f1173c6
+C numeric_subtypes_041@7f1173c6
 A check main.nomi
 E 1
 N 0
@@ -2975,7 +2975,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@86901067
+C numeric_subtypes_042@86901067
 A check main.nomi
 E 1
 N 0
@@ -3053,7 +3053,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@9373f708
+C numeric_subtypes_043@9373f708
 A check main.nomi
 E 1
 N 0
@@ -3138,7 +3138,7 @@ T 60 |     _ = nz(v)
 T    |            ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@a271449b
+C numeric_subtypes_044@a271449b
 A check main.nomi
 E 1
 N 0
@@ -3223,7 +3223,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@a74752fe
+C numeric_subtypes_045@a74752fe
 A check main.nomi
 E 1
 N 0
@@ -3307,7 +3307,7 @@ T    |
 T 60 |     _ = nns(v)
 T    |             ^
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@af00a7f3
+C numeric_subtypes_046@af00a7f3
 A check main.nomi
 E 1
 N 0
@@ -3391,7 +3391,7 @@ T    |
 T 60 |     _ = nns(v)
 T    |             ^
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@bde5b62d
+C numeric_subtypes_047@bde5b62d
 A check main.nomi
 E 1
 N 0
@@ -3476,7 +3476,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@ddbe5f7d
+C numeric_subtypes_048@ddbe5f7d
 A check main.nomi
 E 1
 N 0
@@ -3561,7 +3561,7 @@ T 60 |     _ = nn(v)
 T    |            ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNumericSubtypes_TheBaseWhereNothingHolds@f97de75b
+C numeric_subtypes_049@f97de75b
 A check main.nomi
 E 1
 N 0

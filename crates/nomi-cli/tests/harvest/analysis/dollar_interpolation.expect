@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 35
 declared-cases 0
 failing 0
-C TestDollarWarning_DoesNotFire@04598bee
+C dollar_interpolation_001@04598bee
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@122017ed
+C dollar_interpolation_002@122017ed
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@13c32006
+C dollar_interpolation_003@13c32006
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@1469b74f
+C dollar_interpolation_004@1469b74f
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@2c14ee6f
+C dollar_interpolation_005@2c14ee6f
 A check main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@4223269d
+C dollar_interpolation_006@4223269d
 A check main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@5143708a
+C dollar_interpolation_007@5143708a
 A check main.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@53682ee9
+C dollar_interpolation_008@53682ee9
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@59316e23
+C dollar_interpolation_009@59316e23
 A check main.nomi
 E 0
 N 0
@@ -129,7 +129,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@84aaa757
+C dollar_interpolation_010@84aaa757
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@8e15bc5a
+C dollar_interpolation_011@8e15bc5a
 A check main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@a2bab0ea
+C dollar_interpolation_012@a2bab0ea
 A check main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@adb6416b
+C dollar_interpolation_013@adb6416b
 A check main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@c15a7976
+C dollar_interpolation_014@c15a7976
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@d00cb2bd
+C dollar_interpolation_015@d00cb2bd
 A check main.nomi
 E 0
 N 0
@@ -211,7 +211,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_DoesNotFire@ee22bf67
+C dollar_interpolation_016@ee22bf67
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@1b89cbcc
+C dollar_interpolation_017@1b89cbcc
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ T 3 |     "cost: $total" + "${total}"
 T   |            ^^^^^^
 T   = help: to interpolate, write `"cost: ${total}"`
 T
-C TestDollarWarning_FiresForEachValueAndForm@3453fac0
+C dollar_interpolation_018@3453fac0
 A check main.nomi
 E 0
 N 0
@@ -260,7 +260,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@38846bce
+C dollar_interpolation_019@38846bce
 A check main.nomi
 E 0
 N 0
@@ -280,7 +280,7 @@ T 2 |     "$a and $b and $a" + "${a}${b}"
 T   |      ^^
 T   = help: to interpolate, write `"${a} and ${b} and ${a}"`
 T
-C TestDollarWarning_FiresForEachValueAndForm@3dbc04cc
+C dollar_interpolation_020@3dbc04cc
 A check main.nomi
 E 0
 N 0
@@ -297,7 +297,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@47b5c695
+C dollar_interpolation_021@47b5c695
 A check main.nomi
 E 0
 N 0
@@ -313,7 +313,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@7a1c6b3d
+C dollar_interpolation_022@7a1c6b3d
 A check main.nomi
 E 0
 N 0
@@ -336,7 +336,7 @@ T 3 |         Some(n) -> "got $n" + "${n}"
 T   |                         ^^
 T   = help: to interpolate, write `"got ${n}"`
 T
-C TestDollarWarning_FiresForEachValueAndForm@897ffa6d
+C dollar_interpolation_023@897ffa6d
 A check main.nomi
 E 0
 N 0
@@ -351,7 +351,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@8f385e98
+C dollar_interpolation_024@8f385e98
 A check main.nomi
 E 0
 N 0
@@ -375,7 +375,7 @@ T 5 |             n} for $name
 T   |                    ^^^^^
 T   = help: to interpolate, write `${name}`
 T
-C TestDollarWarning_FiresForEachValueAndForm@9998b8ef
+C dollar_interpolation_025@9998b8ef
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ T 4 |     "$greeting!"
 T   |      ^^^^^^^^^
 T   = help: to interpolate, write `"${greeting}!"`
 T
-C TestDollarWarning_FiresForEachValueAndForm@ad801732
+C dollar_interpolation_026@ad801732
 A check main.nomi
 E 0
 N 0
@@ -419,7 +419,7 @@ T 3 |     Dear $name,
 T   |          ^^^^^
 T   = help: to interpolate, write `${name}`
 T
-C TestDollarWarning_FiresForEachValueAndForm@be861979
+C dollar_interpolation_027@be861979
 A check main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ T 2 |     "${a + String.length("}{")} and $b." + "${b}"
 T   |                                     ^^
 T   = help: to interpolate, write `"${a + String.length("}{")} and ${b}."`
 T
-C TestDollarWarning_FiresForEachValueAndForm@c81ab4d5
+C dollar_interpolation_028@c81ab4d5
 A check main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@e3130fa6
+C dollar_interpolation_029@e3130fa6
 A check main.nomi
 E 0
 N 0
@@ -467,7 +467,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresForEachValueAndForm@f457874f
+C dollar_interpolation_030@f457874f
 A check main.nomi
 E 0
 N 0
@@ -481,7 +481,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_FiresWithTheRewrite@4e1144c3
+C dollar_interpolation_031@4e1144c3
 A check main.nomi
 E 0
 N 0
@@ -501,7 +501,7 @@ T 2 |     "Hello, $name" + name
 T   |             ^^^^^
 T   = help: to interpolate, write `"Hello, ${name}"`
 T
-C TestDollarWarning_FiresWithTheRewrite@abc27727
+C dollar_interpolation_032@abc27727
 A check main.nomi
 E 0
 N 0
@@ -514,7 +514,7 @@ S
 S
 T ok main.nomi
 T
-C TestDollarWarning_UnreadBindingSaysTheStringIsText@0420a032
+C dollar_interpolation_033@0420a032
 A check main.nomi
 E 1
 N 0
@@ -534,7 +534,7 @@ T 2 |     name = "Ada"
 T   |     ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDollarWarning_UnreadBindingSaysTheStringIsText@35f06b56
+C dollar_interpolation_034@35f06b56
 A check main.nomi
 E 1
 N 0
@@ -555,7 +555,7 @@ T   |     ^^^^
 T   = help: `$name` in a string is text and reads nothing: Nomi interpolates with `${name}`
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDollarWarning_UnreadBindingSaysTheStringIsText@dd19e26e
+C dollar_interpolation_035@dd19e26e
 A check main.nomi
 E 1
 N 0

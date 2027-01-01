@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 25
 declared-cases 0
 failing 0
-C TestHostSlots_ABuilderPushBoxesItsBuilderOnly@1188fc97
+C hostslots_001@1188fc97
 A run main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 S
 T 200
 T
-C TestHostSlots_ABuilderPushBoxesItsBuilderOnly@d183cc8f
+C hostslots_002@d183cc8f
 A run main.nomi
 E 0
 N 0
@@ -50,7 +50,7 @@ S
 S
 T 800
 T
-C TestHostSlots_ACrossingAllocatesNothing@07352811
+C hostslots_003@07352811
 A run main.nomi
 E 0
 N 0
@@ -75,7 +75,7 @@ S
 S
 T 26648
 T
-C TestHostSlots_ACrossingAllocatesNothing@17910177
+C hostslots_004@17910177
 A run main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T 328438675500
 T
-C TestHostSlots_ACrossingAllocatesNothing@1bb0ab11
+C hostslots_005@1bb0ab11
 A run main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ S
 S
 T 97224
 T
-C TestHostSlots_ACrossingAllocatesNothing@1e226625
+C hostslots_006@1e226625
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T 31275
 T
-C TestHostSlots_ACrossingAllocatesNothing@24add317
+C hostslots_007@24add317
 A run main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ S
 S
 T 900
 T
-C TestHostSlots_ACrossingAllocatesNothing@28251cbf
+C hostslots_008@28251cbf
 A run main.nomi
 E 0
 N 0
@@ -203,7 +203,7 @@ S
 S
 T 61275
 T
-C TestHostSlots_ACrossingAllocatesNothing@299e3a92
+C hostslots_009@299e3a92
 A run main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S
 S
 T 19500
 T
-C TestHostSlots_ACrossingAllocatesNothing@2f968722
+C hostslots_010@2f968722
 A run main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T 200
 T
-C TestHostSlots_ACrossingAllocatesNothing@319177c3
+C hostslots_011@319177c3
 A run main.nomi
 E 0
 N 0
@@ -278,7 +278,7 @@ S
 S
 T 1300
 T
-C TestHostSlots_ACrossingAllocatesNothing@370ebd0f
+C hostslots_012@370ebd0f
 A run main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S
 S
 T 198900
 T
-C TestHostSlots_ACrossingAllocatesNothing@3f428391
+C hostslots_013@3f428391
 A run main.nomi
 E 0
 N 0
@@ -331,7 +331,7 @@ S
 S
 T 100054138880
 T
-C TestHostSlots_ACrossingAllocatesNothing@3f44e9d7
+C hostslots_014@3f44e9d7
 A run main.nomi
 E 0
 N 0
@@ -359,7 +359,7 @@ S
 S
 T 49721
 T
-C TestHostSlots_ACrossingAllocatesNothing@4b457730
+C hostslots_015@4b457730
 A run main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T 355526574080
 T
-C TestHostSlots_ACrossingAllocatesNothing@637c5bea
+C hostslots_016@637c5bea
 A run main.nomi
 E 0
 N 0
@@ -412,7 +412,7 @@ S
 S
 T 225
 T
-C TestHostSlots_ACrossingAllocatesNothing@63e67b69
+C hostslots_017@63e67b69
 A run main.nomi
 E 0
 N 0
@@ -437,7 +437,7 @@ S
 S
 T 4875
 T
-C TestHostSlots_ACrossingAllocatesNothing@6520bb31
+C hostslots_018@6520bb31
 A run main.nomi
 E 0
 N 0
@@ -462,7 +462,7 @@ S
 S
 T 50
 T
-C TestHostSlots_ACrossingAllocatesNothing@82af2329
+C hostslots_019@82af2329
 A run main.nomi
 E 0
 N 0
@@ -487,7 +487,7 @@ S
 S
 T 140100
 T
-C TestHostSlots_ACrossingAllocatesNothing@9ae5642d
+C hostslots_020@9ae5642d
 A run main.nomi
 E 0
 N 0
@@ -512,7 +512,7 @@ S
 S
 T 20200
 T
-C TestHostSlots_ACrossingAllocatesNothing@a18e90f9
+C hostslots_021@a18e90f9
 A run main.nomi
 E 0
 N 0
@@ -537,7 +537,7 @@ S
 S
 T 260100
 T
-C TestHostSlots_ACrossingAllocatesNothing@d4453a97
+C hostslots_022@d4453a97
 A run main.nomi
 E 0
 N 0
@@ -562,7 +562,7 @@ S
 S
 T 4875
 T
-C TestHostSlots_ACrossingAllocatesNothing@de1c69c3
+C hostslots_023@de1c69c3
 A run main.nomi
 E 0
 N 0
@@ -587,7 +587,7 @@ S
 S
 T 19500
 T
-C TestHostSlots_ACrossingAllocatesNothing@f2e5ed45
+C hostslots_024@f2e5ed45
 A run main.nomi
 E 0
 N 0
@@ -612,7 +612,7 @@ S
 S
 T 82109668875
 T
-C TestHostSlots_ACrossingAnswersAsTheAdapterDid@933fc278
+C hostslots_025@933fc278
 A run main.nomi
 E 0
 N 0

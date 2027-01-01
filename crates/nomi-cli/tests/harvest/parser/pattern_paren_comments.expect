@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 49
 declared-cases 0
 failing 0
-C TestPatternOr_CommentAfterOrLeadsTheNextAlternative@bce6b9d1
+C pattern_paren_comments_001@bce6b9d1
 A check main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternOr_CommentAfterOrLeadsTheNextAlternative@fd4f17c2
+C pattern_paren_comments_002@fd4f17c2
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@0c74c092
+C pattern_paren_comments_003@0c74c092
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T 3 |     ) = p
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@0d590cb0
+C pattern_paren_comments_004@0d590cb0
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T 2 |     b = o is ( // c
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@1ebc21f3
+C pattern_paren_comments_005@1ebc21f3
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T 1 | fn g((Request // c
 T   |       ^^^^^^^
 T   = help: import `std::http.Request`
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@2814853c
+C pattern_paren_comments_006@2814853c
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T   |
 T 3 |     ), b), a
 T   |            ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@2aefb2f8
+C pattern_paren_comments_007@2aefb2f8
 A check main.nomi
 E 0
 N 0
@@ -184,7 +184,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@313c5d83
+C pattern_paren_comments_008@313c5d83
 A check main.nomi
 E 1
 N 0
@@ -214,7 +214,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@32cca429
+C pattern_paren_comments_009@32cca429
 A check main.nomi
 E 1
 N 0
@@ -241,7 +241,7 @@ T 2 |     b = o is (None // c
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@32da9b0e
+C pattern_paren_comments_010@32da9b0e
 A check main.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T   |
 T 2 |     rows |> subtests ((a // c
 T   |     ^^^^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@3e8454eb
+C pattern_paren_comments_011@3e8454eb
 A check main.nomi
 E 1
 N 0
@@ -296,7 +296,7 @@ T 3 |     ), y:} = p
 T   |              ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@53394776
+C pattern_paren_comments_012@53394776
 A check main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T 3 |     ) = p
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@566fed96
+C pattern_paren_comments_013@566fed96
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T   |
 T 2 | ), (Meters(m) // d
 T   |     ^^^^^^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@5b79c41f
+C pattern_paren_comments_014@5b79c41f
 A check main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T 4 |     b)) = p
 T   |           ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@602a0c02
+C pattern_paren_comments_015@602a0c02
 A check main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@65537e92
+C pattern_paren_comments_016@65537e92
 A check main.nomi
 E 1
 N 0
@@ -460,7 +460,7 @@ T   |
 T 2 |     assert (Some(1) // c
 T   |     ^^^^^^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@655bdf13
+C pattern_paren_comments_017@655bdf13
 A check main.nomi
 E 0
 N 0
@@ -472,7 +472,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@6c1a3dc8
+C pattern_paren_comments_018@6c1a3dc8
 A check main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T   |
 T 3 |     ), 2) = p else 0
 T   |                    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@72134f45
+C pattern_paren_comments_019@72134f45
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T   |
 T 3 |     assert ctx
 T   |     ^^^^^^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@7990302f
+C pattern_paren_comments_020@7990302f
 A check main.nomi
 E 1
 N 0
@@ -555,7 +555,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@7a1a5fb4
+C pattern_paren_comments_021@7a1a5fb4
 A check main.nomi
 E 1
 N 0
@@ -584,7 +584,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@7fbba719
+C pattern_paren_comments_022@7fbba719
 A check main.nomi
 E 1
 N 0
@@ -623,7 +623,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@89b22857
+C pattern_paren_comments_023@89b22857
 A check main.nomi
 E 1
 N 0
@@ -643,7 +643,7 @@ T 2 | _), y: Int) -> Int
 T   | ^
 T   = help: write `_: Type`; only a lambda's parameter types may be left out
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@a1f0c8eb
+C pattern_paren_comments_024@a1f0c8eb
 A check main.nomi
 E 1
 N 0
@@ -663,7 +663,7 @@ T 1 | fn g((x // c
 T   |       ^
 T   = help: write `x: Type`; only a lambda's parameter types may be left out
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@b29b3125
+C pattern_paren_comments_025@b29b3125
 A check main.nomi
 E 1
 N 0
@@ -684,7 +684,7 @@ T   |
 T 2 |     subtests rows, ((a // c
 T   |              ^^^^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@c5e6e267
+C pattern_paren_comments_026@c5e6e267
 A check main.nomi
 E 1
 N 0
@@ -713,7 +713,7 @@ T 2 |     case p
 T   |          ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@cb9482c2
+C pattern_paren_comments_027@cb9482c2
 A check main.nomi
 E 1
 N 0
@@ -740,7 +740,7 @@ T 3 |     ), b) = p
 T   |             ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@d0e23159
+C pattern_paren_comments_028@d0e23159
 A check main.nomi
 E 1
 N 0
@@ -769,7 +769,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@d37364a5
+C pattern_paren_comments_029@d37364a5
 A check main.nomi
 E 1
 N 0
@@ -798,7 +798,7 @@ T 2 |     case p
 T   |          ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@d37bca89
+C pattern_paren_comments_030@d37bca89
 A check main.nomi
 E 1
 N 0
@@ -846,7 +846,7 @@ T   |
 T 3 |     ), ((a, b) // d
 T   |         ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@d4773501
+C pattern_paren_comments_031@d4773501
 A check main.nomi
 E 1
 N 0
@@ -882,7 +882,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@d9e792a8
+C pattern_paren_comments_032@d9e792a8
 A check main.nomi
 E 1
 N 0
@@ -912,7 +912,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@dfd8df40
+C pattern_paren_comments_033@dfd8df40
 A check main.nomi
 E 1
 N 0
@@ -945,7 +945,7 @@ T   |
 T 3 |     ) = o else 0
 T   |                ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@e09a3192
+C pattern_paren_comments_034@e09a3192
 A check main.nomi
 E 1
 N 0
@@ -986,7 +986,7 @@ T   |
 T 4 |         ) -> 0
 T   |              ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@e10b1e72
+C pattern_paren_comments_035@e10b1e72
 A check main.nomi
 E 1
 N 0
@@ -1006,7 +1006,7 @@ T 3 |         Some(n)) = o then n else 0
 T   |                    ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@e5bf65b6
+C pattern_paren_comments_036@e5bf65b6
 A check main.nomi
 E 1
 N 0
@@ -1035,7 +1035,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedAtEveryPatternSite@f7481c9f
+C pattern_paren_comments_037@f7481c9f
 A check main.nomi
 E 1
 N 0
@@ -1065,7 +1065,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@01fff00a
+C pattern_paren_comments_038@01fff00a
 A check main.nomi
 E 1
 N 0
@@ -1093,7 +1093,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@060304f8
+C pattern_paren_comments_039@060304f8
 A check main.nomi
 E 1
 N 0
@@ -1122,7 +1122,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@073c94fd
+C pattern_paren_comments_040@073c94fd
 A check main.nomi
 E 1
 N 0
@@ -1151,7 +1151,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@1fb7a6e9
+C pattern_paren_comments_041@1fb7a6e9
 A check main.nomi
 E 1
 N 0
@@ -1186,7 +1186,7 @@ T 4 |     ) = p
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedForNothingElse@7cc12331
+C pattern_paren_comments_042@7cc12331
 A check main.nomi
 E 1
 N 0
@@ -1207,7 +1207,7 @@ T 3 |     y: Int) -> Int
 T   |     ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestPatternParenComments_AreRecordedForNothingElse@8a3e871e
+C pattern_paren_comments_043@8a3e871e
 A check main.nomi
 E 1
 N 0
@@ -1232,7 +1232,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@93471b58
+C pattern_paren_comments_044@93471b58
 A check main.nomi
 E 1
 N 0
@@ -1261,7 +1261,7 @@ T 2 |     case p
 T   |          ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedForNothingElse@a589077e
+C pattern_paren_comments_045@a589077e
 A check main.nomi
 E 1
 N 0
@@ -1295,7 +1295,7 @@ T 3 |     y:} = p
 T   |           ^
 T   = help: did you mean 'f'?
 T
-C TestPatternParenComments_AreRecordedForNothingElse@b4999d46
+C pattern_paren_comments_046@b4999d46
 A check main.nomi
 E 1
 N 0
@@ -1336,7 +1336,7 @@ T 3 |         y -> x)
 T   |         ^
 T   = help: annotate the parameter with its type, as in `fn y: T -> ...`; a later use of the lambda does not give it one
 T
-C TestPatternParenComments_AreRecordedForNothingElse@b528f253
+C pattern_paren_comments_047@b528f253
 A check main.nomi
 E 1
 N 0
@@ -1365,7 +1365,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@e54b2b60
+C pattern_paren_comments_048@e54b2b60
 A check main.nomi
 E 1
 N 0
@@ -1394,7 +1394,7 @@ T   |
 T 1 | fn f()
 T   |    ^
 T
-C TestPatternParenComments_AreRecordedForNothingElse@ffe7d628
+C pattern_paren_comments_049@ffe7d628
 A check main.nomi
 E 1
 N 0

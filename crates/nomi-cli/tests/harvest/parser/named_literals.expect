@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestNamedLiterals_ParseWithoutTheSymbol@0426fb11
+C named_literals_001@0426fb11
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T   |
 T 2 |     s: Shape = .Circle{radius: 1.0}
 T   |                ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@3982028b
+C named_literals_002@3982028b
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T   |
 T 2 |     p = Point{x: 1, y: 2}
 T   |         ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@51901c21
+C named_literals_003@51901c21
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 2 |     if p == Point{x: 1} then
 T   |             ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@6107ed1f
+C named_literals_004@6107ed1f
 A check main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T   |
 T 2 |     p = Point{}
 T   |         ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@6741ff96
+C named_literals_005@6741ff96
 A check main.nomi
 E 1
 N 0
@@ -133,7 +133,7 @@ T   |
 T 2 |     if s is .Paid then
 T   |        ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@6cee5ab8
+C named_literals_006@6cee5ab8
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T   |
 T 2 |     Point{x:, y:} = p
 T   |                     ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@6ea113e7
+C named_literals_007@6ea113e7
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T   |
 T 2 |     if x = True then
 T   |        ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@7d5b8751
+C named_literals_008@7d5b8751
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T   |
 T 2 |     if p == (Point{x: 1}) then
 T   |              ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@882e7c98
+C named_literals_009@882e7c98
 A check main.nomi
 E 1
 N 0
@@ -231,7 +231,7 @@ T   |
 T 2 |     if Bool.True = flag then
 T   |                    ^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@959d732d
+C named_literals_010@959d732d
 A check main.nomi
 E 1
 N 0
@@ -257,7 +257,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@a0dec5b4
+C named_literals_011@a0dec5b4
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T   |
 T 2 |     s = Shape.Circle{radius: 1.0}
 T   |         ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@af23559b
+C named_literals_012@af23559b
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T   |
 T 2 |     if s == .Paid then
 T   |             ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@b173e0fb
+C named_literals_013@b173e0fb
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@c0b62163
+C named_literals_014@c0b62163
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T   |
 T 1 | fn f(s: Shape) -> Float
 T   |         ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@ce999236
+C named_literals_015@ce999236
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T   |
 T 2 |     if Iter.any_match?(ps, fn q -> q == Point{x: 1}) then
 T   |                                         ^^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@d7bcca32
+C named_literals_016@d7bcca32
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T   |
 T 2 |     if Point{x:, y:} = p then
 T   |                        ^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@e07d3300
+C named_literals_017@e07d3300
 A check main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestNamedLiterals_ParseWithoutTheSymbol@f631eaa8
+C named_literals_018@f631eaa8
 A check main.nomi
 E 1
 N 0

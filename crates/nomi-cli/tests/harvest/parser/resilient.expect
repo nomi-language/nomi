@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestParseResilient_ClosesUnclosedBodyAndKeepsFollowingDecl@148791b7
+C resilient_001@148791b7
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 1 | fn compute(n: Int) -> Int
 T   | ^^
 T
-C TestParseResilient_KeepsAttachedTestWithHalfTypedLine@033ed306
+C resilient_002@033ed306
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 2 | //! assert u.
 T   |             ^
 T
-C TestParseResilient_KeepsFunctionWithHalfTypedBody@67d05225
+C resilient_003@67d05225
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 4 | end
 T   | ^^^
 T
-C TestParseWithRecovery_ProducesNoErrorNodes@10dcbc3a
+C resilient_004@10dcbc3a
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 3 | end
 T   | ^^^
 T
-C TestParseWithRecovery_ProducesNoErrorNodes@55ba6370
+C resilient_005@55ba6370
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T   |
 T 1 | fn f() -> Int
 T   | ^^
 T
-C TestParseWithRecovery_ProducesNoErrorNodes@6f671ebd
+C resilient_006@6f671ebd
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T   |
 T 3 |   ] junk
 T   |   ^
 T
-C TestParseWithRecovery_ProducesNoErrorNodes@89c69560
+C resilient_007@89c69560
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T   |
 T 4 |     ] junk
 T   |     ^
 T
-C TestParseWithRecovery_ProducesNoErrorNodes@f903231d
+C resilient_008@f903231d
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestIRRebind_ACapturedParameterRebindRuns@a0695a98
+C irrebind_001@a0695a98
 A run main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S end
 S
 T 15
 T
-C TestIRRebind_ASpawnedTaskReadsTheValueAtItsCreation@1e39d5cd
+C irrebind_002@1e39d5cd
 A run main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T 12
 T
-C TestIRRebind_CapturesKeepTheValueAtCreation@28e2ec51
+C irrebind_003@28e2ec51
 A run main.nomi
 E 0
 N 0
@@ -88,7 +88,7 @@ S
 S
 T 1
 T
-C TestIRRebind_CapturesKeepTheValueAtCreation@3db0b637
+C irrebind_004@3db0b637
 A run main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T 12
 T
-C TestIRRebind_CapturesKeepTheValueAtCreation@b610fa51
+C irrebind_005@b610fa51
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T 2
 T
-C TestIRRebind_CapturesKeepTheValueAtCreation@d5b58167
+C irrebind_006@d5b58167
 A run main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ S
 S
 T 1
 T
-C TestIRRebind_CapturesKeepTheValueAtCreation@e992be10
+C irrebind_007@e992be10
 A run main.nomi
 E 0
 N 0
@@ -181,7 +181,7 @@ S
 S
 T 2
 T
-C TestIRRebind_ParameterAndNestedScope@8cc8c54a
+C irrebind_008@8cc8c54a
 A run main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ T 2
 T 6
 T 6
 T
-C TestIRRebind_SubtypesAndTypeChanges@5878b7b8
+C irrebind_009@5878b7b8
 A run main.nomi
 E 0
 N 0

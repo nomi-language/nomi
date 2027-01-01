@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestInherentImplClash_GenericReceiver@f7a152ff
+C inherent_impl_clash_001@f7a152ff
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 4 |     fn to_string(_w: Wrap<T>, _width: Int) -> String
 T   |        ^^^^^^^^^
 T
-C TestInherentImplClash_ImplDeclaredAfterTheInherentFn@6cf2aa78
+C inherent_impl_clash_002@6cf2aa78
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T   |
 T 4 |     fn multiply(lhs: Box, _factor: Float) -> Box
 T   |        ^^^^^^^^
 T
-C TestInherentImplClash_ImplInAnotherFile@d2ec8300
+C inherent_impl_clash_003@d2ec8300
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T   |
 T 4 |     pub fn multiply(lhs: Box, _factor: Float) -> Box
 T   |            ^^^^^^^^
 T
-C TestInherentImplClash_InherentFnNamedAsAnImplFn@a7df2d1f
+C inherent_impl_clash_004@a7df2d1f
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T    |
 T 10 |     fn multiply(lhs: Box, _factor: Float) -> Box
 T    |        ^^^^^^^^
 T
-C TestInherentImplClash_OtherNamesAndOtherTypesAreNoClash@48e1463e
+C inherent_impl_clash_005@48e1463e
 A check main.nomi
 E 1
 N 0

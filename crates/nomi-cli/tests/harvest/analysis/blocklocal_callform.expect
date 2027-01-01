@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestStructCallForm_BlockLocalStructIsTheCallForm@29b26442
+C blocklocal_callform_001@29b26442
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 8 |   Cell({d: 1}).c + P({c: 2}).c
 T   |        ^
 T
-C TestStructCallForm_BlockLocalStructIsTheCallForm@7f7b5a6b
+C blocklocal_callform_002@7f7b5a6b
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T   |
 T 8 |   s: String = Cell({c: 1}).c
 T   |               ^^^^^^^^^^^^^^
 T
-C TestStructCallForm_BlockLocalStructIsTheCallForm@93c4af3e
+C blocklocal_callform_003@93c4af3e
 A check main.nomi
 E 1
 N 0
@@ -85,7 +85,7 @@ T   |
 T 8 |   Cell({c: 1}).c + P({c: "x"}).c
 T   |                          ^^^
 T
-C TestStructCallForm_BlockLocalStructIsTheCallForm@f490652c
+C blocklocal_callform_004@f490652c
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestStdIface_AnchorRequiresTheDeclaringModule@7fda3251
+C stdiface_001@7fda3251
 A run stdiface_probe.nomi
 E 0
 N 0
@@ -25,7 +25,7 @@ S
 S
 T 1
 T
-C TestStdIface_ShadowingDeclarationIsNotTheSharedDef@7ef475b0
+C stdiface_002@7ef475b0
 A run stdiface_probe.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 S
 T mine(1)
 T
-C TestStdIface_SpecNamesAreUnshadowableBySource@4800bc4e
+C stdiface_003@4800bc4e
 A run stdiface_fence.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T   |
 T 1 | pub interface Display
 T   |               ^^^^^^^
 T
-C TestStdIface_SpecNamesAreUnshadowableBySource@a082b810
+C stdiface_004@a082b810
 A run stdiface_fence.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T   |
 T 1 | pub interface Debug
 T   |               ^^^^^
 T
-C TestStdIface_SpecNamesAreUnshadowableBySource@f64dec03
+C stdiface_005@f64dec03
 A run stdiface_fence.nomi
 E 1
 N 0

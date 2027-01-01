@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestCheck_CallThroughTypeAliasIsAnError@ae90fb37
+C typealias_001@ae90fb37
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T    |
 T 12 |     P.get(P{x: 1}) + shapes.Q.y_of(shapes.Q{y: 2})
 T    |                               ^^^^
 T
-C TestCheck_ImplThroughAnImportedTypeAliasIsAnError@f4b5119c
+C typealias_002@f4b5119c
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 2 | import shapes.{P, Pt}
 T   |                   ^^
 T
-C TestCheck_ImplThroughTypeAliasIsAnError@31403973
+C typealias_003@31403973
 A check main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T   |
 T 6 | impl P
 T   | ^^^^
 T
-C TestCheck_TypeAlias@9f38f1f1
+C typealias_004@9f38f1f1
 A check main.nomi
 E 0
 N 0
@@ -144,7 +144,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_VariantAndLiteralThroughTypeAlias@28a43161
+C typealias_005@28a43161
 A check main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T ok main.nomi
 T
-C TestLowerDerives_DeriveThroughTypeAliasIsAnError@82bf484f
+C typealias_006@82bf484f
 A check main.nomi
 E 1
 N 0

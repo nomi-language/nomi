@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 19
 failing 5
-C TestReplay_APartialLinePromptIsOutput@096df64a
+C replay_001@096df64a
 A test --all --timeout 0 bank_test.nomi
 E 0
 N 1
@@ -39,7 +39,7 @@ S
 T ok bank_test.nomi :: asks name and age
 T test result: ok. 1 passed, 0 failed
 T
-C TestReplay_APromptStartingWithTheMarker@20a5a432
+C replay_002@20a5a432
 A test --all --timeout 0 bank_test.nomi
 E 0
 N 1
@@ -85,7 +85,7 @@ S
 T ok bank_test.nomi :: walks north
 T test result: ok. 1 passed, 0 failed
 T
-C TestReplay_APromptStartingWithTheMarker@97c06f54
+C replay_003@97c06f54
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ T     > north
 T ok
 T > |> ok
 T > ]
-C TestReplay_AScriptNotWrittenAtTheCallIsNotNumbered@637b4ab9
+C replay_004@637b4ab9
 A test --all --timeout 0 bank_test.nomi
 E 1
 N 1
@@ -171,7 +171,7 @@ T         + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 1
 T         + │ amount: bye
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestReplay_AScriptWithNoInputFailsWithALineDiff@e869ff87
+C replay_005@e869ff87
 A test --all --timeout 0 bank_test.nomi
 E 1
 N 2
@@ -224,7 +224,7 @@ T            + │ -10.0 C |   14.0 F
 T            + │  -5.0 C |   23.0 F
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestReplay_AScriptWithNoInputIsTheOutputAsWritten@1ba182f9
+C replay_006@1ba182f9
 A test --all --timeout 0 bank_test.nomi
 E 0
 N 3
@@ -280,7 +280,7 @@ T ok bank_test.nomi :: every line indented
 T ok bank_test.nomi :: the indentation counts
 T test result: ok. 3 passed, 0 failed
 T
-C TestReplay_DiffHidesTheRowsItRepeats@788114a3
+C replay_007@788114a3
 A test --all --timeout 0 bank_test.nomi
 E 1
 N 2
@@ -373,7 +373,7 @@ T            + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdra
 T            + │ amount: bye
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestReplay_FailureIsALineDiff@51d33ad1
+C replay_008@51d33ad1
 A test --all --timeout 0 bank_test.nomi
 E 1
 N 2
@@ -480,7 +480,7 @@ T         54 - │     > 7
 T         55 - │     > 8
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestReplay_NamedArgumentsNumberAndCollapse@547f5f3b
+C replay_009@547f5f3b
 A test --all --timeout 0 bank_test.nomi
 E 1
 N 2
@@ -553,7 +553,7 @@ T         42 - │ hello
 T            + │ hullo
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestReplay_OutputThatReadsAsInputIsEscaped@da0f62c8
+C replay_010@da0f62c8
 A test --all --timeout 0 bank_test.nomi
 E 0
 N 3
@@ -614,7 +614,7 @@ T ok bank_test.nomi :: not escaped
 T ok bank_test.nomi :: a backslash in the output
 T test result: ok. 3 passed, 0 failed
 T
-C TestReplay_PassesOnAMatchingScript@042e8372
+C replay_011@042e8372
 A test --all --timeout 0 bank_test.nomi
 E 0
 N 2
@@ -683,7 +683,7 @@ T ok bank_test.nomi :: deposit money
 T ok bank_test.nomi :: no input at all
 T test result: ok. 2 passed, 0 failed
 T
-C TestReplay_TranscriptFields@95359c44
+C replay_012@95359c44
 A run main.nomi
 E 0
 N 0

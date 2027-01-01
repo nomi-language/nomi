@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 2
 failing 1
-C TestIRPatternAssert_APipeBindingCarriesItsStages@e8dd19d0
+C irpatternassert_001@e8dd19d0
 A test --all --timeout 0 pipe_test.nomi
 E 1
 N 2

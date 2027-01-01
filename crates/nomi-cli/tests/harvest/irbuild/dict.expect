@@ -1,21 +1,21 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestDict_AnAliasedTypeImportDispatchesToItsImpl@a388b931
+C dict_001@a388b931
 A run dictalias.nomi
 E 0
 N 0
 H a9b9ec650f70544d5dcdc7231fd0d6de4e94b1bfb53bb97ba275b37dcde7578a
-S -- dictalias.nomi 559 --
+S -- dictalias.nomi 562 --
 S // An ALIASED type import, and nothing else unusual — the name it aliases is
 S // unique, so there is no collision to blame.
 S //
-S // TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+S // The program prints what the impl of the one it names answers, which is
 S // `gadget 3`.
 S //
 S // Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
@@ -50,7 +50,7 @@ S
 S
 T gadget 3
 T
-C TestDict_BoundsAreTheMergeOfTwoSyntaxes@1c2ab996
+C dict_002@1c2ab996
 A check probe.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ T 5 | fn f<T>(x: T) -> String where T: Shout
 T   |      ^
 T   = help: a parameter of type Shout takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestDict_BoundsAreTheMergeOfTwoSyntaxes@20ba7b21
+C dict_003@20ba7b21
 A check probe.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T   |
 T 1 | fn f<T: Display>(x: T) -> Int
 T   |       ^
 T
-C TestDict_TheErasedBodyIsNotLoweredOrDeclined@c99ffb39
+C dict_004@c99ffb39
 A run loud.nomi
 E 0
 N 0

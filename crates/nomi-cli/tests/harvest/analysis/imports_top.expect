@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestImports_AfterDecl_RejectedEvenForBlockForm@87ad458c
+C imports_top_001@87ad458c
 A check main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T   |
 T 8 |     std::maps: Map
 T   |     ^^^
 T
-C TestImports_BlockFormCountsAsImport@b3cdabd8
+C imports_top_002@b3cdabd8
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 5 | import std::strings: String
 T   |                      ^^^^^^
 T
-C TestImports_FunctionBody_RejectsImportAfterStatement@6cc9dba6
+C imports_top_003@6cc9dba6
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 3 |   import std::lists: List
 T   |          ^^^
 T
-C TestImports_FunctionBody_TopAllowed@a4cf439d
+C imports_top_004@a4cf439d
 A check main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImports_NestedFunctionBody_RejectsImportAfterStatement@0f06c913
+C imports_top_005@0f06c913
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T   |
 T 4 |     import std::lists: List
 T   |            ^^^
 T
-C TestImports_NestedFunctionBody_TopAllowed@aa476968
+C imports_top_006@aa476968
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T 6 |   io.inspect(helper())
 T   |   ^^
 T   = help: import `std::io`
 T
-C TestImports_TopOfFile_AllImportsFirst@862159ef
+C imports_top_007@862159ef
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T   |
 T 2 | import std::maps: Map
 T   |                   ^^^
 T
-C TestImports_TopOfFile_RejectsImportAfterDecl@4e06bd89
+C imports_top_008@4e06bd89
 A check main.nomi
 E 1
 N 0

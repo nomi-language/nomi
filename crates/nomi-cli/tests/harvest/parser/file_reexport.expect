@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestFileReExportIsAParseError@0348555e
+C file_reexport_001@0348555e
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T 1 | pub import leaf
 T   | ^^^
 T   = help: list the items to re-export, as in `pub import leaf.{name, Type}`, or have importers import `leaf` directly
 T
-C TestFileReExportIsAParseError@17d295b1
+C file_reexport_002@17d295b1
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T 1 | pub import std::io.{self, Error}
 T   | ^^^
 T   = help: remove `self` to re-export only the listed items, or have importers import `std::io` directly
 T
-C TestFileReExportIsAParseError@32384212
+C file_reexport_003@32384212
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 1 | pub import std.io.{self}
 T   | ^^^
 T   = help: remove `self` to re-export only the listed items, or have importers import `std::io` directly
 T
-C TestFileReExportIsAParseError@e5319b01
+C file_reexport_004@e5319b01
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T 1 | pub import
 T   | ^^^
 T   = help: list the items to re-export, as in `pub import lib::leaf.{name, Type}`, or have importers import `lib::leaf` directly
 T
-C TestFileReExportIsAParseError@f8c65cb2
+C file_reexport_005@f8c65cb2
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 1 | pub import std::io.{self}
 T   | ^^^
 T   = help: remove `self` to re-export only the listed items, or have importers import `std::io` directly
 T
-C TestFileReExportIsAParseError@fa6abbb0
+C file_reexport_006@fa6abbb0
 A check main.nomi
 E 1
 N 0

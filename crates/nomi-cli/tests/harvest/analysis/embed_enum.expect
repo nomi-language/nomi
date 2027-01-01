@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestEmbed_AliasOfEnumRejected@ad08db85
+C embed_enum_001@ad08db85
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T 7 |     embeds Figure
 T   |            ^^^^^^
 T   = help: to hold a `Shape` in `Drawable`, declare a variant whose payload is the enum: `Figure Figure`
 T
-C TestEmbed_EnumAsVariantPayloadChecks@c2e71334
+C embed_enum_002@c2e71334
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbed_EnumRejected@d4794c8b
+C embed_enum_003@d4794c8b
 A check main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T 6 |     embeds Shape
 T   |            ^^^^^
 T   = help: to hold a `Shape` in `Drawable`, declare a variant whose payload is the enum: `Shape Shape`
 T
-C TestEmbed_StructAndDistinctStillCheck@8c3727cd
+C embed_enum_004@8c3727cd
 A check main.nomi
 E 0
 N 0

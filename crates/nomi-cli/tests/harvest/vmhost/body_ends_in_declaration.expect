@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 36
 declared-cases 6
 failing 0
-C TestRun_ABodyEndingInADeclarationAnswersUnit@0265e777
+C body_ends_in_declaration_001@0265e777
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@0e62bc43
+C body_ends_in_declaration_002@0e62bc43
 A run main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@19c11d17
+C body_ends_in_declaration_003@19c11d17
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -71,7 +71,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@1dcf2035
+C body_ends_in_declaration_004@1dcf2035
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@2f9721cf
+C body_ends_in_declaration_005@2f9721cf
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@3a9b9494
+C body_ends_in_declaration_006@3a9b9494
 A run main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@3e357828
+C body_ends_in_declaration_007@3e357828
 A run main.nomi
 E 0
 N 0
@@ -163,7 +163,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@403ea06b
+C body_ends_in_declaration_008@403ea06b
 A run main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@4574253a
+C body_ends_in_declaration_009@4574253a
 A run main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@47429b1e
+C body_ends_in_declaration_010@47429b1e
 A run main.nomi
 E 0
 N 0
@@ -235,7 +235,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@4abc15e8
+C body_ends_in_declaration_011@4abc15e8
 A run main.nomi
 E 0
 N 0
@@ -262,7 +262,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@4e180e35
+C body_ends_in_declaration_012@4e180e35
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -279,7 +279,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@50b63c7a
+C body_ends_in_declaration_013@50b63c7a
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -296,7 +296,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@5160889b
+C body_ends_in_declaration_014@5160889b
 A run main.nomi
 E 0
 N 0
@@ -318,7 +318,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@66ef5073
+C body_ends_in_declaration_015@66ef5073
 A run main.nomi
 E 0
 N 0
@@ -338,7 +338,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@770c9d2a
+C body_ends_in_declaration_016@770c9d2a
 A run main.nomi
 E 0
 N 0
@@ -360,7 +360,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@86de13ca
+C body_ends_in_declaration_017@86de13ca
 A run main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@87f9cf78
+C body_ends_in_declaration_018@87f9cf78
 A run main.nomi
 E 0
 N 0
@@ -410,7 +410,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@8ab6f295
+C body_ends_in_declaration_019@8ab6f295
 A run main.nomi
 E 0
 N 0
@@ -436,7 +436,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@9840c26d
+C body_ends_in_declaration_020@9840c26d
 A run main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@aa0f7374
+C body_ends_in_declaration_021@aa0f7374
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -471,7 +471,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@c1241936
+C body_ends_in_declaration_022@c1241936
 A run main.nomi
 E 0
 N 0
@@ -490,7 +490,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@ce30280f
+C body_ends_in_declaration_023@ce30280f
 A run main.nomi
 E 0
 N 0
@@ -514,7 +514,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@d70028a8
+C body_ends_in_declaration_024@d70028a8
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -529,7 +529,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@db2a1cfd
+C body_ends_in_declaration_025@db2a1cfd
 A run main.nomi
 E 0
 N 0
@@ -551,7 +551,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@debfa5ff
+C body_ends_in_declaration_026@debfa5ff
 A run main.nomi
 E 0
 N 0
@@ -577,7 +577,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@e4de3a8a
+C body_ends_in_declaration_027@e4de3a8a
 A run main.nomi
 E 0
 N 0
@@ -598,7 +598,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@e8f43fc0
+C body_ends_in_declaration_028@e8f43fc0
 A run main.nomi
 E 0
 N 0
@@ -620,7 +620,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@ee95707a
+C body_ends_in_declaration_029@ee95707a
 A test --all --timeout 0 decl_test.nomi
 E 0
 N 1
@@ -637,7 +637,7 @@ S
 T ok decl_test.nomi :: ends in a declaration
 T test result: ok. 1 passed, 0 failed
 T
-C TestRun_ABodyEndingInADeclarationAnswersUnit@f618c67f
+C body_ends_in_declaration_030@f618c67f
 A run main.nomi
 E 0
 N 0
@@ -663,7 +663,7 @@ S
 S
 T ran
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@45bffdf7
+C body_ends_in_declaration_031@45bffdf7
 A run main.nomi
 E 1
 N 0
@@ -686,7 +686,7 @@ T 2 |     type B Int end
 T   |     ^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@9ce69b7a
+C body_ends_in_declaration_032@9ce69b7a
 A run main.nomi
 E 1
 N 0
@@ -711,7 +711,7 @@ T 1 | fn f() -> Int
 T   |    ^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@a274cf67
+C body_ends_in_declaration_033@a274cf67
 A run main.nomi
 E 1
 N 0
@@ -734,7 +734,7 @@ T 2 |     typealias N Int
 T   |     ^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@bfff59eb
+C body_ends_in_declaration_034@bfff59eb
 A run main.nomi
 E 1
 N 0
@@ -759,7 +759,7 @@ T 1 | fn f() -> Int
 T   |    ^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@f3c33af8
+C body_ends_in_declaration_035@f3c33af8
 A run main.nomi
 E 1
 N 0
@@ -785,7 +785,7 @@ T 1 | fn f() -> Int
 T   |    ^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestRun_ABodyEndingInADeclarationIsNoOtherType@f813ebdf
+C body_ends_in_declaration_036@f813ebdf
 A run main.nomi
 E 1
 N 0

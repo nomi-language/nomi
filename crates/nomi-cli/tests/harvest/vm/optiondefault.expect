@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestOptionFuse_ADefaultAnswersAsTheIntrinsic@cb9b7278
+C optiondefault_001@cb9b7278
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ T 7 100000000000000000000 1.5 apple [1, 2] 0
 T 8 200000000000000000000 2.5 none [9] -2
 T -1 300000000000000000000 0.25 none [9] 1
 T
-C TestOptionFuse_ADefaultBuildsNothing@212e00b1
+C optiondefault_002@212e00b1
 A run main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S
 S
 T 300200
 T
-C TestOptionFuse_ADefaultBuildsNothing@498a7155
+C optiondefault_003@498a7155
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T 14010
 T
-C TestOptionFuse_ADefaultBuildsNothing@5121bb46
+C optiondefault_004@5121bb46
 A run main.nomi
 E 0
 N 0

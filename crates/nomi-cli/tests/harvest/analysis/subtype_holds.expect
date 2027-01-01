@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@1fe01ce6
+C subtype_holds_001@1fe01ce6
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@48c8829b
+C subtype_holds_002@48c8829b
 A check main.nomi
 E 1
 N 0
@@ -214,7 +214,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@5448665b
+C subtype_holds_003@5448665b
 A check main.nomi
 E 1
 N 0
@@ -318,7 +318,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@619988e5
+C subtype_holds_004@619988e5
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@772fa8ef
+C subtype_holds_005@772fa8ef
 A check main.nomi
 E 1
 N 0
@@ -526,7 +526,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@80b20827
+C subtype_holds_006@80b20827
 A check main.nomi
 E 1
 N 0
@@ -629,7 +629,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@849f39d1
+C subtype_holds_007@849f39d1
 A check main.nomi
 E 1
 N 0
@@ -733,7 +733,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@896a7c73
+C subtype_holds_008@896a7c73
 A check main.nomi
 E 1
 N 0
@@ -836,7 +836,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@92a97b19
+C subtype_holds_009@92a97b19
 A check main.nomi
 E 1
 N 0
@@ -940,7 +940,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@98e78456
+C subtype_holds_010@98e78456
 A check main.nomi
 E 1
 N 0
@@ -1043,7 +1043,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@a7df9366
+C subtype_holds_011@a7df9366
 A check main.nomi
 E 1
 N 0
@@ -1147,7 +1147,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@ab18e510
+C subtype_holds_012@ab18e510
 A check main.nomi
 E 1
 N 0
@@ -1253,7 +1253,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@b43a80c3
+C subtype_holds_013@b43a80c3
 A check main.nomi
 E 1
 N 0
@@ -1357,7 +1357,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c094700b
+C subtype_holds_014@c094700b
 A check main.nomi
 E 1
 N 0
@@ -1461,7 +1461,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c216e8f6
+C subtype_holds_015@c216e8f6
 A check main.nomi
 E 1
 N 0
@@ -1567,7 +1567,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@c5cca25f
+C subtype_holds_016@c5cca25f
 A check main.nomi
 E 1
 N 0
@@ -1670,7 +1670,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                          ^^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cb9e0b38
+C subtype_holds_017@cb9e0b38
 A check main.nomi
 E 1
 N 0
@@ -1774,7 +1774,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cbc089ec
+C subtype_holds_018@cbc089ec
 A check main.nomi
 E 1
 N 0
@@ -1880,7 +1880,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@cf07a7f7
+C subtype_holds_019@cf07a7f7
 A check main.nomi
 E 1
 N 0
@@ -1983,7 +1983,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@d6003732
+C subtype_holds_020@d6003732
 A check main.nomi
 E 1
 N 0
@@ -2087,7 +2087,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@ee49b6e6
+C subtype_holds_021@ee49b6e6
 A check main.nomi
 E 1
 N 0
@@ -2190,7 +2190,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@eeb21550
+C subtype_holds_022@eeb21550
 A check main.nomi
 E 1
 N 0
@@ -2293,7 +2293,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeHoldsSomething@fe897f26
+C subtype_holds_023@fe897f26
 A check main.nomi
 E 1
 N 0
@@ -2397,7 +2397,7 @@ T 57 | fn f(s: Short, low: Lower, few: Few<String>, tags: Tags, scores: Scores, 
 T    |                                                                          ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@0748f657
+C subtype_holds_024@0748f657
 A check main.nomi
 E 1
 N 0
@@ -2507,7 +2507,7 @@ T    |
 T 59 |     ne_list(few)
 T    |             ^^^
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@145ff92e
+C subtype_holds_025@145ff92e
 A check main.nomi
 E 1
 N 0
@@ -2616,7 +2616,7 @@ T    |
 T 58 |     ne_list(s)
 T    |             ^
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@8c3e6934
+C subtype_holds_026@8c3e6934
 A check main.nomi
 E 1
 N 0
@@ -2725,7 +2725,7 @@ T    |
 T 58 |     if [_, _] = s then 0 else ne_list(s)
 T    |                                       ^
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@a0de709a
+C subtype_holds_027@a0de709a
 A check main.nomi
 E 1
 N 0
@@ -2834,7 +2834,7 @@ T    |
 T 58 |     ne_string(low)
 T    |               ^^^
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@a5a5e482
+C subtype_holds_028@a5a5e482
 A check main.nomi
 E 1
 N 0
@@ -2943,7 +2943,7 @@ T    |
 T 58 |     if s == [] then ne_list(s) else 0
 T    |                             ^
 T
-C TestNarrowing_AUsersCollectionSubtypeUncheckedIsOnlyItself@aac72e0e
+C subtype_holds_029@aac72e0e
 A check main.nomi
 E 1
 N 0

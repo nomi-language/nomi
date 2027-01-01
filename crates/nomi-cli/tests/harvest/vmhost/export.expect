@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestExport_AProgramWithNoMainBuildsForTheWeb@022c00aa
+C export_001@022c00aa
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 S
 T ok main.nomi
 T
-C TestExport_AnUnreachedExportedFunctionIsChecked@7274363b
+C export_002@7274363b
 A run main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 S
 T hi
 T
-C TestExport_NamesAreUniqueAcrossTheProgram@9ed96697
+C export_003@9ed96697
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T 3 | export fn guess(n: Int) -> Int
 T   |           ^^^^^
 T   = note: `guess` is exported here: other.nomi:5:11
 T
-C TestExport_SignatureRefusals@2aa907d3
+C export_004@2aa907d3
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 32 | export fn sum(p: Plain) -> Int
 T    |                  ^^^^^
 T    = help: add `derive FromJson for Plain`
 T
-C TestExport_SignatureRefusals@2bc0aff5
+C export_005@2bc0aff5
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T 32 | export fn ident<T>(x: T) -> T
 T    |                 ^
 T    = help: declare it with concrete types, as a wrapper over the generic function
 T
-C TestExport_SignatureRefusals@2fb383c8
+C export_006@2fb383c8
 A check main.nomi
 E 1
 N 0
@@ -238,7 +238,7 @@ T 32 | export fn make(x: Int) -> Plain
 T    |                           ^^^^^
 T    = help: add `derive ToJson for Plain`
 T
-C TestExport_SignatureRefusals@48229599
+C export_007@48229599
 A check main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T    |
 T 32 | export fn shown(d: Display) -> String
 T    |                    ^^^^^^^
 T
-C TestExport_SignatureRefusals@623c3bed
+C export_008@623c3bed
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 32 | export fn add(p: (Int, Int)) -> Int
 T    |                  ^^^^^^^^^^
 T    = help: a parameter's type must implement `FromJson` and a result's `ToJson`: std implements both for Int, Float, String, Bool, List, Vector, Set, Option, Result and Map with String keys, and a struct or enum the program declares can derive them
 T
-C TestExport_SignatureRefusals@ccc141bf
+C export_009@ccc141bf
 A check main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T 32 | export fn won?(o: Outcome) -> Bool
 T    |                   ^^^^^^^
 T    = help: add `derive FromJson for Outcome`
 T
-C TestExport_SignatureRefusals@d086402d
+C export_010@d086402d
 A check main.nomi
 E 1
 N 0
@@ -443,7 +443,7 @@ T 32 | export fn size(m: Map<Int, String>) -> Int
 T    |                   ^^^^^^^^^^^^^^^^
 T    = help: a parameter's type must implement `FromJson` and a result's `ToJson`: std implements both for Int, Float, String, Bool, List, Vector, Set, Option, Result and Map with String keys, and a struct or enum the program declares can derive them
 T
-C TestExport_SignatureRefusals@e9576dcb
+C export_011@e9576dcb
 A check main.nomi
 E 1
 N 0
@@ -500,7 +500,7 @@ T 32 | export fn count(ps: List<Plain>) -> Int
 T    |                     ^^^^^^^^^^^
 T    = help: add `derive FromJson for Plain`
 T
-C TestExport_WebDeclarations@878cf77c
+C export_012@878cf77c
 A check main.nomi
 E 0
 N 0

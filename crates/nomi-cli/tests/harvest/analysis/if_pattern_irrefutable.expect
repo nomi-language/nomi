@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestIfPattern_IrrefutableIsRejected@0d625828
+C if_pattern_irrefutable_001@0d625828
 A check main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T    |
 T 13 |     if a = n then a + 1 else 0
 T    |        ^
 T
-C TestIfPattern_IrrefutableIsRejected@151a8985
+C if_pattern_irrefutable_002@151a8985
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T 14 |     if x = 0 then return 1
 T    |        ^
 T    = help: `if x = ...` binds a new `x`; to compare the existing `x` with the value, write `if x == ...`
 T
-C TestIfPattern_IrrefutableIsRejected@241fa868
+C if_pattern_irrefutable_003@241fa868
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T    |
 T 13 |     if Meters(m) = w then return m
 T    |        ^^^^^^
 T
-C TestIfPattern_IrrefutableIsRejected@26487ae7
+C if_pattern_irrefutable_004@26487ae7
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T    |
 T 13 |     if _ = n then return 1
 T    |        ^
 T
-C TestIfPattern_IrrefutableIsRejected@708d73ab
+C if_pattern_irrefutable_005@708d73ab
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T    |
 T 13 |     if (a, b) = p then return a + b
 T    |        ^
 T
-C TestIfPattern_IrrefutableIsRejected@7e5e21a9
+C if_pattern_irrefutable_006@7e5e21a9
 A check main.nomi
 E 1
 N 0
@@ -187,7 +187,7 @@ T    |
 T 13 |     if x = 0 then return x
 T    |        ^
 T
-C TestIfPattern_IrrefutableIsRejected@9f0750e9
+C if_pattern_irrefutable_007@9f0750e9
 A check main.nomi
 E 1
 N 0
@@ -217,7 +217,7 @@ T    |
 T 13 |     if y = n then return y
 T    |        ^
 T
-C TestIfPattern_IrrefutableIsRejected@b5b197de
+C if_pattern_irrefutable_008@b5b197de
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T    |
 T 13 |     if Only.V(n) = o then return n
 T    |        ^^^^
 T
-C TestIfPattern_IrrefutableIsRejected@bc4def34
+C if_pattern_irrefutable_009@bc4def34
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T    |
 T 13 |     if Pair{a:, b:} = p then return a + b
 T    |        ^^^^
 T
-C TestIfPattern_IrrefutableIsRejected@e4586cae
+C if_pattern_irrefutable_010@e4586cae
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T 13 |     if x = 0 then return -x
 T    |        ^
 T    = help: `if x = ...` binds a new `x`; to compare the existing `x` with the value, write `if x == ...`
 T
-C TestIfPattern_RefutableIsAccepted@a647068c
+C if_pattern_irrefutable_011@a647068c
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestIfPattern_RefutableIsAccepted@d5a06693
+C if_pattern_irrefutable_012@d5a06693
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestIfPattern_RefutableIsAccepted@f3f41802
+C if_pattern_irrefutable_013@f3f41802
 A check main.nomi
 E 0
 N 0

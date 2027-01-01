@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestPipeTapStage_AnswersThePipedValue@32936c83
+C pipe_tap_stage_001@32936c83
 A check main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@3e95e542
+C pipe_tap_stage_002@3e95e542
 A check main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@4569de42
+C pipe_tap_stage_003@4569de42
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@55872242
+C pipe_tap_stage_004@55872242
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@9f0998af
+C pipe_tap_stage_005@9f0998af
 A check main.nomi
 E 0
 N 0
@@ -93,7 +93,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@ce9fb492
+C pipe_tap_stage_006@ce9fb492
 A check main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@e92705b0
+C pipe_tap_stage_007@e92705b0
 A check main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_AnswersThePipedValue@f0833c15
+C pipe_tap_stage_008@f0833c15
 A check main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeTapStage_ArityAndBoundary@5b10a4df
+C pipe_tap_stage_009@5b10a4df
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T 6 |     |> then fn m -> m + n
 T   |                         ^
 T   = help: write the body below `tap fn n ->`, closed by `end`, to keep the pipe inside it
 T
-C TestPipeTapStage_ArityAndBoundary@deaccdd1
+C pipe_tap_stage_010@deaccdd1
 A check main.nomi
 E 1
 N 0
@@ -181,7 +181,7 @@ T   |
 T 3 |     |> tap fn _a, _b -> end
 T   |            ^^
 T
-C TestPipeTapStage_LambdaMustReturnUnit@c99b4d78
+C pipe_tap_stage_011@c99b4d78
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T 3 |     |> tap fn n -> n + 1
 T   |                    ^^^^^
 T   = help: use `then` to replace the value with the lambda's result
 T
-C TestPipeTapStage_LambdaMustReturnUnit@d90edd92
+C pipe_tap_stage_012@d90edd92
 A check main.nomi
 E 1
 N 0

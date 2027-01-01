@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 44
 declared-cases 0
 failing 0
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@825dac3f
+C validated_over_validated_001@825dac3f
 A check main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@9740c9a4
+C validated_over_validated_002@9740c9a4
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@ab3ca453
+C validated_over_validated_003@ab3ca453
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@24345993
+C validated_over_validated_004@24345993
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@3561307c
+C validated_over_validated_005@3561307c
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@38770f27
+C validated_over_validated_006@38770f27
 A check main.nomi
 E 0
 N 0
@@ -369,7 +369,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@48511c0d
+C validated_over_validated_007@48511c0d
 A check main.nomi
 E 0
 N 0
@@ -465,7 +465,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@4eae71a0
+C validated_over_validated_008@4eae71a0
 A check main.nomi
 E 0
 N 0
@@ -561,7 +561,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@5a361445
+C validated_over_validated_009@5a361445
 A check main.nomi
 E 0
 N 0
@@ -657,7 +657,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@7f7217ff
+C validated_over_validated_010@7f7217ff
 A check main.nomi
 E 0
 N 0
@@ -753,7 +753,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@86173d61
+C validated_over_validated_011@86173d61
 A check main.nomi
 E 0
 N 0
@@ -849,7 +849,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@9286c676
+C validated_over_validated_012@9286c676
 A check main.nomi
 E 0
 N 0
@@ -945,7 +945,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@98e4056a
+C validated_over_validated_013@98e4056a
 A check main.nomi
 E 0
 N 0
@@ -1041,7 +1041,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@9ebce8b1
+C validated_over_validated_014@9ebce8b1
 A check main.nomi
 E 0
 N 0
@@ -1137,7 +1137,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@b0a39d33
+C validated_over_validated_015@b0a39d33
 A check main.nomi
 E 0
 N 0
@@ -1233,7 +1233,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@b3cbedbc
+C validated_over_validated_016@b3cbedbc
 A check main.nomi
 E 0
 N 0
@@ -1329,7 +1329,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@b3fe0497
+C validated_over_validated_017@b3fe0497
 A check main.nomi
 E 0
 N 0
@@ -1425,7 +1425,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@be81c46a
+C validated_over_validated_018@be81c46a
 A check main.nomi
 E 0
 N 0
@@ -1521,7 +1521,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@c4e4330d
+C validated_over_validated_019@c4e4330d
 A check main.nomi
 E 0
 N 0
@@ -1617,7 +1617,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@c79260e7
+C validated_over_validated_020@c79260e7
 A check main.nomi
 E 0
 N 0
@@ -1713,7 +1713,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@c916c6ad
+C validated_over_validated_021@c916c6ad
 A check main.nomi
 E 0
 N 0
@@ -1809,7 +1809,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@d9923397
+C validated_over_validated_022@d9923397
 A check main.nomi
 E 0
 N 0
@@ -1905,7 +1905,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@e22f69a9
+C validated_over_validated_023@e22f69a9
 A check main.nomi
 E 0
 N 0
@@ -2001,7 +2001,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@ece0dd5b
+C validated_over_validated_024@ece0dd5b
 A check main.nomi
 E 0
 N 0
@@ -2097,7 +2097,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@f16040d9
+C validated_over_validated_025@f16040d9
 A check main.nomi
 E 0
 N 0
@@ -2193,7 +2193,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@f8a9cec0
+C validated_over_validated_026@f8a9cec0
 A check main.nomi
 E 0
 N 0
@@ -2289,7 +2289,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_EachLiteralFormIsRecordedForItsRules@fa209c16
+C validated_over_validated_027@fa209c16
 A check main.nomi
 E 0
 N 0
@@ -2385,7 +2385,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@1bd95a04
+C validated_over_validated_028@1bd95a04
 A check main.nomi
 E 1
 N 0
@@ -2501,7 +2501,7 @@ T 85 |     _a = Full(Box(xs))
 T    |               ^^^^^^^
 T    = help: check the value with `Full.option_from(Box(xs))`, an `Option<Full<Int>>`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@302ec196
+C validated_over_validated_029@302ec196
 A check main.nomi
 E 1
 N 0
@@ -2624,7 +2624,7 @@ T 85 |     _a: Outer = 5
 T    |                 ^
 T    = help: Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.option_from(...)`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@3b6f9223
+C validated_over_validated_030@3b6f9223
 A check main.nomi
 E 1
 N 0
@@ -2747,7 +2747,7 @@ T 85 |     _a = Root(5)
 T    |               ^
 T    = help: Root is built from a UserId, so its call form takes UserId's literal: write `Root(UserId(...))`, or check a UserId with `Root.option_from(...)`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@3ecbd4d7
+C validated_over_validated_031@3ecbd4d7
 A check main.nomi
 E 1
 N 0
@@ -2863,7 +2863,7 @@ T 85 |     _a = Outer(i)
 T    |                ^
 T    = help: check the value with `Outer.option_from(i)`, an `Option<Outer>`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@54f336e8
+C validated_over_validated_032@54f336e8
 A check main.nomi
 E 1
 N 0
@@ -2979,7 +2979,7 @@ T 85 |     _a = Outer(Inner(n))
 T    |                ^^^^^^^^
 T    = help: check the value with `Outer.option_from(Inner(n))`, an `Option<Outer>`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@636fe357
+C validated_over_validated_033@636fe357
 A check main.nomi
 E 1
 N 0
@@ -3102,7 +3102,7 @@ T 85 |     _a = Outer(5)
 T    |                ^
 T    = help: Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.option_from(...)`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@78faae6b
+C validated_over_validated_034@78faae6b
 A check main.nomi
 E 1
 N 0
@@ -3218,7 +3218,7 @@ T 85 |     _a = ShortPath(Path[1, n])
 T    |                            ^
 T    = help: check the value with `ShortPath.option_from(Path[1, n])`, an `Option<ShortPath>`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@975a8a85
+C validated_over_validated_035@975a8a85
 A check main.nomi
 E 1
 N 0
@@ -3334,7 +3334,7 @@ T 85 |     _a = Held.Outer(Inner(n))
 T    |                     ^^^^^^^^
 T    = help: check the value with `Outer.option_from(Inner(n))`, an `Option<Outer>`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@9ee157da
+C validated_over_validated_036@9ee157da
 A check main.nomi
 E 1
 N 0
@@ -3456,7 +3456,7 @@ T    |
 T 85 |     _a = Tight(1, 2)
 T    |          ^^^^^
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@f4479a2e
+C validated_over_validated_037@f4479a2e
 A check main.nomi
 E 1
 N 0
@@ -3579,7 +3579,7 @@ T 85 |     _a = Tight((1, 2))
 T    |                ^^^^^^
 T    = help: Tight is built from an Ordered, so its call form takes Ordered's literal: write `Tight(Ordered(...))`, or check an Ordered with `Tight.option_from(...)`
 T
-C TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused@f669b09a
+C validated_over_validated_038@f669b09a
 A check main.nomi
 E 1
 N 0
@@ -3702,7 +3702,7 @@ T 85 |     _a = Chief(5)
 T    |                ^
 T    = help: Chief is built from a UserId, so its call form takes UserId's literal: write `Chief(UserId(...))`, or check a UserId with `Chief.option_from(...)`
 T
-C TestValidatedOverValidated_ALiteralIsRecordedForBothRules@598512cb
+C validated_over_validated_039@598512cb
 A check main.nomi
 E 0
 N 0
@@ -3743,7 +3743,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverValidated_ALiteralIsRecordedForBothRules@8bf550c4
+C validated_over_validated_040@8bf550c4
 A check main.nomi
 E 0
 N 0
@@ -3784,7 +3784,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverValidated_ALiteralIsRecordedForBothRules@bb7c7e5e
+C validated_over_validated_041@bb7c7e5e
 A check main.nomi
 E 0
 N 0
@@ -3825,7 +3825,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedOverValidated_OtherValuesAreRefused@31906014
+C validated_over_validated_042@31906014
 A check main.nomi
 E 1
 N 0
@@ -3872,7 +3872,7 @@ T 30 |     B(a)
 T    |       ^
 T    = help: check the value with `B.option_from(a)`, an `Option<B>`
 T
-C TestValidatedOverValidated_OtherValuesAreRefused@43daa054
+C validated_over_validated_043@43daa054
 A check main.nomi
 E 1
 N 0
@@ -3919,7 +3919,7 @@ T 30 |     M(5)
 T    |       ^
 T    = help: M is built from a N, so its call form takes N's literal: write `M(N(...))`, or check a N with `M.option_from(...)`
 T
-C TestValidatedOverValidated_OtherValuesAreRefused@e058738d
+C validated_over_validated_044@e058738d
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceBuildInFewSteps@a6b12ff2
+C typeparamscope_001@a6b12ff2
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceBuildInFewSteps@df6cff70
+C typeparamscope_002@df6cff70
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceBuildInFewSteps@e12bd984
+C typeparamscope_003@e12bd984
 A check main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeParamScope_InterfaceAndBlockSpelledAlike@5a2d883f
+C typeparamscope_004@5a2d883f
 A run main.nomi
 E 0
 N 0
@@ -121,7 +121,7 @@ S
 T ([1], [1])
 T ([a], [a])
 T
-C TestTypeParamScope_InterfaceAndBlockSpelledAlike@97444ac0
+C typeparamscope_005@97444ac0
 A run main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ T True
 T True
 T False
 T
-C TestTypeParamScope_InterfaceAndBlockSpelledAlike@ee4a97eb
+C typeparamscope_006@ee4a97eb
 A run main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ T True
 T False
 T [[1, 1], [2, 2]]
 T
-C TestTypeParamScope_InterfaceAndBlockSpelledAlike@fd46bd4a
+C typeparamscope_007@fd46bd4a
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ S
 S
 T [1]
 T
-C TestTypeParamScope_SameSpellingAcrossDeclarations@0d72e215
+C typeparamscope_008@0d72e215
 A run main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ S
 T Some(1)
 T Some(a)
 T
-C TestTypeParamScope_SameSpellingAcrossDeclarations@36d011da
+C typeparamscope_009@36d011da
 A run main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 T 2
 T ab
 T
-C TestTypeParamScope_SameSpellingAcrossDeclarations@75e93e8f
+C typeparamscope_010@75e93e8f
 A run main.nomi
 E 0
 N 0
@@ -346,7 +346,7 @@ S
 S
 T (x, 1)
 T
-C TestTypeParamScope_SameSpellingAcrossDeclarations@e8a95752
+C typeparamscope_011@e8a95752
 A run main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 T Some(1)
 T Some(a)
 T
-C TestTypeParamScope_SameSpellingAcrossDeclarations@fb04a852
+C typeparamscope_012@fb04a852
 A run main.nomi
 E 0
 N 0

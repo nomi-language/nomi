@@ -1,17 +1,17 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
 failing 0
-C TestSigReason_NamesAReasonForExactlyWhatTypeOfRefuses@5997ae03
+C sigreason_001@5997ae03
 A run main.nomi
 E 0
 N 0
 H 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac
-S -- main.nomi 1095 --
+S -- main.nomi 1080 --
 S import std::io
 S import std::literals.Literal
 S import std::html
@@ -38,7 +38,7 @@ S   A
 S   B Int
 S end
 S
-S // Handler is a LOWERED row: a module-level alias is transparent (typealias.go).
+S // Handler is a LOWERED row: a module-level alias is transparent.
 S // u: Literal<Int, Int> is a LOWERED row too, a boxed generic interface. w: Html
 S // supplies the refused half: a std type with no representation here, and x
 S // is the same type named through its module's qualifier.

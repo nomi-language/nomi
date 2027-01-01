@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded@ac7d02e7
+C checker_return_only_self_001@ac7d02e7
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded@dc0e5471
+C checker_return_only_self_002@dc0e5471
 A check main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S
 S
 T ok main.nomi
 T
-C TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded@f0070f97
+C checker_return_only_self_003@f0070f97
 A check main.nomi
 E 0
 N 0
@@ -56,7 +56,7 @@ S
 S
 T ok main.nomi
 T
-C TestReturnOnlySelf_SolvedFromTheExpectedType@3519653c
+C checker_return_only_self_004@3519653c
 A check main.nomi
 E 0
 N 0

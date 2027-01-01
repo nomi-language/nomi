@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestMissingImport_CrossPackage@32db1c79
+C missing_import_001@32db1c79
 A check todo/main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 1 | import stringkit::pda.pad_left
 T   |        ^^^^^^^^^^^^^^
 T   = help: did you mean 'stringkit::pad'?
 T
-C TestMissingImport_CrossPackageRootIsNotAFile@2965a447
+C missing_import_002@2965a447
 A check todo/main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 1 | import stringkit.pad
 T   |        ^^^^^^^^^
 T   = help: did you mean `import stringkit::pad`?
 T
-C TestMissingImport_DottedFilePathStaysAccepted@26038069
+C missing_import_003@26038069
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImport_DottedFilePathStaysAccepted@295070ab
+C missing_import_004@295070ab
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestMissingImport_IsAnErrorAtThePath@11d8e2be
+C missing_import_005@11d8e2be
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 1 | import lib.Thing
 T   |        ^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@23bdf234
+C missing_import_006@23bdf234
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T 1 | import utlis
 T   |        ^^^^^
 T   = help: did you mean 'utils'?
 T
-C TestMissingImport_IsAnErrorAtThePath@36da3219
+C missing_import_007@36da3219
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T 1 | import std::storage_testing
 T   |        ^^^^^^^^^^^^^^^^^^^^
 T   = help: did you mean 'std::storage::testing'?
 T
-C TestMissingImport_IsAnErrorAtThePath@472ebda7
+C missing_import_008@472ebda7
 A check main.nomi
 E 1
 N 0
@@ -199,7 +199,7 @@ T   |
 T 1 | import std::nosuchmodule
 T   |        ^^^^^^^^^^^^^^^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@4f7c5e72
+C missing_import_009@4f7c5e72
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 1 | import sub.greet
 T   |        ^^^
 T   = help: `sub` is a directory; import a file in it, such as `sub::helper`
 T
-C TestMissingImport_IsAnErrorAtThePath@53ab5684
+C missing_import_010@53ab5684
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T   |
 T 1 | import lib
 T   |        ^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@83d3ce12
+C missing_import_011@83d3ce12
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T   |
 T 1 | import lib.{a, b}
 T   |        ^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@877f6a2f
+C missing_import_012@877f6a2f
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T 1 | import utlis.greet
 T   |        ^^^^^
 T   = help: did you mean 'utils'?
 T
-C TestMissingImport_IsAnErrorAtThePath@9011f5ad
+C missing_import_013@9011f5ad
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T   |
 T 1 | import utils::inner.Thing
 T   |        ^^^^^^^^^^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@c1942b5e
+C missing_import_014@c1942b5e
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T   |
 T 2 |     import lib.greet
 T   |            ^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@c8a61c02
+C missing_import_015@c8a61c02
 A check main.nomi
 E 1
 N 0
@@ -355,7 +355,7 @@ T   |
 T 1 | import lib
 T   |        ^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@d1233854
+C missing_import_016@d1233854
 A check main.nomi
 E 1
 N 0
@@ -375,7 +375,7 @@ T   |
 T 1 | import tools::lib
 T   |        ^^^^^^^^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@dbc2a528
+C missing_import_017@dbc2a528
 A check main.nomi
 E 1
 N 0
@@ -395,7 +395,7 @@ T   |
 T 1 | import std::fs_host
 T   |        ^^^^^^^^^^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@f0ad242d
+C missing_import_018@f0ad242d
 A check main.nomi
 E 1
 N 0
@@ -415,7 +415,7 @@ T   |
 T 1 | import shape.Shape.{Circle}
 T   |        ^^^^^
 T
-C TestMissingImport_IsAnErrorAtThePath@fa3a100b
+C missing_import_019@fa3a100b
 A check main.nomi
 E 1
 N 0
@@ -436,7 +436,7 @@ T 1 | import std::lsits
 T   |        ^^^^^^^^^^
 T   = help: did you mean 'std::lists'?
 T
-C TestMissingImport_NameInAnExistingModule@3a0c7ef7
+C missing_import_020@3a0c7ef7
 A check main.nomi
 E 1
 N 0
@@ -459,7 +459,7 @@ T   |
 T 1 | import std::io.nosuchname
 T   |                ^^^^^^^^^^
 T
-C TestMissingImport_NameInAnExistingModule@44b799bc
+C missing_import_021@44b799bc
 A check main.nomi
 E 1
 N 0
@@ -483,7 +483,7 @@ T 1 | import utils.gret
 T   |              ^^^^
 T   = help: did you mean 'greet'?
 T
-C TestMissingImport_PackageRootIsNotAFile@29a0434f
+C missing_import_022@29a0434f
 A check main.nomi
 E 1
 N 0
@@ -504,7 +504,7 @@ T 1 | import std.{io}
 T   |        ^^^
 T   = help: did you mean `import std::io`?
 T
-C TestMissingImport_PackageRootIsNotAFile@573e6bdd
+C missing_import_023@573e6bdd
 A check main.nomi
 E 1
 N 0
@@ -525,7 +525,7 @@ T 1 | import std.nosuchfile
 T   |        ^^^
 T   = help: import a file in it, such as `std::io`
 T
-C TestMissingImport_PackageRootIsNotAFile@86a358e8
+C missing_import_024@86a358e8
 A check main.nomi
 E 1
 N 0
@@ -546,7 +546,7 @@ T 1 | import std.io
 T   |        ^^^
 T   = help: did you mean `import std::io`?
 T
-C TestMissingImport_PackageRootIsNotAFile@caa7c181
+C missing_import_025@caa7c181
 A check main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T 2 |     std.io as console
 T   |     ^^^
 T   = help: did you mean `import std::io as console`?
 T
-C TestMissingImport_PackageRootIsNotAFile@fa7654a5
+C missing_import_026@fa7654a5
 A check main.nomi
 E 1
 N 0
@@ -590,7 +590,7 @@ T 1 | import std.io as console
 T   |        ^^^
 T   = help: did you mean `import std::io as console`?
 T
-C TestMissingImport_PresentModulesStayAccepted@ae6b38e2
+C missing_import_027@ae6b38e2
 A check main.nomi
 E 0
 N 0

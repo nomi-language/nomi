@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 396
 declared-cases 0
 failing 0
-C TestArity_FileQualifiedUserFunctionIsAtTheCall@0891bfb0
+C checker_001@0891bfb0
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 4 |   _ = other.g(1, 2)
 T   |                  ^
 T
-C TestArity_FileQualifiedUserFunctionIsAtTheCall@8aecedff
+C checker_002@8aecedff
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T   |
 T 4 |   _ = other.g()
 T   |       ^^^^^^^^^
 T
-C TestAssertionsAroundLambdasStillAllowed@99967bed
+C checker_003@99967bed
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionsAroundLambdasStillAllowed@af0b85f1
+C checker_004@af0b85f1
 A check main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 S
 T ok main.nomi
 T
-C TestAssertionsInsideLambdaAreRejected@4c048865
+C checker_005@4c048865
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 7 |   _ = each([1, 2], fn n ->
 T   |                    ^^^^^^^ (through line 9)
 T
-C TestAssertionsMustHeadPipelines@680044ee
+C checker_006@680044ee
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T   |
 T 2 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestAssertionsOutsideTestRequireResultReturn@bbc41239
+C checker_007@bbc41239
 A check main.nomi
 E 1
 N 0
@@ -173,7 +173,7 @@ T   |
 T 4 |   refute 1 == 2
 T   |   ^^^^^^
 T
-C TestBareDbgRequiresPipeStage@d9c8db5f
+C checker_008@d9c8db5f
 A check main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 3 |   dbg
 T   |   ^^^
 T
-C TestCheckAndOrInvalid@1fa4faf5
+C checker_009@1fa4faf5
 A check main.nomi
 E 1
 N 0
@@ -215,7 +215,7 @@ T   |
 T 2 |     1 and 2
 T   |           ^
 T
-C TestCheckAndOrValid@ac9b9a07
+C checker_010@ac9b9a07
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckArgTypeMismatch@8b77b9c9
+C checker_011@8b77b9c9
 A check main.nomi
 E 1
 N 0
@@ -247,7 +247,7 @@ T   |
 T 5 |     d("x")
 T   |       ^^^
 T
-C TestCheckBareVariantParam@2faaa1c1
+C checker_012@2faaa1c1
 A check main.nomi
 E 1
 N 0
@@ -274,7 +274,7 @@ T 10 |   _ = apply(fn One -> 1)
 T    |                ^^^
 T    = help: to take the value, write `_: Single`, or `name: Single` to use it
 T
-C TestCheckBareVariantParam@a52903c6
+C checker_013@a52903c6
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 5 | fn f(One) -> Int
 T   |      ^^^
 T   = help: to take the value, write `_: Single`, or `name: Single` to use it
 T
-C TestCheckBareVariantParam@a98f6d0f
+C checker_014@a98f6d0f
 A check main.nomi
 E 1
 N 0
@@ -321,7 +321,7 @@ T 6 |   f = fn One -> 1
 T   |          ^^^
 T   = help: to take the value, write `_: Single`, or `name: Single` to use it
 T
-C TestCheckBareVariantParam@b430a2f5
+C checker_015@b430a2f5
 A check main.nomi
 E 1
 N 0
@@ -350,7 +350,7 @@ T    |          ^^^
 T    = help: `One` names both a type and a variant of `Single`; to take a `One`, write `_: One`, or `name: One` to use it
 T    = help: write `.One` (or `Single.One`) to match the variant
 T
-C TestCheckBareVariantParam@b48f7a46
+C checker_016@b48f7a46
 A check main.nomi
 E 1
 N 0
@@ -378,7 +378,7 @@ T   |      ^^^
 T   = help: `One` names both a type and a variant of `Single`; to take a `One`, write `_: One`, or `name: One` to use it
 T   = help: write `.One` (or `Single.One`) to match the variant
 T
-C TestCheckBareVariantParam@b501790a
+C checker_017@b501790a
 A check main.nomi
 E 1
 N 0
@@ -406,7 +406,7 @@ T 11 |   _ = apply(fn One -> 1)
 T    |                ^^^
 T    = help: to take the value, write `_: Pair`, or `name: Pair` to use it
 T
-C TestCheckBareVariantParam@ccb35afc
+C checker_018@ccb35afc
 A check main.nomi
 E 1
 N 0
@@ -425,7 +425,7 @@ T 1 | fn f(None) -> Int
 T   |      ^^^^
 T   = help: `None` is a variant, not a type; take the value as `name: T`, with the type it belongs to, and match it in the body
 T
-C TestCheckBindingTypeFromNestedStructLit@abac67fc
+C checker_019@abac67fc
 A check main.nomi
 E 0
 N 0
@@ -441,7 +441,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckBinding_AnnotationConcreteMatch@a6b23bc5
+C checker_020@a6b23bc5
 A check main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckBinding_AnnotationMismatchErrors@5cf10a90
+C checker_021@5cf10a90
 A check main.nomi
 E 1
 N 0
@@ -478,7 +478,7 @@ T   |
 T 2 |     x: Int = "hello"
 T   |              ^^^^^^^
 T
-C TestCheckBinding_AnnotationTypeNamesAreReferenced@6083a9b8
+C checker_022@6083a9b8
 A check main.nomi
 E 1
 N 0
@@ -502,7 +502,7 @@ T 7 |   w: Widget = Widget{id: 1}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckBinding_LambdaAnnotationSuppressesUnannotatedParamError@b2fb5864
+C checker_023@b2fb5864
 A check main.nomi
 E 0
 N 0
@@ -517,7 +517,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckBinding_LambdaWithNonFunctionAnnotationErrors@a0b64c32
+C checker_024@a0b64c32
 A check main.nomi
 E 1
 N 0
@@ -541,7 +541,7 @@ T   |
 T 2 |     f: Int = fn x -> x + 1
 T   |              ^^^^^^^^^^^^^
 T
-C TestCheckBinding_NoAnnotationBackwardCompat@f53b4924
+C checker_025@f53b4924
 A check main.nomi
 E 0
 N 0
@@ -554,7 +554,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckCaseConditionsAndGuardsAreBool@0b097ae5
+C checker_026@0b097ae5
 A check main.nomi
 E 1
 N 0
@@ -583,7 +583,7 @@ T   |
 T 4 |     _ when x -> return "b"
 T   |            ^
 T
-C TestCheckCaseConditionsAndGuardsAreBool@4128cd6e
+C checker_027@4128cd6e
 A check main.nomi
 E 1
 N 0
@@ -604,7 +604,7 @@ T   |
 T 4 |     n when n + 1 -> "a"
 T   |            ^^^^^
 T
-C TestCheckCaseConditionsAndGuardsAreBool@82dbbf88
+C checker_028@82dbbf88
 A check main.nomi
 E 1
 N 0
@@ -625,7 +625,7 @@ T   |
 T 4 |     x + 1 -> "a"
 T   |     ^^^^^
 T
-C TestCheckCaseConditionsAndGuardsAreBool@b4bc8c29
+C checker_029@b4bc8c29
 A check main.nomi
 E 1
 N 0
@@ -653,7 +653,7 @@ T   |
 T 4 |     nope > 1 -> "a"
 T   |     ^^^^
 T
-C TestCheckCaseConditionsAndGuardsAreBool@cbb013b9
+C checker_030@cbb013b9
 A check main.nomi
 E 1
 N 0
@@ -674,7 +674,7 @@ T   |
 T 4 |     x > 1 when x -> "a"
 T   |                ^
 T
-C TestCheckCaseConditionsAndGuardsAreBool@dddef11f
+C checker_031@dddef11f
 A check main.nomi
 E 0
 N 0
@@ -691,7 +691,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckCaseEnumPattern@fae54dc0
+C checker_032@fae54dc0
 A check main.nomi
 E 0
 N 0
@@ -713,7 +713,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckCaseGenericEnumPattern@69de9f25
+C checker_033@69de9f25
 A check main.nomi
 E 1
 N 0
@@ -738,7 +738,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestCheckCaseGuardExpression@3c4e0e1b
+C checker_034@3c4e0e1b
 A check main.nomi
 E 0
 N 0
@@ -754,7 +754,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckCaseTuplePatternInference@2b82534c
+C checker_035@2b82534c
 A check main.nomi
 E 1
 N 0
@@ -775,7 +775,7 @@ T 4 |     (x, y) -> x
 T   |         ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckComparisonOnBoundedTypeParam@217ed9c3
+C checker_036@217ed9c3
 A check main.nomi
 E 1
 N 0
@@ -793,7 +793,7 @@ T   |
 T 1 | interface Comparable end
 T   |           ^^^^^^^^^^
 T
-C TestCheckComparisonOnUnboundedTypeParam@210be546
+C checker_037@210be546
 A check main.nomi
 E 1
 N 0
@@ -811,7 +811,7 @@ T 2 |     a < b
 T   |     ^
 T   = help: require it in the signature: `fn smaller?<T>(a: T, b: T) -> Bool where T: Comparable`
 T
-C TestCheckComparisonValid@c0be55f0
+C checker_038@c0be55f0
 A check main.nomi
 E 0
 N 0
@@ -823,7 +823,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckCorrectArgCount@589125b2
+C checker_039@589125b2
 A check main.nomi
 E 0
 N 0
@@ -838,7 +838,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckDeclaredParamNamed@53f8f63b
+C checker_040@53f8f63b
 A check main.nomi
 E 0
 N 0
@@ -856,7 +856,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckDeclaredParamNamed@d389036f
+C checker_041@d389036f
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - echo_upper	(entry:1:13)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestCheckDeclaredParamNeedsType@07bad338
+C checker_042@07bad338
 A check main.nomi
 E 0
 N 0
@@ -887,7 +887,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckDeclaredParamNeedsType@1ff40305
+C checker_043@1ff40305
 A check main.nomi
 E 1
 N 0
@@ -909,7 +909,7 @@ T 2 |   fn inner(b) -> Int
 T   |            ^
 T   = help: write `b: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDeclaredParamNeedsType@2b2a2eb4
+C checker_044@2b2a2eb4
 A check main.nomi
 E 1
 N 0
@@ -928,7 +928,7 @@ T 1 | fn plain(_a) -> Int
 T   |          ^^
 T   = help: write `_a: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDeclaredParamNeedsType@4652df93
+C checker_045@4652df93
 A check main.nomi
 E 1
 N 0
@@ -947,7 +947,7 @@ T 2 |   fn tag(v) -> String
 T   |          ^
 T   = help: write `v: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDeclaredParamNeedsType@9eb88780
+C checker_046@9eb88780
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T 4 |   fn hi(u) -> String
 T   |         ^
 T   = help: write `u: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDeclaredParamNeedsType@b5fc9bc4
+C checker_047@b5fc9bc4
 A check main.nomi
 E 1
 N 0
@@ -987,7 +987,7 @@ T 1 | host fn pad(s) -> String
 T   |             ^
 T   = help: write `s: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDeclaredParamNeedsType@bd7b36bf
+C checker_048@bd7b36bf
 A check main.nomi
 E 1
 N 0
@@ -1016,7 +1016,7 @@ T 10 |   fn tag(_v) -> String
 T    |          ^^
 T    = help: write `_v: Type`; only a lambda's parameter types may be left out
 T
-C TestCheckDefaultParamOmitted@09a1f15c
+C checker_049@09a1f15c
 A check main.nomi
 E 0
 N 0
@@ -1031,7 +1031,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckDefaultParamProvided@ba16331e
+C checker_050@ba16331e
 A check main.nomi
 E 0
 N 0
@@ -1046,7 +1046,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckDefaultParamTooFew@46eb4b66
+C checker_051@46eb4b66
 A check main.nomi
 E 1
 N 0
@@ -1072,7 +1072,7 @@ T   |
 T 5 |     greet()
 T   |     ^^^^^^^
 T
-C TestCheckDistinctDestructureNotDistinct@c8d187c7
+C checker_052@c8d187c7
 A check main.nomi
 E 1
 N 0
@@ -1097,7 +1097,7 @@ T   |
 T 3 |   Id(x) = 42
 T   |   ^^
 T
-C TestCheckDistinctDestructureValid@07d08422
+C checker_053@07d08422
 A check main.nomi
 E 1
 N 0
@@ -1117,7 +1117,7 @@ T 4 |   Id(x) = id
 T   |      ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckDistinctDestructureWrongType@9da8839a
+C checker_054@9da8839a
 A check main.nomi
 E 1
 N 0
@@ -1144,7 +1144,7 @@ T   |
 T 5 |   Tag(x) = id
 T   |   ^^^
 T
-C TestCheckEnumPatternBindingOnDataLessVariantRejected@c269152a
+C checker_055@c269152a
 A check main.nomi
 E 1
 N 0
@@ -1176,7 +1176,7 @@ T   |
 T 8 |     Switch.Plain(x) -> 1
 T   |     ^^^^^^
 T
-C TestCheckEnumPatternBindingOnZeroSizedEmbedAccepted@5864411a
+C checker_056@5864411a
 A check main.nomi
 E 0
 N 0
@@ -1200,7 +1200,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckEnumQualifiedDisambiguatesSharedVariantName@546fb3c9
+C checker_057@546fb3c9
 A check main.nomi
 E 0
 N 0
@@ -1225,7 +1225,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckEqualityAnyTypes@604f6933
+C checker_058@604f6933
 A check main.nomi
 E 0
 N 0
@@ -1237,7 +1237,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckExternFnInterfaceBoundEnforced@26a21788
+C checker_059@26a21788
 A check main.nomi
 E 1
 N 0
@@ -1262,7 +1262,7 @@ T 9 |   dump(NoImpl{x: 1})
 T   |   ^^^^
 T   = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
 T
-C TestCheckExternFnWhereBoundEnforced@669659b9
+C checker_060@669659b9
 A check main.nomi
 E 1
 N 0
@@ -1287,7 +1287,7 @@ T 9 |  dump(NoImpl{x: 1})
 T   |  ^^^^
 T   = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@18c09b3e
+C checker_061@18c09b3e
 A check main.nomi
 E 1
 N 0
@@ -1324,7 +1324,7 @@ T 8 |   _ = (ffi, 1)
 T   |        ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@215136bb
+C checker_062@215136bb
 A check main.nomi
 E 1
 N 0
@@ -1361,7 +1361,7 @@ T 8 |   _ = ffi
 T   |       ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@3a78c671
+C checker_063@3a78c671
 A check main.nomi
 E 1
 N 0
@@ -1394,7 +1394,7 @@ T   |
 T 8 |   _ = f(ffi.second)
 T   |             ^^^^^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@6d684f44
+C checker_064@6d684f44
 A check main.nomi
 E 1
 N 0
@@ -1428,7 +1428,7 @@ T 8 |   _ = ffi
 T   |       ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@7930337b
+C checker_065@7930337b
 A check main.nomi
 E 1
 N 0
@@ -1464,7 +1464,7 @@ T   |
 T 8 |   _ = f(ffi.second)
 T   |             ^^^^^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@907000cb
+C checker_066@907000cb
 A check main.nomi
 E 1
 N 0
@@ -1497,7 +1497,7 @@ T   |
 T 8 |   _ = ffi.first
 T   |           ^^^^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@98c0eeb1
+C checker_067@98c0eeb1
 A check main.nomi
 E 1
 N 0
@@ -1531,7 +1531,7 @@ T 8 |   _ = (ffi, 1)
 T   |        ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@9f9d134f
+C checker_068@9f9d134f
 A check main.nomi
 E 1
 N 0
@@ -1567,7 +1567,7 @@ T   |
 T 8 |   _ = ffi.first
 T   |           ^^^^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@dd06f4d7
+C checker_069@dd06f4d7
 A check main.nomi
 E 1
 N 0
@@ -1603,7 +1603,7 @@ T   |
 T 8 |   _ = ffi.zz
 T   |           ^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@e033fec5
+C checker_070@e033fec5
 A check main.nomi
 E 1
 N 0
@@ -1637,7 +1637,7 @@ T 8 |   _ = f(ffi)
 T   |         ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@e963e72c
+C checker_071@e963e72c
 A check main.nomi
 E 1
 N 0
@@ -1670,7 +1670,7 @@ T   |
 T 8 |   _ = ffi.zz
 T   |           ^^
 T
-C TestCheckFileIsNotAValueEvenWhenEmpty@fde1e8f3
+C checker_072@fde1e8f3
 A check main.nomi
 E 1
 N 0
@@ -1707,7 +1707,7 @@ T 8 |   _ = f(ffi)
 T   |         ^^^
 T   = help: name one of its members, as in `ffi.function(x)`
 T
-C TestCheckFileQualifierIsNotAValue@43fbb2d7
+C checker_073@43fbb2d7
 A check main.nomi
 E 1
 N 0
@@ -1735,7 +1735,7 @@ T 6 |   helper
 T   |   ^^^^^^
 T   = help: name one of its members, as in `helper.function(x)`
 T
-C TestCheckFileQualifierIsNotAValue@a0ca0527
+C checker_074@a0ca0527
 A check main.nomi
 E 1
 N 0
@@ -1762,7 +1762,7 @@ T 4 |   y = helper
 T   |       ^^^^^^
 T   = help: name one of its members, as in `helper.function(x)`
 T
-C TestCheckFileQualifierIsNotAValue@c8466899
+C checker_075@c8466899
 A check main.nomi
 E 0
 N 0
@@ -1784,7 +1784,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckFileQualifierIsNotAValue@f8ec8492
+C checker_076@f8ec8492
 A check main.nomi
 E 1
 N 0
@@ -1810,7 +1810,7 @@ T 4 |   _ = [helper]
 T   |        ^^^^^^
 T   = help: name one of its members, as in `helper.function(x)`
 T
-C TestCheckFnWhereBoundEnforced@3498e8bf
+C checker_077@3498e8bf
 A check main.nomi
 E 0
 N 0
@@ -1836,7 +1836,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckFnWhereBoundRejectsMissingImpl@0d1a9dab
+C checker_078@0d1a9dab
 A check main.nomi
 E 1
 N 0
@@ -1863,7 +1863,7 @@ T 11 |  echo(NoImpl{x: 1})
 T    |  ^^^^
 T    = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
 T
-C TestCheckGenericStructLitFieldTakesAnnotation@d57505f8
+C checker_079@d57505f8
 A check main.nomi
 E 1
 N 0
@@ -1886,7 +1886,7 @@ T   |
 T 6 |   f: Box<(Int) -> Int> = Box{v: "s"}
 T   |                                 ^^^
 T
-C TestCheckGenericStructLitFieldTakesAnnotation@ea147180
+C checker_080@ea147180
 A check main.nomi
 E 0
 N 0
@@ -1906,7 +1906,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckGenericStructLitFieldTakesAnnotation@f61b5498
+C checker_081@f61b5498
 A check main.nomi
 E 1
 N 0
@@ -1929,7 +1929,7 @@ T   |
 T 6 |   f: Box<(Int) -> Int> = Box{v: fn _x: String -> 1}
 T   |                                 ^^^^^^^^^^^^^^^^^^
 T
-C TestCheckHostFnParamDefault@909c90c7
+C checker_082@909c90c7
 A check main.nomi
 E 1
 N 0
@@ -1951,7 +1951,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - pad	(entry:5:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestCheckHostFnParamDefault@b0fafd62
+C checker_083@b0fafd62
 A check main.nomi
 E 1
 N 0
@@ -1967,7 +1967,7 @@ T   |
 T 1 | host fn pad(s: String, width: Int = "wide") -> String
 T   |                        ^^^^^
 T
-C TestCheckHostFnParamDefault@b8731899
+C checker_084@b8731899
 A check main.nomi
 E 1
 N 0
@@ -1983,7 +1983,7 @@ T   |
 T 1 | host fn pad(s: String, width: Int = nowhere) -> String
 T   |                                     ^^^^^^^
 T
-C TestCheckHostFnParamDefault@f3a0e74d
+C checker_085@f3a0e74d
 A check main.nomi
 E 1
 N 0
@@ -2001,7 +2001,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - pad	(entry:1:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestCheckIfBranchMismatch@daf8e821
+C checker_086@daf8e821
 A check main.nomi
 E 1
 N 0
@@ -2018,7 +2018,7 @@ T   |
 T 2 |   if b then 1 else "no"
 T   |                    ^^^^
 T
-C TestCheckIfConditionNotBool@d5db910d
+C checker_087@d5db910d
 A check main.nomi
 E 1
 N 0
@@ -2035,7 +2035,7 @@ T   |
 T 2 |   if 42 then 1 else 2
 T   |      ^^
 T
-C TestCheckImplDefaultMethodOmitted@cf7f451c
+C checker_088@cf7f451c
 A check main.nomi
 E 0
 N 0
@@ -2057,7 +2057,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckImplExtraMethod@ba1e4ff8
+C checker_089@ba1e4ff8
 A check main.nomi
 E 1
 N 0
@@ -2099,7 +2099,7 @@ T    |
 T 12 |   fn shout(_value: self) -> String
 T    |      ^^^^^
 T
-C TestCheckImplMissingMethod@59a6d393
+C checker_090@59a6d393
 A check main.nomi
 E 1
 N 0
@@ -2125,7 +2125,7 @@ T 6 | impl TwoOps for Box
 T   | ^^^^^^^^^^^^^^^^^^^
 T   = note: 'op_b' is declared here: main.nomi:3:6
 T
-C TestCheckImplSelfPositionFreeName@7f45748f
+C checker_091@7f45748f
 A check main.nomi
 E 0
 N 0
@@ -2146,7 +2146,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckImplValidSignature@01caf8fb
+C checker_092@01caf8fb
 A check main.nomi
 E 0
 N 0
@@ -2167,7 +2167,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckImplWrongParamCount@75877cb2
+C checker_093@75877cb2
 A check main.nomi
 E 1
 N 0
@@ -2194,7 +2194,7 @@ T 8 |   fn greet(_value: User) -> String
 T   |      ^^^^^
 T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
 T
-C TestCheckImplWrongParamName@679ec0d6
+C checker_094@679ec0d6
 A check main.nomi
 E 1
 N 0
@@ -2222,7 +2222,7 @@ T   |                          ^
 T   = help: rename it 'style'
 T   = note: interface function 'greet' is declared here: main.nomi:2:6
 T
-C TestCheckImplWrongParamType@2fcecca1
+C checker_095@2fcecca1
 A check main.nomi
 E 1
 N 0
@@ -2249,7 +2249,7 @@ T 8 |   fn greet(_value: User, _style: Int) -> String
 T   |      ^^^^^
 T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
 T
-C TestCheckImplWrongReturnType@fa88c48b
+C checker_096@fa88c48b
 A check main.nomi
 E 1
 N 0
@@ -2276,7 +2276,7 @@ T 8 |   fn greet(_value: User, _style: String) -> Int
 T   |      ^^^^^
 T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@11cffd87
+C checker_097@11cffd87
 A check main.nomi
 E 1
 N 0
@@ -2296,7 +2296,7 @@ T   |
 T 2 |   open fn area(_value: self, scale: Int = scale, extra: Int = 2) -> Int
 T   |                                           ^^^^^
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@1da3b738
+C checker_098@1da3b738
 A check main.nomi
 E 0
 N 0
@@ -2313,7 +2313,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@3981a175
+C checker_099@3981a175
 A check main.nomi
 E 1
 N 0
@@ -2333,7 +2333,7 @@ T   |
 T 2 |   open fn area(_value: self, scale: Int = 1, extra: String = scale * 2) -> String
 T   |                                              ^^^^^
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@46fdc166
+C checker_100@46fdc166
 A check main.nomi
 E 1
 N 0
@@ -2351,7 +2351,7 @@ T   |
 T 1 | fn area(scale: Int = extra, extra: Int = 2) -> Int
 T   |                      ^^^^^
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@c5c87013
+C checker_101@c5c87013
 A check main.nomi
 E 1
 N 0
@@ -2369,7 +2369,7 @@ T   |
 T 1 | fn area(scale: Int = scale, extra: Int = 2) -> Int
 T   |                      ^^^^^
 T
-C TestCheckInterfaceDefaultParamReadsEarlierParams@fa0df1b5
+C checker_102@fa0df1b5
 A check main.nomi
 E 1
 N 0
@@ -2389,7 +2389,7 @@ T   |
 T 2 |   open fn area(_value: self, scale: Int = extra, extra: Int = 2) -> Int
 T   |                                           ^^^^^
 T
-C TestCheckInterfacePatternParam@36344b19
+C checker_103@36344b19
 A check main.nomi
 E 1
 N 0
@@ -2427,7 +2427,7 @@ T 12 |   fn tag(_t: Upper, n: Int) -> String
 T    |      ^^^
 T    = help: interface 'Tagger' requires `fn tag(t: Upper, Req) -> String`
 T
-C TestCheckInterfacePatternParam@77e5c932
+C checker_104@77e5c932
 A check main.nomi
 E 1
 N 0
@@ -2461,7 +2461,7 @@ T    |
 T 18 |   T.tag(x, 1)
 T    |            ^
 T
-C TestCheckInterfacePatternParam@d815235e
+C checker_105@d815235e
 A check main.nomi
 E 0
 N 0
@@ -2501,7 +2501,7 @@ T 17 | fn label<T>(x: T) -> String where T: Tagger
 T    |          ^
 T    = help: a parameter of type Tagger takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestCheckLambdaDefaultTypePropagatesIntoBody@15e6e424
+C checker_106@15e6e424
 A check main.nomi
 E 1
 N 0
@@ -2519,7 +2519,7 @@ T 2 |   f = fn n = 5 -> n + 1
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckLambdaDefaultTypeRejectsMismatch@c5d1b8d3
+C checker_107@c5d1b8d3
 A check main.nomi
 E 1
 N 0
@@ -2543,7 +2543,7 @@ T   |
 T 2 |   f = fn n = 5 -> n + "!"
 T   |                     ^
 T
-C TestCheckLambdaValid@b8e56402
+C checker_108@b8e56402
 A check main.nomi
 E 0
 N 0
@@ -2556,7 +2556,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckListConcatInvalid@d3ba2801
+C checker_109@d3ba2801
 A check main.nomi
 E 1
 N 0
@@ -2573,7 +2573,7 @@ T   |
 T 2 |     [1] + ["x"]
 T   |         ^
 T
-C TestCheckListConcatValid@d8f5eb09
+C checker_110@d8f5eb09
 A check main.nomi
 E 0
 N 0
@@ -2585,7 +2585,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckLocalLambdaWithDefaultParam@78dbcc08
+C checker_111@78dbcc08
 A check main.nomi
 E 1
 N 0
@@ -2603,7 +2603,7 @@ T 2 |   f = fn x = 5 -> x + 1
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckMapBindingWithElseIsAccepted@97fb7b42
+C checker_112@97fb7b42
 A check main.nomi
 E 0
 N 0
@@ -2618,7 +2618,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckMapBindingWithoutElseIsRefutable@a1ccabf2
+C checker_113@a1ccabf2
 A check main.nomi
 E 1
 N 0
@@ -2638,7 +2638,7 @@ T 3 |   {"host" => host} = config
 T   |   ^
 T   = help: a map pattern does not match a map that lacks one of its keys. Handle a missing key with `else`, or read one key with `Map.get`, which returns an `Option`
 T
-C TestCheckMapDestructureNotMap@a2f035d5
+C checker_114@a2f035d5
 A check main.nomi
 E 1
 N 0
@@ -2664,7 +2664,7 @@ T   |
 T 2 |   {"key" => v} = 42 else
 T   |   ^
 T
-C TestCheckMapDestructureValid@f0482f21
+C checker_115@f0482f21
 A check main.nomi
 E 1
 N 0
@@ -2685,7 +2685,7 @@ T 3 |   {"name" => name} = m else
 T   |              ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckMapLitHomogeneous@bed98bc4
+C checker_116@bed98bc4
 A check main.nomi
 E 0
 N 0
@@ -2697,7 +2697,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckMapLitMixedKeys@473bcec4
+C checker_117@473bcec4
 A check main.nomi
 E 1
 N 0
@@ -2720,7 +2720,7 @@ T   |
 T 2 |     {1 => "a", "two" => "b"}
 T   |     ^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCheckMapLitMixedValues@69b18098
+C checker_118@69b18098
 A check main.nomi
 E 1
 N 0
@@ -2743,7 +2743,7 @@ T   |
 T 2 |     {"a" => 1, "b" => "two"}
 T   |     ^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCheckMultipleFuncsCalling@facc2547
+C checker_119@facc2547
 A check main.nomi
 E 0
 N 0
@@ -2758,7 +2758,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNestedEnumUsedInNestedFnSignature@71440fcc
+C checker_120@71440fcc
 A check main.nomi
 E 0
 N 0
@@ -2782,7 +2782,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNestedFuncCallTyped@a2962c9b
+C checker_121@a2962c9b
 A check main.nomi
 E 0
 N 0
@@ -2798,7 +2798,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNestedFuncIsResolvable@72f94537
+C checker_122@72f94537
 A check main.nomi
 E 0
 N 0
@@ -2813,7 +2813,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNestedStructUsedInNestedFnSignature@df4401a3
+C checker_123@df4401a3
 A check main.nomi
 E 0
 N 0
@@ -2833,7 +2833,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNestedTypeAliasUsedInNestedFnSignature@e0b22307
+C checker_124@e0b22307
 A check main.nomi
 E 0
 N 0
@@ -2849,7 +2849,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckNullaryVariantInference@cac52076
+C checker_125@cac52076
 A check main.nomi
 E 1
 N 0
@@ -2870,7 +2870,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestCheckOperatorTypeMismatch@d57fe07d
+C checker_126@d57fe07d
 A check main.nomi
 E 1
 N 0
@@ -2887,7 +2887,7 @@ T   |
 T 2 |     1 + "two"
 T   |       ^
 T
-C TestCheckPatternDistinctType@cd25a93c
+C checker_127@cd25a93c
 A check main.nomi
 E 0
 N 0
@@ -2903,7 +2903,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPatternDistinctZeroSized@4f1bd669
+C checker_128@4f1bd669
 A check main.nomi
 E 0
 N 0
@@ -2919,7 +2919,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPatternStructAnonymous@d7fc8f76
+C checker_129@d7fc8f76
 A check main.nomi
 E 1
 N 0
@@ -2940,7 +2940,7 @@ T 4 |     {name:, age:} -> name
 T   |             ^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckPattern_EmbedVariantStructDestructure@22aeeacf
+C checker_130@22aeeacf
 A check main.nomi
 E 0
 N 0
@@ -2963,7 +2963,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeBindsTighterThanEquality@f86fecc4
+C checker_131@f86fecc4
 A check main.nomi
 E 0
 N 0
@@ -2978,7 +2978,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeCallSyntax@1072d820
+C checker_132@1072d820
 A check main.nomi
 E 0
 N 0
@@ -2997,7 +2997,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeDbgFinalStage@3fdc9bdd
+C checker_133@3fdc9bdd
 A check main.nomi
 E 0
 N 0
@@ -3012,7 +3012,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeDbgStage@07589ac7
+C checker_134@07589ac7
 A check main.nomi
 E 0
 N 0
@@ -3029,7 +3029,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeDbgStageAfterACall@fcaf2365
+C checker_135@fcaf2365
 A check main.nomi
 E 0
 N 0
@@ -3044,7 +3044,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeTrailingLambdaMiddleDefault@72177078
+C checker_136@72177078
 A check main.nomi
 E 0
 N 0
@@ -3060,7 +3060,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckPipeValid@872e945f
+C checker_137@872e945f
 A check main.nomi
 E 0
 N 0
@@ -3075,7 +3075,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckQualifiedVariantInGenericBody@47b64bfb
+C checker_138@47b64bfb
 A check main.nomi
 E 1
 N 0
@@ -3099,7 +3099,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestCheckRejectsNestedExternFn@2956ff87
+C checker_139@2956ff87
 A check main.nomi
 E 1
 N 0
@@ -3123,7 +3123,7 @@ T   |
 T 3 |   host_thing()
 T   |   ^^^^^^^^^^
 T
-C TestCheckRejectsNestedExternType@f54344c0
+C checker_140@f54344c0
 A check main.nomi
 E 1
 N 0
@@ -3141,7 +3141,7 @@ T   |
 T 2 |   host type Foo end
 T   |             ^^^
 T
-C TestCheckReturnDoesNotCauseBranchMismatch@dfb9be9d
+C checker_141@dfb9be9d
 A check main.nomi
 E 0
 N 0
@@ -3156,7 +3156,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReturnInBothBranches@dfd3d6ae
+C checker_142@dfd3d6ae
 A check main.nomi
 E 0
 N 0
@@ -3171,7 +3171,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckReturnMismatch@76c66330
+C checker_143@76c66330
 A check main.nomi
 E 1
 N 0
@@ -3188,7 +3188,7 @@ T   |
 T 2 |     return "oops"
 T   |            ^^^^^^
 T
-C TestCheckReturnTypeMismatch@894d3eba
+C checker_144@894d3eba
 A check main.nomi
 E 1
 N 0
@@ -3206,7 +3206,7 @@ T 2 |     "hello"
 T   |     ^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:13
 T
-C TestCheckReturnValid@429716f0
+C checker_145@429716f0
 A check main.nomi
 E 0
 N 0
@@ -3218,7 +3218,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckReturnsAssertionResultWithoutBoundaryRequirement@d3f0e0c2
+C checker_146@d3f0e0c2
 A check main.nomi
 E 1
 N 0
@@ -3250,7 +3250,7 @@ T   |
 T 2 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestCheckStringConcatInvalid@1334f46f
+C checker_147@1334f46f
 A check main.nomi
 E 1
 N 0
@@ -3274,7 +3274,7 @@ T 2 |     1 + "b"
 T   |     ^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestCheckStringConcatValid@0c3e63a3
+C checker_148@0c3e63a3
 A check main.nomi
 E 0
 N 0
@@ -3286,7 +3286,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckStringInterp@3afb27dd
+C checker_149@3afb27dd
 A check main.nomi
 E 0
 N 0
@@ -3298,7 +3298,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckStringPrefixPatternBindsRestAsString@846c5b85
+C checker_150@846c5b85
 A check main.nomi
 E 0
 N 0
@@ -3313,7 +3313,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckStructDestructureAnonymous@1cc2dc57
+C checker_151@1cc2dc57
 A check main.nomi
 E 1
 N 0
@@ -3339,7 +3339,7 @@ T 3 |   {name:, age:} = s
 T   |           ^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckStructDestructureNotStruct@968e8dd5
+C checker_152@968e8dd5
 A check main.nomi
 E 1
 N 0
@@ -3363,7 +3363,7 @@ T   |
 T 2 |   {x:} = 42
 T   |   ^
 T
-C TestCheckStructDestructureUnknownField@d9ee49a6
+C checker_153@d9ee49a6
 A check main.nomi
 E 1
 N 0
@@ -3392,7 +3392,7 @@ T   |
 T 7 |   {z:} = p
 T   |   ^
 T
-C TestCheckStructDestructureValid@0efc9d83
+C checker_154@0efc9d83
 A check main.nomi
 E 1
 N 0
@@ -3422,7 +3422,7 @@ T 7 |   {x:, y:} = p
 T   |        ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckTooFewArguments@8be2ad64
+C checker_155@8be2ad64
 A check main.nomi
 E 1
 N 0
@@ -3442,7 +3442,7 @@ T   |
 T 5 |     add(1)
 T   |     ^^^^^^
 T
-C TestCheckTooManyArguments@904de877
+C checker_156@904de877
 A check main.nomi
 E 1
 N 0
@@ -3462,7 +3462,7 @@ T   |
 T 5 |     add(1, 2, 3)
 T   |               ^
 T
-C TestCheckTooManyArgumentsThroughAPipe@024393be
+C checker_157@024393be
 A check main.nomi
 E 1
 N 0
@@ -3482,7 +3482,7 @@ T   |
 T 5 |     1 |> then fn x -> add(2, x, 3)
 T   |                                 ^
 T
-C TestCheckTooManyArgumentsThroughAPipe@1439ca28
+C checker_158@1439ca28
 A check main.nomi
 E 1
 N 0
@@ -3502,7 +3502,7 @@ T   |
 T 5 |     1 |> add(2, 3)
 T   |                 ^
 T
-C TestCheckTooManyArgumentsThroughAPipe@26078226
+C checker_159@26078226
 A check main.nomi
 E 0
 N 0
@@ -3517,7 +3517,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckTooManyArgumentsThroughAPipe@5c22554f
+C checker_160@5c22554f
 A check main.nomi
 E 1
 N 0
@@ -3537,7 +3537,7 @@ T   |
 T 5 |     1 |> add(2, 3)
 T   |                 ^
 T
-C TestCheckTooManyArgumentsThroughAPipe@71ecf212
+C checker_161@71ecf212
 A check main.nomi
 E 0
 N 0
@@ -3552,7 +3552,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckTooManyArgumentsThroughAPipe@82f7fdbb
+C checker_162@82f7fdbb
 A check main.nomi
 E 0
 N 0
@@ -3567,7 +3567,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckTryOpBarePipeStage@21073cf8
+C checker_163@21073cf8
 A check main.nomi
 E 1
 N 0
@@ -3607,7 +3607,7 @@ T   |
 T 5 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestCheckTryOpNonResultOption@22478ff5
+C checker_164@22478ff5
 A check main.nomi
 E 1
 N 0
@@ -3625,7 +3625,7 @@ T   |
 T 2 |   v = try 42
 T   |       ^^^
 T
-C TestCheckTryOpOption@af806839
+C checker_165@af806839
 A check main.nomi
 E 1
 N 0
@@ -3647,7 +3647,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestCheckTryOpPipeStageAcceptsOperand@9a71cd3b
+C checker_166@9a71cd3b
 A check main.nomi
 E 1
 N 0
@@ -3685,7 +3685,7 @@ T   |
 T 5 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestCheckTryOpResult@d1001e13
+C checker_167@d1001e13
 A check main.nomi
 E 1
 N 0
@@ -3707,7 +3707,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestCheckTryOpResultFromConstructor@d6bc8159
+C checker_168@d6bc8159
 A check main.nomi
 E 1
 N 0
@@ -3732,7 +3732,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestCheckTryOpWrongEnum@44b8f1cf
+C checker_169@44b8f1cf
 A check main.nomi
 E 1
 N 0
@@ -3755,7 +3755,7 @@ T   |
 T 7 |   c = try Color.Red
 T   |       ^^^
 T
-C TestCheckTupleDestructureArityMismatch@87e6c64b
+C checker_170@87e6c64b
 A check main.nomi
 E 1
 N 0
@@ -3793,7 +3793,7 @@ T   |
 T 2 |   (x, y, z) = (1, "hello")
 T   |   ^
 T
-C TestCheckTupleDestructureNotTuple@52340264
+C checker_171@52340264
 A check main.nomi
 E 1
 N 0
@@ -3824,7 +3824,7 @@ T   |
 T 2 |   (x, y) = 42
 T   |   ^
 T
-C TestCheckTupleDestructureValid@ce62e359
+C checker_172@ce62e359
 A check main.nomi
 E 1
 N 0
@@ -3849,7 +3849,7 @@ T 2 |   (x, y) = (1, "hello")
 T   |       ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheckTypeOnlyParam@22891b79
+C checker_173@22891b79
 A check main.nomi
 E 0
 N 0
@@ -3879,7 +3879,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@2dbd29b6
+C checker_174@2dbd29b6
 A check main.nomi
 E 0
 N 0
@@ -3900,7 +3900,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@2ff5b3c9
+C checker_175@2ff5b3c9
 A check main.nomi
 E 0
 N 0
@@ -3930,7 +3930,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@41984cd8
+C checker_176@41984cd8
 A check main.nomi
 E 0
 N 0
@@ -3947,7 +3947,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@4465c5a8
+C checker_177@4465c5a8
 A check main.nomi
 E 0
 N 0
@@ -3960,7 +3960,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@4af987a9
+C checker_178@4af987a9
 A check main.nomi
 E 0
 N 0
@@ -3974,7 +3974,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@58593d56
+C checker_179@58593d56
 A check main.nomi
 E 0
 N 0
@@ -3991,7 +3991,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@5abc8a1b
+C checker_180@5abc8a1b
 A check main.nomi
 E 1
 N 0
@@ -4013,7 +4013,7 @@ T   |
 T 6 |   _ = apply(fn String -> 1)
 T   |             ^^^^^^^^^^^^^^
 T
-C TestCheckTypeOnlyParam@5e64c37d
+C checker_181@5e64c37d
 A check main.nomi
 E 0
 N 0
@@ -4026,7 +4026,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@685ed5c1
+C checker_182@685ed5c1
 A check main.nomi
 E 0
 N 0
@@ -4056,7 +4056,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@6aaa359a
+C checker_183@6aaa359a
 A check main.nomi
 E 0
 N 0
@@ -4086,7 +4086,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@82aeaa5f
+C checker_184@82aeaa5f
 A check main.nomi
 E 0
 N 0
@@ -4103,7 +4103,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@87b57978
+C checker_185@87b57978
 A check main.nomi
 E 0
 N 0
@@ -4124,7 +4124,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@93161043
+C checker_186@93161043
 A check main.nomi
 E 0
 N 0
@@ -4138,7 +4138,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@948bd763
+C checker_187@948bd763
 A check main.nomi
 E 0
 N 0
@@ -4155,7 +4155,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@a596451e
+C checker_188@a596451e
 A check main.nomi
 E 0
 N 0
@@ -4172,7 +4172,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@b6a4a238
+C checker_189@b6a4a238
 A check main.nomi
 E 1
 N 0
@@ -4198,7 +4198,7 @@ T    |
 T 10 |   _ = stats(1)
 T    |             ^
 T
-C TestCheckTypeOnlyParam@b6ce3cc2
+C checker_190@b6ce3cc2
 A check main.nomi
 E 0
 N 0
@@ -4211,7 +4211,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@ee119862
+C checker_191@ee119862
 A check main.nomi
 E 0
 N 0
@@ -4227,7 +4227,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@f2e18d9f
+C checker_192@f2e18d9f
 A check main.nomi
 E 0
 N 0
@@ -4244,7 +4244,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckTypeOnlyParam@fbb8659a
+C checker_193@fbb8659a
 A check main.nomi
 E 1
 N 0
@@ -4266,7 +4266,7 @@ T   |
 T 6 |   _ = count(["a"])
 T   |              ^^^
 T
-C TestCheckTypeOnlyParamNamesAType@14ec1c3a
+C checker_194@14ec1c3a
 A check main.nomi
 E 1
 N 0
@@ -4288,7 +4288,7 @@ T   |
 T 5 | fn e(Box) -> Int
 T   |      ^^^
 T
-C TestCheckTypeOnlyParamNamesAType@17085251
+C checker_195@17085251
 A check main.nomi
 E 1
 N 0
@@ -4306,7 +4306,7 @@ T   |
 T 1 | fn d(Nope) -> Int
 T   |      ^^^^
 T
-C TestCheckTypeOnlyParamNamesAType@8f7175fe
+C checker_196@8f7175fe
 A check main.nomi
 E 1
 N 0
@@ -4325,7 +4325,7 @@ T   |
 T 2 |   f = fn Nope -> 1
 T   |          ^^^^
 T
-C TestCheckUnannotatedLocalLambda@5526a529
+C checker_197@5526a529
 A check main.nomi
 E 1
 N 0
@@ -4351,7 +4351,7 @@ T 2 |   identity = fn x -> x
 T   |                 ^
 T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T
-C TestCheckUnaryNegate@1d27e463
+C checker_198@1d27e463
 A check main.nomi
 E 0
 N 0
@@ -4363,7 +4363,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckUnaryNotBool@cfc6f9ca
+C checker_199@cfc6f9ca
 A check main.nomi
 E 0
 N 0
@@ -4375,7 +4375,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckUnaryNotNonBool@575af644
+C checker_200@575af644
 A check main.nomi
 E 1
 N 0
@@ -4392,7 +4392,7 @@ T   |
 T 2 |     not 42
 T   |     ^^^
 T
-C TestCheckUndefinedTypeIdentAsFieldAccessObject@394afb59
+C checker_201@394afb59
 A check main.nomi
 E 1
 N 0
@@ -4409,7 +4409,7 @@ T   |
 T 2 |     Ghost.Red
 T   |     ^^^^^
 T
-C TestCheckUndefinedTypeIdentInExprPosition@7afcefbb
+C checker_202@7afcefbb
 A check main.nomi
 E 1
 N 0
@@ -4426,7 +4426,7 @@ T   |
 T 2 |     Ghost
 T   |     ^^^^^
 T
-C TestCheckUndefinedVariable@2057832a
+C checker_203@2057832a
 A check main.nomi
 E 1
 N 0
@@ -4443,7 +4443,7 @@ T   |
 T 2 |     unknown_var
 T   |     ^^^^^^^^^^^
 T
-C TestCheckUndefinedVariableInLambdaBody@d115aab0
+C checker_204@d115aab0
 A check main.nomi
 E 1
 N 0
@@ -4463,7 +4463,7 @@ T   |
 T 5 |     apply(fn n -> n + missing, 1)
 T   |                       ^^^^^^^
 T
-C TestCheckUndefinedVariablePosition@bbcd498d
+C checker_205@bbcd498d
 A check main.nomi
 E 1
 N 0
@@ -4480,7 +4480,7 @@ T   |
 T 2 |   ghost
 T   |   ^^^^^
 T
-C TestCheckValidBinding@def40aaa
+C checker_206@def40aaa
 A check main.nomi
 E 0
 N 0
@@ -4493,7 +4493,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckValidFieldAccess@b624c453
+C checker_207@b624c453
 A check main.nomi
 E 0
 N 0
@@ -4509,7 +4509,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheckVectorConcatValid@06118db2
+C checker_208@06118db2
 A check main.nomi
 E 0
 N 0
@@ -4521,7 +4521,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheck_GenericIdentity@56d74452
+C checker_209@56d74452
 A check main.nomi
 E 0
 N 0
@@ -4538,7 +4538,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericListFunction@e73ec156
+C checker_210@e73ec156
 A check main.nomi
 E 0
 N 0
@@ -4555,7 +4555,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericReturnTypeInferred@0f4b7117
+C checker_211@0f4b7117
 A check main.nomi
 E 0
 N 0
@@ -4573,7 +4573,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericReturnTypeMismatch@2aba624b
+C checker_212@2aba624b
 A check main.nomi
 E 1
 N 0
@@ -4596,7 +4596,7 @@ T 6 |     identity(42)
 T   |     ^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:5:14
 T
-C TestCheck_GenericStruct_CallForm_FieldNameMismatch@7d4984da
+C checker_213@7d4984da
 A check main.nomi
 E 1
 N 0
@@ -4629,7 +4629,7 @@ T   |
 T 5 |   b = Box({wrong: 1})
 T   |           ^
 T
-C TestCheck_GenericStruct_CallForm_MissingField@c111190b
+C checker_214@c111190b
 A check main.nomi
 E 1
 N 0
@@ -4657,7 +4657,7 @@ T   |
 T 5 |   b = Box{}
 T   |       ^^^
 T
-C TestCheck_GenericStruct_CallForm_OK@9019ce18
+C checker_215@9019ce18
 A check main.nomi
 E 1
 N 0
@@ -4678,7 +4678,7 @@ T 5 |   b = Box({v: 1})
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_GenericTwoParams@f2aa04ba
+C checker_216@f2aa04ba
 A check main.nomi
 E 0
 N 0
@@ -4695,7 +4695,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_GenericWithLambda@21842c3b
+C checker_217@21842c3b
 A check main.nomi
 E 0
 N 0
@@ -4712,7 +4712,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_LambdaInferredFromContext@514ce842
+C checker_218@514ce842
 A check main.nomi
 E 0
 N 0
@@ -4729,7 +4729,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_LambdaInferredWrongReturnType@3a0323f8
+C checker_219@3a0323f8
 A check main.nomi
 E 1
 N 0
@@ -4751,7 +4751,7 @@ T   |
 T 6 |     apply(fn _n -> "hello", 5)
 T   |           ^^^^^^^^^^^^^^^^
 T
-C TestCheck_LambdaWithAnnotation@67de984d
+C checker_220@67de984d
 A check main.nomi
 E 0
 N 0
@@ -4768,7 +4768,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapDistinct_CallForm_StillOK@7f00cc47
+C checker_221@7f00cc47
 A check main.nomi
 E 1
 N 0
@@ -4787,7 +4787,7 @@ T 3 |   kv = Kvs({"a" => 1})
 T   |   ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_MapDistinct_LiteralAttach_OK@60fe5693
+C checker_222@60fe5693
 A check main.nomi
 E 1
 N 0
@@ -4806,7 +4806,7 @@ T 3 |   kv = Kvs{"a" => 1, "b" => 2}
 T   |   ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_MapDistinct_LiteralAttach_WrongKeyType@39948496
+C checker_223@39948496
 A check main.nomi
 E 1
 N 0
@@ -4831,7 +4831,7 @@ T   |
 T 3 |   kv = Kvs{1 => 2}
 T   |            ^
 T
-C TestCheck_MapDistinct_LiteralAttach_WrongValueType@4eb0add6
+C checker_224@4eb0add6
 A check main.nomi
 E 1
 N 0
@@ -4856,7 +4856,7 @@ T   |
 T 3 |   kv = Kvs{"a" => "not-int"}
 T   |                   ^^^^^^^^^
 T
-C TestCheck_MapDistinct_NestedPattern_OK@9e7f0f54
+C checker_225@9e7f0f54
 A check main.nomi
 E 0
 N 0
@@ -4873,7 +4873,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheck_MapDistinct_NestedPattern_TypeMismatch@2753359e
+C checker_226@2753359e
 A check main.nomi
 E 1
 N 0
@@ -4900,7 +4900,7 @@ T   |
 T 5 |     Kvs({"a" => v}) -> v + "x"
 T   |                          ^
 T
-C TestCheck_MapDistinct_PatternOK@20ae67fe
+C checker_227@20ae67fe
 A check main.nomi
 E 0
 N 0
@@ -4917,7 +4917,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCheck_MapDistinct_TypePrefixOnNonMap_Errors@d9bd157d
+C checker_228@d9bd157d
 A check main.nomi
 E 1
 N 0
@@ -4942,7 +4942,7 @@ T   |
 T 3 |   x = Id{"a" => 1}
 T   |       ^^
 T
-C TestCheck_NominalStruct_CallForm_AllDefaultedStruct_OK@31d0143c
+C checker_229@31d0143c
 A check main.nomi
 E 1
 N 0
@@ -4963,7 +4963,7 @@ T 5 |   d = AllDefaults{}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_NominalStruct_CallForm_DefaultedFieldOmitted_OK@4f10bfc0
+C checker_230@4f10bfc0
 A check main.nomi
 E 1
 N 0
@@ -4985,7 +4985,7 @@ T 6 |   f = Foo({a: 1})
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_NominalStruct_CallForm_EmptyStruct_OK@0de79c1c
+C checker_231@0de79c1c
 A check main.nomi
 E 1
 N 0
@@ -5004,7 +5004,7 @@ T 3 |   e = Empty{}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_NominalStruct_CallForm_FieldNameMismatch@2dc85e44
+C checker_232@2dc85e44
 A check main.nomi
 E 1
 N 0
@@ -5044,7 +5044,7 @@ T   |
 T 6 |   f = Foo({wrong: 1})
 T   |           ^
 T
-C TestCheck_NominalStruct_CallForm_FieldTypeMismatch@4fde3a74
+C checker_233@4fde3a74
 A check main.nomi
 E 1
 N 0
@@ -5072,7 +5072,7 @@ T   |
 T 6 |   f = Foo({a: "x", b: "y"})
 T   |               ^^^
 T
-C TestCheck_NominalStruct_CallForm_MissingField@52223754
+C checker_234@52223754
 A check main.nomi
 E 1
 N 0
@@ -5100,7 +5100,7 @@ T   |
 T 6 |   f = Foo({a: 1})
 T   |           ^
 T
-C TestCheck_NominalStruct_CallForm_NonAnonStructArg@e41b021d
+C checker_235@e41b021d
 A check main.nomi
 E 1
 N 0
@@ -5128,7 +5128,7 @@ T   |
 T 6 |   f = Foo(42)
 T   |           ^^
 T
-C TestCheck_NominalStruct_CallForm_OK@b8b6ab31
+C checker_236@b8b6ab31
 A check main.nomi
 E 1
 N 0
@@ -5150,7 +5150,7 @@ T 6 |   f = Foo({a: 1, b: "x"})
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_NominalStruct_CallForm_TooManyArgs@dcdeb30b
+C checker_237@dcdeb30b
 A check main.nomi
 E 1
 N 0
@@ -5178,7 +5178,7 @@ T   |
 T 6 |   f = Foo({a: 1}, {b: "y"})
 T   |                   ^^^^^^^^
 T
-C TestCheck_NominalStruct_LiteralAttach_StillOK@96586d07
+C checker_238@96586d07
 A check main.nomi
 E 1
 N 0
@@ -5200,7 +5200,7 @@ T 6 |   f = Foo{a: 1, b: "x"}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_NominalStruct_NoBroadCoercion@982cac7e
+C checker_239@982cac7e
 A check main.nomi
 E 1
 N 0
@@ -5222,7 +5222,7 @@ T 6 |   f: Foo = {a: 1, b: "x"}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_QualifiedStructVariantLit_AnnotationReachesTheFields@9319b18a
+C checker_240@9319b18a
 A check main.nomi
 E 1
 N 0
@@ -5244,7 +5244,7 @@ T   |
 T 5 |   s: Shape<String> = Shape.Wrap{inner: 3}
 T   |                                 ^^^^^
 T
-C TestCheck_QualifiedStructVariantLit_PatternBindingIsInstantiated@132832cc
+C checker_241@132832cc
 A check main.nomi
 E 1
 N 0
@@ -5268,7 +5268,7 @@ T   |
 T 7 |     Shape.Wrap{inner:} -> takes_string(inner)
 T   |                                        ^^^^^
 T
-C TestCheck_QualifiedStructVariantLit_SeedRequiresTheSameEnum@24b83c14
+C checker_242@24b83c14
 A check main.nomi
 E 1
 N 0
@@ -5293,7 +5293,7 @@ T   |
 T 8 |   s: Option2<Int> = Shape.Wrap{inner: "s"}
 T   |                     ^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@05965991
+C checker_243@05965991
 A check main.nomi
 E 1
 N 0
@@ -5315,7 +5315,7 @@ T   |
 T 6 |   take(s)
 T   |        ^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@122649d3
+C checker_244@122649d3
 A check main.nomi
 E 0
 N 0
@@ -5332,7 +5332,7 @@ S fn take(_x: Two<Int, String>) end
 S
 T ok main.nomi
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@3aa8c890
+C checker_245@3aa8c890
 A check main.nomi
 E 0
 N 0
@@ -5349,7 +5349,7 @@ S fn take(_x: Shape) end
 S
 T ok main.nomi
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@56a30f10
+C checker_246@56a30f10
 A check main.nomi
 E 1
 N 0
@@ -5371,7 +5371,7 @@ T   |
 T 6 |   take(h)
 T   |        ^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@5dfedc3e
+C checker_247@5dfedc3e
 A check main.nomi
 E 1
 N 0
@@ -5393,7 +5393,7 @@ T   |
 T 6 |   take(s)
 T   |        ^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@700fb7df
+C checker_248@700fb7df
 A check main.nomi
 E 0
 N 0
@@ -5410,7 +5410,7 @@ S fn take(_x: Shape<Int>) end
 S
 T ok main.nomi
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@75e409cd
+C checker_249@75e409cd
 A check main.nomi
 E 1
 N 0
@@ -5438,7 +5438,7 @@ T   |
 T 5 |   s = Shape.Wrap{bogus: 3}
 T   |             ^^^^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@86c32290
+C checker_250@86c32290
 A check main.nomi
 E 1
 N 0
@@ -5460,7 +5460,7 @@ T   |
 T 6 |   take(t)
 T   |        ^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@86cace8d
+C checker_251@86cace8d
 A check main.nomi
 E 0
 N 0
@@ -5477,7 +5477,7 @@ S fn take(_x: Shape<List<Int>>) end
 S
 T ok main.nomi
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@cf7c2c07
+C checker_252@cf7c2c07
 A check main.nomi
 E 1
 N 0
@@ -5499,7 +5499,7 @@ T   |
 T 5 |   s = Shape.Wrap{inner: "x"}
 T   |                  ^^^^^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@d122dcb0
+C checker_253@d122dcb0
 A check main.nomi
 E 1
 N 0
@@ -5527,7 +5527,7 @@ T   |
 T 5 |   b = Box{bogus: 1}
 T   |       ^^^
 T
-C TestCheck_QualifiedStructVariantLit_ValidatesFields@d7ade9c8
+C checker_254@d7ade9c8
 A check main.nomi
 E 1
 N 0
@@ -5549,7 +5549,7 @@ T   |
 T 6 |   take(b)
 T   |        ^
 T
-C TestCheck_TupleDistinct_CallForm_StillOK@8003c95e
+C checker_255@8003c95e
 A check main.nomi
 E 1
 N 0
@@ -5568,7 +5568,7 @@ T 3 |   p = Pair((1, "x"))
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_TupleDistinct_CallForm_WrongInnerType@cf0bc20c
+C checker_256@cf0bc20c
 A check main.nomi
 E 1
 N 0
@@ -5593,7 +5593,7 @@ T   |
 T 3 |   p = Pair((1, 2))
 T   |            ^^^^^^
 T
-C TestCheck_TupleDistinct_FlatDestructure_OK@2ea90347
+C checker_257@2ea90347
 A check main.nomi
 E 1
 N 0
@@ -5615,7 +5615,7 @@ T 5 |     Pair(a, b) -> a
 T   |             ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_TupleDistinct_FlatDestructure_WrongArity@34f008a4
+C checker_258@34f008a4
 A check main.nomi
 E 1
 N 0
@@ -5663,7 +5663,7 @@ T   |
 T 2 | fn main()
 T   |    ^^^^
 T
-C TestCheck_TupleDistinct_LiteralAttach_OK@4f98fa05
+C checker_259@4f98fa05
 A check main.nomi
 E 1
 N 0
@@ -5682,7 +5682,7 @@ T 3 |   p = Pair(1, "x")
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_TupleDistinct_LiteralAttach_TooFewArgs@b39b18b4
+C checker_260@b39b18b4
 A check main.nomi
 E 1
 N 0
@@ -5707,7 +5707,7 @@ T   |
 T 3 |   p = Pair(1)
 T   |            ^
 T
-C TestCheck_TupleDistinct_LiteralAttach_TooManyArgs@ad3ced68
+C checker_261@ad3ced68
 A check main.nomi
 E 1
 N 0
@@ -5733,7 +5733,7 @@ T 3 |   p = Pair(1, "x", 99)
 T   |                    ^^
 T   = help: build it from the elements, `Pair(a, b)`, or from a tuple, `Pair((a, b))`
 T
-C TestCheck_TupleDistinct_LiteralAttach_TypeMismatch@c0378d36
+C checker_262@c0378d36
 A check main.nomi
 E 1
 N 0
@@ -5764,7 +5764,7 @@ T   |
 T 3 |   p = Pair("x", 1)
 T   |                 ^
 T
-C TestCheck_TupleDistinct_NestedDestructure_StillOK@f9bd8398
+C checker_263@f9bd8398
 A check main.nomi
 E 1
 N 0
@@ -5786,7 +5786,7 @@ T 5 |     Pair((a, b)) -> a
 T   |              ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCheck_VariantTuplePayload_FlatPattern_WrongArity@154320dc
+C checker_264@154320dc
 A check main.nomi
 E 1
 N 0
@@ -5817,7 +5817,7 @@ T   |
 T 7 |     Shape.Rect(w, h, extra) -> w * h
 T   |               ^
 T
-C TestChecker_AnonStructInTuple_FieldOrderIgnored@2aea7922
+C checker_265@2aea7922
 A check main.nomi
 E 0
 N 0
@@ -5836,7 +5836,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_AnonStructLit_DuplicateFieldNameRejected@f5ec0cfa
+C checker_266@f5ec0cfa
 A check main.nomi
 E 1
 N 0
@@ -5855,7 +5855,7 @@ T   |
 T 2 |   s = {a: 1, a: 2}
 T   |              ^
 T
-C TestChecker_AnonStructParam_AcceptsReorderedArg@128ebcdc
+C checker_267@128ebcdc
 A check main.nomi
 E 0
 N 0
@@ -5872,7 +5872,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_AnonStructParam_GenericPayloadInfersTypeArg@bf5f7605
+C checker_268@bf5f7605
 A check main.nomi
 E 1
 N 0
@@ -5899,7 +5899,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestChecker_AnonStructType_DuplicateFieldNameRejected@5d1e3794
+C checker_269@5d1e3794
 A check main.nomi
 E 1
 N 0
@@ -5917,7 +5917,7 @@ T   |
 T 1 | fn f(_p: {a: Int, a: String}) -> Int
 T   |                   ^
 T
-C TestChecker_AnonStructType_FieldNameRegistered@2505af6e
+C checker_270@2505af6e
 A check main.nomi
 E 0
 N 0
@@ -5930,7 +5930,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_AnonStructType_FunctionParam@61357099
+C checker_271@61357099
 A check main.nomi
 E 0
 N 0
@@ -5947,7 +5947,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_GenericFn_AnonStructParam_InfersTypeArg@18aba9fc
+C checker_272@18aba9fc
 A check main.nomi
 E 0
 N 0
@@ -5964,7 +5964,7 @@ S
 S
 T ok main.nomi
 T
-C TestChecker_GenericFn_AnonStructParam_RejectsTypeMismatch@bd95fb54
+C checker_273@bd95fb54
 A check main.nomi
 E 1
 N 0
@@ -5992,7 +5992,7 @@ T   |
 T 6 |   first({head: 1, tail: ["a", "b"]})
 T   |                               ^^^
 T
-C TestDbgExpressionTypeChecksAsInnerExpression@3aff6e5d
+C checker_274@3aff6e5d
 A check main.nomi
 E 0
 N 0
@@ -6006,7 +6006,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_AnnotatedReturn_OK@bfc497b7
+C checker_275@bfc497b7
 A check main.nomi
 E 0
 N 0
@@ -6023,7 +6023,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDotVariant_BareInAnnotatedBinding_OK@b5e0d27c
+C checker_276@b5e0d27c
 A check main.nomi
 E 1
 N 0
@@ -6046,7 +6046,7 @@ T 7 |   c: Color = .Red
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_BareInPattern_OK@6d36e4a6
+C checker_277@6d36e4a6
 A check main.nomi
 E 0
 N 0
@@ -6067,7 +6067,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDotVariant_CallInAnnotatedBinding_OK@e662f329
+C checker_278@e662f329
 A check main.nomi
 E 1
 N 0
@@ -6089,7 +6089,7 @@ T 6 |   s: Shape = .Circle(1.0)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_CaseArmsFromAnnotation_OK@2dc7ccdb
+C checker_279@2dc7ccdb
 A check main.nomi
 E 1
 N 0
@@ -6116,7 +6116,7 @@ T 8 |   c: Color = case x
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_ExpectedNotEnum_Error@0c17f987
+C checker_280@0c17f987
 A check main.nomi
 E 1
 N 0
@@ -6147,7 +6147,7 @@ T    |
 T 10 |   f(.Red)
 T    |   ^^^^^^^
 T
-C TestDotVariant_FunctionArg_OK@309ee27f
+C checker_281@309ee27f
 A check main.nomi
 E 0
 N 0
@@ -6167,7 +6167,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDotVariant_IfArmsFromAnnotation_OK@c325ffd9
+C checker_282@c325ffd9
 A check main.nomi
 E 1
 N 0
@@ -6190,7 +6190,7 @@ T 7 |   c: Color = if 1 > 0 then .Red else .Blue
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_LambdaGenericResult_Error@2f63d49e
+C checker_283@2f63d49e
 A check main.nomi
 E 1
 N 0
@@ -6215,7 +6215,7 @@ T    |
 T 10 |   _ = map1(1, fn _n -> .Red)
 T    |                        ^
 T
-C TestDotVariant_LambdaResult_OK@7d424a90
+C checker_284@7d424a90
 A check main.nomi
 E 0
 N 0
@@ -6238,7 +6238,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDotVariant_ListElementFromAnnotation_OK@da523e37
+C checker_285@da523e37
 A check main.nomi
 E 1
 N 0
@@ -6261,7 +6261,7 @@ T 7 |   palette: List<Color> = [.Red, .Green]
 T   |   ^^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_ListLitInAnnotatedBinding_OK@9e38ee51
+C checker_286@9e38ee51
 A check main.nomi
 E 1
 N 0
@@ -6283,7 +6283,7 @@ T 6 |   v: V = .Arr[1, 2, 3]
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_MapLitInAnnotatedBinding_OK@1077f4d7
+C checker_287@1077f4d7
 A check main.nomi
 E 1
 N 0
@@ -6305,7 +6305,7 @@ T 6 |   v: V = .Obj{"k" => 1}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_MapValueFromAnnotation_OK@927a4945
+C checker_288@927a4945
 A check main.nomi
 E 1
 N 0
@@ -6328,7 +6328,7 @@ T 7 |   themes: Map<String, Color> = {"a" => .Red}
 T   |   ^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_NoExpectedType_Error@6c1d9b3a
+C checker_289@6c1d9b3a
 A check main.nomi
 E 1
 N 0
@@ -6357,7 +6357,7 @@ T   |
 T 7 |   c = .Red
 T   |       ^
 T
-C TestDotVariant_NoSuchVariant_Error@c577c5af
+C checker_290@c577c5af
 A check main.nomi
 E 1
 N 0
@@ -6386,7 +6386,7 @@ T   |
 T 7 |   c: Color = .Purple
 T   |              ^
 T
-C TestDotVariant_PayloadInPattern_OK@91027852
+C checker_291@91027852
 A check main.nomi
 E 0
 N 0
@@ -6407,7 +6407,7 @@ S end
 S
 T ok main.nomi
 T
-C TestDotVariant_StructFieldValue_OK@0d741f48
+C checker_292@0d741f48
 A check main.nomi
 E 1
 N 0
@@ -6433,7 +6433,7 @@ T 10 |   b: Box = Box{color: .Red}
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_StructLitInAnnotatedBinding_OK@2ea3ca1e
+C checker_293@2ea3ca1e
 A check main.nomi
 E 1
 N 0
@@ -6455,7 +6455,7 @@ T 6 |   s: Shape = .Rect{w: 4.0, h: 3.0}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDotVariant_StructPatternInPattern_OK@6e845e6d
+C checker_294@6e845e6d
 A check main.nomi
 E 0
 N 0
@@ -6474,7 +6474,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEqualityBoolSingletonVariantsOk@5ed27020
+C checker_295@5ed27020
 A check main.nomi
 E 1
 N 0
@@ -6517,7 +6517,7 @@ T   |
 T 3 | host type False end
 T   |           ^^^^^
 T
-C TestEqualityRejectsMixedNumeric@1fb5ece2
+C checker_296@1fb5ece2
 A check main.nomi
 E 1
 N 0
@@ -6542,7 +6542,7 @@ T   |
 T 3 |   b = i == 1.0
 T   |         ^^
 T
-C TestEqualityRejectsUnrelatedTypes@d7d4629f
+C checker_297@d7d4629f
 A check main.nomi
 E 1
 N 0
@@ -6566,7 +6566,7 @@ T   |
 T 2 |   b = "x" == 5
 T   |           ^^
 T
-C TestEqualitySameTypeOk@c9d367fe
+C checker_298@c9d367fe
 A check main.nomi
 E 1
 N 0
@@ -6584,7 +6584,7 @@ T 2 |   b = 1 == 2
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestFunctionWithoutReturnAnnotationAcceptsUnitBody@9a1f43b8
+C checker_299@9a1f43b8
 A check main.nomi
 E 0
 N 0
@@ -6596,7 +6596,7 @@ S
 S
 T ok main.nomi
 T
-C TestFunctionWithoutReturnAnnotationMustReturnUnit@42bc8888
+C checker_300@42bc8888
 A check main.nomi
 E 1
 N 0
@@ -6615,7 +6615,7 @@ T   |
 T 3 |   42
 T   |   ^^
 T
-C TestGenericCallSite_InstantiatedType@1fa6520c
+C checker_301@1fa6520c
 A check main.nomi
 E 0
 N 0
@@ -6630,7 +6630,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericCallSite_MultiParam@cfce5447
+C checker_302@cfce5447
 A check main.nomi
 E 0
 N 0
@@ -6645,7 +6645,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericCallSite_PipeChain@b6964d0a
+C checker_303@b6964d0a
 A check main.nomi
 E 0
 N 0
@@ -6660,7 +6660,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericCallSite_PipeWithCallback@acad4a92
+C checker_304@acad4a92
 A check main.nomi
 E 0
 N 0
@@ -6675,7 +6675,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericCallSite_TrailingLambdaRoutesPastDefaultedMiddleParam@d8684190
+C checker_305@d8684190
 A check main.nomi
 E 0
 N 0
@@ -6692,7 +6692,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceBound_Alias_AllSatisfied@1d5acfed
+C checker_306@1d5acfed
 A check main.nomi
 E 0
 N 0
@@ -6736,7 +6736,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_Alias_NestedBoundAlias@8d09bd90
+C checker_307@8d09bd90
 A check main.nomi
 E 0
 N 0
@@ -6781,7 +6781,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_Alias_NestedBoundAlias_Missing@df7749a2
+C checker_308@df7749a2
 A check main.nomi
 E 1
 N 0
@@ -6832,7 +6832,7 @@ T 35 |     identity(ShowOnly{name: "x"})
 T    |     ^^^^^^^^
 T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
 T
-C TestInterfaceBound_Alias_OfAlias@e7222880
+C checker_309@e7222880
 A check main.nomi
 E 0
 N 0
@@ -6877,7 +6877,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_Alias_OneMissing@1b34f7e0
+C checker_310@1b34f7e0
 A check main.nomi
 E 1
 N 0
@@ -6927,7 +6927,7 @@ T 34 |     identity(ShowOnly{name: "x"})
 T    |     ^^^^^^^^
 T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
 T
-C TestInterfaceBound_CallSiteNotImpl@320f623d
+C checker_311@320f623d
 A check main.nomi
 E 1
 N 0
@@ -6976,7 +6976,7 @@ T 33 |     identity(Anon{})
 T    |     ^^^^^^^^
 T    = help: write an `impl Showable for Anon` block with `fn show(value: Anon) -> String`
 T
-C TestInterfaceBound_CallSitePrimitiveNotImpl@9e4e143a
+C checker_312@9e4e143a
 A check main.nomi
 E 1
 N 0
@@ -7025,7 +7025,7 @@ T 33 |     identity(42)
 T    |     ^^^^^^^^
 T    = help: write an `impl Showable for Int` block with `fn show(value: Int) -> String`
 T
-C TestInterfaceBound_CallSiteSatisfied@7ed1cd76
+C checker_313@7ed1cd76
 A check main.nomi
 E 0
 N 0
@@ -7068,7 +7068,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_MultiBound_AllSatisfied@1fb5b18f
+C checker_314@1fb5b18f
 A check main.nomi
 E 0
 N 0
@@ -7111,7 +7111,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_MultiBound_NoneSatisfied@16ef2e6e
+C checker_315@16ef2e6e
 A check main.nomi
 E 1
 N 0
@@ -7167,7 +7167,7 @@ T 33 |     identity(Anon{})
 T    |     ^^^^^^^^
 T    = help: write an `impl Tagged for Anon` block with `fn tag(value: Anon) -> String`
 T
-C TestInterfaceBound_MultiBound_OneMissing@363ba26f
+C checker_316@363ba26f
 A check main.nomi
 E 1
 N 0
@@ -7216,7 +7216,7 @@ T 33 |     identity(ShowOnly{name: "x"})
 T    |     ^^^^^^^^
 T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
 T
-C TestInterfaceBound_MultiBound_ParseSyntax@60c775b2
+C checker_317@60c775b2
 A check main.nomi
 E 0
 N 0
@@ -7256,7 +7256,7 @@ S end
 S
 T ok main.nomi
 T
-C TestInterfaceBound_ParseSyntax@047857ed
+C checker_318@047857ed
 A check main.nomi
 E 0
 N 0
@@ -7296,7 +7296,7 @@ S end
 S
 T ok main.nomi
 T
-C TestMultiPositionalVariant_DeclarationParsesAsTuple@4ecd2fd8
+C checker_319@4ecd2fd8
 A check main.nomi
 E 0
 N 0
@@ -7309,7 +7309,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_AnonStructLiteralField_Rejected@305b00ee
+C checker_320@305b00ee
 A check main.nomi
 E 1
 N 0
@@ -7327,7 +7327,7 @@ T   |
 T 2 |   a = {userName: 1}
 T   |        ^^^^^^^^
 T
-C TestNaming_AnonStructQuestionMarkField_Rejected@4756592a
+C checker_321@4756592a
 A check main.nomi
 E 1
 N 0
@@ -7345,7 +7345,7 @@ T 1 | fn width(box: {ok?: Int, count: Int}) -> Int
 T   |                ^^^
 T   = help: name it `ok`
 T
-C TestNaming_AnonStructQuestionMarkField_Rejected@961d8225
+C checker_322@961d8225
 A check main.nomi
 E 1
 N 0
@@ -7364,7 +7364,7 @@ T 2 |   a = {ok?: 1, count: 2}
 T   |        ^^^
 T   = help: name it `ok`
 T
-C TestNaming_AnonStructTypeField_Rejected@5b98eb1d
+C checker_323@5b98eb1d
 A check main.nomi
 E 1
 N 0
@@ -7381,7 +7381,7 @@ T   |
 T 1 | fn width(box: {userName: Int}) -> Int
 T   |                ^^^^^^^^
 T
-C TestNaming_BindingInteriorUppercase_Rejected@09989983
+C checker_324@09989983
 A check main.nomi
 E 1
 N 0
@@ -7399,7 +7399,7 @@ T   |
 T 2 |     my_Var = 5
 T   |     ^^^^^^
 T
-C TestNaming_BindingMixedCase_Rejected@a82b73a2
+C checker_325@a82b73a2
 A check main.nomi
 E 1
 N 0
@@ -7417,7 +7417,7 @@ T   |
 T 2 |     someVar = 5
 T   |     ^^^^^^^
 T
-C TestNaming_DistinctDestructureMixedCase_Rejected@b9dc1799
+C checker_326@b9dc1799
 A check main.nomi
 E 1
 N 0
@@ -7436,7 +7436,7 @@ T   |
 T 3 |     UserId(myId) = u
 T   |            ^^^^
 T
-C TestNaming_DistinctTypeWithUnderscore_Rejected@65c8eb9a
+C checker_327@65c8eb9a
 A check main.nomi
 E 1
 N 0
@@ -7451,7 +7451,7 @@ T   |
 T 1 | type User_Id Int end
 T   |      ^^^^^^^
 T
-C TestNaming_EnumVariantPascalCase_OK@6d0aa0c9
+C checker_328@6d0aa0c9
 A check main.nomi
 E 0
 N 0
@@ -7465,7 +7465,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_EnumVariantWithUnderscore_Rejected@49190870
+C checker_329@49190870
 A check main.nomi
 E 1
 N 0
@@ -7484,7 +7484,7 @@ T   |
 T 2 |     Red_Hue
 T   |     ^^^^^^^
 T
-C TestNaming_FunctionParamMixedCase_Rejected@202b9c85
+C checker_330@202b9c85
 A check main.nomi
 E 1
 N 0
@@ -7501,7 +7501,7 @@ T   |
 T 1 | fn f(_userId: Int) -> Int
 T   |      ^^^^^^^
 T
-C TestNaming_FunctionParamSnakeCase_OK@f0620e7a
+C checker_331@f0620e7a
 A check main.nomi
 E 0
 N 0
@@ -7513,7 +7513,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_FunctionPascalCase_Rejected@616840d1
+C checker_332@616840d1
 A check main.nomi
 E 1
 N 0
@@ -7530,7 +7530,7 @@ T   |
 T 1 | fn ParseInput(_s: String) -> Int
 T   |    ^^^^^^^^^^
 T
-C TestNaming_FunctionScreamingSnake_Rejected@d21ee1cc
+C checker_333@d21ee1cc
 A check main.nomi
 E 1
 N 0
@@ -7547,7 +7547,7 @@ T   |
 T 1 | fn DO_THING() -> Int
 T   |    ^^^^^^^^
 T
-C TestNaming_FunctionSnakeCase_OK@d3d68ba7
+C checker_334@d3d68ba7
 A check main.nomi
 E 0
 N 0
@@ -7559,7 +7559,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_ImportBlockFunctionAliasPascalCase_Rejected@35159b8e
+C checker_335@35159b8e
 A check main.nomi
 E 1
 N 0
@@ -7586,7 +7586,7 @@ T   |
 T 2 |   parsers::date.parse as Parse
 T   |                          ^^^^^
 T
-C TestNaming_ImportSegmentMixed_Rejected@eea3a302
+C checker_336@eea3a302
 A check main.nomi
 E 1
 N 0
@@ -7607,7 +7607,7 @@ T   |
 T 1 | import std::bad_Mix: BadMix
 T   |             ^^^^^^^
 T
-C TestNaming_ImportTypeNameUnderscore_Rejected@3aa4a8aa
+C checker_337@3aa4a8aa
 A check main.nomi
 E 1
 N 0
@@ -7628,7 +7628,7 @@ T   |
 T 1 | import std::option.{Some_Thing}
 T   |                     ^^^^^^^^^^
 T
-C TestNaming_InterfaceWithUnderscore_Rejected@bbdc6a92
+C checker_338@bbdc6a92
 A check main.nomi
 E 1
 N 0
@@ -7645,7 +7645,7 @@ T   |
 T 1 | interface Format_Pretty
 T   |           ^^^^^^^^^^^^^
 T
-C TestNaming_LeadingUnderscoreParam_OK@75566893
+C checker_339@75566893
 A check main.nomi
 E 0
 N 0
@@ -7657,7 +7657,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_ModuleImportAliasPascalCase_Rejected@33921cce
+C checker_340@33921cce
 A check main.nomi
 E 1
 N 0
@@ -7680,7 +7680,7 @@ T   |
 T 1 | import iter as Seq
 T   |                ^^^
 T
-C TestNaming_StructDestructureMixedCase_Rejected@0311e719
+C checker_341@0311e719
 A check main.nomi
 E 1
 N 0
@@ -7709,7 +7709,7 @@ T   |
 T 6 |     {name: nameAlias, age:} = p
 T   |            ^^^^^^^^^
 T
-C TestNaming_StructFieldMixedCase_Rejected@72f95186
+C checker_342@72f95186
 A check main.nomi
 E 1
 N 0
@@ -7726,7 +7726,7 @@ T   |
 T 2 |     userName: String
 T   |     ^^^^^^^^
 T
-C TestNaming_StructFieldSnakeCase_OK@4737f95a
+C checker_343@4737f95a
 A check main.nomi
 E 0
 N 0
@@ -7739,7 +7739,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_StructPascalCase_OK@0a375eca
+C checker_344@0a375eca
 A check main.nomi
 E 0
 N 0
@@ -7751,7 +7751,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_StructWithUnderscore_Rejected@8354fe51
+C checker_345@8354fe51
 A check main.nomi
 E 1
 N 0
@@ -7768,7 +7768,7 @@ T   |
 T 1 | struct Http_Request
 T   |        ^^^^^^^^^^^^
 T
-C TestNaming_TopLevelOncePascalCase_Rejected@3b815eb8
+C checker_346@3b815eb8
 A check main.nomi
 E 1
 N 0
@@ -7783,7 +7783,7 @@ T   |
 T 1 | once MaxRetries = 3
 T   |      ^^^^^^^^^^
 T
-C TestNaming_TopLevelOnceScreamingSnake_Rejected@a37ff6b1
+C checker_347@a37ff6b1
 A check main.nomi
 E 1
 N 0
@@ -7798,7 +7798,7 @@ T   |
 T 1 | once MAX_RETRIES = 3
 T   |      ^^^^^^^^^^^
 T
-C TestNaming_TupleDestructureMixedCase_Rejected@b21766ce
+C checker_348@b21766ce
 A check main.nomi
 E 1
 N 0
@@ -7816,7 +7816,7 @@ T   |
 T 2 |     (myVar, y) = (1, 2)
 T   |      ^^^^^
 T
-C TestNaming_TypeAliasWithUnderscore_Rejected@e65d1964
+C checker_349@e65d1964
 A check main.nomi
 E 1
 N 0
@@ -7831,7 +7831,7 @@ T   |
 T 1 | typealias User_Id Int
 T   |           ^^^^^^^
 T
-C TestNaming_TypeImportAliasPascalCase_OK@1c18f805
+C checker_350@1c18f805
 A check main.nomi
 E 1
 N 0
@@ -7855,7 +7855,7 @@ T   |
 T 1 | pub enum Option<T>
 T   |          ^^^^^^
 T
-C TestNaming_TypeImportAliasSnakeCase_Rejected@f4059cb1
+C checker_351@f4059cb1
 A check main.nomi
 E 1
 N 0
@@ -7872,7 +7872,7 @@ T   |
 T 1 | pub struct Map end
 T   |            ^^^
 T
-C TestNaming_TypeParamLowercase_Rejected@4e255348
+C checker_352@4e255348
 A check main.nomi
 E 1
 N 0
@@ -7890,7 +7890,7 @@ T 1 | fn f<a>(x: a) -> a
 T   |      ^
 T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
 T
-C TestNaming_TypeParamOnEnum_Rejected@55858f18
+C checker_353@55858f18
 A check main.nomi
 E 1
 N 0
@@ -7907,7 +7907,7 @@ T   |
 T 1 | enum Foo<a>
 T   |          ^
 T
-C TestNaming_TypeParamOnInterface_Rejected@0c5d09ef
+C checker_354@0c5d09ef
 A check main.nomi
 E 1
 N 0
@@ -7924,7 +7924,7 @@ T   |
 T 1 | interface Foo<a>
 T   |               ^
 T
-C TestNaming_TypeParamOnStruct_Rejected@18b598f3
+C checker_355@18b598f3
 A check main.nomi
 E 1
 N 0
@@ -7941,7 +7941,7 @@ T   |
 T 1 | struct Foo<a>
 T   |            ^
 T
-C TestNaming_TypeParamSingleUppercase_OK@61a66401
+C checker_356@61a66401
 A check main.nomi
 E 0
 N 0
@@ -7954,7 +7954,7 @@ S end
 S
 T ok main.nomi
 T
-C TestNaming_TypeParamSnakeCase_Rejected@53fae5e4
+C checker_357@53fae5e4
 A check main.nomi
 E 1
 N 0
@@ -7972,7 +7972,7 @@ T 1 | fn f<acc_t>(x: acc_t) -> acc_t
 T   |      ^^^^^
 T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
 T
-C TestNaming_VariantImportAliasPascalCase_OK@9dbf32b3
+C checker_358@9dbf32b3
 A check main.nomi
 E 1
 N 0
@@ -7999,7 +7999,7 @@ T   |
 T 1 | pub enum Option<T>
 T   |          ^^^^^^
 T
-C TestNaming_VariantImportAliasSnakeCase_Rejected@d768cb98
+C checker_359@d768cb98
 A check main.nomi
 E 1
 N 0
@@ -8019,7 +8019,7 @@ T   |
 T 1 | pub enum Option<T>
 T   |          ^^^^^^
 T
-C TestPipeThenStageReceivesPipedValue@5a03aab5
+C checker_360@5a03aab5
 A check main.nomi
 E 0
 N 0
@@ -8031,7 +8031,7 @@ S end
 S
 T ok main.nomi
 T
-C TestPipeThenStageRejectsWrongArity@7d5df04c
+C checker_361@7d5df04c
 A check main.nomi
 E 1
 N 0
@@ -8048,7 +8048,7 @@ T   |
 T 2 | 	21 |> then fn a, b -> a + b
 T   | 	           ^^
 T
-C TestPipeThenStageRejectsWrongArity@aea05885
+C checker_362@aea05885
 A check main.nomi
 E 1
 N 0
@@ -8072,7 +8072,7 @@ T 2 | 	21 |> then fn -> 42
 T   | 	           ^^^^^^^^
 T   = help: take the parameter and ignore it: `fn _ -> ...`
 T
-C TestPrivateImportIsAtTheName@6425ba04
+C checker_363@6425ba04
 A check main.nomi
 E 1
 N 0
@@ -8098,7 +8098,7 @@ T 1 | import other.{h}
 T   |               ^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-C TestReturnInsideLambdaUsesLambdaReturnType@2ba2bfe6
+C checker_364@2ba2bfe6
 A check main.nomi
 E 0
 N 0
@@ -8120,7 +8120,7 @@ S
 S
 T ok main.nomi
 T
-C TestTuplePayloadVariant_ExplicitFormWorks@ab6b6cac
+C checker_365@ab6b6cac
 A check main.nomi
 E 0
 N 0
@@ -8142,7 +8142,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVariantPattern_BareVariant_DataCarrying_Rejected@5dbcbf0e
+C checker_366@5dbcbf0e
 A check main.nomi
 E 1
 N 0
@@ -8166,7 +8166,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestVariantPattern_BareVariant_NoData_OK@73550056
+C checker_367@73550056
 A check main.nomi
 E 1
 N 0
@@ -8190,7 +8190,7 @@ T   |
 T 1 | enum Option<T>
 T   |      ^^^^^^
 T
-C TestVariantPattern_BoolBareVariants_OK@f627ea0a
+C checker_368@f627ea0a
 A check main.nomi
 E 0
 N 0
@@ -8205,7 +8205,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVariantPattern_DataCarrying_WithBinding_OK@9bf51ca9
+C checker_369@9bf51ca9
 A check main.nomi
 E 1
 N 0
@@ -8229,7 +8229,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestVariantPattern_DataCarrying_WithWildcard_OK@4bc366b8
+C checker_370@4bc366b8
 A check main.nomi
 E 1
 N 0
@@ -8253,7 +8253,7 @@ T   |
 T 1 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestVariantPattern_NestedBareDataCarrying_Rejected@58fb9ce5
+C checker_371@58fb9ce5
 A check main.nomi
 E 1
 N 0
@@ -8288,7 +8288,7 @@ T   |
 T 5 | enum Result<T, E>
 T   |      ^^^^^^
 T
-C TestVariantTuplePayload_FlatConstruction_OK@3a849220
+C checker_372@3a849220
 A check main.nomi
 E 0
 N 0
@@ -8304,7 +8304,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVariantTuplePayload_FlatPattern_OK@e13dbaaa
+C checker_373@e13dbaaa
 A check main.nomi
 E 0
 N 0
@@ -8323,7 +8323,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVariant_BareValuePos_Call_Error@f4ec0daf
+C checker_374@f4ec0daf
 A check main.nomi
 E 1
 N 0
@@ -8350,7 +8350,7 @@ T   |
 T 5 |   bad = Pos(10, 20)
 T   |         ^^^
 T
-C TestVariant_BareValuePos_FlatList_Error@7cae39b1
+C checker_375@7cae39b1
 A check main.nomi
 E 1
 N 0
@@ -8377,7 +8377,7 @@ T   |
 T 5 |   bad = Arr[1, 2, 3]
 T   |         ^^^
 T
-C TestVariant_BareValuePos_FlatMap_Error@b1795d8f
+C checker_376@b1795d8f
 A check main.nomi
 E 1
 N 0
@@ -8404,7 +8404,7 @@ T   |
 T 5 |   bad = Obj{"k" => 1}
 T   |         ^^^
 T
-C TestVariant_DotPattern_WithScrutinee_OK@5458ea10
+C checker_377@5458ea10
 A check main.nomi
 E 1
 N 0
@@ -8438,7 +8438,7 @@ T 9 |     .Arr(xs) -> 2
 T   |          ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestVariant_QualifiedValuePos_FlatList_OK@66769aa0
+C checker_378@66769aa0
 A check main.nomi
 E 1
 N 0
@@ -8459,7 +8459,7 @@ T 5 |   good = E.Arr[1, 2, 3]
 T   |   ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestVariant_QualifiedValuePos_FlatMap_OK@c06fd63b
+C checker_379@c06fd63b
 A check main.nomi
 E 1
 N 0
@@ -8480,7 +8480,7 @@ T 5 |   good = E.Obj{"k" => 1}
 T   |   ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestVisibility_AllPublicIsOK@472a2156
+C checker_380@472a2156
 A check main.nomi
 E 0
 N 0
@@ -8495,7 +8495,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVisibility_InlinePubFnReturnsPrivateType@2127d5a6
+C checker_381@2127d5a6
 A check main.nomi
 E 1
 N 0
@@ -8515,7 +8515,7 @@ T   |
 T 4 | pub fn leak() -> Secret
 T   |                  ^^^^^^
 T
-C TestVisibility_InlinePubFnTakesPrivateParam@1e4172a9
+C checker_382@1e4172a9
 A check main.nomi
 E 1
 N 0
@@ -8535,7 +8535,7 @@ T   |
 T 4 | pub fn use_secret(_s: Secret) -> Int
 T   |                       ^^^^^^
 T
-C TestVisibility_InlinePubInterfaceMethodPrivateReturn@efedd7a1
+C checker_383@efedd7a1
 A check main.nomi
 E 1
 N 0
@@ -8555,7 +8555,7 @@ T   |
 T 5 |   fn read(value: self) -> Secret
 T   |                           ^^^^^^
 T
-C TestVisibility_InlinePubStructHasPrivateFieldType@3ecb1344
+C checker_384@3ecb1344
 A check main.nomi
 E 1
 N 0
@@ -8575,7 +8575,7 @@ T   |
 T 5 |     data: Secret
 T   |           ^^^^^^
 T
-C TestVisibility_InlinePubTypeAliasReferencesPrivate@e4218fb3
+C checker_385@e4218fb3
 A check main.nomi
 E 1
 N 0
@@ -8593,7 +8593,7 @@ T   |
 T 4 | pub typealias S Secret
 T   |                 ^^^^^^
 T
-C TestVisibility_NestedPrivateInGenericArg@f5f78305
+C checker_386@f5f78305
 A check main.nomi
 E 1
 N 0
@@ -8613,7 +8613,7 @@ T   |
 T 4 | pub fn lookup() -> List<Secret>
 T   |                         ^^^^^^
 T
-C TestVisibility_PrivateExposingPrivateIsOK@f3c85b18
+C checker_387@f3c85b18
 A check main.nomi
 E 0
 N 0
@@ -8628,7 +8628,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVisibility_PrivateMain_Allowed@3f40ee74
+C checker_388@3f40ee74
 A check main.nomi
 E 0
 N 0
@@ -8640,7 +8640,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVisibility_PrivateOnceWithPrivateType_Allowed@00c3e873
+C checker_389@00c3e873
 A check main.nomi
 E 0
 N 0
@@ -8653,7 +8653,7 @@ S once x: Secret = Secret{value: "x"}
 S
 T ok main.nomi
 T
-C TestVisibility_PubMain_Allowed@085cdd04
+C checker_390@085cdd04
 A check main.nomi
 E 0
 N 0
@@ -8665,7 +8665,7 @@ S end
 S
 T ok main.nomi
 T
-C TestVisibility_PubOnceWithPrivateType@9a9d7e11
+C checker_391@9a9d7e11
 A check main.nomi
 E 1
 N 0
@@ -8683,7 +8683,7 @@ T   |
 T 4 | pub once x: Secret = Secret{value: "x"}
 T   |             ^^^^^^
 T
-C TestVisibility_PubOnceWithPublicType_Allowed@ac2f1e89
+C checker_392@ac2f1e89
 A check main.nomi
 E 0
 N 0
@@ -8696,7 +8696,7 @@ S pub once x: Public = Public{value: "x"}
 S
 T ok main.nomi
 T
-C TestVisibility_PublicEnumEmbedsPrivate@f378eb41
+C checker_393@f378eb41
 A check main.nomi
 E 1
 N 0
@@ -8717,7 +8717,7 @@ T   |
 T 5 |   embeds Secret
 T   |          ^^^^^^
 T
-C TestVisibility_PublicEnumPositionalVariantPrivateData@aebfc42b
+C checker_394@aebfc42b
 A check main.nomi
 E 1
 N 0
@@ -8738,7 +8738,7 @@ T   |
 T 5 |   Holds Secret
 T   |         ^^^^^^
 T
-C TestVisibility_PublicEnumStructVariantPrivateField@568f4bc5
+C checker_395@568f4bc5
 A check main.nomi
 E 1
 N 0
@@ -8759,7 +8759,7 @@ T   |
 T 5 |   Holds { secret: Secret }
 T   |                   ^^^^^^
 T
-C TestVisibility_PublicInterfaceMethodPrivateParam@e1a7a5e4
+C checker_396@e1a7a5e4
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestStdSiblingBinds_AProgramBindsEachModuleOnce@14eac31c
+C stdsiblingbinds_001@14eac31c
 A run main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ T dbg line 39: Vector.remove_at(Vector[P5{n: 1}, P5{n: 2}], 0) = Some(Vector[P5{
 T dbg line 40: Vector.remove_at(Vector[P6{n: 1}, P6{n: 2}], 0) = Some(Vector[P6{n: 2}])
 T dbg line 41: Vector.remove_at(Vector[P7{n: 1}, P7{n: 2}], 0) = Some(Vector[P7{n: 2}])
 T
-C TestStdSiblingBinds_AProgramBindsEachModuleOnce@638993ee
+C stdsiblingbinds_002@638993ee
 A run main.nomi
 E 0
 N 0

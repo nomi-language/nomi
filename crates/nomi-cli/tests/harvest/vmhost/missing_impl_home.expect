@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestMissingImplHelp_ATypeInAnotherFileOfThePackage@0d6edc76
+C missing_impl_home_001@0d6edc76
 A run main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T 10 |     dbg "${l}"
 T    |            ^
 T    = help: add `derive Display` to `Label` in `lib.nomi` or write an `impl Display for Label` block
 T
-C TestMissingImplHelp_ATypeInAnotherFileOfThePackage@9fe08da3
+C missing_impl_home_002@9fe08da3
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ T dbg line 9: show(l) = "Label{text: a}"
 T dbg line 10: "${l}" = "Label{text: a}"
 T dbg line 11: l < l = False
 T
-C TestMissingImplHelp_ATypeOfAnotherPackage@4849b31e
+C missing_impl_home_003@4849b31e
 A run app/main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 T dbg line 18: show(t) = "a"
 T dbg line 19: "${t}" = "a"
 T
-C TestMissingImplHelp_ATypeOfAnotherPackage@51c8542e
+C missing_impl_home_004@51c8542e
 A run app/main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T 10 |     dbg "${l}"
 T    |            ^
 T    = help: only package `shapes` can implement `Display` for `Label`; wrap it in a type of your own that implements `Display`
 T
-C TestMissingImplHelp_WhoMayWriteTheImpl@21cb929d
+C missing_impl_home_005@21cb929d
 A run app/main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 T dbg line 19: shown(d) = "15m"
 T dbg line 20: Show.show(d) = "15m"
 T
-C TestMissingImplHelp_WhoMayWriteTheImpl@523b9421
+C missing_impl_home_006@523b9421
 A run app/main.nomi
 E 1
 N 0

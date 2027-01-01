@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@3085a4a5
+C refused_form_001@3085a4a5
 A run main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T   |
 T 4 |     dbg lib.Status.Boxed("x")
 T   |                    ^^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@52cd47c3
+C refused_form_002@52cd47c3
 A run main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T   |
 T 4 |     "x" |> lib.Meters() |> dbg
 T   |                ^^^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@775ba983
+C refused_form_003@775ba983
 A run main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S
 T dbg line 5: m = <opaque Meters>
 T dbg line 6: lib.width(lib.span(1, 4)) = 3
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@7f257c4a
+C refused_form_004@7f257c4a
 A run main.nomi
 E 1
 N 0
@@ -192,7 +192,7 @@ T   |
 T 4 |     dbg lib.Span{low: 1}
 T   |             ^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@a90dce8d
+C refused_form_005@a90dce8d
 A run main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T   |
 T 4 |     n: Int = lib.Meters(1)
 T   |                  ^^^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@df86a460
+C refused_form_006@df86a460
 A run main.nomi
 E 1
 N 0
@@ -287,7 +287,7 @@ T   |
 T 4 |     dbg lib.Meters(1, 2)
 T   |             ^^^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@e2318915
+C refused_form_007@e2318915
 A run main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T   |
 T 4 |     dbg lib.Date(1)
 T   |             ^^^^
 T
-C TestOpaque_ARefusedConstructionIsOneDiagnostic@f30c3af8
+C refused_form_008@f30c3af8
 A run main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T   |
 T 4 |     dbg lib.Meters()
 T   |             ^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@1bceeb74
+C refused_form_009@1bceeb74
 A run main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T   |
 T 4 |     dbg lib.Percent(5)
 T   |             ^^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@48cdb4cb
+C refused_form_010@48cdb4cb
 A run main.nomi
 E 1
 N 0
@@ -471,7 +471,7 @@ T   |
 T 4 |     dbg lib.Percent(150)
 T   |             ^^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@496d68fc
+C refused_form_011@496d68fc
 A run main.nomi
 E 0
 N 0
@@ -513,7 +513,7 @@ S
 T dbg line 4: lib.half() = <opaque Percent>
 T dbg line 5: lib.width(lib.unit()) = 1
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@588eca1d
+C refused_form_012@588eca1d
 A run main.nomi
 E 1
 N 0
@@ -558,7 +558,7 @@ T   |
 T 4 |     150 |> lib.Percent() |> dbg
 T   |                ^^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@82a0878e
+C refused_form_013@82a0878e
 A run main.nomi
 E 1
 N 0
@@ -603,7 +603,7 @@ T   |
 T 4 |     Iter.map([1], lib.Meters) |> Iter.to_list() |> dbg
 T   |                       ^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@9e7677e1
+C refused_form_014@9e7677e1
 A run main.nomi
 E 1
 N 0
@@ -648,7 +648,7 @@ T   |
 T 4 |     Iter.map([1], lib.Percent) |> Iter.to_list() |> dbg
 T   |                       ^^^^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@e5c67b98
+C refused_form_015@e5c67b98
 A run main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T   |
 T 4 |     dbg lib.Span({low: 3, high: 1})
 T   |             ^^^^
 T
-C TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic@ec488836
+C refused_form_016@ec488836
 A run main.nomi
 E 1
 N 0

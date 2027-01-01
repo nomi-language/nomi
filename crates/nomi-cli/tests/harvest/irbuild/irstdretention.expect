@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestIRStdRetention_ProgramsRunOnTheVM@0e0690c0
+C irstdretention_001@0e0690c0
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ T -12
 T Some(3)
 T None
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@0f68fa80
+C irstdretention_002@0f68fa80
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ T True
 T ["9"]
 T 4
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@6102f0b7
+C irstdretention_003@6102f0b7
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ T json decode error at line 2, col 3: bad
 T 2
 T Json.ShapeError{path: ["a", "b"], expected: "Int", got: "String"}
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@63cc34fb
+C irstdretention_004@63cc34fb
 A run main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ T 0
 T 1
 T True
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@66215adf
+C irstdretention_005@66215adf
 A run main.nomi
 E 0
 N 0
@@ -222,7 +222,7 @@ T False
 T True
 T main
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@e305cee4
+C irstdretention_006@e305cee4
 A run main.nomi
 E 0
 N 0
@@ -267,7 +267,7 @@ T ["a", "b", "c"]
 T x-y
 T cba
 T
-C TestIRStdRetention_ProgramsRunOnTheVM@effd6fe6
+C irstdretention_007@effd6fe6
 A run main.nomi
 E 0
 N 0

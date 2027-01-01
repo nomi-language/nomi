@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestUnawaitedSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock@ab226579
+C unawaited_spawn_block_end_001@ab226579
 A run main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   main waits for the tasks of its concurrent block to end at main.nomi:10
 T   the task spawned at std/concurrency.nomi:133 waits for a message to its actor
 T   the task spawned at main.nomi:11 waits for an actor to answer a call
 T
-C TestUnawaitedSpawn_ABlockWaitsForAHelpersTask@491ac84d
+C unawaited_spawn_block_end_002@491ac84d
 A run main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ T body returns
 T task finished
 T block ended with 1
 T
-C TestUnawaitedSpawn_ACanceledHandleIsNotWaitedFor@d90b4bfe
+C unawaited_spawn_block_end_003@d90b4bfe
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ S
 S
 T block ended
 T
-C TestUnawaitedSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask@1e76152e
+C unawaited_spawn_block_end_004@1e76152e
 A run main.nomi
 E 0
 N 0

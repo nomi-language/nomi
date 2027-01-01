@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestInPlace_ABorrowedParameterKeepsItsValue@35c8a877
+C inplace_001@35c8a877
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ T 14,15 114,15
 T 300,0 0,0
 T 300,1
 T
-C TestInPlace_AChainOfUpdatesAllocatesItsLiteral@8ae54d78
+C inplace_002@8ae54d78
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T 40200
 T
-C TestInPlace_AChainOfUpdatesAllocatesItsLiteral@cf2729a7
+C inplace_003@cf2729a7
 A run main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 S
 T 2550
 T
-C TestInPlace_ADebugMachineHandsNothingOn@4223442f
+C inplace_004@4223442f
 A run main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T 6
 T
-C TestInPlace_AKeptCollectionKeepsItsValue@6426a4fc
+C inplace_005@6426a4fc
 A run main.nomi
 E 0
 N 0
@@ -246,7 +246,7 @@ T {3 => 9, 1 => 1}
 T Set[1, 2] Set[1, 2, 3] Set[6]
 T Some(50) Some(-1) 100 101
 T
-C TestInPlace_AnAliasedBaseKeepsItsValue@a152f372
+C inplace_006@a152f372
 A run main.nomi
 E 0
 N 0
@@ -296,7 +296,7 @@ T 5,60
 T 7,8 7,8 70,8
 T 10,2 10,20
 T
-C TestInPlace_AnOwnedParameterIsUpdatedInPlace@3ba1ba28
+C inplace_007@3ba1ba28
 A run main.nomi
 E 0
 N 0
@@ -324,7 +324,7 @@ S
 S
 T 1275
 T
-C TestInPlace_AnOwnedParameterIsUpdatedInPlace@8b7a614d
+C inplace_008@8b7a614d
 A run main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S
 S
 T 20100
 T
-C TestInPlace_AnOwnedVectorIsSetInPlace@468687a4
+C inplace_009@468687a4
 A run main.nomi
 E 0
 N 0
@@ -372,7 +372,7 @@ S
 S
 T 3
 T
-C TestInPlace_AnOwnedVectorIsSetInPlace@ff81c5fa
+C inplace_010@ff81c5fa
 A run main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T 3
 T
-C TestInPlace_TheUpdatesCompileInPlace@68d29327
+C inplace_011@68d29327
 A run main.nomi
 E 0
 N 0

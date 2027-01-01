@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive@028f7763
+C checked_type_messages_001@028f7763
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 7 | derive FromJson for Percent
 T   |        ^^^^^^^^
 T
-C TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive@04a97364
+C checked_type_messages_002@04a97364
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T   |
 T 7 | derive FromJson for Few
 T   |        ^^^^^^^^
 T
-C TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive@f9445a08
+C checked_type_messages_003@f9445a08
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T   |
 T 7 | derive FromJson for Loud
 T   |        ^^^^^^^^
 T
-C TestDeriveFromJson_WhatATypeWithARuleStillTakes@101393c1
+C checked_type_messages_004@101393c1
 A check main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveFromJson_WhatATypeWithARuleStillTakes@943737dd
+C checked_type_messages_005@943737dd
 A check main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveFromJson_WhatATypeWithARuleStillTakes@e081b5b0
+C checked_type_messages_006@e081b5b0
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestBoundedTypeParamEntersInterfacePositions@49925bee
+C bounded_param_iface_001@49925bee
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ T 74 | fn converted<T>(v: T) -> Int where T: Conv<Int>
 T    |              ^
 T    = help: a parameter of type Conv<Int> takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@0acef927
+C bounded_param_iface_002@0acef927
 A check main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T 18 |     d: Display = v
 T    |                  ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Display`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@443d21e5
+C bounded_param_iface_003@443d21e5
 A check main.nomi
 E 1
 N 0
@@ -198,7 +198,7 @@ T 18 |     use_int(v)
 T    |             ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> Int where T: Conv<String> and Conv<Int>`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@4c5504fc
+C bounded_param_iface_004@4c5504fc
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T 18 |     [v]
 T    |      ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> List<Display> where T: Display`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@5b456415
+C bounded_param_iface_005@5b456415
 A check main.nomi
 E 1
 N 0
@@ -272,7 +272,7 @@ T 18 |     take(v)
 T    |          ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Hashable and Display`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@9d4f80da
+C bounded_param_iface_006@9d4f80da
 A check main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T 18 |     take(v)
 T    |          ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> String where T: Display`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@b0b3e261
+C bounded_param_iface_007@b0b3e261
 A check main.nomi
 E 1
 N 0
@@ -346,7 +346,7 @@ T 18 |     Holder{d: v}
 T    |               ^
 T    = help: require it in the signature: `fn f<T>(v: T) -> Holder where T: Display`
 T
-C TestUnboundedTypeParamRefusedAtInterfacePositions@f8e898b6
+C bounded_param_iface_008@f8e898b6
 A check main.nomi
 E 1
 N 0

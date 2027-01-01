@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
 failing 0
-C TestReturnOnlyParam_TheExpectedTypeMustMeetTheBound@a0d9640c
+C return_only_param_001@a0d9640c
 A check main.nomi
 E 1
 N 0

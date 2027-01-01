@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 33
 declared-cases 0
 failing 0
-C TestIRLambda_ArmBindingAndCaptureIdentity@def6f278
+C irlambda_001@def6f278
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S end
 S
 T 11
 T
-C TestIRLambda_CaptureAndCallSemantics@1555fd93
+C irlambda_002@1555fd93
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 T 100
 T 3
 T
-C TestIRLambda_CaptureAndCallSemantics@425633bf
+C irlambda_003@425633bf
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ T dbg line 3: x = 7
 T dbg line 3: x = 2
 T 5
 T
-C TestIRLambda_CaptureAndCallSemantics@536d0c97
+C irlambda_004@536d0c97
 A run main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S end
 S
 T 9
 T
-C TestIRLambda_CaptureAndCallSemantics@8eff8b2a
+C irlambda_005@8eff8b2a
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S end
 S
 T 8
 T
-C TestIRLambda_CaptureAndCallSemantics@c8bdb5cd
+C irlambda_006@c8bdb5cd
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ T 4
 T 8
 T 5
 T
-C TestIRLambda_CompleteProgramsRunOnTheVM@d0b5358a
+C irlambda_007@d0b5358a
 A run main.nomi
 E 0
 N 0
@@ -133,7 +133,7 @@ S
 S
 T 42
 T
-C TestIRLambda_ControlFlow@4d64202c
+C irlambda_008@4d64202c
 A run main.nomi
 E 0
 N 0
@@ -149,7 +149,7 @@ S
 T 6
 T 4
 T
-C TestIRLambda_ControlFlow@550bb578
+C irlambda_009@550bb578
 A run main.nomi
 E 0
 N 0
@@ -169,7 +169,7 @@ S
 T low
 T high
 T
-C TestIRLambda_ControlFlow@7f55cb5f
+C irlambda_010@7f55cb5f
 A run main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 T accepted!
 T unknown!
 T
-C TestIRLambda_ControlFlow@b1085bb6
+C irlambda_011@b1085bb6
 A run main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ T 1
 T no
 T 2
 T
-C TestIRLambda_ControlFlow@b897999e
+C irlambda_012@b897999e
 A run main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 T yes
 T no
 T
-C TestIRLambda_ControlFlow@f1ecbdf1
+C irlambda_013@f1ecbdf1
 A run main.nomi
 E 0
 N 0
@@ -255,7 +255,7 @@ T zero
 T one
 T other
 T
-C TestIRLambda_ControlFlow@f301df97
+C irlambda_014@f301df97
 A run main.nomi
 E 0
 N 0
@@ -274,7 +274,7 @@ S
 T low
 T high
 T
-C TestIRLambda_HigherOrderBodies@67d335c3
+C irlambda_015@67d335c3
 A run main.nomi
 E 0
 N 0
@@ -294,7 +294,7 @@ S end
 S
 T 7
 T
-C TestIRLambda_HigherOrderBodies@98dc9374
+C irlambda_016@98dc9374
 A run main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S end
 S
 T 13
 T
-C TestIRLambda_HigherOrderBodies@e2d150d7
+C irlambda_017@e2d150d7
 A run main.nomi
 E 0
 N 0
@@ -331,7 +331,7 @@ T callee
 T argument
 T 5
 T
-C TestIRLambda_NestedBooleanArms@09709e91
+C irlambda_018@09709e91
 A run main.nomi
 E 0
 N 0
@@ -360,7 +360,7 @@ T first
 T second
 T neither
 T
-C TestIRLambda_NestedBooleanArms@1ac80438
+C irlambda_019@1ac80438
 A run main.nomi
 E 0
 N 0
@@ -402,7 +402,7 @@ T 14
 T 15
 T 10
 T
-C TestIRLambda_NestedBooleanArms@7608d391
+C irlambda_020@7608d391
 A run main.nomi
 E 0
 N 0
@@ -443,7 +443,7 @@ T 13
 T 14
 T 21
 T
-C TestIRLambda_StatementArms@0c2f942f
+C irlambda_021@0c2f942f
 A run main.nomi
 E 0
 N 0
@@ -470,7 +470,7 @@ T 11
 T right
 T 12
 T
-C TestIRLambda_StatementArms@204f0524
+C irlambda_022@204f0524
 A run main.nomi
 E 0
 N 0
@@ -496,7 +496,7 @@ T 12
 T 15
 T 22
 T
-C TestIRLambda_StatementArms@7d3f0684
+C irlambda_023@7d3f0684
 A run main.nomi
 E 0
 N 0
@@ -518,7 +518,7 @@ S
 T left
 T right
 T
-C TestIRLambda_StatementArms@9bfe2870
+C irlambda_024@9bfe2870
 A run main.nomi
 E 0
 N 0
@@ -546,7 +546,7 @@ T 4
 T other
 T 7
 T
-C TestIRLambda_StatementArms@b96264aa
+C irlambda_025@b96264aa
 A run main.nomi
 E 0
 N 0
@@ -571,7 +571,7 @@ T 11
 T 3
 T 10
 T
-C TestIRLambda_StatementBodies@0edc4c0f
+C irlambda_026@0edc4c0f
 A run main.nomi
 E 0
 N 0
@@ -590,7 +590,7 @@ S end
 S
 T 6
 T
-C TestIRLambda_StatementBodies@76eb375f
+C irlambda_027@76eb375f
 A run main.nomi
 E 0
 N 0
@@ -613,7 +613,7 @@ S end
 S
 T 9
 T
-C TestIRLambda_StatementBodies@80b2be8c
+C irlambda_028@80b2be8c
 A run main.nomi
 E 0
 N 0
@@ -632,7 +632,7 @@ S end
 S
 T 8
 T
-C TestIRLambda_StatementBodies@88681f22
+C irlambda_029@88681f22
 A run main.nomi
 E 0
 N 0
@@ -648,7 +648,7 @@ S end
 S
 T 3
 T
-C TestIRLambda_StatementBodies@9c8836d1
+C irlambda_030@9c8836d1
 A run main.nomi
 E 0
 N 0
@@ -669,7 +669,7 @@ S end
 S
 T 5
 T
-C TestIRLambda_StatementBodies@ea321a08
+C irlambda_031@ea321a08
 A run main.nomi
 E 0
 N 0
@@ -697,7 +697,7 @@ S
 T 5
 T 5
 T
-C TestIRLambda_StatementBodies@f044c686
+C irlambda_032@f044c686
 A run main.nomi
 E 0
 N 0
@@ -716,7 +716,7 @@ S
 T ready
 T 6
 T
-C TestIRLambda_StatementBodies@f2d5c51c
+C irlambda_033@f2d5c51c
 A run main.nomi
 E 0
 N 0

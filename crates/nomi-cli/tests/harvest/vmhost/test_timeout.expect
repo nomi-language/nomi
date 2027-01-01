@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 3
 failing 0
-C TestTestTimeout_ADebuggerRunsWithoutALimit@88aa5ca8
+C test_timeout_001@88aa5ca8
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -26,7 +26,7 @@ S
 T ok main.nomi :: naps
 T test result: ok. 1 passed, 0 failed
 T
-C TestTestTimeout_ALimitCostsACaseThatFinishesNothingPerStep@51a5d720
+C test_timeout_002@51a5d720
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -48,7 +48,7 @@ S
 T ok main.nomi :: counts
 T test result: ok. 1 passed, 0 failed
 T
-C TestTestTimeout_ALimitCostsACaseThatFinishesNothingPerStep@549fb413
+C test_timeout_003@549fb413
 A test --all --timeout 0 main.nomi
 E 0
 N 1

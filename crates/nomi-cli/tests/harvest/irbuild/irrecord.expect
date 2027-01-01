@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestIRRecord_CompletePrograms@0279215f
+C irrecord_001@0279215f
 A run main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 T {a: {x: [1, 2], y: True}, z: (1, "a\nb")}
 T [1, 2]
 T
-C TestIRRecord_CompletePrograms@2779a89f
+C irrecord_002@2779a89f
 A run main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 T {x: 20, y: 21}
 T 41
 T
-C TestIRRecord_CompletePrograms@4e943bb7
+C irrecord_003@4e943bb7
 A run main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 T dbg line 3: point = {x: 10, y: 20}
 T dbg line 4: point.x + point.y = 30
 T
-C TestIRRecord_CompletePrograms@4fdd22e6
+C irrecord_004@4fdd22e6
 A run main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ T 2
 T 3
 T {a: 2, m: 3, z: 1}
 T
-C TestIRRecord_CompletePrograms@97006ca2
+C irrecord_005@97006ca2
 A run main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S end
 S
 T {quote: "a\"b", slash: "a\\b"}
 T
-C TestIRRecord_CompletePrograms@9df69bb6
+C irrecord_006@9df69bb6
 A run main.nomi
 E 0
 N 0
@@ -107,7 +107,7 @@ S end
 S
 T {a: "first", a0: "zero", a_1: "last"}
 T
-C TestIRRecord_OverAFunctionMapFieldRuns@748d122a
+C irrecord_007@748d122a
 A run main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 T {o: Outer{ps: [Point{x: 1}], n: 3, hooks: {}}}
 T Outer{ps: [Point{x: 1}], n: 2, hooks: {}}
 T
-C TestIRRecord_OverAFunctionMapFieldRuns@b0489a19
+C irrecord_008@b0489a19
 A run main.nomi
 E 0
 N 0

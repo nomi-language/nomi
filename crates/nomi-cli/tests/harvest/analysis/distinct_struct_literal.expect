@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestDistinctStructLiteral_IsAccepted@2b76526e
+C distinct_struct_literal_001@2b76526e
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@4842d51c
+C distinct_struct_literal_002@4842d51c
 A check main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@5525f7b2
+C distinct_struct_literal_003@5525f7b2
 A check main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@5cf8810a
+C distinct_struct_literal_004@5cf8810a
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@6d8375d8
+C distinct_struct_literal_005@6d8375d8
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@a4330ca3
+C distinct_struct_literal_006@a4330ca3
 A check main.nomi
 E 0
 N 0
@@ -246,7 +246,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@b67e0d90
+C distinct_struct_literal_007@b67e0d90
 A check main.nomi
 E 0
 N 0
@@ -285,7 +285,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@bd91e831
+C distinct_struct_literal_008@bd91e831
 A check main.nomi
 E 1
 N 0
@@ -332,7 +332,7 @@ T 29 |     b: Int = age
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDistinctStructLiteral_IsAccepted@c87344f7
+C distinct_struct_literal_009@c87344f7
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@d1a513dd
+C distinct_struct_literal_010@d1a513dd
 A check main.nomi
 E 0
 N 0
@@ -410,7 +410,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@e3677f5d
+C distinct_struct_literal_011@e3677f5d
 A check main.nomi
 E 0
 N 0
@@ -449,7 +449,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsAccepted@f1ec1039
+C distinct_struct_literal_012@f1ec1039
 A check main.nomi
 E 0
 N 0
@@ -488,7 +488,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctStructLiteral_IsRejected@01ec55ce
+C distinct_struct_literal_013@01ec55ce
 A check main.nomi
 E 1
 N 0
@@ -552,7 +552,7 @@ T    |
 T 27 |     _a = Admin{}
 T    |          ^^^^^
 T
-C TestDistinctStructLiteral_IsRejected@36e60fa8
+C distinct_struct_literal_014@36e60fa8
 A check main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T 27 |     Admin{name:} = a
 T    |     ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestDistinctStructLiteral_IsRejected@42d35c88
+C distinct_struct_literal_015@42d35c88
 A check main.nomi
 E 1
 N 0
@@ -670,7 +670,7 @@ T    |
 T 27 |     _a = case a
 T    |          ^^^^^^
 T
-C TestDistinctStructLiteral_IsRejected@557911ae
+C distinct_struct_literal_016@557911ae
 A check main.nomi
 E 1
 N 0
@@ -728,7 +728,7 @@ T 27 |     _a = Grown{name: n}
 T    |                      ^
 T    = help: build a Grown from values known only when the program runs with `Grown.option_from(...)`, an `Option<Grown>`, which checks `fn u -> u.age > 0`
 T
-C TestDistinctStructLiteral_IsRejected@5d0a86a7
+C distinct_struct_literal_017@5d0a86a7
 A check main.nomi
 E 1
 N 0
@@ -792,7 +792,7 @@ T    |
 T 27 |     _a = Admin{name: 3}
 T    |                      ^
 T
-C TestDistinctStructLiteral_IsRejected@71ae146d
+C distinct_struct_literal_018@71ae146d
 A check main.nomi
 E 1
 N 0
@@ -856,7 +856,7 @@ T    |
 T 27 |     _a = Admin{age: 3}
 T    |          ^^^^^
 T
-C TestDistinctStructLiteral_IsRejected@7568c003
+C distinct_struct_literal_019@7568c003
 A check main.nomi
 E 1
 N 0
@@ -926,7 +926,7 @@ T    |
 T 27 |     _a = Admin{nme: "Ada"}
 T    |          ^^^^^
 T
-C TestDistinctStructLiteral_IsRejected@c171f596
+C distinct_struct_literal_020@c171f596
 A check main.nomi
 E 1
 N 0
@@ -990,7 +990,7 @@ T    |
 T 27 |     _a: User = Admin{name: "Ada"}
 T    |                ^^^^^^^^^^^^^^^^^^
 T
-C TestDistinctStructLiteral_IsRejected@ce026ca8
+C distinct_struct_literal_021@ce026ca8
 A check main.nomi
 E 1
 N 0
@@ -1054,7 +1054,7 @@ T    |
 T 27 |     _a = Admin{name: "a", name: "b"}
 T    |                           ^^^^
 T
-C TestDistinctStructLiteral_IsRejected@da397a82
+C distinct_struct_literal_022@da397a82
 A check main.nomi
 E 1
 N 0
@@ -1119,7 +1119,7 @@ T 27 |     _a = Super{name: "Ada"}
 T    |          ^^^^^
 T    = help: build one with `Super(...)`
 T
-C TestDistinctStructLiteral_IsRejected@e4aadbd1
+C distinct_struct_literal_023@e4aadbd1
 A check main.nomi
 E 1
 N 0
@@ -1176,7 +1176,7 @@ T    |
 T 27 |     _a = a.name
 T    |            ^^^^
 T
-C TestDistinctStructLiteral_IsRejected@f344c13c
+C distinct_struct_literal_024@f344c13c
 A check main.nomi
 E 1
 N 0
@@ -1234,7 +1234,7 @@ T 27 |     _a = {..g, name: "x"}
 T    |                ^^^^
 T    = help: check the updated value with `Grown.option_from(...)`
 T
-C TestDistinctStructLiteral_OpaqueOutsideItsFile@25a2faed
+C distinct_struct_literal_025@25a2faed
 A check main.nomi
 E 1
 N 0
@@ -1265,7 +1265,7 @@ T   |
 T 4 |     _a = lib.Admin{name: "Ada"}
 T   |              ^^^^^
 T
-C TestDistinctStructLiteral_OpaqueOutsideItsFile@31039efb
+C distinct_struct_literal_026@31039efb
 A check main.nomi
 E 1
 N 0
@@ -1296,7 +1296,7 @@ T   |
 T 4 |     _a = {..lib.admin(), name: "x"}
 T   |                          ^^^^
 T
-C TestDistinctStructLiteral_OpaqueOutsideItsFile@7a2a1a04
+C distinct_struct_literal_027@7a2a1a04
 A check main.nomi
 E 1
 N 0

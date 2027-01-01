@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestConjunction_AcceptedAsValueType@c88cd3bd
+C conjunction_001@c88cd3bd
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConjunction_AliasIsAValueType@98e0772d
+C conjunction_002@98e0772d
 A check main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConjunction_DemandOutsideItsMembers@db4a7aa2
+C conjunction_003@db4a7aa2
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T 33 |     Priced.price(x)
 T    |                  ^
 T    = help: take a type parameter bounded by both: `fn demo<T>(x: T) -> Int where T: Showable and Tagged and Priced`
 T
-C TestConjunction_HoldsOnlyInterfaces@452503c9
+C conjunction_004@452503c9
 A check main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T    |
 T 29 | fn demo(_x: Showable and Int) -> Int
 T    |                          ^^^
 T
-C TestConjunction_MissingImplNamesTheMember@66a4c3c9
+C conjunction_005@66a4c3c9
 A check main.nomi
 E 1
 N 0
@@ -249,7 +249,7 @@ T 30 |     _x: Showable and Tagged = ShowOnly{name: "a"}
 T    |                               ^^^^^^^^^^^^^^^^^^^
 T    = help: ShowOnly does not implement Tagged; write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
 T
-C TestConjunction_OrderAndDuplicatesDoNotMatter@095eac00
+C conjunction_006@095eac00
 A check main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConjunction_WidensToAMemberAndNotBack@0ecfc648
+C conjunction_007@0ecfc648
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S end
 S
 T ok main.nomi
 T
-C TestConjunction_WidensToAMemberAndNotBack@4275c817
+C conjunction_008@4275c817
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 36
 declared-cases 0
 failing 0
-C TestInstantiationCycle@127af708
+C instantiation_cycle_001@127af708
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 6 |   if n == 0 then 0 else stack(Vector[r], n - 1)
 T   |                         ^^^^^
 T
-C TestInstantiationCycle@1772daf0
+C instantiation_cycle_002@1772daf0
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle@2562182f
+C instantiation_cycle_003@2562182f
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle@4b99dc0f
+C instantiation_cycle_004@4b99dc0f
 A check main.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle@550a76eb
+C instantiation_cycle_005@550a76eb
 A check main.nomi
 E 1
 N 0
@@ -125,7 +125,7 @@ T   |
 T 6 |   if n == 0 then 0 else pair((x, x), n - 1)
 T   |                         ^^^^
 T
-C TestInstantiationCycle@9981c025
+C instantiation_cycle_006@9981c025
 A check main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T   |
 T 6 |   if n == 0 then 0 else deeper({v: {v: r.v}}, n - 1)
 T   |                         ^^^^^^
 T
-C TestInstantiationCycle@c573f9a0
+C instantiation_cycle_007@c573f9a0
 A check main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T   |
 T 6 |   if n == 0 then 0 else nest({v: x}, n - 1)
 T   |                         ^^^^
 T
-C TestInstantiationCycle@d989bf8a
+C instantiation_cycle_008@d989bf8a
 A check main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle@dae394a3
+C instantiation_cycle_009@dae394a3
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T   |
 T 6 |   if n == 0 then 0 else once(1, n - 1)
 T   |                         ^^^^
 T
-C TestInstantiationCycle@dff8fb19
+C instantiation_cycle_010@dff8fb19
 A check main.nomi
 E 1
 N 0
@@ -260,7 +260,7 @@ T   |
 T 6 |   if n == 0 then 0 else grow(Box{inner: x}, n - 1)
 T   |                         ^^^^
 T
-C TestInstantiationCycle@ff411cb6
+C instantiation_cycle_011@ff411cb6
 A check main.nomi
 E 1
 N 0
@@ -290,7 +290,7 @@ T   |
 T 6 |   if n == 0 then 0 else pong([x], n - 1)
 T   |                         ^^^^
 T
-C TestInstantiationCycle_ATypeDeclaredInABody@ea6f453f
+C instantiation_cycle_012@ea6f453f
 A check main.nomi
 E 1
 N 0
@@ -312,7 +312,7 @@ T   |
 T 4 |     inner: Option<Nested<List<T>>>
 T   |            ^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@05da657f
+C instantiation_cycle_013@05da657f
 A check main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T   |
 T 3 |   inner: Option<Nested<List<T>>>
 T   |          ^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@1b27f6cc
+C instantiation_cycle_014@1b27f6cc
 A check main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T   |
 T 3 |   More {next: Grow<List<T>>}
 T   |               ^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@1fdbbbd5
+C instantiation_cycle_015@1fdbbbd5
 A check main.nomi
 E 1
 N 0
@@ -381,7 +381,7 @@ T   |
 T 3 |   rest: Option<Pair<B, List<A>>>
 T   |         ^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@7b77ac67
+C instantiation_cycle_016@7b77ac67
 A check main.nomi
 E 1
 N 0
@@ -407,7 +407,7 @@ T   |
 T 6 |   left: Option<Left<List<U>>>
 T   |         ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@859b1c14
+C instantiation_cycle_017@859b1c14
 A check main.nomi
 E 1
 N 0
@@ -430,7 +430,7 @@ T   |
 T 3 |   Node(Perfect<(T, T)>)
 T   |        ^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@8766dcb7
+C instantiation_cycle_018@8766dcb7
 A check main.nomi
 E 1
 N 0
@@ -452,7 +452,7 @@ T   |
 T 2 |   inner: Option<Doubled<(T, T)>>
 T   |          ^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@c186d268
+C instantiation_cycle_019@c186d268
 A check main.nomi
 E 1
 N 0
@@ -474,7 +474,7 @@ T   |
 T 2 |   inner: List<Deeper<Option<T>>>
 T   |          ^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@cd06c2ed
+C instantiation_cycle_020@cd06c2ed
 A check main.nomi
 E 1
 N 0
@@ -496,7 +496,7 @@ T   |
 T 2 |   next: Option<(T) -> Lazy<List<T>>>
 T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@cdf5d5b8
+C instantiation_cycle_021@cdf5d5b8
 A check main.nomi
 E 1
 N 0
@@ -522,7 +522,7 @@ T   |
 T 5 | subtype Filled<T> List<Holder<List<T>>>
 T   |                   ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@e5999f24
+C instantiation_cycle_022@e5999f24
 A check main.nomi
 E 1
 N 0
@@ -546,7 +546,7 @@ T   |
 T 4 |   wrap: Option<Wrap<List<T>>>
 T   |         ^^^^^^^^^^^^^^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtALargerArgument@e93edbf5
+C instantiation_cycle_023@e93edbf5
 A check main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T   |
 T 5 |   inner: Inner<T>
 T   |          ^^^^^^^^
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@1e30bc3e
+C instantiation_cycle_024@1e30bc3e
 A check main.nomi
 E 0
 N 0
@@ -589,7 +589,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@27389e58
+C instantiation_cycle_025@27389e58
 A check main.nomi
 E 0
 N 0
@@ -607,7 +607,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@447afa60
+C instantiation_cycle_026@447afa60
 A check main.nomi
 E 0
 N 0
@@ -625,7 +625,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@66a1dc42
+C instantiation_cycle_027@66a1dc42
 A check main.nomi
 E 0
 N 0
@@ -647,7 +647,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@900fed6e
+C instantiation_cycle_028@900fed6e
 A check main.nomi
 E 0
 N 0
@@ -665,7 +665,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ATypeThatHoldsItselfAtArgumentsThatDoNotGrow@989c8af1
+C instantiation_cycle_029@989c8af1
 A check main.nomi
 E 0
 N 0
@@ -686,7 +686,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@0a857103
+C instantiation_cycle_030@0a857103
 A check main.nomi
 E 1
 N 0
@@ -723,7 +723,7 @@ T 14 |   fn go<T>(d: Leaf, value: T, n: Int) -> Int
 T    |                     ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@35f9b786
+C instantiation_cycle_031@35f9b786
 A check main.nomi
 E 1
 N 0
@@ -756,7 +756,7 @@ T    |
 T 12 |     if n == 0 then d.k else Deep.go(held, [value], n - 1)
 T    |                                 ^
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@5210b8c3
+C instantiation_cycle_032@5210b8c3
 A check main.nomi
 E 1
 N 0
@@ -800,7 +800,7 @@ T    |
 T 23 |     if n == 0 then d.k else Deep.go(held, (value, value), n - 1)
 T    |                                 ^
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@776710dd
+C instantiation_cycle_033@776710dd
 A check main.nomi
 E 1
 N 0
@@ -834,7 +834,7 @@ T 10 |   fn go<T>(d: Leaf, value: T, n: Int) -> Int
 T    |                     ^^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@cbe7a670
+C instantiation_cycle_034@cbe7a670
 A check main.nomi
 E 1
 N 0
@@ -870,7 +870,7 @@ T    |
 T 10 |   Deep.go(held, Option.Some(value), n)
 T    |       ^
 T
-C TestInstantiationCycle_ThroughADispatchedInterfaceFunction@ee09c42d
+C instantiation_cycle_035@ee09c42d
 A check main.nomi
 E 0
 N 0
@@ -898,7 +898,7 @@ S
 S
 T ok main.nomi
 T
-C TestInstantiationCycle_ThroughAnotherFile@d9ea94af
+C instantiation_cycle_036@d9ea94af
 A check main.nomi
 E 1
 N 0

@@ -1,17 +1,17 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 2
 failing 1
-C TestDebugErased_IsPinnedAbsolutely@03f39906
+C debugerased_001@03f39906
 A test --all --timeout 0 debug_erased.nomi
 E 1
 N 2
 H 1d31469a33b57b7cbd723b20de74f35f518028395cca8e8cc9e31761b8b63418
-S -- debug_erased.nomi 4108 --
+S -- debug_erased.nomi 4093 --
 S // `Debug.inspect` on a receiver whose concrete type is chosen at RUN TIME: a
 S // bare type parameter and an existential. The four Debug/Display renderings
 S // `debug_display_surfaces.nomi` pins apart at a CONCRETE receiver, asked again
@@ -32,7 +32,7 @@ S //
 S // THE NEGATIVE CONTROL is the concrete column. Every value is inspected twice —
 S // once directly and once through the erased route — and the two must agree. A
 S // fixture holding only the erased case cannot see the direct case regress, and
-S // the direct case is what `stdiface.go` declined a Debug table to protect.
+S // the direct case is what declining a Debug table protects.
 S import std::io
 S
 S struct Rev

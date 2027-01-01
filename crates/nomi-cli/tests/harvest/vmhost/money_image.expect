@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2252cda9
+C money_image_001@2252cda9
 A run main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 T 12,50 euro
 T 12,50 Euro
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2bed489a
+C money_image_002@2bed489a
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 T 12,50 EUR
 T 12,50 EUR
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@2df929e1
+C money_image_003@2df929e1
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@31646739
+C money_image_004@31646739
 A run main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 T 12,50 EUR
 T 12,50 EUR
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@38d348d2
+C money_image_005@38d348d2
 A run main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@439e4bd7
+C money_image_006@439e4bd7
 A run main.nomi
 E 0
 N 0
@@ -222,7 +222,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@724a2098
+C money_image_007@724a2098
 A run main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 T 12 PTS
 T 12 PTS
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@817361cc
+C money_image_008@817361cc
 A run main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@a2930949
+C money_image_009@a2930949
 A run main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S
 T 12,50 euro
 T 12,50 Euro
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@ae21d5a0
+C money_image_010@ae21d5a0
 A run main.nomi
 E 0
 N 0
@@ -365,7 +365,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@c7381037
+C money_image_011@c7381037
 A run main.nomi
 E 0
 N 0
@@ -404,7 +404,7 @@ S
 T 12,50 €
 T 12,50 €
 T
-C TestLocaleImage_CarriesTheCurrencyDataItCanFormat@e814cffc
+C money_image_012@e814cffc
 A run main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ S
 T 12 PTS
 T 12 PTS
 T
-C TestLocaleImage_OneCurrencyCarriesAFewBytes@dad7faf8
+C money_image_013@dad7faf8
 A run main.nomi
 E 0
 N 0
@@ -474,7 +474,7 @@ S
 S
 T 12,50 euro
 T
-C TestLocaleImage_PhraseCurrencyNames@3238f962
+C money_image_014@3238f962
 A run main.nomi
 E 0
 N 0
@@ -505,7 +505,7 @@ S
 S
 T Razem: 12,50 EUR
 T
-C TestLocaleImage_PhraseCurrencyNames@c3d5c4fa
+C money_image_015@c3d5c4fa
 A run main.nomi
 E 0
 N 0
@@ -536,7 +536,7 @@ S
 S
 T Razem: 12,50 €
 T
-C TestLocaleImage_PhraseCurrencyNames@cde9e931
+C money_image_016@cde9e931
 A run main.nomi
 E 0
 N 0

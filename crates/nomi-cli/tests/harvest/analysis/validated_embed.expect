@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 32
 declared-cases 0
 failing 0
-C TestValidatedEmbed_AComputedValueIsRefused@11d5e19b
+C validated_embed_001@11d5e19b
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T 24 |     t |> Amount.Ordered()
 T    |     ^
 T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@4e8acd78
+C validated_embed_002@4e8acd78
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T 24 |     Amount.Short(xs)
 T    |                  ^^
 T    = help: check the value with `Short.option_from(xs)`, an `Option<Short>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@55d8b9ea
+C validated_embed_003@55d8b9ea
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T 24 |     n |> Amount.Percent()
 T    |     ^
 T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@722bc25a
+C validated_embed_004@722bc25a
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T 24 |     Amount.Ordered(1, n)
 T    |                       ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@7cf32b6f
+C validated_embed_005@7cf32b6f
 A check main.nomi
 E 1
 N 0
@@ -211,7 +211,7 @@ T 24 |     Amount.UserId(n)
 T    |                   ^
 T    = help: check the value with `UserId.option_from(n)`, an `Option<UserId>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@b0f6c22b
+C validated_embed_006@b0f6c22b
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T 24 |     Amount.Ordered(t)
 T    |                    ^
 T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@d86cbc9d
+C validated_embed_007@d86cbc9d
 A check main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T 24 |     Amount.Percent(n)
 T    |                    ^
 T    = help: check the value with `Percent.option_from(n)`, an `Option<Percent>`
 T
-C TestValidatedEmbed_AComputedValueIsRefused@da4a6145
+C validated_embed_008@da4a6145
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T 24 |     Amount.Ordered((1, n))
 T    |                        ^
 T    = help: check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@1744f27b
+C validated_embed_009@1744f27b
 A check main.nomi
 E 0
 N 0
@@ -369,7 +369,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@1ce29a15
+C validated_embed_010@1ce29a15
 A check main.nomi
 E 0
 N 0
@@ -404,7 +404,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@53aa2be3
+C validated_embed_011@53aa2be3
 A check main.nomi
 E 0
 N 0
@@ -439,7 +439,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@5498f17e
+C validated_embed_012@5498f17e
 A check main.nomi
 E 0
 N 0
@@ -474,7 +474,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@7128a5c2
+C validated_embed_013@7128a5c2
 A check main.nomi
 E 0
 N 0
@@ -509,7 +509,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@824c4dc4
+C validated_embed_014@824c4dc4
 A check main.nomi
 E 0
 N 0
@@ -544,7 +544,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_ALiteralIsRecordedForItsRule@86f657f7
+C validated_embed_015@86f657f7
 A check main.nomi
 E 0
 N 0
@@ -579,7 +579,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@20e98c73
+C validated_embed_016@20e98c73
 A check main.nomi
 E 1
 N 0
@@ -616,7 +616,7 @@ T 13 |     _a = Held.Span(r)
 T    |                    ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@2fb68536
+C validated_embed_017@2fb68536
 A check main.nomi
 E 1
 N 0
@@ -653,7 +653,7 @@ T 13 |     _a = r |> Held.Span()
 T    |          ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@32b9ffde
+C validated_embed_018@32b9ffde
 A check main.nomi
 E 0
 N 0
@@ -686,7 +686,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@372425c9
+C validated_embed_019@372425c9
 A check main.nomi
 E 1
 N 0
@@ -729,7 +729,7 @@ T    |
 T 13 |     _a = Held.Span{low: 1}
 T    |               ^^^^
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@7972dcd5
+C validated_embed_020@7972dcd5
 A check main.nomi
 E 1
 N 0
@@ -766,7 +766,7 @@ T 13 |     _a: Held = .Span{low: n, high: 2}
 T    |                           ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@976221b5
+C validated_embed_021@976221b5
 A check main.nomi
 E 1
 N 0
@@ -803,7 +803,7 @@ T 13 |     _a = Held.Span({low: n, high: 2})
 T    |                          ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@af73b263
+C validated_embed_022@af73b263
 A check main.nomi
 E 1
 N 0
@@ -840,7 +840,7 @@ T 13 |     _a = Held.Span{low: n, high: 2}
 T    |                         ^
 T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
 T
-C TestValidatedEmbed_AStructsComputedPartIsRefused@cb55b36e
+C validated_embed_023@cb55b36e
 A check main.nomi
 E 1
 N 0
@@ -877,7 +877,7 @@ T 13 |     _a: Held = .Span(r)
 T    |                      ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not
 T
-C TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule@203ceeda
+C validated_embed_024@203ceeda
 A check main.nomi
 E 0
 N 0
@@ -901,7 +901,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule@857d787f
+C validated_embed_025@857d787f
 A check main.nomi
 E 0
 N 0
@@ -925,7 +925,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule@c44012f2
+C validated_embed_026@c44012f2
 A check main.nomi
 E 0
 N 0
@@ -949,7 +949,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule@e5a981d0
+C validated_embed_027@e5a981d0
 A check main.nomi
 E 0
 N 0
@@ -973,7 +973,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule@f40214d2
+C validated_embed_028@f40214d2
 A check main.nomi
 E 0
 N 0
@@ -997,7 +997,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_AnUncheckedVariantStaysAFunction@d10e4540
+C validated_embed_029@d10e4540
 A check main.nomi
 E 0
 N 0
@@ -1017,7 +1017,7 @@ S
 S
 T ok main.nomi
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@a5eeb620
+C validated_embed_030@a5eeb620
 A check main.nomi
 E 1
 N 0
@@ -1058,7 +1058,7 @@ T 24 |     Amount.Percent
 T    |            ^^^^^^^
 T    = help: to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@d6ec88f5
+C validated_embed_031@d6ec88f5
 A check main.nomi
 E 1
 N 0
@@ -1099,7 +1099,7 @@ T 24 |     Iter.map(ns, Amount.UserId) |> Iter.to_list()
 T    |                         ^^^^^^
 T    = help: to check values when the program runs, pass `UserId.option_from`, a `(Int) -> Option<UserId>`
 T
-C TestValidatedEmbed_TheCallFormIsNoFunction@e91981dd
+C validated_embed_032@e91981dd
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestCheckAndLoad_ReportAnImportedFilesBuildErrorOnce@cca3802e
+C redeclared_type_001@cca3802e
 A run main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 1 | import std::regex
 T   |             ^^^^^
 T
-C TestCheck_RedeclaredTypeReportsOnlyTheRedeclaration@9d63baad
+C redeclared_type_002@9d63baad
 A run main.nomi
 E 1
 N 0

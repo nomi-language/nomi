@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 1
 failing 0
-C TestIRAppFuncField_ANamedArgumentIsRejected@e906fa98
+C appfuncfield_001@e906fa98
 A run main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T 16 |   io.print("${App.steps(x: 10)}")
 T    |                         ^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestIRAppFuncField_ATestGroupCallsIt@f2f97f96
+C appfuncfield_002@f2f97f96
 A test --all --timeout 0 steps_test.nomi
 E 0
 N 1
@@ -75,7 +75,7 @@ T ok steps_test.nomi :: app steps / calls the field
 T   20
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRAppFuncField_EveryFormRuns@cde32bbd
+C appfuncfield_003@cde32bbd
 A run main.nomi
 E 0
 N 0

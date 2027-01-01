@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestEffectHandles_ACallThroughAnInterfaceIsNamedWhereTheValueIsMade@3b21544a
+C effects_handles_001@3b21544a
 A run app/main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |                        ^^^^^^^
 T   = help: reached from `main`
 T   = help: add "std::storage" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectHandles_ACallThroughAnInterfaceIsNamedWhereTheValueIsMade@bca6a03b
+C effects_handles_002@bca6a03b
 A run app/main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T saved
 T
-C TestEffectHandles_AClientIsAHandle@715f01be
+C effects_handles_003@715f01be
 A check app/main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T   = help: reached from `main`; `main` calls `status`
 T   = help: add "std::http" to effects of keep under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::http in keep here: `main` calls `status`: app/main.nomi:9:14
 T
-C TestEffectHandles_AClientIsAHandle@75c214b0
+C effects_handles_004@75c214b0
 A check app/main.nomi
 E 0
 N 0
@@ -205,7 +205,7 @@ S
 S
 T ok app/main.nomi
 T
-C TestEffectHandles_AnImplOutsideStdIsNamedInItsFile@0c3935f9
+C effects_handles_005@0c3935f9
 A run app/main.nomi
 E 1
 N 0

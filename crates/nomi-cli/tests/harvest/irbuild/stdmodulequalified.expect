@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestStdModuleQualified_AStdImplBesideALocalInterfaceOfItsName@872290f9
+C stdmodulequalified_001@872290f9
 A run main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 T 5
 T "x"
 T
-C TestStdModuleQualified_InterfaceBesideALocalTypeOfItsName@52799878
+C stdmodulequalified_002@52799878
 A run main.nomi
 E 0
 N 0
@@ -121,7 +121,7 @@ T 4
 T 9
 T 10
 T
-C TestStdModuleQualified_InterfaceCalls@778506a3
+C stdmodulequalified_003@778506a3
 A run main.nomi
 E 0
 N 0
@@ -157,7 +157,7 @@ T P5
 T 6
 T 1,2
 T
-C TestStdModuleQualified_LiteralPrefixes@7b45976f
+C stdmodulequalified_004@7b45976f
 A run main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 T Int
 T {"n":1,"l":[null]}
 T
-C TestStdModuleQualified_TypesResolveByDeclaration@7acdf238
+C stdmodulequalified_005@7acdf238
 A run std_module_qualified.nomi
 E 0
 N 0

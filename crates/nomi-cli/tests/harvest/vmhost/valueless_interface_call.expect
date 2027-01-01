@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestValuelessInterfaceCall_APipeStageBindsItsTypeArguments@c43a4db6
+C valueless_interface_call_001@c43a4db6
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T None
 T 4m
 T
-C TestValuelessInterfaceCall_ATypeQualifiedCallNamesItsInstance@afc5a540
+C valueless_interface_call_002@afc5a540
 A run main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T wm 2wm Meters{}
 T
-C TestValuelessInterfaceCall_ATypeQualifiedCallNamesItsInstance@c87fd860
+C valueless_interface_call_003@c87fd860
 A run main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 40 |     io.print(Wrap.symbol())
 T    |              ^^^^^^^^^^^
 T    = help: call it through the interface with the instance as its type argument: `Unit2.symbol<Wrap<_>>()`, with the type for each `_`
 T
-C TestValuelessInterfaceCall_ATypeQualifiedCallNamesItsInstance@ee098d63
+C valueless_interface_call_004@ee098d63
 A run main.nomi
 E 1
 N 0
@@ -206,7 +206,7 @@ T 40 |     io.print(2 |> Wrap.of())
 T    |                   ^^^^^^^
 T    = help: call it through the interface with the instance as its type argument: `Unit2.of<Wrap<_>>(...)`, with the type for each `_`
 T
-C TestValuelessInterfaceCall_AnImplsTypeParameterInEveryFunction@d30a2293
+C valueless_interface_call_005@d30a2293
 A run main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 T wm
 T pwm
 T
-C TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments@3cae881b
+C valueless_interface_call_006@3cae881b
 A run main.nomi
 E 0
 N 0
@@ -275,7 +275,7 @@ S
 S
 T 1
 T
-C TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments@8558dda4
+C valueless_interface_call_007@8558dda4
 A run main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T   |
 T 8 |     io.inspect(g<Nope>())
 T   |                  ^^^^
 T
-C TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments@86a64704
+C valueless_interface_call_008@86a64704
 A run main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T   |
 T 8 |     io.inspect(1 |> g<Int>())
 T   |                     ^^^^^^^^
 T
-C TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments@a985f270
+C valueless_interface_call_009@a985f270
 A run main.nomi
 E 1
 N 0
@@ -359,7 +359,7 @@ T   |
 T 8 |     io.inspect(1 |> Int.add<Int>(2))
 T   |                     ^^^^^^^^^^^^^^^
 T
-C TestValuelessInterfaceCall_EveryCallCountsItsTypeArguments@d7b43324
+C valueless_interface_call_010@d7b43324
 A run main.nomi
 E 1
 N 0
@@ -389,7 +389,7 @@ T   |
 T 8 |     io.inspect(Int.add<Nope>(1, 2))
 T   |                        ^^^^
 T
-C TestValuelessInterfaceCall_TheImplementorComesBeforeTheFunctionsOwn@622d7434
+C valueless_interface_call_011@622d7434
 A run main.nomi
 E 0
 N 0
@@ -440,7 +440,7 @@ T money 5
 T tag money True
 T tag money 7
 T
-C TestValuelessInterfaceCall_TheTypeArgumentChoosesTheImpl@322d02ea
+C valueless_interface_call_012@322d02ea
 A run main.nomi
 E 0
 N 0
@@ -620,7 +620,7 @@ T 7m
 T 8ft
 T 100
 T
-C TestValuelessInterfaceCall_TheTypeArgumentIsChecked@479bc32d
+C valueless_interface_call_013@479bc32d
 A run main.nomi
 E 1
 N 0
@@ -654,7 +654,7 @@ T 17 |     io.print(Unit2.symbol<Int>())
 T    |                               ^
 T    = help: write an `impl Unit2 for Int` block
 T
-C TestValuelessInterfaceCall_TheTypeArgumentIsChecked@78008d0d
+C valueless_interface_call_014@78008d0d
 A run main.nomi
 E 1
 N 0
@@ -688,7 +688,7 @@ T 17 |     io.print(Unit2.symbol())
 T    |              ^^^^^
 T    = help: call it on the implementing type (`Type.symbol(...)`), or on a type parameter bounded by Unit2 (`T.symbol(...)` with `where T: Unit2`)
 T
-C TestValuelessInterfaceCall_TheTypeArgumentIsChecked@d8eb883e
+C valueless_interface_call_015@d8eb883e
 A run main.nomi
 E 1
 N 0
@@ -721,7 +721,7 @@ T    |
 T 17 |     io.print(Unit2.symbol<Nope>())
 T    |                           ^^^^
 T
-C TestValuelessInterfaceCall_TheTypeArgumentIsChecked@fc9dbbc0
+C valueless_interface_call_016@fc9dbbc0
 A run main.nomi
 E 0
 N 0

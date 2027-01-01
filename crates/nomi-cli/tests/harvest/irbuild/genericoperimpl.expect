@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRGenericOperImpl_InstantSubtract@bef62db2
+C genericoperimpl_001@bef62db2
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ T 14
 T 16
 T True
 T
-C TestIRGenericOperImpl_QualifiedCallOnABoundedTypeParameter@63b4f2de
+C genericoperimpl_002@63b4f2de
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ T 1.5d
 T 10
 T "ab"
 T
-C TestIRGenericOperImpl_StdBareHostSibling@df35c26e
+C genericoperimpl_003@df35c26e
 A run main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ T Vector[True, False]
 T 2
 T [1, 2]
 T
-C TestIRGenericOperImpl_StdMap@7cbd313a
+C genericoperimpl_004@7cbd313a
 A run main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ T 2
 T True
 T {}
 T
-C TestIRGenericOperImpl_StdSet@2d59c727
+C genericoperimpl_005@2d59c727
 A run main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ T Set[x, y]
 T left
 T Set[2, 3]
 T
-C TestIRGenericOperImpl_UserType@44fb94a7
+C genericoperimpl_006@44fb94a7
 A run main.nomi
 E 0
 N 0

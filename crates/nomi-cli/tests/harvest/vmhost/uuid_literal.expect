@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestUuidLiteral_InvalidTextIsACompileError@04ba3b2a
+C uuid_literal_001@04ba3b2a
 A run main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = Uuid"6ba7b810+9dad-11d1-80b4-00c04fd430c8"
 T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestUuidLiteral_InvalidTextIsACompileError@16e1c0f5
+C uuid_literal_002@16e1c0f5
 A run main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 4 |     _ = Uuid"6ba7b810"
 T   |         ^^^^^^^^^^^^^^
 T
-C TestUuidLiteral_InvalidTextIsACompileError@470d2cfa
+C uuid_literal_003@470d2cfa
 A run main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 4 |     _ = Uuid"6ba7b81g-9dad-11d1-80b4-00c04fd430c8"
 T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestUuidLiteral_IsTheParsedUuid@2c5ddd04
+C uuid_literal_004@2c5ddd04
 A run main.nomi
 E 0
 N 0

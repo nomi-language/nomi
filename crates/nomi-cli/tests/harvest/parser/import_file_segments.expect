@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestImportFileSegments@1bb79430
+C import_file_segments_001@1bb79430
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | import std.a000000.A0000000000000000000000
 T   |        ^^^^^^^^^^^
 T
-C TestImportFileSegments@25ac88a9
+C import_file_segments_002@25ac88a9
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T   |
 T 3 |         import std.a.B
 T   |                ^^^^^
 T
-C TestImportFileSegments@3a15ffd3
+C import_file_segments_003@3a15ffd3
 A check main.nomi
 E 1
 N 0
@@ -55,7 +55,7 @@ T   |
 T 1 | import foo.Bar.baz.Q
 T   |        ^^^^^^^^^^^
 T
-C TestImportFileSegments@57e915b9
+C import_file_segments_004@57e915b9
 A check main.nomi
 E 1
 N 0
@@ -76,7 +76,7 @@ T   |
 T 1 | import std.io.{self, print}
 T   |                ^^^^
 T
-C TestImportFileSegments@61ba2d59
+C import_file_segments_005@61ba2d59
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 1 | import calc: add, Shape.{Circle}
 T   |        ^^^^
 T
-C TestImportFileSegments@7f206483
+C import_file_segments_006@7f206483
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 1 | import a::b.C.d
 T   |        ^^^^
 T
-C TestImportFileSegments@7f28a6c8
+C import_file_segments_007@7f28a6c8
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T   |
 T 1 | import api.http.Header.{self, Name}
 T   |        ^^^^^^^^
 T
-C TestImportFileSegments@8eabd1c6
+C import_file_segments_008@8eabd1c6
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T   |
 T 1 | import std::a000000.A0000000000000000000000
 T   |        ^^^^^^^^^^^^
 T
-C TestImportFileSegments@9674c8ff
+C import_file_segments_009@9674c8ff
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T   |
 T 1 | import shape.Shape.Inner.Circle
 T   |        ^^^^^
 T
-C TestImportFileSegments@9ea7dbc8
+C import_file_segments_010@9ea7dbc8
 A check main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T   |
 T 1 | import std.io.print
 T   |               ^^^^^
 T
-C TestImportFileSegments@fbd796b4
+C import_file_segments_011@fbd796b4
 A check main.nomi
 E 1
 N 0

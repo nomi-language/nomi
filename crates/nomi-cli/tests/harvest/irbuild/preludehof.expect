@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestPreludeHof_ControlSignalsAreAFrontEndWall@07f26600
+C preludehof_001@07f26600
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |   Option.flat_map(a, fn x -> break Some(x))
 T   |                              ^^^^^
 T
-C TestPreludeHof_ControlSignalsAreAFrontEndWall@30491227
+C preludehof_002@30491227
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T   |
 T 2 |   Option.map(a, fn x -> break x)
 T   |                         ^^^^^
 T
-C TestPreludeHof_ControlSignalsAreAFrontEndWall@676d1460
+C preludehof_003@676d1460
 A check main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T ok main.nomi
 T
-C TestPreludeHof_ControlSignalsAreAFrontEndWall@ab121564
+C preludehof_004@ab121564
 A check main.nomi
 E 1
 N 0

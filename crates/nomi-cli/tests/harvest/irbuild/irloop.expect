@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestIRLoop_BranchingTailAndFirstBreak@04fffa7c
+C irloop_001@04fffa7c
 A run main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S
 T 4
 T 7
 T
-C TestIRLoop_CompletePrograms@049c50e8
+C irloop_002@049c50e8
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ T   = 7
 T f
 T 4 xxx
 T
-C TestIRLoop_CompletePrograms@1414ff74
+C irloop_003@1414ff74
 A run main.nomi
 E 0
 N 0
@@ -128,7 +128,7 @@ T dbg line 23: b = 50
 T dbg line 24: total = 103
 T abb!
 T
-C TestIRLoop_CompletePrograms@a4b62568
+C irloop_004@a4b62568
 A run main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ T dbg line 7: countdown = 0
 T dbg line 15: a = 89
 T dbg line 16: b = 144
 T
-C TestIRLoop_FinalReturnIsTheNextState@fbb7f300
+C irloop_005@fbb7f300
 A run main.nomi
 E 0
 N 0
@@ -176,7 +176,7 @@ S
 S
 T 4
 T
-C TestIRLoop_LongLoopRunsToItsBreak@c484f190
+C irloop_006@c484f190
 A run main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T 600000
 T
-C TestIRLoop_RetainsLoopFunctions@001753aa
+C irloop_007@001753aa
 A run main.nomi
 E 0
 N 0
@@ -211,7 +211,7 @@ S     _ = count_to(3) + count_to(4)
 S end
 S
 T
-C TestIRLoop_StatelessLoopEndings@711e04df
+C irloop_008@711e04df
 A run main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ T Unit
 T lambda 9
 T lambda 10
 T
-C TestIRLoop_UnitState@ebc987f3
+C irloop_009@ebc987f3
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestOpaqueUpdate_SpreadInsideTheDeclaringFileIsAccepted@3fc4eb9a
+C struct_spread_opaque_001@3fc4eb9a
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_SpreadNamingAFieldFromOutsideIsRefused@f1af9d52
+C struct_spread_opaque_002@f1af9d52
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T   |
 T 4 |   {..c, value: -999}
 T   |         ^^^^^
 T
-C TestOpaqueUpdate_SpreadNamingNoFieldIsTheNoFieldError@643b4c47
+C struct_spread_opaque_003@643b4c47
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T   |
 T 4 |   {..c}
 T   |    ^^
 T
-C TestOpaqueUpdate_SpreadOnATransparentStructIsUntouched@134a1692
+C struct_spread_opaque_004@134a1692
 A check main.nomi
 E 0
 N 0

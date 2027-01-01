@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestDeriveFromJsonOnGenericTypesChecks@e93fa5de
+C derive_file_001@e93fa5de
 A check main.nomi
 E 0
 N 0
@@ -43,7 +43,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveFromJsonOnGenericTypesNeedsTheBound@f09d0e13
+C derive_file_002@f09d0e13
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 24 |     _p: Pair<Plain> = try Json.decode_as("{\"a\": 1, \"b\": 2}")
 T    |                           ^^^^
 T    = help: add `derive FromJson` to `Plain` or write an `impl FromJson for Plain` block
 T
-C TestDeriveMissingImplInAnImportedFileNamesThatFile@68256eb6
+C derive_file_003@68256eb6
 A check main.nomi
 E 1
 N 0

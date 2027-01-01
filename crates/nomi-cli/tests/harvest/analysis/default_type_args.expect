@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestDefaultTypeArgs_BareNameIsTheDefault@5701bfe3
+C default_type_args_001@5701bfe3
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 9 |     _ = tag(numbered)
 T   |             ^^^^^^^^
 T
-C TestDefaultTypeArgs_MisusesAreRefused@40208090
+C default_type_args_002@40208090
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T   |
 T 1 | struct Bad<A, B = List<A>>
 T   |               ^
 T
-C TestDefaultTypeArgs_MisusesAreRefused@467eab39
+C default_type_args_003@467eab39
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T   |
 T 6 | fn g(p: Pair<Int, Int, Int>) -> Pair<Int>
 T   |         ^^^^
 T
-C TestDefaultTypeArgs_MisusesAreRefused@a754d35a
+C default_type_args_004@a754d35a
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T   |
 T 1 | fn f<T = Int>(x: T) -> T
 T   |      ^
 T
-C TestDefaultTypeArgs_MisusesAreRefused@ff23f6d9
+C default_type_args_005@ff23f6d9
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T   |
 T 6 | fn g(p: Pair) -> Pair
 T   |                  ^^^^
 T
-C TestDefaultTypeArgs_UsesFromAnotherFileTakeTheDefault@df3f0193
+C default_type_args_006@df3f0193
 A check main.nomi
 E 0
 N 0

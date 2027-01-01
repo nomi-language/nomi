@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestUnsolvedTypeArg_AGenericLiteralWithAnOpenArgumentRuns@f05d4f01
+C unsolvedtypearg_001@f05d4f01
 A run main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ T Empty
 T Empty
 T Tag{n: 3}
 T
-C TestUnsolvedTypeArg_ASiblingGenericCallRuns@be47ff09
+C unsolvedtypearg_002@be47ff09
 A run main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ T False
 T none
 T 4
 T
-C TestUnsolvedTypeArg_AnInstanceAtUnitRuns@73090e28
+C unsolvedtypearg_003@73090e28
 A run main.nomi
 E 0
 N 0

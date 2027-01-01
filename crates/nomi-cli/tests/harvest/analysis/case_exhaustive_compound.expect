@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestCaseExhaustive_CompoundScrutineesAccepted@10a6a4fa
+C case_exhaustive_compound_001@10a6a4fa
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@11e3ffa7
+C case_exhaustive_compound_002@11e3ffa7
 A check main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@288ecbf8
+C case_exhaustive_compound_003@288ecbf8
 A check main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@310e7c6b
+C case_exhaustive_compound_004@310e7c6b
 A check main.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T 23 |     [None, ..rest] -> 0
 T    |              ^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@3d41525b
+C case_exhaustive_compound_005@3d41525b
 A check main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@562e181b
+C case_exhaustive_compound_006@562e181b
 A check main.nomi
 E 0
 N 0
@@ -220,7 +220,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@651e2887
+C case_exhaustive_compound_007@651e2887
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@6a87af75
+C case_exhaustive_compound_008@6a87af75
 A check main.nomi
 E 1
 N 0
@@ -300,7 +300,7 @@ T 22 |     {name:, value: None} -> 0
 T    |      ^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@7819cdd4
+C case_exhaustive_compound_009@7819cdd4
 A check main.nomi
 E 0
 N 0
@@ -332,7 +332,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@8c750324
+C case_exhaustive_compound_010@8c750324
 A check main.nomi
 E 0
 N 0
@@ -367,7 +367,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@cc38033f
+C case_exhaustive_compound_011@cc38033f
 A check main.nomi
 E 0
 N 0
@@ -400,7 +400,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@f08d4dd2
+C case_exhaustive_compound_012@f08d4dd2
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T 23 |     [a, b, ..rest] -> a + b
 T    |              ^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCaseExhaustive_CompoundScrutineesAccepted@ffc0fa05
+C case_exhaustive_compound_013@ffc0fa05
 A check main.nomi
 E 1
 N 0
@@ -479,7 +479,7 @@ T 22 |     [h, ..t] -> h
 T    |           ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@076850b5
+C case_exhaustive_compound_014@076850b5
 A check main.nomi
 E 1
 N 0
@@ -516,7 +516,7 @@ T    |
 T 20 |   case m
 T    |   ^^^^^^
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@2aa1a5c3
+C case_exhaustive_compound_015@2aa1a5c3
 A check main.nomi
 E 1
 N 0
@@ -553,7 +553,7 @@ T    |
 T 20 |   case (a, b)
 T    |   ^^^^^^^^^^^
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@2d2b98d4
+C case_exhaustive_compound_016@2d2b98d4
 A check main.nomi
 E 1
 N 0
@@ -592,7 +592,7 @@ T 20 |   case xs
 T    |   ^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@472a9f26
+C case_exhaustive_compound_017@472a9f26
 A check main.nomi
 E 1
 N 0
@@ -638,7 +638,7 @@ T 20 |   case xs
 T    |   ^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@528d785d
+C case_exhaustive_compound_018@528d785d
 A check main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T 20 |   case (a, b)
 T    |   ^^^^^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@631b9835
+C case_exhaustive_compound_019@631b9835
 A check main.nomi
 E 1
 N 0
@@ -732,7 +732,7 @@ T 20 |   case (s, b)
 T    |   ^^^^^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@7aa25607
+C case_exhaustive_compound_020@7aa25607
 A check main.nomi
 E 1
 N 0
@@ -777,7 +777,7 @@ T 20 |   case xs
 T    |   ^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@a9e7fe77
+C case_exhaustive_compound_021@a9e7fe77
 A check main.nomi
 E 1
 N 0
@@ -815,7 +815,7 @@ T 20 |   case w
 T    |   ^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@dd45c627
+C case_exhaustive_compound_022@dd45c627
 A check main.nomi
 E 1
 N 0
@@ -860,7 +860,7 @@ T 20 |   case s
 T    |   ^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@df12b691
+C case_exhaustive_compound_023@df12b691
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T 20 |   case (a, n)
 T    |   ^^^^^^^^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@ea8c1b31
+C case_exhaustive_compound_024@ea8c1b31
 A check main.nomi
 E 1
 N 0
@@ -936,7 +936,7 @@ T    |
 T 20 |   case p
 T    |   ^^^^^^
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@fe639e56
+C case_exhaustive_compound_025@fe639e56
 A check main.nomi
 E 1
 N 0
@@ -973,7 +973,7 @@ T    |
 T 20 |   case (n, n)
 T    |   ^^^^^^^^^^^
 T
-C TestCaseExhaustive_CompoundScrutineesRejected@ff49c1a5
+C case_exhaustive_compound_026@ff49c1a5
 A check main.nomi
 E 1
 N 0
@@ -1012,7 +1012,7 @@ T 20 |   (Some(a), Some(b)) = p else
 T    |                          ^^^^
 T    = help: add an arm for the missing value, or a `_` arm
 T
-C TestPatternBinding_TupleOfIrrefutablePartsNeedsNoElse@4fed66d1
+C case_exhaustive_compound_027@4fed66d1
 A check main.nomi
 E 0
 N 0

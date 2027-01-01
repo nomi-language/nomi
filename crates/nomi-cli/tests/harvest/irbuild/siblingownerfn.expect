@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 1
 failing 0
-C TestSiblingOwnerFn_CallsReachTheDeclaringFile@3b62109b
+C siblingownerfn_001@3b62109b
 A test --all --timeout 0 calls_test.nomi
 E 0
 N 1
@@ -105,7 +105,7 @@ S
 T ok calls_test.nomi :: owner functions of another file's generic type
 T test result: ok. 1 passed, 0 failed
 T
-C TestSiblingOwnerFn_CallsReachTheDeclaringFile@83b9d8d8
+C siblingownerfn_002@83b9d8d8
 A run main.nomi
 E 0
 N 0

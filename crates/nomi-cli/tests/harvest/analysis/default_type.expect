@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestDefaultType_BlockLocalStructField@f670221b
+C default_type_001@f670221b
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestDefaultType_DeriveFromJsonNeedsWrittenType@6bb3f5a0
+C default_type_002@6bb3f5a0
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 4 |     port = 8080
 T   |     ^^^^
 T   = help: write its type: `port: T = 8080`
 T
-C TestDefaultType_FieldTypeIsReadFromAnotherFile@bde23494
+C default_type_003@bde23494
 A check main.nomi
 E 0
 N 0
@@ -99,7 +99,7 @@ S
 S
 T ok main.nomi
 T
-C TestDefaultType_LambdaParamDefault@5e77b0f2
+C default_type_004@5e77b0f2
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T   |
 T 8 |     _ = apply(fn x = "a" -> 1)
 T   |                  ^
 T
-C TestDefaultType_ParamTypeIsReadFromAnotherFile@329b28f8
+C default_type_005@329b28f8
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T 10 | pub fn write(path: String, mode = Mode.Replace) -> Mode
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDefaultType_ParamTypeIsReadFromAnotherFile@a3236098
+C default_type_006@a3236098
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 10 | pub fn write(path: String, mode = Mode.Replace) -> Mode
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestDefaultType_PublicFieldExposingPrivateTypeIsRejected@91e05524
+C default_type_007@91e05524
 A check main.nomi
 E 1
 N 0
@@ -249,7 +249,7 @@ T   |
 T 6 |     s = Secret{v: 1}
 T   |     ^
 T
-C TestDefaultType_UndeterminedFieldIsRejected@f3de679a
+C default_type_008@f3de679a
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T 11 |     loop = Bad{}.loop
 T    |     ^^^^
 T    = help: write its type: `loop: T = Bad{}.loop`
 T
-C TestDefaultType_UndeterminedParamIsRefused@078cab26
+C default_type_009@078cab26
 A check main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T   |
 T 9 | pub fn leak(s = Secret{v: 1}) -> Int
 T   |             ^
 T
-C TestDefaultType_WrongUseOfInferredFieldIsRejected@b19298a4
+C default_type_010@b19298a4
 A check main.nomi
 E 1
 N 0

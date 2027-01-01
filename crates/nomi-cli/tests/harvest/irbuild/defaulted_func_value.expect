@@ -1,23 +1,23 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
 failing 0
-C TestVM_DefaultedFuncValue@cf6e5587
+C defaulted_func_value_001@cf6e5587
 A run defaulted_func_value.nomi
 E 0
 N 0
 H fe3cc58ef8e68f9cbf86a9e4798085613bd2359ffcaf7852746c84ed953bda0b
-S -- defaulted_func_value.nomi 1149 --
+S -- defaulted_func_value.nomi 1115 --
 S import std::io
 S
 S // A function with a defaulted parameter is used as a one-parameter function
 S // through a lambda, or named bare where a one-parameter function is
 S // expected; both leave the default to the call. Named bare anywhere else,
-S // it has both parameters (analysis/func_value_defaults.go).
+S // it has both parameters.
 S fn parse(s: String, strict: Bool = False) -> Option<Int>
 S     if strict and String.starts_with?(s, "+") then
 S         None

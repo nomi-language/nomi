@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@1f8b119e
+C field_default_001@1f8b119e
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@20c52486
+C field_default_002@20c52486
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@2ffaafdf
+C field_default_003@2ffaafdf
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@a4d3cf37
+C field_default_004@a4d3cf37
 A check main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@b4ed7242
+C field_default_005@b4ed7242
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@d1e4b642
+C field_default_006@d1e4b642
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@d53bd3bf
+C field_default_007@d53bd3bf
 A check main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_LeavesTheLegitimateFormsAlone@d73a3037
+C field_default_008@d73a3037
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestFieldDefault_RejectsAtTheDeclaration@788325dd
+C field_default_009@788325dd
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T 8 |   clock: Clock = NoClock{t: 7}
 T   |                  ^^^^^^^
 T   = help: write an `impl Clock for NoClock` block with `fn at(c: NoClock) -> Int`
 T
-C TestFieldDefault_RejectsAtTheDeclaration@8e00c40f
+C field_default_010@8e00c40f
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 2 |   items: List<T> = [1]
 T   |                    ^
 T
-C TestFieldDefault_RejectsAtTheDeclaration@93a99535
+C field_default_011@93a99535
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T   |
 T 3 |     v: Int = "bad"
 T   |              ^^^^^
 T
-C TestFieldDefault_RejectsAtTheDeclaration@a6e12b1e
+C field_default_012@a6e12b1e
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T 5 |   clock: Clock = 5
 T   |                  ^
 T   = help: write an `impl Clock for Int` block with `fn at(c: Int) -> Int`
 T
-C TestFieldDefault_RejectsAtTheDeclaration@ab49ce0f
+C field_default_013@ab49ce0f
 A check main.nomi
 E 1
 N 0
@@ -273,7 +273,7 @@ T   |
 T 2 |   port: Int = "not an int"
 T   |               ^^^^^^^^^^^^
 T
-C TestFieldDefault_RejectsAtTheDeclaration@ac2b2d53
+C field_default_014@ac2b2d53
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 2 |   v: T = 0
 T   |          ^
 T
-C TestFieldDefault_RejectsAtTheDeclaration@c0fef269
+C field_default_015@c0fef269
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T   |
 T 2 |   Active {since: Int = "bad"}
 T   |                        ^^^^^
 T
-C TestFieldDefault_RejectsAtTheDeclaration@ed238a58
+C field_default_016@ed238a58
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 71
 declared-cases 0
 failing 0
-C TestNonEmptyBinding_APublicOnceCrossesAsItsType@116ef65a
+C nonempty_binding_001@116ef65a
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 15 |     _ = label(blank)
 T    |               ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_AStringsType@f700d0bb
+C nonempty_binding_002@f700d0bb
 A check main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@04b7201e
+C nonempty_binding_003@04b7201e
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@1bee7131
+C nonempty_binding_004@1bee7131
 A check main.nomi
 E 0
 N 0
@@ -194,7 +194,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@236661ad
+C nonempty_binding_005@236661ad
 A check main.nomi
 E 0
 N 0
@@ -256,7 +256,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@412bf94e
+C nonempty_binding_006@412bf94e
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@55afd93c
+C nonempty_binding_007@55afd93c
 A check main.nomi
 E 0
 N 0
@@ -375,7 +375,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@59049775
+C nonempty_binding_008@59049775
 A check main.nomi
 E 0
 N 0
@@ -434,7 +434,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@6727a2b6
+C nonempty_binding_009@6727a2b6
 A check main.nomi
 E 0
 N 0
@@ -496,7 +496,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@739803b9
+C nonempty_binding_010@739803b9
 A check main.nomi
 E 0
 N 0
@@ -555,7 +555,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@7bcfa677
+C nonempty_binding_011@7bcfa677
 A check main.nomi
 E 0
 N 0
@@ -614,7 +614,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@7f3c25fc
+C nonempty_binding_012@7f3c25fc
 A check main.nomi
 E 0
 N 0
@@ -673,7 +673,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@82206569
+C nonempty_binding_013@82206569
 A check main.nomi
 E 0
 N 0
@@ -733,7 +733,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@9147918b
+C nonempty_binding_014@9147918b
 A check main.nomi
 E 0
 N 0
@@ -792,7 +792,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@9b8b746b
+C nonempty_binding_015@9b8b746b
 A check main.nomi
 E 0
 N 0
@@ -851,7 +851,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@a1decc93
+C nonempty_binding_016@a1decc93
 A check main.nomi
 E 0
 N 0
@@ -911,7 +911,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@a6f67297
+C nonempty_binding_017@a6f67297
 A check main.nomi
 E 0
 N 0
@@ -970,7 +970,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@c64c4ca5
+C nonempty_binding_018@c64c4ca5
 A check main.nomi
 E 0
 N 0
@@ -1029,7 +1029,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@c830de64
+C nonempty_binding_019@c830de64
 A check main.nomi
 E 0
 N 0
@@ -1088,7 +1088,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@d0affc3c
+C nonempty_binding_020@d0affc3c
 A check main.nomi
 E 0
 N 0
@@ -1146,7 +1146,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@d14d9b3b
+C nonempty_binding_021@d14d9b3b
 A check main.nomi
 E 0
 N 0
@@ -1204,7 +1204,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@e8a69ab5
+C nonempty_binding_022@e8a69ab5
 A check main.nomi
 E 0
 N 0
@@ -1262,7 +1262,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@ed95d67e
+C nonempty_binding_023@ed95d67e
 A check main.nomi
 E 0
 N 0
@@ -1321,7 +1321,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Accepted@f7127d38
+C nonempty_binding_024@f7127d38
 A check main.nomi
 E 0
 N 0
@@ -1380,7 +1380,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@0d34e81c
+C nonempty_binding_025@0d34e81c
 A check main.nomi
 E 1
 N 0
@@ -1444,7 +1444,7 @@ T 47 |     pos(List.length(xs))
 T    |         ^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Lengths@35685f9c
+C nonempty_binding_026@35685f9c
 A check main.nomi
 E 1
 N 0
@@ -1514,7 +1514,7 @@ T 47 |     pos(List.length([..xs]))
 T    |         ^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Lengths@377f625b
+C nonempty_binding_027@377f625b
 A check main.nomi
 E 0
 N 0
@@ -1574,7 +1574,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@3a77a6aa
+C nonempty_binding_028@3a77a6aa
 A check main.nomi
 E 0
 N 0
@@ -1632,7 +1632,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@5854a68e
+C nonempty_binding_029@5854a68e
 A check main.nomi
 E 0
 N 0
@@ -1691,7 +1691,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@86e623d5
+C nonempty_binding_030@86e623d5
 A check main.nomi
 E 0
 N 0
@@ -1750,7 +1750,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@874ccb98
+C nonempty_binding_031@874ccb98
 A check main.nomi
 E 0
 N 0
@@ -1808,7 +1808,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@937bc55e
+C nonempty_binding_032@937bc55e
 A check main.nomi
 E 0
 N 0
@@ -1867,7 +1867,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@93c09fbc
+C nonempty_binding_033@93c09fbc
 A check main.nomi
 E 1
 N 0
@@ -1932,7 +1932,7 @@ T 48 |     pos(List.length(local))
 T    |         ^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Lengths@94bb6500
+C nonempty_binding_034@94bb6500
 A check main.nomi
 E 0
 N 0
@@ -1991,7 +1991,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@ba42fae2
+C nonempty_binding_035@ba42fae2
 A check main.nomi
 E 1
 N 0
@@ -2056,7 +2056,7 @@ T 48 |     pos(List.length(local))
 T    |         ^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Lengths@c0bf98d7
+C nonempty_binding_036@c0bf98d7
 A check main.nomi
 E 0
 N 0
@@ -2115,7 +2115,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Lengths@cadf27c9
+C nonempty_binding_037@cadf27c9
 A check main.nomi
 E 0
 N 0
@@ -2174,7 +2174,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Rejected@07cc0a87
+C nonempty_binding_038@07cc0a87
 A check main.nomi
 E 1
 N 0
@@ -2240,7 +2240,7 @@ T 47 |     first_of(none)
 T    |              ^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@1b512929
+C nonempty_binding_039@1b512929
 A check main.nomi
 E 1
 N 0
@@ -2307,7 +2307,7 @@ T 48 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@27ee54ea
+C nonempty_binding_040@27ee54ea
 A check main.nomi
 E 1
 N 0
@@ -2374,7 +2374,7 @@ T 48 |     head(local)
 T    |          ^^^^^
 T    = help: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@2e88ffab
+C nonempty_binding_041@2e88ffab
 A check main.nomi
 E 1
 N 0
@@ -2444,7 +2444,7 @@ T 51 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@34a58eda
+C nonempty_binding_042@34a58eda
 A check main.nomi
 E 1
 N 0
@@ -2511,7 +2511,7 @@ T 48 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@5ef952e0
+C nonempty_binding_043@5ef952e0
 A check main.nomi
 E 1
 N 0
@@ -2583,7 +2583,7 @@ T 50 |         first_of(local)
 T    |                  ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@8ba001fe
+C nonempty_binding_044@8ba001fe
 A check main.nomi
 E 1
 N 0
@@ -2650,7 +2650,7 @@ T 48 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@931179d5
+C nonempty_binding_045@931179d5
 A check main.nomi
 E 1
 N 0
@@ -2717,7 +2717,7 @@ T 48 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@96c9dd20
+C nonempty_binding_046@96c9dd20
 A check main.nomi
 E 1
 N 0
@@ -2784,7 +2784,7 @@ T 48 |     pos(n)
 T    |         ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@971cc9a3
+C nonempty_binding_047@971cc9a3
 A check main.nomi
 E 1
 N 0
@@ -2850,7 +2850,7 @@ T 47 |     first_of([..xs, ..xs])
 T    |              ^
 T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<Int>>`
 T
-C TestNonEmptyBinding_Rejected@99fe04f8
+C nonempty_binding_048@99fe04f8
 A check main.nomi
 E 1
 N 0
@@ -2918,7 +2918,7 @@ T 49 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@c71dd2b5
+C nonempty_binding_049@c71dd2b5
 A check main.nomi
 E 1
 N 0
@@ -2984,7 +2984,7 @@ T    |
 T 48 |     positive(local)
 T    |              ^^^^^
 T
-C TestNonEmptyBinding_Rejected@d476d281
+C nonempty_binding_050@d476d281
 A check main.nomi
 E 1
 N 0
@@ -3051,7 +3051,7 @@ T 48 |     first_of(local)
 T    |              ^^^^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@ef86c02f
+C nonempty_binding_051@ef86c02f
 A check main.nomi
 E 1
 N 0
@@ -3117,7 +3117,7 @@ T 47 |     first_of(xs)
 T    |              ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNonEmptyBinding_Rejected@fc0c8644
+C nonempty_binding_052@fc0c8644
 A check main.nomi
 E 1
 N 0
@@ -3184,7 +3184,7 @@ T 48 |     first_of([..a])
 T    |              ^
 T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<Int>>`
 T
-C TestNonEmptyBinding_Strings@0650e430
+C nonempty_binding_053@0650e430
 A check main.nomi
 E 0
 N 0
@@ -3244,7 +3244,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@3dbf8f69
+C nonempty_binding_054@3dbf8f69
 A check main.nomi
 E 0
 N 0
@@ -3304,7 +3304,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@413ea37f
+C nonempty_binding_055@413ea37f
 A check main.nomi
 E 0
 N 0
@@ -3363,7 +3363,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@4adab828
+C nonempty_binding_056@4adab828
 A check main.nomi
 E 0
 N 0
@@ -3422,7 +3422,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@5576e81c
+C nonempty_binding_057@5576e81c
 A check main.nomi
 E 0
 N 0
@@ -3484,7 +3484,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@652448ff
+C nonempty_binding_058@652448ff
 A check main.nomi
 E 0
 N 0
@@ -3542,7 +3542,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@a204512e
+C nonempty_binding_059@a204512e
 A check main.nomi
 E 1
 N 0
@@ -3607,7 +3607,7 @@ T 48 |     label(local)
 T    |           ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@a4630582
+C nonempty_binding_060@a4630582
 A check main.nomi
 E 1
 N 0
@@ -3672,7 +3672,7 @@ T 48 |     label(local)
 T    |           ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@a6f36805
+C nonempty_binding_061@a6f36805
 A check main.nomi
 E 1
 N 0
@@ -3737,7 +3737,7 @@ T 48 |     label(local)
 T    |           ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@a85b71cc
+C nonempty_binding_062@a85b71cc
 A check main.nomi
 E 1
 N 0
@@ -3802,7 +3802,7 @@ T 48 |     label(local)
 T    |           ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@b11baa8c
+C nonempty_binding_063@b11baa8c
 A check main.nomi
 E 0
 N 0
@@ -3861,7 +3861,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@d08488eb
+C nonempty_binding_064@d08488eb
 A check main.nomi
 E 0
 N 0
@@ -3919,7 +3919,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@d315afbb
+C nonempty_binding_065@d315afbb
 A check main.nomi
 E 0
 N 0
@@ -3978,7 +3978,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@de31f8bb
+C nonempty_binding_066@de31f8bb
 A check main.nomi
 E 1
 N 0
@@ -4043,7 +4043,7 @@ T 48 |     label(local)
 T    |           ^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@e704c4e5
+C nonempty_binding_067@e704c4e5
 A check main.nomi
 E 0
 N 0
@@ -4102,7 +4102,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_Strings@ead39380
+C nonempty_binding_068@ead39380
 A check main.nomi
 E 1
 N 0
@@ -4166,7 +4166,7 @@ T 47 |     label("${title}${title}")
 T    |           ^^^^^^^^^^^^^^^^^^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNonEmptyBinding_Strings@f0645685
+C nonempty_binding_069@f0645685
 A check main.nomi
 E 1
 N 0
@@ -4231,7 +4231,7 @@ T 48 |     pos(String.length(local))
 T    |         ^^^^^^^^^^^^^^^^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNonEmptyBinding_Strings@f71a8b67
+C nonempty_binding_070@f71a8b67
 A check main.nomi
 E 0
 N 0
@@ -4290,7 +4290,7 @@ S
 S
 T ok main.nomi
 T
-C TestNonEmptyBinding_TheTypeAValueHas@ce446691
+C nonempty_binding_071@ce446691
 A check main.nomi
 E 0
 N 0

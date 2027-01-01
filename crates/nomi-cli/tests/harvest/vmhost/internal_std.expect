@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 28
 declared-cases 0
 failing 0
-C TestInternalStd_AProgramCannotNameIt@0efd6db0
+C internal_std_001@0efd6db0
 A run main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T 4 |     _ = phrase.moment(1)
 T   |                ^^^^^^
 T   = help: `moment` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@1254d14d
+C internal_std_002@1254d14d
 A run main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 4 |     _ = phrase.money(1)
 T   |                      ^
 T
-C TestInternalStd_AProgramCannotNameIt@12db63f1
+C internal_std_003@12db63f1
 A run main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |
 T 4 |     _ = phrase.date(1)
 T   |                     ^
 T
-C TestInternalStd_AProgramCannotNameIt@1455c925
+C internal_std_004@1455c925
 A run main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |
 T 4 |     _ = phrase.noun(1)
 T   |                     ^
 T
-C TestInternalStd_AProgramCannotNameIt@153ca20c
+C internal_std_005@153ca20c
 A run main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T   |
 T 4 |     _ = phrase.time(1)
 T   |                     ^
 T
-C TestInternalStd_AProgramCannotNameIt@1ad7d9a2
+C internal_std_006@1ad7d9a2
 A run main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T 4 |     _ = Currency.iso("EUR")
 T   |                  ^^^
 T   = help: did you mean `Currency.iso?`?
 T
-C TestInternalStd_AProgramCannotNameIt@2a75a9f1
+C internal_std_007@2a75a9f1
 A run main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T 4 |     _ = phrase.localized_variant("A", 1)
 T   |                ^^^^^^^^^^^^^^^^^
 T   = help: `localized_variant` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@3f0593f7
+C internal_std_008@3f0593f7
 A run main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T   |
 T 4 |     _ = phrase.nested(1)
 T   |                       ^
 T
-C TestInternalStd_AProgramCannotNameIt@59e26632
+C internal_std_009@59e26632
 A run main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 4 |     _ = phrase.float(1.0)
 T   |                ^^^^^
 T   = help: `float` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@6c73d6f9
+C internal_std_010@6c73d6f9
 A run main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T 3 | fn f(a: phrase.Argument) -> Int
 T   |                ^^^^^^^^
 T   = help: `Argument` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@72684c42
+C internal_std_011@72684c42
 A run main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T 4 |     _ = phrase.decimal(1d)
 T   |                ^^^^^^^
 T   = help: `decimal` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@850fdbb6
+C internal_std_012@850fdbb6
 A run main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 4 |     _ = phrase.text("a")
 T   |                ^^^^
 T   = help: `text` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@906b63fd
+C internal_std_013@906b63fd
 A run main.nomi
 E 1
 N 0
@@ -318,7 +318,7 @@ T 4 |     _ = host.here()
 T   |              ^^^^
 T   = help: `here` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@9b9a9616
+C internal_std_014@9b9a9616
 A run main.nomi
 E 1
 N 0
@@ -339,7 +339,7 @@ T 4 |     _ = format.label
 T   |                ^^^^^
 T   = help: `label` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@9cc7de36
+C internal_std_015@9cc7de36
 A run main.nomi
 E 1
 N 0
@@ -357,7 +357,7 @@ T   |
 T 2 |     _ = Locale.genders(Locale"pl")
 T   |                ^^^^^^^
 T
-C TestInternalStd_AProgramCannotNameIt@cc5c8dd5
+C internal_std_016@cc5c8dd5
 A run main.nomi
 E 1
 N 0
@@ -378,7 +378,7 @@ T 4 |     _ = phrase.localized(1)
 T   |                ^^^^^^^^^
 T   = help: `localized` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@cd3de630
+C internal_std_017@cd3de630
 A run main.nomi
 E 1
 N 0
@@ -401,7 +401,7 @@ T 2 |     std::phrase::format.variant_name
 T   |                         ^^^^^^^^^^^^
 T   = help: `variant_name` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@d6b95661
+C internal_std_018@d6b95661
 A run main.nomi
 E 1
 N 0
@@ -422,7 +422,7 @@ T 4 |     _ = phrase.list(["a"])
 T   |                ^^^^
 T   = help: `list` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@df2f4984
+C internal_std_019@df2f4984
 A run main.nomi
 E 1
 N 0
@@ -443,7 +443,7 @@ T 4 |     _ = phrase.compiled("x", "t", [])
 T   |                ^^^^^^^^
 T   = help: `compiled` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@eb825a82
+C internal_std_020@eb825a82
 A run main.nomi
 E 1
 N 0
@@ -464,7 +464,7 @@ T 4 |     _ = phrase.integer(1)
 T   |                ^^^^^^^
 T   = help: `integer` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@ecdb9b5f
+C internal_std_021@ecdb9b5f
 A run main.nomi
 E 1
 N 0
@@ -487,7 +487,7 @@ T 2 |     std::phrase.integer
 T   |                 ^^^^^^^
 T   = help: `integer` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@ee79d376
+C internal_std_022@ee79d376
 A run main.nomi
 E 1
 N 0
@@ -508,7 +508,7 @@ T 4 |     _ = phrase.variant("A")
 T   |                ^^^^^^^
 T   = help: `variant` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@f08fd7ea
+C internal_std_023@f08fd7ea
 A run main.nomi
 E 1
 N 0
@@ -529,7 +529,7 @@ T 4 |     _ = phrase.compiled_noun("x", "t")
 T   |                ^^^^^^^^^^^^^
 T   = help: `compiled_noun` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@f6fd8dae
+C internal_std_024@f6fd8dae
 A run main.nomi
 E 1
 N 0
@@ -550,7 +550,7 @@ T 4 |     _ = std::http::host.default_client()
 T   |                         ^^^^^^^^^^^^^^
 T   = help: `default_client` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@fad53ff2
+C internal_std_025@fad53ff2
 A run main.nomi
 E 1
 N 0
@@ -571,7 +571,7 @@ T 1 | import std::phrase.compiled
 T   |                    ^^^^^^^^
 T   = help: `compiled` is not part of std's public surface
 T
-C TestInternalStd_AProgramCannotNameIt@fd4500c7
+C internal_std_026@fd4500c7
 A run main.nomi
 E 1
 N 0
@@ -589,7 +589,7 @@ T   |
 T 2 |     _ = Locale.cases(Locale"pl")
 T   |                ^^^^^
 T
-C TestInternalStd_TheHelpSaysItIsNotPublic@4070bdeb
+C internal_std_027@4070bdeb
 A run main.nomi
 E 1
 N 0
@@ -610,7 +610,7 @@ T 4 |     _ = host.default_client()
 T   |              ^^^^^^^^^^^^^^
 T   = help: `default_client` is not part of std's public surface
 T
-C TestInternalStd_TheHelpSaysItIsNotPublic@bfd1a1f6
+C internal_std_028@bfd1a1f6
 A run main.nomi
 E 1
 N 0

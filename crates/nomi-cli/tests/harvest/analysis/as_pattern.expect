@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestAsPattern_Errors@80d96758
+C as_pattern_001@80d96758
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 25 |         Some(n) as n -> 0
 T    |                    ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestAsPattern_Errors@91782027
+C as_pattern_002@91782027
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T    |
 T 25 |         Some(n) as a as b -> n + Option.with_default(a, 0) + Option.with_default(b, 0)
 T    |                         ^
 T
-C TestAsPattern_Errors@db2ba3ce
+C as_pattern_003@db2ba3ce
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T    |
 T 25 |         Some(n) as nOK -> n + Option.with_default(nOK, 0)
 T    |                    ^^^
 T
-C TestAsPattern_Errors@f49f1f86
+C as_pattern_004@f49f1f86
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T    |
 T 25 |         n as whole -> Option.with_default(whole, 0) + Option.with_default(n, 0)
 T    |              ^^^^^
 T
-C TestAsPattern_Errors@f6e2d6c7
+C as_pattern_005@f6e2d6c7
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T    |
 T 25 |         _ as whole -> Option.with_default(whole, 0)
 T    |              ^^^^^
 T
-C TestAsPattern_ExhaustivenessSeesThroughTheName@50fb04c1
+C as_pattern_006@50fb04c1
 A check main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T ok main.nomi
 T
-C TestAsPattern_ExhaustivenessSeesThroughTheName@c398f591
+C as_pattern_007@c398f591
 A check main.nomi
 E 1
 N 0
@@ -314,7 +314,7 @@ T 24 |     case m
 T    |     ^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestAsPattern_FallbackBindsTheNameInsideThePayload@84caf6d3
+C as_pattern_008@84caf6d3
 A check main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S
 S
 T ok main.nomi
 T
-C TestAsPattern_NameHasTheTypeOfItsPosition@5ab8c744
+C as_pattern_009@5ab8c744
 A check main.nomi
 E 0
 N 0
@@ -425,7 +425,7 @@ S
 S
 T ok main.nomi
 T
-C TestAsPattern_RefutabilityIsThePatterns@269af4db
+C as_pattern_010@269af4db
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T    |
 T 23 | fn f(Some(n) as whole: Option<Int>) -> Int
 T    |      ^^^^
 T
-C TestAsPattern_RefutabilityIsThePatterns@3a6a9e5d
+C as_pattern_011@3a6a9e5d
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T    |
 T 24 |     Some(n) as whole = m
 T    |     ^^^^
 T
-C TestAsPattern_RefutabilityIsThePatterns@3a74ddd1
+C as_pattern_012@3a74ddd1
 A check main.nomi
 E 1
 N 0
@@ -549,7 +549,7 @@ T    |
 T 25 |         0
 T    |         ^
 T
-C TestAsPattern_RefutabilityIsThePatterns@7ca987c4
+C as_pattern_013@7ca987c4
 A check main.nomi
 E 1
 N 0
@@ -592,7 +592,7 @@ T    |
 T 24 |     (a, b) as p = pair else
 T    |                        ^^^^
 T
-C TestAsPattern_RefutabilityIsThePatterns@f8728d3f
+C as_pattern_014@f8728d3f
 A check main.nomi
 E 1
 N 0

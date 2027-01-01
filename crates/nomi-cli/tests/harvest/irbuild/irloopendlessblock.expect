@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 2
 failing 1
-C TestIRLoopEndless_BlockEndingInALoop@0e259397
+C irloopendlessblock_001@0e259397
 A run main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T if branch
 T --- stderr ---
 T line 20: `NonZeroInt.option_from(y - y)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@842cc597
+C irloopendlessblock_002@842cc597
 A run main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T operand
 T --- stderr ---
 T line 33: `NonZeroInt.option_from(n - 1)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@889ac508
+C irloopendlessblock_003@889ac508
 A run main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T again
 T --- stderr ---
 T line 12: `NonZeroInt.option_from(zero)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@a575a540
+C irloopendlessblock_004@a575a540
 A run main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T arm 0
 T --- stderr ---
 T line 9: `NonZeroInt.option_from(n - 1)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@a87dba50
+C irloopendlessblock_005@a87dba50
 A run main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T lambda loop
 T --- stderr ---
 T line 10: `NonZeroInt.option_from(zero)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@e9fde74c
+C irloopendlessblock_006@e9fde74c
 A run main.nomi
 E 1
 N 0
@@ -249,7 +249,7 @@ T inner block
 T --- stderr ---
 T line 9: `NonZeroInt.option_from(n - 1)` found nothing
 T
-C TestIRLoopEndless_BlockEndingInALoop@ff5a939b
+C irloopendlessblock_007@ff5a939b
 A run main.nomi
 E 1
 N 0
@@ -283,7 +283,7 @@ T tail block
 T --- stderr ---
 T line 7: `NonZeroInt.option_from(n - 1)` found nothing
 T
-C TestIRLoopEndless_TestBodyBlocks@cb36162f
+C irloopendlessblock_008@cb36162f
 A test --all --timeout 0 endless_block_test.nomi
 E 1
 N 2

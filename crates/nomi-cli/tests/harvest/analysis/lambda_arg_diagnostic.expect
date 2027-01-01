@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestLambdaArgDiagnostic_ReportedOnce@39344ae9
+C lambda_arg_diagnostic_001@39344ae9
 A check main.nomi
 E 1
 N 0
@@ -28,7 +28,7 @@ T   |
 T 6 |     apply(1, fn n -> n + nope)
 T   |                          ^^^^
 T
-C TestLambdaArgDiagnostic_ReportedOnce@e46f62fa
+C lambda_arg_diagnostic_002@e46f62fa
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 2 |     Iter.count(Iter.filter([1, 2, 3], fn x -> x > nope))
 T   |                                                   ^^^^
 T
-C TestLambdaArgDiagnostic_ReportedOnce@fbf271e5
+C lambda_arg_diagnostic_003@fbf271e5
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T 4 |     |> then fn xs -> xs |> Iter.filter(fn x -> x > Iter.count(xs) - limit)
 T   |                                                               ^^
 T   = help: write the body below `then fn xs ->`, closed by `end`, to keep the pipe inside it
 T
-C TestLambdaArgDiagnostic_ValidNestedCallAccepted@2889f053
+C lambda_arg_diagnostic_004@2889f053
 A check main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaBodyDiagnostic_FunctionBodyLambdaInfersParams@f30e68d7
+C lambda_arg_diagnostic_005@f30e68d7
 A check main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@1df5b53b
+C lambda_arg_diagnostic_006@1df5b53b
 A check main.nomi
 E 1
 N 0
@@ -121,7 +121,7 @@ T    |
 T 10 |     Option.map(Some(1), fn n -> n + nope)
 T    |                                     ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@1ec09465
+C lambda_arg_diagnostic_007@1ec09465
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T    |
 T 11 |         fn n -> n + nope
 T    |                     ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@32ddae55
+C lambda_arg_diagnostic_008@32ddae55
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T    |
 T 10 |     apply(1, fn n -> apply(n, fn m -> m + nope))
 T    |                                           ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@35df0c95
+C lambda_arg_diagnostic_009@35df0c95
 A check main.nomi
 E 1
 N 0
@@ -202,7 +202,7 @@ T    |
 T 10 |     apply(1, fn n -> n + nope)
 T    |                          ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@398e0173
+C lambda_arg_diagnostic_010@398e0173
 A check main.nomi
 E 1
 N 0
@@ -228,7 +228,7 @@ T    |
 T 10 |     fn n: Int -> n + nope
 T    |                      ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@850cefe1
+C lambda_arg_diagnostic_011@850cefe1
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T    |
 T 10 |     plain(1, fn n -> n + nope)
 T    |                          ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@b1951cfc
+C lambda_arg_diagnostic_012@b1951cfc
 A check main.nomi
 E 1
 N 0
@@ -281,7 +281,7 @@ T    |
 T 10 |     g: (Int) -> Int = fn n -> n + nope
 T    |                                   ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@d4174aa1
+C lambda_arg_diagnostic_013@d4174aa1
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T    |
 T 10 |     fn n -> n + nope
 T    |                 ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@d7b2d010
+C lambda_arg_diagnostic_014@d7b2d010
 A check main.nomi
 E 1
 N 0
@@ -333,7 +333,7 @@ T    |
 T 10 |     1 |> then fn n -> n + nope
 T    |                           ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@e60b2873
+C lambda_arg_diagnostic_015@e60b2873
 A check main.nomi
 E 1
 N 0
@@ -360,7 +360,7 @@ T 10 |     fn _n -> _
 T    |              ^
 T    = help: as a hole, it stands for a value of type `Int`
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@ed669dac
+C lambda_arg_diagnostic_016@ed669dac
 A check main.nomi
 E 1
 N 0
@@ -386,7 +386,7 @@ T    |
 T 10 |     Iter.map([1, 2], fn n -> n + nope) |> Iter.to_list()
 T    |                                  ^^^^
 T
-C TestLambdaBodyDiagnostic_ReportedOnce@ffb233fe
+C lambda_arg_diagnostic_017@ffb233fe
 A check main.nomi
 E 1
 N 0

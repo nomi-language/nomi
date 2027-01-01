@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 1
 failing 0
-C TestIRGenericNestedFn_Runs@260ac140
+C nestedgenericfn_001@260ac140
 A run entry.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ T [Some(1), Some(1)]
 T 2
 T 1
 T
-C TestIRGenericNestedFn_Runs@8391e930
+C nestedgenericfn_002@8391e930
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 1

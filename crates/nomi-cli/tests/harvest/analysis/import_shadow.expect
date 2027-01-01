@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestImportShadow_ABoundNameCallsItsFieldNotTheModule@08dade05
+C import_shadow_001@08dade05
 A check main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T ok main.nomi
 T
-C TestImportShadow_ABoundNameCallsItsFieldNotTheModule@7d73829c
+C import_shadow_002@7d73829c
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestImportShadow_ABoundNameCallsItsFieldNotTheModule@a638ba7f
+C import_shadow_003@a638ba7f
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestImportShadow_ABoundNameCallsItsFieldNotTheModule@af69dedc
+C import_shadow_004@af69dedc
 A check main.nomi
 E 0
 N 0
@@ -160,7 +160,7 @@ S
 S
 T ok main.nomi
 T
-C TestImportShadow_ABoundNameCallsItsFieldNotTheModule@e0cfcf9f
+C import_shadow_005@e0cfcf9f
 A check main.nomi
 E 0
 N 0
@@ -200,7 +200,7 @@ S
 S
 T ok main.nomi
 T
-C TestModuleScope_DeclarationOrderDoesNotDecideTheWinner@d2fc5c01
+C import_shadow_006@d2fc5c01
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T   |
 T 5 | import std::json.{ToJson}
 T   |        ^^^
 T
-C TestModuleScope_DeclarationOrderDoesNotDecideTheWinner@ec41e377
+C import_shadow_007@ec41e377
 A check main.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T   |
 T 1 | import std::json.{ToJson}
 T   |                   ^^^^^^
 T
-C TestModuleScope_ExplicitPreludeReimportStaysLegal@5841dd40
+C import_shadow_008@5841dd40
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T   |
 T 1 | import std::option.{Option}
 T   |                     ^^^^^^
 T
-C TestModuleScope_ExplicitPreludeReimportStaysLegal@741c7336
+C import_shadow_009@741c7336
 A check main.nomi
 E 1
 N 0
@@ -302,7 +302,7 @@ T   |
 T 1 | import std::display.{Display}
 T   |                      ^^^^^^^
 T
-C TestModuleScope_ImportOnADeclaredNameIsReported@61e046c5
+C import_shadow_010@61e046c5
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T   |
 T 1 | import std::json.{ToJson}
 T   |                   ^^^^^^
 T
-C TestModuleScope_ImportOnADeclaredNameIsReported@a47446cf
+C import_shadow_011@a47446cf
 A check main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T   |
 T 1 | import std::json.{ToJson}
 T   |                   ^^^^^^
 T
-C TestModuleScope_ImportOnADeclaredNameIsReported@e87a688d
+C import_shadow_012@e87a688d
 A check main.nomi
 E 1
 N 0
@@ -392,7 +392,7 @@ T   |
 T 3 | pub fn ToJson() -> Int
 T   |        ^^^^^^
 T
-C TestModuleScope_SynthesizedPreludeImportIsNotReported@64f85f24
+C import_shadow_013@64f85f24
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T   |
 T 1 | pub struct Option
 T   |            ^^^^^^
 T
-C TestModuleScope_TwoSelectiveImportsStillLastWins@1b2ae279
+C import_shadow_014@1b2ae279
 A check main.nomi
 E 1
 N 0

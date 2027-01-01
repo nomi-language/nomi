@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
@@ -116,7 +116,7 @@ A run codepoint.nomi
 E 0
 N 0
 H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
-S -- codepoint.nomi 9530 --
+S -- codepoint.nomi 9510 --
 S // `std/code_points.Codepoint` as an ANCHORED stdlib opaque newtype: the whole
 S // Nomi-bodied surface plus the rt externs over it.
 S //
@@ -129,8 +129,8 @@ S // are rt functions.
 S //
 S // So the fixture is strong for the lowering (a wrong opaque width, a lost
 S // nominal identity, a dropped `Option` are all visible) and says nothing about
-S // the rt functions beyond the inputs named below. That is why
-S // codepoint_test.go checks the rt side's widths directly.
+S // the rt functions beyond the inputs named below: the widths on the rt side
+S // are no part of this case.
 S //
 S // # Why every Codepoint arrives inside an `Option`
 S //
@@ -274,7 +274,7 @@ S     io.print(show_int(to_int_of(1_114_111)))
 S     io.print(show_int(to_int_of(1_114_112)))
 S     io.print(show_int(to_int_of(-1)))
 S     // The UTF-16 surrogate block D800..DFFF holds no Unicode scalar value, and
-S     // Go's `string(rune(0xD800))` is "\uFFFD" — so admitting one would make
+S     // writing one as UTF-8 gives "\uFFFD" — so admitting one would make
 S     // `Codepoint.to_string` answer the replacement character for a value the type
 S     // claims to hold. Both edges of the block and both neighbors outside it.
 S     io.print(show_int(to_int_of(55_295)))

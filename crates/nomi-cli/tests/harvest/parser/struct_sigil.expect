@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestStructSigil_ALineStartIsANewStatement@0b5476ba
+C struct_sigil_001@0b5476ba
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 3 |     {y: 1}
 T   |     ^^^^^^
 T
-C TestStructSigil_EachPositionParses@1a67090c
+C struct_sigil_002@1a67090c
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T 2 |     r = 1..begin
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestStructSigil_EachPositionParses@4093b45f
+C struct_sigil_003@4093b45f
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructSigil_EachPositionParses@88a2b91f
+C struct_sigil_004@88a2b91f
 A check main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructSigil_EachPositionParses@ad1df2c3
+C struct_sigil_005@ad1df2c3
 A check main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T   |
 T 1 | import std::io.{self, print}
 T   |                 ^^^^
 T
-C TestStructSigil_EachPositionParses@f061d7b8
+C struct_sigil_006@f061d7b8
 A check main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructSigil_EachPositionParses@fd145e1c
+C struct_sigil_007@fd145e1c
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T 4 |     {x:} = q
 T   |      ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestStructSigil_Refusals@27ff016d
+C struct_sigil_008@27ff016d
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T   |
 T 2 |     p = . {x: 1}
 T   |         ^
 T
-C TestStructSigil_Refusals@67af0e76
+C struct_sigil_009@67af0e76
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T   |
 T 1 | fn f(p: #{x: Int}) -> Int
 T   |         ^
 T
-C TestStructSigil_Refusals@8d75170a
+C struct_sigil_010@8d75170a
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T   |
 T 2 |     b = a.{x}
 T   |          ^
 T
-C TestStructSigil_Refusals@932f0547
+C struct_sigil_011@932f0547
 A check main.nomi
 E 1
 N 0
@@ -219,7 +219,7 @@ T   |
 T 2 |     p = #{x: 1}
 T   |         ^
 T
-C TestStructSigil_Refusals@d77d913c
+C struct_sigil_012@d77d913c
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 98
 declared-cases 0
 failing 0
-C TestNarrowing_ACallOfARuleOverTheParent@196e4a43
+C subtype_rule_call_001@196e4a43
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 14 |     if in_range?(n) and n > 0 then port(n) else 0
 T    |                                         ^
 T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
 T
-C TestNarrowing_ACallOfARuleOverTheParent@23a52ff2
+C subtype_rule_call_002@23a52ff2
 A check main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfARuleOverTheParent@28247bb8
+C subtype_rule_call_003@28247bb8
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T 14 |     if n >= 0 and in_range?(n) then port(n) else 0
 T    |                                          ^
 T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
 T
-C TestNarrowing_ACallOfARuleOverTheParent@43d2f019
+C subtype_rule_call_004@43d2f019
 A check main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfARuleOverTheParent@830fb498
+C subtype_rule_call_005@830fb498
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T 16 |         in_range?(n) -> port(n)
 T    |                              ^
 T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
 T
-C TestNarrowing_ACallOfARuleOverTheParent@a6a96ab1
+C subtype_rule_call_006@a6a96ab1
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 17 |         _ -> port(n)
 T    |                   ^
 T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
 T
-C TestNarrowing_ACallOfARuleOverTheParent@a82da780
+C subtype_rule_call_007@a82da780
 A check main.nomi
 E 0
 N 0
@@ -254,7 +254,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfARuleOverTheParent@b301bd7d
+C subtype_rule_call_008@b301bd7d
 A check main.nomi
 E 1
 N 0
@@ -297,7 +297,7 @@ T 19 |     port(n)
 T    |          ^
 T    = help: Port is a subtype of PositiveInt; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `in_range?` and `None` when not
 T
-C TestNarrowing_ACallOfARuleOverTheParent@d1764ee0
+C subtype_rule_call_009@d1764ee0
 A check main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@1eb4b225
+C subtype_rule_call_010@1eb4b225
 A check main.nomi
 E 1
 N 0
@@ -435,7 +435,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@26d3f060
+C subtype_rule_call_011@26d3f060
 A check main.nomi
 E 1
 N 0
@@ -545,7 +545,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@42988737
+C subtype_rule_call_012@42988737
 A check main.nomi
 E 1
 N 0
@@ -655,7 +655,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                              ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@44cb8a59
+C subtype_rule_call_013@44cb8a59
 A check main.nomi
 E 1
 N 0
@@ -765,7 +765,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@6da14801
+C subtype_rule_call_014@6da14801
 A check main.nomi
 E 1
 N 0
@@ -875,7 +875,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@8f7a2d14
+C subtype_rule_call_015@8f7a2d14
 A check main.nomi
 E 1
 N 0
@@ -988,7 +988,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@9bf94b7f
+C subtype_rule_call_016@9bf94b7f
 A check main.nomi
 E 1
 N 0
@@ -1098,7 +1098,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@a8d75229
+C subtype_rule_call_017@a8d75229
 A check main.nomi
 E 1
 N 0
@@ -1208,7 +1208,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@ae979907
+C subtype_rule_call_018@ae979907
 A check main.nomi
 E 1
 N 0
@@ -1319,7 +1319,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@af52e834
+C subtype_rule_call_019@af52e834
 A check main.nomi
 E 1
 N 0
@@ -1429,7 +1429,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@b650c059
+C subtype_rule_call_020@b650c059
 A check main.nomi
 E 1
 N 0
@@ -1539,7 +1539,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@ba5d6fbe
+C subtype_rule_call_021@ba5d6fbe
 A check main.nomi
 E 1
 N 0
@@ -1650,7 +1650,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@c2a5380f
+C subtype_rule_call_022@c2a5380f
 A check main.nomi
 E 1
 N 0
@@ -1760,7 +1760,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@d8c0104a
+C subtype_rule_call_023@d8c0104a
 A check main.nomi
 E 1
 N 0
@@ -1870,7 +1870,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@db864dbc
+C subtype_rule_call_024@db864dbc
 A check main.nomi
 E 1
 N 0
@@ -1983,7 +1983,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@dfd56944
+C subtype_rule_call_025@dfd56944
 A check main.nomi
 E 1
 N 0
@@ -2094,7 +2094,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@e10f3bc1
+C subtype_rule_call_026@e10f3bc1
 A check main.nomi
 E 1
 N 0
@@ -2204,7 +2204,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleNarrowsToIt@fca1ec4e
+C subtype_rule_call_027@fca1ec4e
 A check main.nomi
 E 1
 N 0
@@ -2314,7 +2314,7 @@ T 78 | fn f(n: Int, p: PositiveInt, t: String, xs: List<Int>) -> Int
 T    |                                         ^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@0216562b
+C subtype_rule_call_028@0216562b
 A check main.nomi
 E 1
 N 0
@@ -2430,7 +2430,7 @@ T    |
 T 79 |     if even?(n) then written(n) else 0
 T    |                              ^
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@07e7cb53
+C subtype_rule_call_029@07e7cb53
 A check main.nomi
 E 1
 N 0
@@ -2546,7 +2546,7 @@ T    |
 T 79 |     if even?(n) then even_positive(n) else 0
 T    |                                    ^
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@081010ad
+C subtype_rule_call_030@081010ad
 A check main.nomi
 E 1
 N 0
@@ -2664,7 +2664,7 @@ T 80 |     if rule(n) then half(n) else 0
 T    |                          ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@68dd7162
+C subtype_rule_call_031@68dd7162
 A check main.nomi
 E 1
 N 0
@@ -2780,7 +2780,7 @@ T    |
 T 79 |     if lower?(t) then tag(t) else 0
 T    |                           ^
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@6d9d77ae
+C subtype_rule_call_032@6d9d77ae
 A check main.nomi
 E 1
 N 0
@@ -2897,7 +2897,7 @@ T 79 |     if even_too?(n) then half(n) else 0
 T    |                               ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@77fe8be3
+C subtype_rule_call_033@77fe8be3
 A check main.nomi
 E 1
 N 0
@@ -3015,7 +3015,7 @@ T 80 |     half(n)
 T    |          ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@806a9ab5
+C subtype_rule_call_034@806a9ab5
 A check main.nomi
 E 1
 N 0
@@ -3132,7 +3132,7 @@ T 79 |     if Int.remainder(n, 2) == 0 then half(n) else 0
 T    |                                           ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@b48a9e87
+C subtype_rule_call_035@b48a9e87
 A check main.nomi
 E 1
 N 0
@@ -3249,7 +3249,7 @@ T 79 |     if even?(n + 0) then half(n) else 0
 T    |                               ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@c2cc423f
+C subtype_rule_call_036@c2cc423f
 A check main.nomi
 E 1
 N 0
@@ -3366,7 +3366,7 @@ T 79 |     if even?(n) then 0 else half(n)
 T    |                                  ^
 T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@ca70818f
+C subtype_rule_call_037@ca70818f
 A check main.nomi
 E 1
 N 0
@@ -3482,7 +3482,7 @@ T    |
 T 79 |     if even?(n) and n > 0 then even_positive(n) else 0
 T    |                                              ^
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@f92ec31b
+C subtype_rule_call_038@f92ec31b
 A check main.nomi
 E 1
 N 0
@@ -3598,7 +3598,7 @@ T    |
 T 79 |     if n >= 0 and even?(n) then even_positive(n) else 0
 T    |                                               ^
 T
-C TestNarrowing_ACallOfASubtypesRuleProvesNoMore@ffa96306
+C subtype_rule_call_039@ffa96306
 A check main.nomi
 E 1
 N 0
@@ -3715,7 +3715,7 @@ T 79 |     if n > 0 or even?(n) then even_positive(n) else 0
 T    |                                             ^
 T    = help: EvenPositive is a subtype of PositiveInt; check the value with `EvenPositive.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@20d32e93
+C subtype_rule_call_040@20d32e93
 A check main.nomi
 E 0
 N 0
@@ -3762,7 +3762,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@29d27e5a
+C subtype_rule_call_041@29d27e5a
 A check main.nomi
 E 0
 N 0
@@ -3810,7 +3810,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@2db5383b
+C subtype_rule_call_042@2db5383b
 A check main.nomi
 E 1
 N 0
@@ -3845,7 +3845,7 @@ T   |
 T 3 | import checks.{Checked}
 T   |        ^^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@314103e7
+C subtype_rule_call_043@314103e7
 A check main.nomi
 E 1
 N 0
@@ -3897,7 +3897,7 @@ T   |
 T 5 |     if checks.email?(s) then mail.send(s) else 0
 T   |                                        ^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@444a1956
+C subtype_rule_call_044@444a1956
 A check main.nomi
 E 0
 N 0
@@ -3945,7 +3945,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@4509b79c
+C subtype_rule_call_045@4509b79c
 A check main.nomi
 E 1
 N 0
@@ -3997,7 +3997,7 @@ T   |
 T 2 | import mail.{self, Email}
 T   |                    ^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@57e552f6
+C subtype_rule_call_046@57e552f6
 A check main.nomi
 E 1
 N 0
@@ -4050,7 +4050,7 @@ T   |
 T 3 | import checks.{Checked}
 T   |                ^^^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@58c7ab4b
+C subtype_rule_call_047@58c7ab4b
 A check main.nomi
 E 1
 N 0
@@ -4091,7 +4091,7 @@ T   |
 T 3 | import front.{Email as Address}
 T   |                        ^^^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@69141df2
+C subtype_rule_call_048@69141df2
 A check main.nomi
 E 1
 N 0
@@ -4144,7 +4144,7 @@ T 5 |     if checks.looks_like_email?(s) then mail.send(s) + mail.send(e) else 0
 T   |                                                   ^
 T   = help: Email is a subtype of String; check the value with `Email.option_from(...)`, which is `Some` when it satisfies `checks.email?` and `None` when not
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@6acc8fbf
+C subtype_rule_call_049@6acc8fbf
 A check main.nomi
 E 1
 N 0
@@ -4172,7 +4172,7 @@ T 2 | import mail.{self, Email}
 T   |        ^^^^
 T   = help: did you mean 'main'?
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@6e4cae85
+C subtype_rule_call_050@6e4cae85
 A check main.nomi
 E 1
 N 0
@@ -4206,7 +4206,7 @@ T   |
 T 2 | import mail.{self, Email as Address}
 T   |                             ^^^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@803c52e5
+C subtype_rule_call_051@803c52e5
 A check main.nomi
 E 1
 N 0
@@ -4234,7 +4234,7 @@ T 2 | import mail.{self, Email}
 T   |        ^^^^
 T   = help: did you mean 'main'?
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@81f228ae
+C subtype_rule_call_052@81f228ae
 A check main.nomi
 E 1
 N 0
@@ -4262,7 +4262,7 @@ T 2 | import mail.{self, Email}
 T   |        ^^^^
 T   = help: did you mean 'main'?
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@82769fdc
+C subtype_rule_call_053@82769fdc
 A check main.nomi
 E 1
 N 0
@@ -4297,7 +4297,7 @@ T   |
 T 3 | import front.{Email}
 T   |        ^^^^^
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@91edb4a3
+C subtype_rule_call_054@91edb4a3
 A check main.nomi
 E 0
 N 0
@@ -4344,7 +4344,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@a5c98c7e
+C subtype_rule_call_055@a5c98c7e
 A check main.nomi
 E 1
 N 0
@@ -4372,7 +4372,7 @@ T 2 | import mail
 T   |        ^^^^
 T   = help: did you mean 'main'?
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@adda79e9
+C subtype_rule_call_056@adda79e9
 A check main.nomi
 E 1
 N 0
@@ -4400,7 +4400,7 @@ T 2 | import mail.{self, Email}
 T   |        ^^^^
 T   = help: did you mean 'main'?
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@c4a9bdfd
+C subtype_rule_call_057@c4a9bdfd
 A check main.nomi
 E 0
 N 0
@@ -4447,7 +4447,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfASubtypesRuleUsesItsImport@f5d241a9
+C subtype_rule_call_058@f5d241a9
 A check main.nomi
 E 1
 N 0
@@ -4499,7 +4499,7 @@ T   |
 T 2 | import mail.{self, Email}
 T   |                    ^^^^^
 T
-C TestNarrowing_ACallOfAnotherModulesRuleNarrows@22f2d261
+C subtype_rule_call_059@22f2d261
 A check main.nomi
 E 0
 N 0
@@ -4540,7 +4540,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfAnotherModulesRuleNarrows@adb40d90
+C subtype_rule_call_060@adb40d90
 A check main.nomi
 E 1
 N 0
@@ -4579,7 +4579,7 @@ T 5 |     if email?(s) then mail.send(s) else 0
 T   |                                 ^
 T   = help: Email is a subtype of String; check the value with `Email.option_from(...)`, which is `Some` when it satisfies `email?` and `None` when not
 T
-C TestNarrowing_ACallOfAnotherModulesRuleNarrows@dbd498c0
+C subtype_rule_call_061@dbd498c0
 A check main.nomi
 E 0
 N 0
@@ -4620,7 +4620,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfAnotherModulesRuleNarrows@de8638e5
+C subtype_rule_call_062@de8638e5
 A check main.nomi
 E 0
 N 0
@@ -4661,7 +4661,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_ACallOfAnotherModulesRuleNarrows@fc56fa13
+C subtype_rule_call_063@fc56fa13
 A check main.nomi
 E 0
 N 0
@@ -4702,7 +4702,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@06cde038
+C subtype_rule_call_064@06cde038
 A check main.nomi
 E 1
 N 0
@@ -4838,7 +4838,7 @@ T    |
 T 99 |     if n > 0 then if n |> even?() then tag(n) else 0 else 0
 T    |                                            ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@0f1dc1cd
+C subtype_rule_call_065@0f1dc1cd
 A check main.nomi
 E 1
 N 0
@@ -4974,7 +4974,7 @@ T    |
 T 99 |     if n >= 0 then if n != 0 then tag(n) else 0 else 0
 T    |                                       ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@2b291c56
+C subtype_rule_call_066@2b291c56
 A check main.nomi
 E 1
 N 0
@@ -5110,7 +5110,7 @@ T    |
 T 99 |     if n > 0 then if near?(n) then if even?(n) then tag(n) else 0 else 0 else 0
 T    |                                                         ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@387e88ae
+C subtype_rule_call_067@387e88ae
 A check main.nomi
 E 1
 N 0
@@ -5246,7 +5246,7 @@ T    |
 T 99 |     if even?(n) then if n > 0 then tag(n) else 0 else 0
 T    |                                        ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@48ba8daa
+C subtype_rule_call_068@48ba8daa
 A check main.nomi
 E 1
 N 0
@@ -5382,7 +5382,7 @@ T    |
 T 99 |     if n > 0 and even?(n) and small?(n) then tag(n) else 0
 T    |                                                  ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@667b431c
+C subtype_rule_call_069@667b431c
 A check main.nomi
 E 1
 N 0
@@ -5518,7 +5518,7 @@ T    |
 T 99 |     if n > 0 then if even?(n) then tag(n) else 0 else 0
 T    |                                        ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@750e867d
+C subtype_rule_call_070@750e867d
 A check main.nomi
 E 1
 N 0
@@ -5654,7 +5654,7 @@ T    |
 T 99 |     if n > 0 and (n |> even?()) then tag(n) else 0
 T    |                                          ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@78645984
+C subtype_rule_call_071@78645984
 A check main.nomi
 E 1
 N 0
@@ -5790,7 +5790,7 @@ T    |
 T 99 |     if n <= 0 then 0 else if not even?(n) then 0 else tag(n)
 T    |                                                           ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@7cf68685
+C subtype_rule_call_072@7cf68685
 A check main.nomi
 E 1
 N 0
@@ -5926,7 +5926,7 @@ T    |
 T 99 |     if t != "" then if lower?(t) then tag(t) else 0 else 0
 T    |                                           ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@8324435a
+C subtype_rule_call_073@8324435a
 A check main.nomi
 E 1
 N 0
@@ -6055,7 +6055,7 @@ T    |
 T 99 |     if p == 3 then if n >= p then tag(n) else 0 else 0
 T    |                                       ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@84513c5f
+C subtype_rule_call_074@84513c5f
 A check main.nomi
 E 1
 N 0
@@ -6191,7 +6191,7 @@ T    |
 T 99 |     if n > 0 then if n is Even(_) then tag(n) else 0 else 0
 T    |                                            ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@8501d203
+C subtype_rule_call_075@8501d203
 A check main.nomi
 E 1
 N 0
@@ -6327,7 +6327,7 @@ T    |
 T 99 |     if n > 0 and (even?(n) and small?(n)) then tag(n) else 0
 T    |                                                    ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@886ad3a2
+C subtype_rule_call_076@886ad3a2
 A check main.nomi
 E 1
 N 0
@@ -6463,7 +6463,7 @@ T    |
 T 99 |     if even?(n) and n > 0 then tag(n) else 0
 T    |                                    ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@a0df1e92
+C subtype_rule_call_077@a0df1e92
 A check main.nomi
 E 1
 N 0
@@ -6599,7 +6599,7 @@ T    |
 T 99 |     if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0
 T    |                                                          ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@b48ad227
+C subtype_rule_call_078@b48ad227
 A check main.nomi
 E 1
 N 0
@@ -6735,7 +6735,7 @@ T    |
 T 99 |     if n >= 0 and n != 0 then tag(n) else 0
 T    |                                   ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@b636dd4e
+C subtype_rule_call_079@b636dd4e
 A check main.nomi
 E 1
 N 0
@@ -6871,7 +6871,7 @@ T    |
 T 99 |     if n is PositiveInt(_) then if even?(n) then tag(n) else 0 else 0
 T    |                                                      ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@b7da361f
+C subtype_rule_call_080@b7da361f
 A check main.nomi
 E 1
 N 0
@@ -7007,7 +7007,7 @@ T    |
 T 99 |     if n > 0 and near?(n) and even?(n) then tag(n) else 0
 T    |                                                 ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@bd5e2fb4
+C subtype_rule_call_081@bd5e2fb4
 A check main.nomi
 E 1
 N 0
@@ -7143,7 +7143,7 @@ T    |
 T 99 |     if n <= 0 or not even?(n) then 0 else tag(n)
 T    |                                               ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@c6d186cc
+C subtype_rule_call_082@c6d186cc
 A check main.nomi
 E 1
 N 0
@@ -7279,7 +7279,7 @@ T    |
 T 99 |     if n is PositiveInt(_) and even?(n) then tag(n) else 0
 T    |                                                  ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@d039c175
+C subtype_rule_call_083@d039c175
 A check main.nomi
 E 1
 N 0
@@ -7408,7 +7408,7 @@ T    |
 T 99 |     if p == 3 and n >= p then tag(n) else 0
 T    |                                   ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@e2a46cbd
+C subtype_rule_call_084@e2a46cbd
 A check main.nomi
 E 1
 N 0
@@ -7544,7 +7544,7 @@ T    |
 T 99 |     if n > 0 and even?(n) then tag(n) else 0
 T    |                                    ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@e96a1d66
+C subtype_rule_call_085@e96a1d66
 A check main.nomi
 E 1
 N 0
@@ -7680,7 +7680,7 @@ T    |
 T 99 |     if t != "" and lower?(t) then tag(t) else 0
 T    |                                       ^
 T
-C TestNarrowing_AndProvesWhatNestedIfsDo@f4ea4942
+C subtype_rule_call_086@f4ea4942
 A check main.nomi
 E 1
 N 0
@@ -7816,7 +7816,7 @@ T    |
 T 99 |     if n > 0 and n is Even(_) then tag(n) else 0
 T    |                                        ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@0af053c1
+C subtype_rule_call_087@0af053c1
 A check main.nomi
 E 1
 N 0
@@ -7956,7 +7956,7 @@ T     |
 T 101 |         Even(_) -> tag(n)
 T     |                        ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@1055c093
+C subtype_rule_call_088@1055c093
 A check main.nomi
 E 1
 N 0
@@ -8096,7 +8096,7 @@ T     |
 T 101 |         Even(_) as m -> tag(m)
 T     |                             ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@17f8886c
+C subtype_rule_call_089@17f8886c
 A check main.nomi
 E 1
 N 0
@@ -8234,7 +8234,7 @@ T     |
 T 100 |         if k > 0 then if even?(k) then tag(k) else 0 else 0
 T     |                                            ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@4d8fe94f
+C subtype_rule_call_090@4d8fe94f
 A check main.nomi
 E 1
 N 0
@@ -8374,7 +8374,7 @@ T     |
 T 102 |         _            -> tag(n)
 T     |                             ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@99ec2e2e
+C subtype_rule_call_091@99ec2e2e
 A check main.nomi
 E 1
 N 0
@@ -8510,7 +8510,7 @@ T    |
 T 99 |     if even?(n) then tag(n) else 0
 T    |                          ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@b9b27814
+C subtype_rule_call_092@b9b27814
 A check main.nomi
 E 1
 N 0
@@ -8650,7 +8650,7 @@ T     |
 T 101 |         even?(n) -> tag(n)
 T     |                         ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@bea4b5b5
+C subtype_rule_call_093@bea4b5b5
 A check main.nomi
 E 1
 N 0
@@ -8793,7 +8793,7 @@ T     |
 T 105 |         tag(k)
 T     |             ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@ce3688da
+C subtype_rule_call_094@ce3688da
 A check main.nomi
 E 1
 N 0
@@ -8934,7 +8934,7 @@ T     |
 T 104 |     tag(n)
 T     |         ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@d476febc
+C subtype_rule_call_095@d476febc
 A check main.nomi
 E 1
 N 0
@@ -9075,7 +9075,7 @@ T     |
 T 103 |         _             -> tag(n)
 T     |                              ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@d7f2b468
+C subtype_rule_call_096@d7f2b468
 A check main.nomi
 E 1
 N 0
@@ -9208,7 +9208,7 @@ T     |
 T 101 |         even?(n)             -> tag(n)
 T     |                                     ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@e37c54f8
+C subtype_rule_call_097@e37c54f8
 A check main.nomi
 E 1
 N 0
@@ -9351,7 +9351,7 @@ T     |
 T 106 |     tag(n)
 T     |         ^
 T
-C TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo@ee14a9e6
+C subtype_rule_call_098@ee14a9e6
 A check main.nomi
 E 1
 N 0

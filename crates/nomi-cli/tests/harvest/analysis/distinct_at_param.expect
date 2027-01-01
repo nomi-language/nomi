@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestDistinctExpectedArgs_ALiteralWithARuleAtAnEnclosingParameterIsRefused@9ba32cb6
+C distinct_at_param_001@9ba32cb6
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T 23 |     Short[None]
 T    |     ^^^^^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestDistinctExpectedArgs_ALiteralWithARuleAtAnEnclosingParameterIsRefused@a4a4f3c7
+C distinct_at_param_002@a4a4f3c7
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T 23 |     s: Short<T> = Short[None, None, None]
 T    |                   ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@1185a33a
+C distinct_at_param_003@1185a33a
 A check main.nomi
 E 0
 N 0
@@ -121,7 +121,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@200a5071
+C distinct_at_param_004@200a5071
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@59098ef6
+C distinct_at_param_005@59098ef6
 A check main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@5c8deca8
+C distinct_at_param_006@5c8deca8
 A check main.nomi
 E 1
 N 0
@@ -232,7 +232,7 @@ T    |
 T 22 | impl Box<T>
 T    | ^^^^
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@66789d53
+C distinct_at_param_007@66789d53
 A check main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@738ea287
+C distinct_at_param_008@738ea287
 A check main.nomi
 E 0
 N 0
@@ -300,7 +300,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@76e043e7
+C distinct_at_param_009@76e043e7
 A check main.nomi
 E 0
 N 0
@@ -335,7 +335,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@8c83ffe0
+C distinct_at_param_010@8c83ffe0
 A check main.nomi
 E 0
 N 0
@@ -370,7 +370,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@9b78b025
+C distinct_at_param_011@9b78b025
 A check main.nomi
 E 0
 N 0
@@ -405,7 +405,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@a6d83d24
+C distinct_at_param_012@a6d83d24
 A check main.nomi
 E 0
 N 0
@@ -440,7 +440,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@af26ce0f
+C distinct_at_param_013@af26ce0f
 A check main.nomi
 E 0
 N 0
@@ -475,7 +475,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@b08d6fdf
+C distinct_at_param_014@b08d6fdf
 A check main.nomi
 E 0
 N 0
@@ -510,7 +510,7 @@ S
 S
 T ok main.nomi
 T
-C TestDistinctExpectedArgs_TheNamedLiteralBuildsAnInstanceAtAnEnclosingParameter@d45eabec
+C distinct_at_param_015@d45eabec
 A check main.nomi
 E 0
 N 0

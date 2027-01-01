@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 8
 failing 0
-C TestMarkedBlock_AnInstanceOnlyTestsMakeChangesNoMark@484f0bbb
+C marked_block_001@484f0bbb
 A run main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T plain
 T
-C TestMarkedBlock_ItsFilesAreThereWhenItRuns@29d06894
+C marked_block_002@29d06894
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T Ok("remember\n")
 T
-C TestMarkedBlock_ItsFilesAreThereWhenItRuns@55b72652
+C marked_block_003@55b72652
 A run main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ S
 S
 T hi
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@0ae1988a
+C marked_block_004@0ae1988a
 A run main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T 9
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@1e9e1db2
+C marked_block_005@1e9e1db2
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -242,7 +242,7 @@ T ok main.nomi :: main
 T ok main.nomi :: same
 T test result: ok. 2 passed, 0 failed
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@23663c81
+C marked_block_006@23663c81
 A test --all --timeout 0 loose.nomi
 E 0
 N 1
@@ -309,7 +309,7 @@ S
 T ok loose.nomi :: loose
 T test result: ok. 1 passed, 0 failed
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@27dbc7df
+C marked_block_007@27dbc7df
 A run main.nomi
 E 0
 N 0
@@ -338,7 +338,7 @@ S
 S
 T 9
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@2c301446
+C marked_block_008@2c301446
 A check main.nomi
 E 1
 N 0
@@ -351,7 +351,7 @@ T --- stderr ---
 T error: unexpected the end of the file in pattern
 T  --> main.nomi:2:1
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@48b63e75
+C marked_block_009@48b63e75
 A test --all --timeout 0 shapes.nomi
 E 0
 N 1
@@ -402,7 +402,7 @@ T ok shapes.nomi :: booted / the app's size
 T   starting
 T test result: ok. 1 passed, 0 failed
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@67ccaad7
+C marked_block_010@67ccaad7
 A run main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T   |     ^^
 T   = help: reached from `main`
 T   = help: add "std::io" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@d04ca7fe
+C marked_block_011@d04ca7fe
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -502,7 +502,7 @@ T ok main.nomi :: main
 T ok main.nomi :: same
 T test result: ok. 2 passed, 0 failed
 T
-C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@e247a80a
+C marked_block_012@e247a80a
 A test --all --timeout 0 loose.nomi
 E 0
 N 1
@@ -576,7 +576,7 @@ S
 T ok loose.nomi :: loose
 T test result: ok. 1 passed, 0 failed
 T
-C TestMarkedBlock_TheRunsOptionsReachALoadedProgram@53389efb
+C marked_block_013@53389efb
 A test --all --timeout 0 loose.nomi
 E 0
 N 1

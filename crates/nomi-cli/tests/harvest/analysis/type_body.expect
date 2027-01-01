@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestTypeBody_ALocalTypeWithItemsIsRefused@538c84b9
+C type_body_001@538c84b9
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 7 |         fn twice(l: Local) -> Int
 T   |         ^^
 T
-C TestTypeBody_ALocalTypeWithItemsIsRefused@62902617
+C type_body_002@62902617
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T   |
 T 6 |         fn twice(l: Local) -> Int
 T   |         ^^
 T
-C TestTypeBody_AnImplOfATypeIsRefused@2466b632
+C type_body_003@2466b632
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T   |
 T 5 | impl Star
 T   | ^^^^
 T
-C TestTypeBody_DistinctTypesAndSubtypesHoldItems@dfab4904
+C type_body_004@dfab4904
 A check main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeBody_ItemsBelongToTheType@bdc58ca8
+C type_body_005@bdc58ca8
 A check main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeBody_ItemsBelongToTheType@e400235f
+C type_body_006@e400235f
 A check main.nomi
 E 1
 N 0

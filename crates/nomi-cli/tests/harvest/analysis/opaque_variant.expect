@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOpaque_AnEmbeddingEnumBuildsAnOpaqueTypeInItsFile@72109d49
+C opaque_variant_001@72109d49
 A check main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaque_AnEmbeddingEnumBuildsNoOpaqueTypeOutsideItsFile@e7482402
+C opaque_variant_002@e7482402
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T    |
 T 34 |     v16 = Len.Ids[1, 2]
 T    |           ^^^
 T
-C TestOpaque_EveryVariantSpellingIsConstruction@9ee7cd18
+C opaque_variant_003@9ee7cd18
 A check main.nomi
 E 1
 N 0

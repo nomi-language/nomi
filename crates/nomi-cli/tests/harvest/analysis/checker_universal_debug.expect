@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestUniversalDebug_BoundDebugOnNonDebugTypeChecks@a61ce009
+C checker_universal_debug_001@a61ce009
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ T 7 | fn show<T>(x: T) -> String where T: Debug
 T   |         ^
 T   = help: a parameter of type Debug takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestUniversalDebug_DisplayBoundStillErrors@8a7b1be7
+C checker_universal_debug_002@8a7b1be7
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T 12 |     io.print(show(P{x: 1}))
 T    |              ^^^^
 T    = help: add `derive Display` to `P` or write an `impl Display for P` block with `fn to_string(value: P) -> String`
 T
-C TestUniversalDebug_NoBoundGenericTypeChecks@aa8d1ad9
+C checker_universal_debug_003@aa8d1ad9
 A check main.nomi
 E 0
 N 0

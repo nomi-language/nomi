@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestBacktickLiteral_InvalidPatternIsACompileError@076c5ae6
+C literals_001@076c5ae6
 A run main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |     _ = Regex`a(`
 T   |         ^^^^^^^^^
 T
-C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@24e3fa44
+C literals_002@24e3fa44
 A run main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 18 |     _ = Loud`x`
 T    |         ^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result
 T
-C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@57dd6e37
+C literals_003@57dd6e37
 A run main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T building
 T
-C TestLiteralWithoutSlots_EffectfulHandlerIsACompileError@fc388815
+C literals_004@fc388815
 A run main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T 18 |     _ = Loud"x"
 T    |         ^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result
 T
-C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@4ac40519
+C literals_005@4ac40519
 A run main.nomi
 E 1
 N 0
@@ -148,7 +148,7 @@ T   |
 T 4 |     _ = Date"""
 T   |         ^^^^^^^ (through line 6)
 T
-C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@8eb305ee
+C literals_006@8eb305ee
 A run main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T   |
 T 4 |     _ = Date`2026-13-04`
 T   |         ^^^^^^^^^^^^^^^^
 T
-C TestLiteralWithoutSlots_ErrorIsShownThroughDisplay@c573704f
+C literals_007@c573704f
 A run main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 4 |     _ = Date"2026-13-04"
 T   |         ^^^^^^^^^^^^^^^^
 T
-C TestLiteralWithoutSlots_InALoopIsBuiltOnce@be4f5e29
+C literals_008@be4f5e29
 A run main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S end
 S
 S
 T
-C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@35abacd7
+C literals_009@35abacd7
 A run main.nomi
 E 0
 N 0
@@ -258,7 +258,7 @@ S
 S
 T hi
 T
-C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@4c5dde27
+C literals_010@4c5dde27
 A run main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T 17 |     io.print(Word`x`.text)
 T    |              ^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
 T
-C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@51c0b6a4
+C literals_011@51c0b6a4
 A run main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ S
 T --- stderr ---
 T line 13: `NonZeroInt.option_from(zero)` found nothing
 T
-C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@8db5357b
+C literals_012@8db5357b
 A run main.nomi
 E 1
 N 0
@@ -358,7 +358,7 @@ T 18 |     io.print(Word"x".text)
 T    |              ^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
 T
-C TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime@ccbe0a13
+C literals_013@ccbe0a13
 A run main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T 18 |     io.print(Word`x`.text)
 T    |              ^^^^^^^
 T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Word`'s functions instead, such as its `parse`, and handle its result
 T
-C TestLiteralWithoutSlots_IsItsHandlersOkValue@1f7f9419
+C literals_014@1f7f9419
 A run main.nomi
 E 0
 N 0
@@ -433,7 +433,7 @@ T Regex`\w`
 T Ok(Regex"an+")
 T invalid at run time
 T
-C TestLiteralWithoutSlots_TryIsRejected@98a9c120
+C literals_015@98a9c120
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestSubtype_AGenericChainRunsAtItsOwnArguments@b8746c25
+C generic_chain_001@b8746c25
 A run main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ T dbg line 39: held(["f"]) = Held(["f"])
 T dbg line 40: Held(S["g"]) = Held(["g"])
 T dbg line 41: Held(S([1])) = Held([1])
 T
-C TestSubtype_AGenericChainRunsAtItsOwnArguments@c7bea333
+C generic_chain_002@c7bea333
 A run main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 34 |     dbg Tiny(["a", "b"])
 T    |              ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<String>>`
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@0287c814
+C generic_chain_003@0287c814
 A run main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ T dbg line 24: Over(S["e"]) = Over(["e"])
 T dbg line 26: o = Over([2])
 T dbg line 27: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@0318e2bb
+C generic_chain_004@0318e2bb
 A run main.nomi
 E 0
 N 0
@@ -222,7 +222,7 @@ T dbg line 11: Over(S["e"]) = Over(["e"])
 T dbg line 13: o = Over([2])
 T dbg line 14: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@0e2bb510
+C generic_chain_005@0e2bb510
 A run main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ T dbg line 8: Over(S["e"]) = Over(["e"])
 T dbg line 10: o = Over([2])
 T dbg line 11: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@27678125
+C generic_chain_006@27678125
 A run main.nomi
 E 0
 N 0
@@ -317,7 +317,7 @@ T dbg line 18: Over(S["e"]) = Over(["e"])
 T dbg line 20: o = Over([2])
 T dbg line 21: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@76770b0e
+C generic_chain_007@76770b0e
 A run main.nomi
 E 0
 N 0
@@ -379,7 +379,7 @@ T dbg line 13: Over(S["e"]) = Over(["e"])
 T dbg line 15: o = Over([2])
 T dbg line 16: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericChainRunsInEveryArrangement@a6810047
+C generic_chain_008@a6810047
 A run main.nomi
 E 0
 N 0
@@ -424,7 +424,7 @@ T dbg line 24: Over(S["e"]) = Over(["e"])
 T dbg line 26: o = Over([2])
 T dbg line 27: Over(S(["f"])) = Over(["f"])
 T
-C TestSubtype_AGenericRefusalNamesTheInstance@700c8235
+C generic_chain_009@700c8235
 A run main.nomi
 E 1
 N 0
@@ -455,7 +455,7 @@ T 14 |     dbg Tiny(Short(["a"]))
 T    |              ^^^^^^^^^^^^
 T    = help: Tiny is a subtype of Short<String>; check the value with `Tiny.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
 T
-C TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf
+C generic_chain_010@dcdcedaf
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 22
 declared-cases 0
 failing 0
-C TestMemberVisibility_AMemberAtOrBelowItsTypesLevelChecks@89999533
+C member_visibility_001@89999533
 A check main.nomi
 E 0
 N 0
@@ -47,7 +47,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@017ddfac
+C member_visibility_002@017ddfac
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@0182c59d
+C member_visibility_003@0182c59d
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 4 |     pub fn zero() -> Int
 T   |            ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@2ebcdf37
+C member_visibility_004@2ebcdf37
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |
 T 4 |     pub fn limit() -> Int
 T   |            ^^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@3203b59d
+C member_visibility_005@3203b59d
 A check main.nomi
 E 0
 N 0
@@ -125,7 +125,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@456209e5
+C member_visibility_006@456209e5
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@5600d68e
+C member_visibility_007@5600d68e
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T   |
 T 4 |     pub fn zero() -> Int
 T   |            ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@791b8ca0
+C member_visibility_008@791b8ca0
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 2 |     pub fn zero() -> Cents
 T   |            ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@7e834014
+C member_visibility_009@7e834014
 A check main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T   |
 T 4 |     fn double(m: Money) -> Money
 T   |        ^^^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@85182c7f
+C member_visibility_010@85182c7f
 A check main.nomi
 E 0
 N 0
@@ -225,7 +225,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@96165f18
+C member_visibility_011@96165f18
 A check main.nomi
 E 1
 N 0
@@ -251,7 +251,7 @@ T   |
 T 8 |     fn coin(m: Money) -> Coin
 T   |                          ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@9b96a72e
+C member_visibility_012@9b96a72e
 A check main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@a10d40c9
+C member_visibility_013@a10d40c9
 A check main.nomi
 E 1
 N 0
@@ -286,7 +286,7 @@ T   |
 T 4 |     pub once zero: Money = Money{cents: 0}
 T   |              ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@a23579ae
+C member_visibility_014@a23579ae
 A check main.nomi
 E 1
 N 0
@@ -308,7 +308,7 @@ T   |
 T 4 |     pub fn double(m: Money) -> Money
 T   |            ^^^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@af68a80e
+C member_visibility_015@af68a80e
 A check main.nomi
 E 1
 N 0
@@ -340,7 +340,7 @@ T   |
 T 8 |     pub fn coin(m: Money) -> Coin
 T   |                              ^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@b1f5e7b4
+C member_visibility_016@b1f5e7b4
 A check main.nomi
 E 1
 N 0
@@ -366,7 +366,7 @@ T   |
 T 5 |     fn cents(c: Coin) -> Int
 T   |        ^^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@cb31bf46
+C member_visibility_017@cb31bf46
 A check main.nomi
 E 0
 N 0
@@ -383,7 +383,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@cfc1e906
+C member_visibility_018@cfc1e906
 A check main.nomi
 E 0
 N 0
@@ -400,7 +400,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@e287cf47
+C member_visibility_019@e287cf47
 A check main.nomi
 E 0
 N 0
@@ -417,7 +417,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@f0215c90
+C member_visibility_020@f0215c90
 A check main.nomi
 E 1
 N 0
@@ -439,7 +439,7 @@ T   |
 T 4 |     pub fn double(m: Money) -> Money
 T   |            ^^^^^^
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@f5479e83
+C member_visibility_021@f5479e83
 A check main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S
 S
 T ok main.nomi
 T
-C TestMemberVisibility_AMemberOutrankingItsTypeIsOneError@fc42f8c0
+C member_visibility_022@fc42f8c0
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRStdMethodCall_BesideAFunctionMapFieldRuns@d6aa580b
+C irstdmethodcall_001@d6aa580b
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T Outer{p: [Point{x: 2}], hooks: {}}
 T
-C TestIRStdMethodCall_EffectsAndSiblingCaller@3f5e1e4c
+C irstdmethodcall_002@3f5e1e4c
 A run main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ T 2
 T True
 T 7
 T
-C TestIRStdMethodCall_LocalReceiverKeepsPrecedence@92e4e96c
+C irstdmethodcall_003@92e4e96c
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T 9
 T
-C TestIRStdMethodCall_StdBodyLeavesOutAnotherModulesDefault@c758b1f5
+C irstdmethodcall_004@c758b1f5
 A run main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ S
 S
 T "2023-11-14T22:13:20.25Z"
 T
-C TestIRStdMethodCall_StdBodyNamesAnArgumentAndLeavesOutAnotherModulesDefault@25239cd7
+C irstdmethodcall_005@25239cd7
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T 4
 T [117]
 T 1
 T
-C TestIRStdMethodCall_SubtypesAndConversions@05b85a36
+C irstdmethodcall_006@05b85a36
 A run main.nomi
 E 0
 N 0

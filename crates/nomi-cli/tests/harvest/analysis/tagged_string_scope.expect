@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestTaggedStringOutOfScopeNamesTheLiteralAsWritten@2fc34592
+C tagged_string_scope_001@2fc34592
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 2 |     x = Shout`hi`
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTaggedStringOutOfScopeNamesTheLiteralAsWritten@30e8827b
+C tagged_string_scope_002@30e8827b
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 2 |     x = Shout"""
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTaggedStringOutOfScopeNamesTheLiteralAsWritten@f6b439b6
+C tagged_string_scope_003@f6b439b6
 A check main.nomi
 E 1
 N 0

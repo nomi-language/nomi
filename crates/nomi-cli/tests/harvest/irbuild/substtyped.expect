@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestSubstTyped_AnnotatedGenericSubtype@2e14a1f2
+C substtyped_001@2e14a1f2
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T 2
 T
-C TestSubstTyped_AnnotatedGenericTypeInstance@80825887
+C substtyped_002@80825887
 A run main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 T 1
 T a
 T
-C TestSubstTyped_GenericInterfaceDefaultInAnotherFile@0b99ceef
+C substtyped_003@0b99ceef
 A run main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ S
 S
 T [1]
 T
-C TestSubstTyped_InstancesNamedByTheirReceiver@dd19fcb5
+C substtyped_004@dd19fcb5
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ T [(1, [2]), (2, [1])]
 T [[3], [1, 2]]
 T [1..3]
 T
-C TestSubstTyped_ProgramImplOverAStdContainer@b618bfb6
+C substtyped_005@b618bfb6
 A run main.nomi
 E 0
 N 0
@@ -173,7 +173,7 @@ S
 T some #3
 T some #3
 T
-C TestSubstTyped_StdGenericInterfaceOfAnImpl@f1f26560
+C substtyped_006@f1f26560
 A run main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ S
 T True
 T False
 T
-C TestSubstTyped_StdInstancesAtAnOperand@6187d6f5
+C substtyped_007@6187d6f5
 A run main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ T Ok(1)
 T [Some(1), None]
 T True
 T
-C TestSubstTyped_StdValuesHeldAsStdInterfaces@04c087af
+C substtyped_008@04c087af
 A run main.nomi
 E 0
 N 0

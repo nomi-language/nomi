@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestCodepointRangeElementsAllocateOneRecord@82d54f6c
+C itercost_001@82d54f6c
 A run main.nomi
 E 0
 N 0
@@ -22,7 +22,7 @@ S
 S
 T 0
 T
-C TestCodepointRangeElementsAllocateOneRecord@e327446d
+C itercost_002@e327446d
 A run main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S
 S
 T 1
 T
-C TestIntRangeElementsAllocateNothing@dbac770e
+C itercost_003@dbac770e
 A run main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S
 S
 T 1
 T
-C TestIntRangeElementsAllocateNothing@f4a593d6
+C itercost_004@f4a593d6
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T 1
 T
-C TestLentPairsAllocateNothingPerElement@0ec2f1d0
+C itercost_005@0ec2f1d0
 A run main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T 1
 T
-C TestLentPairsAllocateNothingPerElement@0fc88c4d
+C itercost_006@0fc88c4d
 A run main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T True
 T
-C TestLentPairsAllocateNothingPerElement@17785ad0
+C itercost_007@17785ad0
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T True
 T
-C TestLentPairsAllocateNothingPerElement@f49e5066
+C itercost_008@f49e5066
 A run main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T 1
 T
-C TestTinyPipelineAllocations@2820cad9
+C itercost_009@2820cad9
 A run main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T 600
 T
-C TestTinyPipelineAllocations@e1090d42
+C itercost_010@e1090d42
 A run main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T 150
 T
-C TestWindowsAllocateOneCellPerWindowElement@c5b440e1
+C itercost_011@c5b440e1
 A run main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T 48
 T
-C TestWindowsAllocateOneCellPerWindowElement@d17995e0
+C itercost_012@d17995e0
 A run main.nomi
 E 0
 N 0

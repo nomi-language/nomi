@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRSortBy_KeysStabilityAndNominalKeys@eae1db2b
+C irsortby_001@eae1db2b
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ T ["a", "b", "c"]
 T [Rank{n: 1}, Rank{n: 2}, Rank{n: 3}]
 T [3, 2, 1]
 T
-C TestIRSortBy_TourUsersByName@c6a3f424
+C irsortby_002@c6a3f424
 A run main.nomi
 E 0
 N 0

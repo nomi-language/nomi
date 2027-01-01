@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestFileQualifiedTypeOwnedMemberIsRejected@15c9ed91
+C file_member_001@15c9ed91
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 4 |   io.bogus(1)
 T   |      ^^^^^
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@168652f0
+C file_member_002@168652f0
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T 4 |   n = float.pi
 T   |             ^^
 T   = help: it belongs to Float, so read it as Float.pi
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@2768bc19
+C file_member_003@2768bc19
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T 4 |   n = iter.count([1, 2])
 T   |            ^^^^^
 T   = help: it belongs to Iter, so call it as Iter.count(...)
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@975a974a
+C file_member_004@975a974a
 A check main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T 4 |   s = strings.trim(" a ")
 T   |               ^^^^
 T   = help: it belongs to String, so call it as String.trim(...)
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@99a065b8
+C file_member_005@99a065b8
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 4 |   s = " a " |> strings.trim()
 T   |                        ^^^^
 T   = help: it belongs to String, so call it as String.trim(...)
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@e1a9b29e
+C file_member_006@e1a9b29e
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 4 |   d = duration.seconds(1)
 T   |                ^^^^^^^
 T   = help: it belongs to Duration, so call it as Duration.seconds(...)
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@e658dc9b
+C file_member_007@e658dc9b
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T 4 |   f = duration.seconds
 T   |                ^^^^^^^
 T   = help: it belongs to Duration, so call it as Duration.seconds(...)
 T
-C TestFileQualifiedTypeOwnedMemberIsRejected@f04e525b
+C file_member_008@f04e525b
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 4 |   s = int.to_string(42)
 T   |           ^^^^^^^^^
 T   = help: it implements Display for Int, so call it as Int.to_string(...) or Display.to_string(...)
 T
-C TestOwnerQualifiedTypeOwnedMemberIsAccepted@e5326f1e
+C file_member_009@e5326f1e
 A check main.nomi
 E 1
 N 0

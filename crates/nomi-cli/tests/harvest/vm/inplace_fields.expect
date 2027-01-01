@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestInPlace_AFieldReadKeepsItsValue@4975e875
+C inplace_fields_001@4975e875
 A run main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ T Vector[1, 2, 3] Vector[0, 2, 3]
 T Vector[0, 2, 3] 105
 T Vector[3, 2] (Vector[1, 2], 3)
 T
-C TestInPlace_AFoldHandsItsAccumulatorOn@500e6b65
+C inplace_fields_002@500e6b65
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ S
 S
 T 3600
 T
-C TestInPlace_AFoldHandsItsAccumulatorOn@f2406915
+C inplace_fields_003@f2406915
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T 900
 T
-C TestInPlace_AFoldKeepsWhatItDoesNotOwn@ddc87519
+C inplace_fields_004@ddc87519
 A run main.nomi
 E 0
 N 0

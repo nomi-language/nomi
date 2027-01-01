@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestParseAppFieldReadIsAFieldAccess@bc7cb585
+C parser_with_001@bc7cb585
 A check main.nomi
 E 1
 N 0
@@ -30,7 +30,7 @@ T   |
 T 2 |   io.print(MyApp.config.logger)
 T   |            ^^^^^
 T
-C TestParseDollarIsIllegal@0f16ff97
+C parser_with_002@0f16ff97
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 2 |   _ = $config
 T   |       ^
 T
-C TestParseWithIsNotAnExpression@4cc7b0f7
+C parser_with_003@4cc7b0f7
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T   |
 T 2 |   n = with A.x = 1
 T   |       ^^^^
 T
-C TestParseWithRejects@20511f04
+C parser_with_004@20511f04
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 2 |   with 1 = 2
 T   |        ^
 T
-C TestParseWithRejects@856a17f4
+C parser_with_005@856a17f4
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T   |
 T 2 |   with
 T   |   ^^^^
 T
-C TestParseWithRejects@b2fb0c19
+C parser_with_006@b2fb0c19
 A check main.nomi
 E 1
 N 0
@@ -116,7 +116,7 @@ T   |
 T 2 |   with MyApp = 1
 T   |        ^^^^^
 T
-C TestParseWithRejects@f413dafd
+C parser_with_007@f413dafd
 A check main.nomi
 E 1
 N 0
@@ -133,7 +133,7 @@ T   |
 T 2 |   with MyApp.x = 1, MyApp.y = 2
 T   |                   ^
 T
-C TestParseWithRejects@fdc00004
+C parser_with_008@fdc00004
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T   |
 T 2 |   with MyApp.x
 T   |        ^^^^^
 T
-C TestParseWithSeveralStatements@a4de4e9f
+C parser_with_009@a4de4e9f
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 4 |   run()
 T   |   ^^^
 T
-C TestParseWithStatement@a65ba57d
+C parser_with_010@a65ba57d
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   |
 T 3 |   run()
 T   |   ^^^
 T
-C TestParseWithValueOnTheNextLine@23a4d6b2
+C parser_with_011@23a4d6b2
 A check main.nomi
 E 1
 N 0

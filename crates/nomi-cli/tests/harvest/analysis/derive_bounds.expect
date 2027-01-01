@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@0841c534
+C derive_bounds_001@0841c534
 A check main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T 6 |     f: (Int, P)
 T   |     ^
 T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Hashable for P` block that leaves it out
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@1f7cdd6e
+C derive_bounds_002@1f7cdd6e
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 6 |     f: (Int, P)
 T   |     ^
 T   = help: add `derive Comparable` to `P` or write an `impl Comparable for P` block
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@2b59a2e5
+C derive_bounds_003@2b59a2e5
 A check main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@2d4bfee3
+C derive_bounds_004@2d4bfee3
 A check main.nomi
 E 0
 N 0
@@ -98,7 +98,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@47364429
+C derive_bounds_005@47364429
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 6 |     f: (Int, P)
 T   |     ^
 T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@5c3546bd
+C derive_bounds_006@5c3546bd
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@77f4e49d
+C derive_bounds_007@77f4e49d
 A check main.nomi
 E 1
 N 0
@@ -175,7 +175,7 @@ T 6 |     f: (Int, P)
 T   |     ^
 T   = help: add `derive Display` to `P` or write an `impl Display for P` block
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@b7a47774
+C derive_bounds_008@b7a47774
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T 6 |     f: {a: Int, p: P}
 T   |     ^
 T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Hashable for P` block that leaves it out
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@cc22b915
+C derive_bounds_009@cc22b915
 A check main.nomi
 E 0
 N 0
@@ -219,7 +219,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@d2aed766
+C derive_bounds_010@d2aed766
 A check main.nomi
 E 0
 N 0
@@ -242,7 +242,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@e0e0d07b
+C derive_bounds_011@e0e0d07b
 A check main.nomi
 E 0
 N 0
@@ -261,7 +261,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveChecksEachPartOfATupleOrAnonymousStructField@f61ed8e4
+C derive_bounds_012@f61ed8e4
 A check main.nomi
 E 1
 N 0
@@ -286,7 +286,7 @@ T 6 |     f: {a: Int, p: (P, Int)}
 T   |     ^
 T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestDeriveDebugOnInterfaceTypedPayloadIsClean@2df63e10
+C derive_bounds_013@2df63e10
 A check main.nomi
 E 0
 N 0
@@ -303,7 +303,7 @@ S derive Debug for Holder
 S
 T ok main.nomi
 T
-C TestDeriveEquatableOnFieldWithoutImplErrors@b9015348
+C derive_bounds_014@b9015348
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T 7 |   id: User
 T   |   ^^
 T   = help: `User` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for User` block that leaves it out
 T
-C TestDeriveExternTypeAcceptsVacuously@8b82a2c8
+C derive_bounds_015@8b82a2c8
 A check main.nomi
 E 0
 N 0
@@ -340,7 +340,7 @@ S derive Hashable for Tok
 S
 T ok main.nomi
 T
-C TestDeriveGapRoutedThroughDetectMissingImpls@a6fc16be
+C derive_bounds_016@a6fc16be
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T 6 |   c: C
 T   |   ^
 T   = help: add `derive Display` to `C` or write an `impl Display for C` block
 T
-C TestDeriveMultiArgChecksEachInterface@e06b4944
+C derive_bounds_017@e06b4944
 A check main.nomi
 E 1
 N 0
@@ -393,7 +393,7 @@ T 12 |   h: HalfImpl
 T    |   ^
 T    = help: add `derive Comparable` to `HalfImpl` or write an `impl Comparable for HalfImpl` block
 T
-C TestDeriveMutuallyRecursiveTypesAreClean@b9fa5689
+C derive_bounds_018@b9fa5689
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T 6 | struct B
 T   |        ^
 T   = help: no value of 'B' can be built without one already; wrap field 'a' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
 T
-C TestDeriveOnDistinctInnerWithoutImplErrors@1b58a1a4
+C derive_bounds_019@1b58a1a4
 A check main.nomi
 E 1
 N 0
@@ -439,7 +439,7 @@ T 6 | type W NoImpl end
 T   |      ^
 T   = help: `NoImpl` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for NoImpl` block that leaves it out
 T
-C TestDeriveOnEnumPayloadWithoutImplErrors@47db897b
+C derive_bounds_020@47db897b
 A check main.nomi
 E 1
 N 0
@@ -464,7 +464,7 @@ T 7 |   V NoImpl
 T   |   ^
 T   = help: `NoImpl` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for NoImpl` block that leaves it out
 T
-C TestDeriveOnGenericFieldClean@7b6e2afd
+C derive_bounds_021@7b6e2afd
 A check main.nomi
 E 0
 N 0
@@ -477,7 +477,7 @@ S derive Equatable for Box
 S
 T ok main.nomi
 T
-C TestDeriveOnStructWithImplFieldClean@5e34301f
+C derive_bounds_022@5e34301f
 A check main.nomi
 E 0
 N 0
@@ -494,7 +494,7 @@ S derive Debug for Point
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@01c78439
+C derive_bounds_023@01c78439
 A check main.nomi
 E 0
 N 0
@@ -523,7 +523,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@029a129a
+C derive_bounds_024@029a129a
 A check main.nomi
 E 0
 N 0
@@ -552,7 +552,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@04d81282
+C derive_bounds_025@04d81282
 A check main.nomi
 E 0
 N 0
@@ -581,7 +581,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@08e9bed2
+C derive_bounds_026@08e9bed2
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@0977e0c1
+C derive_bounds_027@0977e0c1
 A check main.nomi
 E 0
 N 0
@@ -639,7 +639,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@0f95f291
+C derive_bounds_028@0f95f291
 A check main.nomi
 E 0
 N 0
@@ -668,7 +668,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@36e70c7f
+C derive_bounds_029@36e70c7f
 A check main.nomi
 E 0
 N 0
@@ -697,7 +697,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@3d665b55
+C derive_bounds_030@3d665b55
 A check main.nomi
 E 0
 N 0
@@ -726,7 +726,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@6143baa2
+C derive_bounds_031@6143baa2
 A check main.nomi
 E 0
 N 0
@@ -755,7 +755,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@a6ee0166
+C derive_bounds_032@a6ee0166
 A check main.nomi
 E 0
 N 0
@@ -784,7 +784,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@b955ce27
+C derive_bounds_033@b955ce27
 A check main.nomi
 E 0
 N 0
@@ -813,7 +813,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@bc0f416d
+C derive_bounds_034@bc0f416d
 A check main.nomi
 E 0
 N 0
@@ -842,7 +842,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@d07b30d8
+C derive_bounds_035@d07b30d8
 A check main.nomi
 E 0
 N 0
@@ -871,7 +871,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAFieldWithEqualityIsAccepted@e8c9d7a7
+C derive_bounds_036@e8c9d7a7
 A check main.nomi
 E 0
 N 0
@@ -900,7 +900,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveRecursiveTypeIsClean@52622943
+C derive_bounds_037@52622943
 A check main.nomi
 E 1
 N 0

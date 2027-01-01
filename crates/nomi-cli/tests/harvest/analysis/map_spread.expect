@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestCheck_MapSpread_Accepts@06f9e60a
+C map_spread_001@06f9e60a
 A check main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@4b342696
+C map_spread_002@4b342696
 A check main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@6ac2c798
+C map_spread_003@6ac2c798
 A check main.nomi
 E 0
 N 0
@@ -70,7 +70,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@8233c344
+C map_spread_004@8233c344
 A check main.nomi
 E 0
 N 0
@@ -91,7 +91,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@a4af0261
+C map_spread_005@a4af0261
 A check main.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@e198f1e5
+C map_spread_006@e198f1e5
 A check main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@e9e3db1b
+C map_spread_007@e9e3db1b
 A check main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@ea2dd2ad
+C map_spread_008@ea2dd2ad
 A check main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Accepts@f9a3da8f
+C map_spread_009@f9a3da8f
 A check main.nomi
 E 0
 N 0
@@ -195,7 +195,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_AcceptsAGenericBase@475783e7
+C map_spread_010@475783e7
 A check main.nomi
 E 0
 N 0
@@ -212,7 +212,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheck_MapSpread_Refuses@01df706e
+C map_spread_011@01df706e
 A check main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T 10 |   _a = {..m, "b" => 5}
 T    |                     ^
 T    = help: only std can implement `Iter` for `Int`; wrap it in a type of your own that implements `Iter`
 T
-C TestCheck_MapSpread_Refuses@17e5865b
+C map_spread_012@17e5865b
 A check main.nomi
 E 1
 N 0
@@ -265,7 +265,7 @@ T    |
 T 10 |   _a = {..p, "b" => 2}
 T    |         ^^^
 T
-C TestCheck_MapSpread_Refuses@278958da
+C map_spread_013@278958da
 A check main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T    |
 T 10 |   _a = {..m, "b" => "s"}
 T    |                     ^^^
 T
-C TestCheck_MapSpread_Refuses@380571e9
+C map_spread_014@380571e9
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T    |
 T 10 |   _a = {..m}
 T    |         ^^^
 T
-C TestCheck_MapSpread_Refuses@568ff79b
+C map_spread_015@568ff79b
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T 10 |   _a = {..m, b: 2}
 T    |         ^^
 T    = help: a map update is written `{..base, key => value}`
 T
-C TestCheck_MapSpread_Refuses@ab80d224
+C map_spread_016@ab80d224
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T    |
 T 10 |   _a = {..m, 1 => 2}
 T    |              ^
 T
-C TestCheck_MapSpread_Refuses@c89c1598
+C map_spread_017@c89c1598
 A check main.nomi
 E 1
 N 0
@@ -397,7 +397,7 @@ T 10 |   _a = {..m, "b" => 1, "b" => 2}
 T    |                        ^^^
 T    = note: first given here: main.nomi:10:14
 T
-C TestCheck_MapSpread_Refuses@d6881652
+C map_spread_018@d6881652
 A check main.nomi
 E 1
 N 0

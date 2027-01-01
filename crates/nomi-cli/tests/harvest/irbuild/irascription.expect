@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIRAscriptionAgreesWithTheAnnotation_Runs@ff087056
+C irascription_001@ff087056
 A run entry.nomi
 E 0
 N 0
@@ -119,7 +119,7 @@ T int 4 tag 4 int 4 tag 4
 T True
 T ["int 1", "int 2"]
 T
-C TestIRAscriptionBoxesAsTheAnnotationDoes_Runs@2f3567ff
+C irascription_002@2f3567ff
 A run entry.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S
 S
 T [False, False]
 T
-C TestIRAscriptionOfAnEmbedsEnumIsTheEnum_Runs@22ad9164
+C irascription_003@22ad9164
 A run entry.nomi
 E 0
 N 0

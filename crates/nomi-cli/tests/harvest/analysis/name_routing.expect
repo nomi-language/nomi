@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@114ebac5
+C name_routing_001@114ebac5
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@3fdfbbfd
+C name_routing_002@3fdfbbfd
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@40c95f6d
+C name_routing_003@40c95f6d
 A check main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@49e4ea03
+C name_routing_004@49e4ea03
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@654e3811
+C name_routing_005@654e3811
 A check main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@8e299bda
+C name_routing_006@8e299bda
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@93c64462
+C name_routing_007@93c64462
 A check main.nomi
 E 0
 N 0
@@ -325,7 +325,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@a05fd921
+C name_routing_008@a05fd921
 A check main.nomi
 E 0
 N 0
@@ -370,7 +370,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@a12b0ccc
+C name_routing_009@a12b0ccc
 A check main.nomi
 E 0
 N 0
@@ -415,7 +415,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@aba7deb5
+C name_routing_010@aba7deb5
 A check main.nomi
 E 0
 N 0
@@ -460,7 +460,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@dc36d868
+C name_routing_011@dc36d868
 A check main.nomi
 E 0
 N 0
@@ -506,7 +506,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@eef2a40b
+C name_routing_012@eef2a40b
 A check main.nomi
 E 0
 N 0
@@ -551,7 +551,7 @@ S
 S
 T ok main.nomi
 T
-C TestNameRouting_ANameThatCannotBeAFunctionStaysPut@f78141bd
+C name_routing_013@f78141bd
 A check main.nomi
 E 0
 N 0

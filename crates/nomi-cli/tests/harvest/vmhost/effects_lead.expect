@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestEffectLead_NoneInTheProjectsOwnFile@bac0d337
+C effects_lead_001@bac0d337
 A run main.nomi
 E 1
 N 0
@@ -39,7 +39,7 @@ T   |              ^^
 T   = help: reached from `main`
 T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 T
-C TestEffectLead_SeveralCalls@70f74e06
+C effects_lead_002@70f74e06
 A run app/main.nomi
 E 1
 N 0
@@ -91,7 +91,7 @@ T   = help: reached from `main`; `main` calls `load`
 T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` calls `load`; and 2 more places in your code; --all-calls lists them: app/main.nomi:7:14
 T
-C TestEffectLead_TheProjectsLastStep@0344e354
+C effects_lead_003@0344e354
 A run app/main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T   = help: reached from `main`; `main` calls `report`; `report` calls `prices`;
 T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `prices` calls `load`: app/main.nomi:7:5
 T
-C TestEffectLead_TheProjectsLastStep@2d0a38a3
+C effects_lead_004@2d0a38a3
 A run app/main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T   = help: reached from `main`; `main` uses `load` as a value, which counts whe
 T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
 T   = note: your code has the effect std::fs in pricing here: `main` uses `load` as a value, which counts whether or not it is called: app/main.nomi:7:17
 T
-C TestEffectLead_TheProjectsLastStep@ffca2172
+C effects_lead_005@ffca2172
 A run app/main.nomi
 E 1
 N 0

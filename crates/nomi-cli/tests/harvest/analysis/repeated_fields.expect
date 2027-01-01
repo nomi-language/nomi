@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestRepeatedDeclaredNames_OneErrorForADerivedType@8668ca7b
+C repeated_fields_001@8668ca7b
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 12 |     x: Int
 T    |     ^
 T    = note: the first is here: main.nomi:11:5
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@026eb20c
+C repeated_fields_002@026eb20c
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 4 |         w: Int
 T   |         ^
 T   = note: the first is here: main.nomi:3:9
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@24acdc6d
+C repeated_fields_003@24acdc6d
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T 2 |     Rect { w: Int, w: Int }
 T   |                    ^
 T   = note: the first is here: main.nomi:2:12
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@31a40965
+C repeated_fields_004@31a40965
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T 2 |     f = fn a: Int, a: Int -> a
 T   |                    ^
 T   = note: the first is here: main.nomi:2:12
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@35120830
+C repeated_fields_005@35120830
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T 3 |     Red
 T   |     ^^^
 T   = note: the first is here: main.nomi:2:5
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@508bc762
+C repeated_fields_006@508bc762
 A check main.nomi
 E 1
 N 0
@@ -183,7 +183,7 @@ T   |
 T 1 | fn f(_r: {a: Int, a: String}) -> Int
 T   |                   ^
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@79fd6a07
+C repeated_fields_007@79fd6a07
 A check main.nomi
 E 1
 N 0
@@ -209,7 +209,7 @@ T 4 |         x: Int
 T   |         ^
 T   = note: the first is here: main.nomi:3:9
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@879ed27c
+C repeated_fields_008@879ed27c
 A check main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ T 3 |     fn name(value: self) -> String
 T   |        ^^^^
 T   = note: the first is here: main.nomi:2:8
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@9303fb9b
+C repeated_fields_009@9303fb9b
 A check main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T 4 |         Red
 T   |         ^^^
 T   = note: the first is here: main.nomi:3:9
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@cf41f94a
+C repeated_fields_010@cf41f94a
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T 1 | fn f(a: Int, a: Int) -> Int
 T   |              ^
 T   = note: the first is here: main.nomi:1:6
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@e17d5c86
+C repeated_fields_011@e17d5c86
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T 3 |     x: Int
 T   |     ^
 T   = note: the first is here: main.nomi:2:5
 T
-C TestRepeatedDeclaredNames_RejectedAtTheSecondName@e3239bf0
+C repeated_fields_012@e3239bf0
 A check main.nomi
 E 1
 N 0
@@ -324,7 +324,7 @@ T 2 |     fn name(value: self, value: Int) -> String
 T   |                          ^^^^^
 T   = note: the first is here: main.nomi:2:13
 T
-C TestRepeatedFields_OnceForDeriveOptions@3c3cfc80
+C repeated_fields_013@3c3cfc80
 A check main.nomi
 E 1
 N 0
@@ -346,7 +346,7 @@ T   |
 T 7 | derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel, rename_all: Json.Case.Camel}
 T   |                                                                         ^^^^^^^^^^
 T
-C TestRepeatedFields_RejectedAtTheSecondName@2b0fe880
+C repeated_fields_014@2b0fe880
 A check main.nomi
 E 1
 N 0
@@ -385,7 +385,7 @@ T 16 |     _p = {x: 1, x: 2}
 T    |     ^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@317a8a12
+C repeated_fields_015@317a8a12
 A check main.nomi
 E 1
 N 0
@@ -424,7 +424,7 @@ T 16 |     _p = Point({x: 1, y: 1, y: 3})
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@3b5b512e
+C repeated_fields_016@3b5b512e
 A check main.nomi
 E 1
 N 0
@@ -463,7 +463,7 @@ T 16 |     _s: Shape = .Rect{w: 1, w: 2, h: 3}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@72b5e91e
+C repeated_fields_017@72b5e91e
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T 18 |         {x: 1, x: 2} -> 1
 T    |         ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestRepeatedFields_RejectedAtTheSecondName@7f763245
+C repeated_fields_018@7f763245
 A check main.nomi
 E 1
 N 0
@@ -546,7 +546,7 @@ T 16 |     {x: a, x: _b} = Point{x: 1, y: 2}
 T    |     ^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestRepeatedFields_RejectedAtTheSecondName@9ecdaa4b
+C repeated_fields_019@9ecdaa4b
 A check main.nomi
 E 1
 N 0
@@ -582,7 +582,7 @@ T    |
 T 18 |         .Rect{w: 1, w: 2, h:} -> h
 T    |                     ^
 T
-C TestRepeatedFields_RejectedAtTheSecondName@b0a05031
+C repeated_fields_020@b0a05031
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T 16 |     _p = Point{x: 1, y: 1, y: 3}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@c860fa39
+C repeated_fields_021@c860fa39
 A check main.nomi
 E 1
 N 0
@@ -660,7 +660,7 @@ T 16 |     _s = Shape.Rect{w: 1, w: 2, h: 3}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@d43d8d8e
+C repeated_fields_022@d43d8d8e
 A check main.nomi
 E 1
 N 0
@@ -698,7 +698,7 @@ T    |
 T 16 |     f(a: 1, a: 2, b: 3)
 T    |             ^
 T
-C TestRepeatedFields_RejectedAtTheSecondName@d6e7cf4e
+C repeated_fields_023@d6e7cf4e
 A check main.nomi
 E 1
 N 0
@@ -738,7 +738,7 @@ T 17 |     _q = Struct.update(p, {y: 1, y: 2})
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@ecd02a8e
+C repeated_fields_024@ecd02a8e
 A check main.nomi
 E 1
 N 0
@@ -778,7 +778,7 @@ T 17 |     _q = {..p, y: 1, y: 2}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@ed928733
+C repeated_fields_025@ed928733
 A check main.nomi
 E 1
 N 0
@@ -821,7 +821,7 @@ T 18 |         Point{x: 1, x: 2} -> 1
 T    |         ^^^^^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestRepeatedFields_RejectedAtTheSecondName@f2a0f49a
+C repeated_fields_026@f2a0f49a
 A check main.nomi
 E 1
 N 0
@@ -863,7 +863,7 @@ T 18 |         Point{x: a, x: _b} -> a
 T    |         ^^^^^^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`y: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestRepeatedFields_RejectedAtTheSecondName@f661a748
+C repeated_fields_027@f661a748
 A check main.nomi
 E 1
 N 0
@@ -902,7 +902,7 @@ T 16 |     _p: Point = {x: 1, y: 1, y: 3}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_RejectedAtTheSecondName@f71b9330
+C repeated_fields_028@f71b9330
 A check main.nomi
 E 1
 N 0
@@ -949,7 +949,7 @@ T 17 |     _q = {..p, a: {y: 1, y: 2}}
 T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:15:13
 T
-C TestRepeatedFields_SpreadMayRepeatItsBase@8f16111c
+C repeated_fields_029@8f16111c
 A check main.nomi
 E 0
 N 0

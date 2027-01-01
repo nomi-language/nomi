@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestSetupReturn_DisagreeingReturnIsAnError@2d697803
+C setup_return_001@2d697803
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T   |
 T 5 |       return 1
 T   |       ^^^^^^
 T
-C TestSetupReturn_ReturnOnly@4b41e660
+C setup_return_002@4b41e660
 A check main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T   |
 T 8 |     assert v == 2
 T   |              ^^
 T
-C TestSetupReturn_ReturnOnly@dc8028dc
+C setup_return_003@dc8028dc
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 S
 T ok main.nomi
 T
-C TestSetupReturn_TypesTheSetupValue@9ac1242e
+C setup_return_004@9ac1242e
 A check main.nomi
 E 1
 N 0

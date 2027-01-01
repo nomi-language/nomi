@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestACleanProgramReportsNoDuplicateImpl@64b43ae3
+C frontend_diagnostics_001@64b43ae3
 A run main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T x
 T
-C TestExternStdImplsCannotBeReplaced@220a3647
+C frontend_diagnostics_002@220a3647
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 2 |   fn to_string(_n: Int) -> String
 T   |      ^^^^^^^^^
 T
-C TestExternStdImplsCannotBeReplaced@71db1f8f
+C frontend_diagnostics_003@71db1f8f
 A run main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T   |
 T 2 |   fn hash(_s: String) -> Int
 T   |      ^^^^
 T
-C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@59256e1f
+C frontend_diagnostics_004@59256e1f
 A run main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 6 |   fn equal?(a: Bool, b: Bool) -> Bool
 T   |      ^^^^^^
 T
-C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@d50325c7
+C frontend_diagnostics_005@d50325c7
 A run main.nomi
 E 1
 N 0
@@ -153,7 +153,7 @@ T   |
 T 6 |   fn equal?(a: Int, b: Int) -> Bool
 T   |      ^^^^^^
 T
-C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@e23211f9
+C frontend_diagnostics_006@e23211f9
 A run main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T   |
 T 6 |   fn equal?(a: Float, b: Float) -> Bool
 T   |      ^^^^^^
 T
-C TestPositionalFunctionPayloadChecksClean@aa86f57e
+C frontend_diagnostics_007@aa86f57e
 A run main.nomi
 E 0
 N 0
@@ -210,7 +210,7 @@ S fn main() end
 S
 S
 T
-C TestSyntaxErrorStillRefusedByRunAndCheck@a5d5d006
+C frontend_diagnostics_008@a5d5d006
 A run main.nomi
 E 0
 N 0
@@ -230,7 +230,7 @@ S
 S
 T hi
 T
-C TestSyntaxErrorStillRefusedByRunAndCheck@cf1c1d8d
+C frontend_diagnostics_009@cf1c1d8d
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 4 | end
 T   | ^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@4c551e68
+C frontend_diagnostics_010@4c551e68
 A run main.nomi
 E 1
 N 0
@@ -291,7 +291,7 @@ T   |
 T 2 |   fn equal?(a: Bool, b: Bool) -> Bool
 T   |      ^^^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@5d849293
+C frontend_diagnostics_011@5d849293
 A run main.nomi
 E 1
 N 0
@@ -322,7 +322,7 @@ T   |
 T 2 |   fn hash(a: Float) -> Int
 T   |      ^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@799a96df
+C frontend_diagnostics_012@799a96df
 A run main.nomi
 E 1
 N 0
@@ -360,7 +360,7 @@ T   |
 T 2 |   fn equal?(a: String, b: String) -> Bool
 T   |      ^^^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@800aa802
+C frontend_diagnostics_013@800aa802
 A run main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T   |
 T 2 |   fn equal?(a: Bytes, b: Bytes) -> Bool
 T   |      ^^^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@877a0f64
+C frontend_diagnostics_014@877a0f64
 A run main.nomi
 E 1
 N 0
@@ -436,7 +436,7 @@ T   |
 T 2 |   fn equal?(a: Int, b: Int) -> Bool
 T   |      ^^^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@c74f39d9
+C frontend_diagnostics_015@c74f39d9
 A run main.nomi
 E 1
 N 0
@@ -474,7 +474,7 @@ T   |
 T 2 |   fn equal?(a: Float, b: Float) -> Bool
 T   |      ^^^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@deb65cbb
+C frontend_diagnostics_016@deb65cbb
 A run main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T   |
 T 2 |   fn hash(a: Int) -> Int
 T   |      ^^^^
 T
-C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@febec5e6
+C frontend_diagnostics_017@febec5e6
 A run main.nomi
 E 1
 N 0

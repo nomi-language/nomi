@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 28
 declared-cases 0
 failing 0
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@1b9c3866
+C partial_struct_pattern_001@1b9c3866
 A check main.nomi
 E 1
 N 0
@@ -50,7 +50,7 @@ T 27 |     _ = pay is .Paid{at: 4}
 T    |                ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@5bc2f2e5
+C partial_struct_pattern_002@5bc2f2e5
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T 27 |     f = fn (User{name:}) -> name
 T    |             ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@60dc5d5b
+C partial_struct_pattern_003@60dc5d5b
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T 27 |     {name:, age:} = user
 T    |     ^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`email: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@7d9f24ba
+C partial_struct_pattern_004@7d9f24ba
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T 27 |     Wide{a:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
 T    |     ^^^^^^^^
 T    = help: name each field it leaves out (`b: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@7e8387af
+C partial_struct_pattern_005@7e8387af
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 23 | fn age_of(User{age:}: User) -> Int
 T    |           ^^^^^^^^^^
 T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@81073370
+C partial_struct_pattern_006@81073370
 A check main.nomi
 E 1
 N 0
@@ -280,7 +280,7 @@ T 28 |         Some(User{age: 3}) -> 1
 T    |              ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@8f61def9
+C partial_struct_pattern_007@8f61def9
 A check main.nomi
 E 1
 N 0
@@ -326,7 +326,7 @@ T 27 |     if .Paid{total:} = pay then
 T    |        ^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`at: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@927fc1f1
+C partial_struct_pattern_008@927fc1f1
 A check main.nomi
 E 1
 N 0
@@ -372,7 +372,7 @@ T 28 |         User{} -> 1
 T    |         ^^^^^^
 T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@a4eaf7c7
+C partial_struct_pattern_009@a4eaf7c7
 A check main.nomi
 E 1
 N 0
@@ -419,7 +419,7 @@ T 28 |         .Paid{total:} -> total
 T    |         ^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`at: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@bebadae8
+C partial_struct_pattern_010@bebadae8
 A check main.nomi
 E 1
 N 0
@@ -464,7 +464,7 @@ T 27 |     User{name:} = user
 T    |     ^^^^^^^^^^^
 T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@d1aba335
+C partial_struct_pattern_011@d1aba335
 A check main.nomi
 E 1
 N 0
@@ -510,7 +510,7 @@ T 28 |         User{age:} -> age
 T    |         ^^^^^^^^^^
 T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOmittedFieldIsRejectedInEveryPosition@f7cf0a27
+C partial_struct_pattern_012@f7cf0a27
 A check main.nomi
 E 1
 N 0
@@ -557,7 +557,7 @@ T 28 |         Pay.Paid{at:} -> at
 T    |         ^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_AnOpaqueEmbeddedVariantNeedsNoRest@42c37cce
+C partial_struct_pattern_013@42c37cce
 A check main.nomi
 E 0
 N 0
@@ -612,7 +612,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_AnUnknownFieldIsTheOneError@141ea078
+C partial_struct_pattern_014@141ea078
 A check main.nomi
 E 1
 N 0
@@ -654,7 +654,7 @@ T 24 |     User{nmae:, age:, email:} = User{name: "a", age: 3, email: "e"}
 T    |     ^^^^
 T    = help: did you mean 'name'?
 T
-C TestPartialStructPattern_ArgsAreEveryFieldLeftOut@d6f89986
+C partial_struct_pattern_015@d6f89986
 A check main.nomi
 E 1
 N 0
@@ -696,7 +696,7 @@ T 24 |     Wide{c:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
 T    |     ^^^^^^^^
 T    = help: name each field it leaves out (`a: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_EveryFieldNamedOrARestIsAccepted@f3c20057
+C partial_struct_pattern_016@f3c20057
 A check main.nomi
 E 0
 N 0
@@ -764,7 +764,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@016aabe6
+C partial_struct_pattern_017@016aabe6
 A check main.nomi
 E 0
 N 0
@@ -802,7 +802,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@37461ad4
+C partial_struct_pattern_018@37461ad4
 A check main.nomi
 E 0
 N 0
@@ -840,7 +840,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@4116d967
+C partial_struct_pattern_019@4116d967
 A check main.nomi
 E 1
 N 0
@@ -885,7 +885,7 @@ T    |                ^^^^^^^
 T    = help: write `.Owed{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`amount: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@467eaf4a
+C partial_struct_pattern_020@467eaf4a
 A check main.nomi
 E 0
 N 0
@@ -925,7 +925,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@478099bf
+C partial_struct_pattern_021@478099bf
 A check main.nomi
 E 0
 N 0
@@ -963,7 +963,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@58f5024e
+C partial_struct_pattern_022@58f5024e
 A check main.nomi
 E 1
 N 0
@@ -1007,7 +1007,7 @@ T 27 |     _ = user is User{age: 3}
 T    |                 ^^^^^^^^^^^^
 T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@7a3fc445
+C partial_struct_pattern_023@7a3fc445
 A check main.nomi
 E 0
 N 0
@@ -1049,7 +1049,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@85536374
+C partial_struct_pattern_024@85536374
 A check main.nomi
 E 0
 N 0
@@ -1088,7 +1088,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@85d91c85
+C partial_struct_pattern_025@85d91c85
 A check main.nomi
 E 1
 N 0
@@ -1133,7 +1133,7 @@ T 27 |     User{name: who} = user
 T    |     ^^^^^^^^^^^^^^^
 T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@89e8b5b8
+C partial_struct_pattern_026@89e8b5b8
 A check main.nomi
 E 1
 N 0
@@ -1178,7 +1178,7 @@ T    |                ^^^^^^^^^^
 T    = help: write `Pay.Paid{..}` to match the variant whatever its fields hold
 T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@b2bf5be4
+C partial_struct_pattern_027@b2bf5be4
 A check main.nomi
 E 1
 N 0
@@ -1226,7 +1226,7 @@ T 27 |     User{
 T    |     ^^^^^ (through line 30)
 T    = help: name each field it leaves out (`email: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
 T
-C TestPartialStructPattern_TheFixYieldsAProgramThatChecks@b538de74
+C partial_struct_pattern_028@b538de74
 A check main.nomi
 E 0
 N 0

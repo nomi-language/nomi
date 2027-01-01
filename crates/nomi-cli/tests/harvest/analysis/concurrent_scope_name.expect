@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestScopeBinding_ACallOfTheProgramsOwnIsNoHandOff@12869b0f
+C concurrent_scope_name_001@12869b0f
 A check main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T   |
 T 3 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestScopeBinding_DoesNotLeaveItsBlock@2123d1fb
+C concurrent_scope_name_002@2123d1fb
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T   |
 T 9 |         scope
 T   |         ^^^^^
 T
-C TestScopeBinding_DoesNotLeaveItsBlock@9b1b7291
+C concurrent_scope_name_003@9b1b7291
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T    |
 T 13 |         Holder{scope:}
 T    |         ^^^^^^
 T
-C TestScopeBinding_DoesNotLeaveItsBlock@cb1d342a
+C concurrent_scope_name_004@cb1d342a
 A check main.nomi
 E 1
 N 0
@@ -171,7 +171,7 @@ T   |
 T 9 |         if early then return scope
 T   |                              ^^^^^
 T
-C TestScopeBinding_DoesNotLeaveItsBlock@e2dc7f25
+C concurrent_scope_name_005@e2dc7f25
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T   |
 T 9 |         _ = Actor.new(outer, scope)
 T   |                              ^^^^^
 T
-C TestScopeBinding_PassingTheScopeIsNoEscape@1902a526
+C concurrent_scope_name_006@1902a526
 A check main.nomi
 E 1
 N 0
@@ -245,7 +245,7 @@ T   |
 T 3 |     std::streams.Emitter
 T   |                  ^^^^^^^
 T
-C TestScopeBinding_TaskHandedToAnotherTaskLeaves@21602924
+C concurrent_scope_name_007@21602924
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T    |
 T 10 |         _ = Actor.new(outer, t)
 T    |                              ^
 T
-C TestScopeBinding_TaskHandedToAnotherTaskLeaves@995dc94c
+C concurrent_scope_name_008@995dc94c
 A check main.nomi
 E 1
 N 0
@@ -311,7 +311,7 @@ T    |
 T 10 |         _ = Emitter.emit(out, t)
 T    |                               ^
 T
-C TestScopeBinding_TaskHandedToAnotherTaskLeaves@bc737ea9
+C concurrent_scope_name_009@bc737ea9
 A check main.nomi
 E 1
 N 0

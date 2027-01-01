@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestLambda_OneLineBodyTakesNoOtherStatement@364479c0
+C lambda_discard_001@364479c0
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | Iter.each(items, fn i -> return send(out, i))
 T   |                          ^^^^^^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@3854cecf
+C lambda_discard_002@3854cecf
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 1 | Iter.each(items, fn i -> _unused = send(out, i))
 T   |                                  ^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@ac3fff19
+C lambda_discard_003@ac3fff19
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 1 | Iter.each(items, fn i -> x = send(out, i))
 T   |                            ^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@b2a9a0fe
+C lambda_discard_004@b2a9a0fe
 A check main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T   |
 T 1 | Iter.each(items, fn i -> _ = send(out, i) else 0)
 T   |                                           ^^^^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@b3c22811
+C lambda_discard_005@b3c22811
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T   |
 T 1 | Iter.each(items, fn i -> (a, b) = send(out, i))
 T   |                                 ^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@dba89f38
+C lambda_discard_006@dba89f38
 A check main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T   |
 T 1 | Iter.each(items, fn i -> break)
 T   |                          ^^^^^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@ddeb6549
+C lambda_discard_007@ddeb6549
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 1 | Iter.each(items, fn i -> _ = x = send(out, i))
 T   |                                ^
 T
-C TestLambda_OneLineBodyTakesNoOtherStatement@feed3b07
+C lambda_discard_008@feed3b07
 A check main.nomi
 E 1
 N 0

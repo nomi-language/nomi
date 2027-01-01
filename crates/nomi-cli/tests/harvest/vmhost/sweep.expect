@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 520
 failing 0
-C TestSweep_OrdinaryConstructsRunOnTheVM@08b9333c
+C sweep_001@08b9333c
 A test --all --timeout 0 main.nomi
 E 0
 N 37
@@ -344,7 +344,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 37 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@2247a352
+C sweep_002@2247a352
 A test --all --timeout 0 main.nomi
 E 0
 N 34
@@ -664,7 +664,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 34 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@28df7d5b
+C sweep_003@28df7d5b
 A test --all --timeout 0 main.nomi
 E 0
 N 37
@@ -1002,7 +1002,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 37 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@3affebae
+C sweep_004@3affebae
 A test --all --timeout 0 main.nomi
 E 0
 N 36
@@ -1334,7 +1334,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 36 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@5de78bfa
+C sweep_005@5de78bfa
 A test --all --timeout 0 main.nomi
 E 0
 N 32
@@ -1645,7 +1645,7 @@ T ok main.nomi :: set
 T ok main.nomi :: hash
 T test result: ok. 32 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@6a4d3450
+C sweep_006@6a4d3450
 A test --all --timeout 0 main.nomi
 E 0
 N 37
@@ -1983,7 +1983,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 37 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@6dcdd8fa
+C sweep_007@6dcdd8fa
 A test --all --timeout 0 main.nomi
 E 0
 N 36
@@ -2315,7 +2315,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 36 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@78622468
+C sweep_008@78622468
 A test --all --timeout 0 main.nomi
 E 0
 N 32
@@ -2626,7 +2626,7 @@ T ok main.nomi :: set
 T ok main.nomi :: hash
 T test result: ok. 32 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@808ba675
+C sweep_009@808ba675
 A test --all --timeout 0 main.nomi
 E 0
 N 32
@@ -2937,7 +2937,7 @@ T ok main.nomi :: set
 T ok main.nomi :: hash
 T test result: ok. 32 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@b79a3c68
+C sweep_010@b79a3c68
 A test --all --timeout 0 main.nomi
 E 0
 N 36
@@ -3269,7 +3269,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 36 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@c0cf9578
+C sweep_011@c0cf9578
 A test --all --timeout 0 main.nomi
 E 0
 N 37
@@ -3612,7 +3612,7 @@ T ok main.nomi :: hand derived holder
 T ok main.nomi :: hand group by
 T test result: ok. 37 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@deda39e2
+C sweep_012@deda39e2
 A test --all --timeout 0 main.nomi
 E 0
 N 37
@@ -3950,7 +3950,7 @@ T ok main.nomi :: sort
 T ok main.nomi :: list compare
 T test result: ok. 37 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@ee2c8ccd
+C sweep_013@ee2c8ccd
 A test --all --timeout 0 main.nomi
 E 0
 N 32
@@ -4261,7 +4261,7 @@ T ok main.nomi :: set
 T ok main.nomi :: hash
 T test result: ok. 32 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@f1a32512
+C sweep_014@f1a32512
 A test --all --timeout 0 main.nomi
 E 0
 N 29
@@ -4554,7 +4554,7 @@ T ok main.nomi :: fn reduce with equality
 T ok main.nomi :: fn tail recursion
 T test result: ok. 29 passed, 0 failed
 T
-C TestSweep_OrdinaryConstructsRunOnTheVM@f7f68e2f
+C sweep_015@f7f68e2f
 A test --all --timeout 0 main.nomi
 E 0
 N 36

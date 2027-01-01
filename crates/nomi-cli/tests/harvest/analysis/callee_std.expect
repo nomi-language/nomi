@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestCalleeOwnerAndFor@7011d540
+C callee_std_001@7011d540
 A check main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 S
 T ok main.nomi
 T
-C TestCalleeQualifier_IsTheDeclarations@fa26c8dc
+C callee_std_002@fa26c8dc
 A check main.nomi
 E 0
 N 0

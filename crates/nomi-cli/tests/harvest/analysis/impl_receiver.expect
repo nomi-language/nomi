@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestImplReceiver_SelfParameterMustBeTheReceiver@3c0602de
+C impl_receiver_001@3c0602de
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 25 |     greet(p)
 T    |     ^^^^^
 T    = help: Nomi calls an interface's function through the interface or a type: `Greeter.greet(...)`
 T
-C TestImplReceiver_TheReceiverIsAccepted@01acec7b
+C impl_receiver_002@01acec7b
 A check main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplReceiver_TheReceiverIsAccepted@90e1aaf0
+C impl_receiver_003@90e1aaf0
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplReceiver_TheReceiverIsAccepted@e296166d
+C impl_receiver_004@e296166d
 A check main.nomi
 E 0
 N 0
@@ -151,7 +151,7 @@ S
 S
 T ok main.nomi
 T
-C TestImplReceiver_UndeclaredTypeIsRejectedAtTheName@50538508
+C impl_receiver_005@50538508
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T 25 |     greet(p)
 T    |     ^^^^^
 T    = help: Nomi calls an interface's function through the interface or a type: `Greeter.greet(...)`
 T
-C TestImplReceiver_UndeclaredTypeIsRejectedAtTheName@f420a188
+C impl_receiver_006@f420a188
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 0
 failing 0
-C TestDistinctTupleEquality_ContainersCompareOnTheVM@161212c5
+C distincttupleequality_001@161212c5
 A run distinct_tuple_equality.nomi
 E 0
 N 0
@@ -16,7 +16,7 @@ S // `==` and `!=` over containers whose element is a distinct over a tuple.
 S //
 S // The element is a record the VM compares with rt.Equal, so the container
 S // comparison is structural except where the element's type has a
-S // hand-written Equatable, which vm/keys.go consults at any depth. `Tag`
+S // hand-written Equatable, which the comparison asks at any depth. `Tag`
 S // below has one, and its answers differ from structural equality, so a
 S // comparison that skipped the impl prints a different line.
 S import std::io

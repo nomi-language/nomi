@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs@4c4e9113
+C call_form_not_needed_001@4c4e9113
 A run main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 35 |     f |> Few() |> dbg
 T    |     ^
 T    = help: remove `|> Few()` and use `f` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs@7f265d6e
+C call_form_not_needed_002@7f265d6e
 A run main.nomi
 E 1
 N 0
@@ -110,7 +110,7 @@ T 35 |     dbg Few(f)
 T    |             ^
 T    = help: remove `Few(...)` and use `f` as it is
 T
-C TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs@98b75021
+C call_form_not_needed_003@98b75021
 A run main.nomi
 E 1
 N 0
@@ -161,7 +161,7 @@ T    |
 T 35 |     dbg Amount.Percent(pc)
 T    |                        ^^
 T
-C TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs@c8cad7c7
+C call_form_not_needed_004@c8cad7c7
 A run main.nomi
 E 0
 N 0
@@ -221,7 +221,7 @@ T dbg line 40: Pair(pair) = [1, 2]
 T dbg line 42: total(pc) = 5
 T dbg line 44: s = Span{low: 1, high: 2}
 T
-C TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs@fada21e5
+C call_form_not_needed_005@fada21e5
 A run main.nomi
 E 1
 N 0

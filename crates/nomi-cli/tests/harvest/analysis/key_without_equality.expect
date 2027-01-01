@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestKeyWithoutEquality_AdmitsKeysWithEquality@6a4cca72
+C key_without_equality_001@6a4cca72
 A check main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 S
 T ok main.nomi
 T
-C TestKeyWithoutEquality_AdmitsKeysWithEquality@a2456fbb
+C key_without_equality_002@a2456fbb
 A check main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T ok main.nomi
 T
-C TestKeyWithoutEquality_AdmitsKeysWithEquality@b4cde0a4
+C key_without_equality_003@b4cde0a4
 A check main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 S
 T ok main.nomi
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@2c88af76
+C key_without_equality_004@2c88af76
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T   |
 T 4 |   m = {it => 1}
 T   |       ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@55360d1d
+C key_without_equality_005@55360d1d
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T   |
 T 4 |   s: Set<Iter<Int>> = Set[]
 T   |                       ^^^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@60640f88
+C key_without_equality_006@60640f88
 A check main.nomi
 E 1
 N 0
@@ -165,7 +165,7 @@ T   |
 T 4 |   xs = [Some(Set[it])]
 T   |              ^^^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@66e40b0d
+C key_without_equality_007@66e40b0d
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T   |
 T 4 |   s = Set[it]
 T   |       ^^^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@6acc83e9
+C key_without_equality_008@6acc83e9
 A check main.nomi
 E 1
 N 0
@@ -224,7 +224,7 @@ T   |
 T 5 |   m = {f => 1}
 T   |       ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@84a746d5
+C key_without_equality_009@84a746d5
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 4 |   m = {Feed{items: it} => 1}
 T   |       ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@b2137f73
+C key_without_equality_010@b2137f73
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T   |
 T 4 |   n = Iter.count(Iter.to_set([it, it]))
 T   |                             ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@b37e75a4
+C key_without_equality_011@b37e75a4
 A check main.nomi
 E 1
 N 0
@@ -311,7 +311,7 @@ T   |
 T 4 |   s = [it] |> Iter.to_set()
 T   |            ^^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@b40c3ec0
+C key_without_equality_012@b40c3ec0
 A check main.nomi
 E 1
 N 0
@@ -340,7 +340,7 @@ T   |
 T 4 |   s = Iter.to_set([it])
 T   |                  ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@e03ed3de
+C key_without_equality_013@e03ed3de
 A check main.nomi
 E 1
 N 0
@@ -369,7 +369,7 @@ T   |
 T 4 |   s = single(it)
 T   |             ^
 T
-C TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt@e41d82af
+C key_without_equality_014@e41d82af
 A check main.nomi
 E 1
 N 0
@@ -398,7 +398,7 @@ T   |
 T 4 |   m = [(it, 1)] |> Iter.to_map()
 T   |                 ^^
 T
-C TestKeyWithoutEquality_IsReportedOncePerBody@1f578687
+C key_without_equality_015@1f578687
 A check main.nomi
 E 1
 N 0

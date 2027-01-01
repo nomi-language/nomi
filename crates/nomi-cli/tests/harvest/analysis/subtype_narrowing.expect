@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 60
 declared-cases 0
 failing 0
-C TestNarrowing_AConditionNarrowsWhereItHolds@0813c0a9
+C subtype_narrowing_001@0813c0a9
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@0a9e1130
+C subtype_narrowing_002@0a9e1130
 A check main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@0f0758af
+C subtype_narrowing_003@0f0758af
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@1e3412a7
+C subtype_narrowing_004@1e3412a7
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@27cd63c6
+C subtype_narrowing_005@27cd63c6
 A check main.nomi
 E 1
 N 0
@@ -575,7 +575,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@2c219203
+C subtype_narrowing_006@2c219203
 A check main.nomi
 E 1
 N 0
@@ -693,7 +693,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@2f5aaa22
+C subtype_narrowing_007@2f5aaa22
 A check main.nomi
 E 1
 N 0
@@ -806,7 +806,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@33159444
+C subtype_narrowing_008@33159444
 A check main.nomi
 E 1
 N 0
@@ -919,7 +919,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@33cc1f6e
+C subtype_narrowing_009@33cc1f6e
 A check main.nomi
 E 1
 N 0
@@ -1037,7 +1037,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@379ab76f
+C subtype_narrowing_010@379ab76f
 A check main.nomi
 E 1
 N 0
@@ -1150,7 +1150,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@39951530
+C subtype_narrowing_011@39951530
 A check main.nomi
 E 1
 N 0
@@ -1263,7 +1263,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@3c9c18af
+C subtype_narrowing_012@3c9c18af
 A check main.nomi
 E 1
 N 0
@@ -1376,7 +1376,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@45b45d3f
+C subtype_narrowing_013@45b45d3f
 A check main.nomi
 E 1
 N 0
@@ -1489,7 +1489,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@45eadcc7
+C subtype_narrowing_014@45eadcc7
 A check main.nomi
 E 1
 N 0
@@ -1602,7 +1602,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@492d0810
+C subtype_narrowing_015@492d0810
 A check main.nomi
 E 1
 N 0
@@ -1715,7 +1715,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@4c822b36
+C subtype_narrowing_016@4c822b36
 A check main.nomi
 E 1
 N 0
@@ -1828,7 +1828,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@4db55c36
+C subtype_narrowing_017@4db55c36
 A check main.nomi
 E 1
 N 0
@@ -1941,7 +1941,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@54a2a96f
+C subtype_narrowing_018@54a2a96f
 A check main.nomi
 E 1
 N 0
@@ -2054,7 +2054,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@626d5f0d
+C subtype_narrowing_019@626d5f0d
 A check main.nomi
 E 1
 N 0
@@ -2167,7 +2167,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@69c68332
+C subtype_narrowing_020@69c68332
 A check main.nomi
 E 1
 N 0
@@ -2280,7 +2280,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@7310bd97
+C subtype_narrowing_021@7310bd97
 A check main.nomi
 E 1
 N 0
@@ -2393,7 +2393,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@76d10ff7
+C subtype_narrowing_022@76d10ff7
 A check main.nomi
 E 1
 N 0
@@ -2506,7 +2506,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@7cffa6e6
+C subtype_narrowing_023@7cffa6e6
 A check main.nomi
 E 1
 N 0
@@ -2622,7 +2622,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@7e60c9b3
+C subtype_narrowing_024@7e60c9b3
 A check main.nomi
 E 1
 N 0
@@ -2735,7 +2735,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@7f9e44d9
+C subtype_narrowing_025@7f9e44d9
 A check main.nomi
 E 1
 N 0
@@ -2851,7 +2851,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@801d0e04
+C subtype_narrowing_026@801d0e04
 A check main.nomi
 E 1
 N 0
@@ -2964,7 +2964,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@82ba7cdb
+C subtype_narrowing_027@82ba7cdb
 A check main.nomi
 E 1
 N 0
@@ -3077,7 +3077,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@88b705c1
+C subtype_narrowing_028@88b705c1
 A check main.nomi
 E 1
 N 0
@@ -3193,7 +3193,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@915b55e8
+C subtype_narrowing_029@915b55e8
 A check main.nomi
 E 1
 N 0
@@ -3306,7 +3306,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@93cee8b0
+C subtype_narrowing_030@93cee8b0
 A check main.nomi
 E 1
 N 0
@@ -3419,7 +3419,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@9ea5d0a8
+C subtype_narrowing_031@9ea5d0a8
 A check main.nomi
 E 1
 N 0
@@ -3533,7 +3533,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@b21c66e0
+C subtype_narrowing_032@b21c66e0
 A check main.nomi
 E 1
 N 0
@@ -3646,7 +3646,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@ba6ec061
+C subtype_narrowing_033@ba6ec061
 A check main.nomi
 E 1
 N 0
@@ -3766,7 +3766,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@c1df59f9
+C subtype_narrowing_034@c1df59f9
 A check main.nomi
 E 1
 N 0
@@ -3879,7 +3879,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@c94b2422
+C subtype_narrowing_035@c94b2422
 A check main.nomi
 E 1
 N 0
@@ -3992,7 +3992,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                        ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@dfebea05
+C subtype_narrowing_036@dfebea05
 A check main.nomi
 E 1
 N 0
@@ -4108,7 +4108,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@e0e7a353
+C subtype_narrowing_037@e0e7a353
 A check main.nomi
 E 1
 N 0
@@ -4221,7 +4221,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@e5da0a08
+C subtype_narrowing_038@e5da0a08
 A check main.nomi
 E 1
 N 0
@@ -4334,7 +4334,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@e9bc3e77
+C subtype_narrowing_039@e9bc3e77
 A check main.nomi
 E 1
 N 0
@@ -4447,7 +4447,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@ead40c66
+C subtype_narrowing_040@ead40c66
 A check main.nomi
 E 1
 N 0
@@ -4560,7 +4560,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@f0bb79a9
+C subtype_narrowing_041@f0bb79a9
 A check main.nomi
 E 1
 N 0
@@ -4673,7 +4673,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AConditionNarrowsWhereItHolds@f7175390
+C subtype_narrowing_042@f7175390
 A check main.nomi
 E 1
 N 0
@@ -4786,7 +4786,7 @@ T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<
 T    |                                                                                                     ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed@3ff46052
+C subtype_narrowing_043@3ff46052
 A check main.nomi
 E 1
 N 0
@@ -4817,7 +4817,7 @@ T 14 |     if n >= 0 and n < 10 then small(n) else 0
 T    |                                     ^
 T    = help: Small is a subtype of NonNegativeInt; check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
 T
-C TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed@da24fe15
+C subtype_narrowing_044@da24fe15
 A check main.nomi
 E 0
 N 0
@@ -4847,7 +4847,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_AnAssertionNarrowsWhatFollows@10aaca1f
+C subtype_narrowing_045@10aaca1f
 A check main.nomi
 E 0
 N 0
@@ -4916,7 +4916,7 @@ S
 S
 T ok main.nomi
 T
-C TestNarrowing_NothingElseNarrows@221d76e6
+C subtype_narrowing_046@221d76e6
 A check main.nomi
 E 1
 N 0
@@ -5036,7 +5036,7 @@ T 54 |     if n + 1 > 0 then pos(n + 1) else 0
 T    |                           ^^^^^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@3a75adf4
+C subtype_narrowing_047@3a75adf4
 A check main.nomi
 E 1
 N 0
@@ -5156,7 +5156,7 @@ T 54 |     if n > -1 then pos(n) else 0
 T    |                        ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@3d4f24eb
+C subtype_narrowing_048@3d4f24eb
 A check main.nomi
 E 1
 N 0
@@ -5276,7 +5276,7 @@ T 54 |     if n > -2 then nn(n) else 0
 T    |                       ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@45c6936a
+C subtype_narrowing_049@45c6936a
 A check main.nomi
 E 1
 N 0
@@ -5399,7 +5399,7 @@ T 57 |     nz(n)
 T    |        ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@47dcad1d
+C subtype_narrowing_050@47dcad1d
 A check main.nomi
 E 1
 N 0
@@ -5512,7 +5512,7 @@ T 54 |     if t == "${n}" then ne_string(t) else 0
 T    |                                   ^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@4a50878a
+C subtype_narrowing_051@4a50878a
 A check main.nomi
 E 1
 N 0
@@ -5632,7 +5632,7 @@ T 54 |     if x != 0.0 then nz_float(x) else 0
 T    |                               ^
 T    = help: NonZeroFloat is a subtype of Float; check the value with `NonZeroFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x != 0.0 and not Float.nan?(x)` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@6226203a
+C subtype_narrowing_052@6226203a
 A check main.nomi
 E 1
 N 0
@@ -5752,7 +5752,7 @@ T 54 |     if n > 0 then 0 else nz(n)
 T    |                             ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@80a96199
+C subtype_narrowing_053@80a96199
 A check main.nomi
 E 1
 N 0
@@ -5872,7 +5872,7 @@ T 54 |     if xs != [1] then ne_list(xs) else 0
 T    |                               ^^
 T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@a42da0e2
+C subtype_narrowing_054@a42da0e2
 A check main.nomi
 E 1
 N 0
@@ -5988,7 +5988,7 @@ T 56 |         _                   -> nz(n)
 T    |                                   ^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@aaebd791
+C subtype_narrowing_055@aaebd791
 A check main.nomi
 E 1
 N 0
@@ -6108,7 +6108,7 @@ T 54 |     if n > 0 and n < 10 then 0 else pos(n)
 T    |                                         ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@bf493b6a
+C subtype_narrowing_056@bf493b6a
 A check main.nomi
 E 1
 N 0
@@ -6229,7 +6229,7 @@ T 55 |     k + pos(n)
 T    |             ^
 T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@c5ca69a4
+C subtype_narrowing_057@c5ca69a4
 A check main.nomi
 E 1
 N 0
@@ -6349,7 +6349,7 @@ T 54 |     if x < 0.0 then 0 else nn_float(x)
 T    |                                     ^
 T    = help: NonNegativeFloat is a subtype of Float; check the value with `NonNegativeFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x >= 0.0` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@d8d1ac09
+C subtype_narrowing_058@d8d1ac09
 A check main.nomi
 E 1
 N 0
@@ -6469,7 +6469,7 @@ T 54 |     if t != "abc" then ne_string(t) else 0
 T    |                                  ^
 T    = help: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`, which is `Some` when it satisfies `fn s -> s != ""` and `None` when not
 T
-C TestNarrowing_NothingElseNarrows@e74e3ca9
+C subtype_narrowing_059@e74e3ca9
 A check main.nomi
 E 1
 N 0
@@ -6589,7 +6589,7 @@ T 54 |     if n > 0 or n == 0 then nn(n) else 0
 T    |                                ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestNarrowing_TheReadHasTheSubtype@d13f7840
+C subtype_narrowing_060@d13f7840
 A check main.nomi
 E 0
 N 0

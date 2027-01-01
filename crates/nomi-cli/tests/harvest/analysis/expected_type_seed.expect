@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestCollectionLiteral_BareNoneTakesTheItemsType@95fbad17
+C expected_type_seed_001@95fbad17
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCollectionLiteral_BareNoneTakesTheItemsType@d1494768
+C expected_type_seed_002@d1494768
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 2 |   _ = Vector[Some(1), Some("a")]
 T   |                       ^^^^^^^^^
 T
-C TestExpectedTypeSeed_AnnotatedBinding@fab188b3
+C expected_type_seed_003@fab188b3
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_ArgumentMismatchStillReported@d36b7da2
+C expected_type_seed_004@d36b7da2
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T    |
 T 10 |   Iter.to_map([(.North, 5)])
 T    |                ^^^^^^^^^^^
 T
-C TestExpectedTypeSeed_ArgumentOfNonGenericCallee@10befd62
+C expected_type_seed_005@10befd62
 A check main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_CaseArm@d5a5b2c4
+C expected_type_seed_006@d5a5b2c4
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_DotStructVariantInAConstructor@cff608b0
+C expected_type_seed_007@cff608b0
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_EmptyList_AnnotatedBinding@b6ebe961
+C expected_type_seed_008@b6ebe961
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_EmptyList_PipeStage@26caa1c8
+C expected_type_seed_009@26caa1c8
 A check main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_EmptyList_StructField@592d68d8
+C expected_type_seed_010@592d68d8
 A check main.nomi
 E 0
 N 0
@@ -204,7 +204,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_FunctionValueAndWideningList@119ecbdf
+C expected_type_seed_011@119ecbdf
 A check main.nomi
 E 0
 N 0
@@ -224,7 +224,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_FunctionValueAndWideningList@433ba3c1
+C expected_type_seed_012@433ba3c1
 A check main.nomi
 E 1
 N 0
@@ -243,7 +243,7 @@ T   |
 T 2 |   f: Option<(Int) -> Int> = Some(Display.to_string)
 T   |                                  ^^^^^^^^^^^^^^^^^
 T
-C TestExpectedTypeSeed_FunctionValueAndWideningList@f651291c
+C expected_type_seed_013@f651291c
 A check main.nomi
 E 1
 N 0
@@ -260,7 +260,7 @@ T   |
 T 2 |   Some([1, "a"])
 T   |            ^^^
 T
-C TestExpectedTypeSeed_IterParam_EmptyLiteral@26dd1be7
+C expected_type_seed_014@26dd1be7
 A check main.nomi
 E 0
 N 0
@@ -272,7 +272,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_IterParam_NestedPayload@1f4b4404
+C expected_type_seed_015@1f4b4404
 A check main.nomi
 E 0
 N 0
@@ -299,7 +299,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_IterParam_PipeHead@3162baae
+C expected_type_seed_016@3162baae
 A check main.nomi
 E 0
 N 0
@@ -319,7 +319,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_IterParam_TupleItems@367f1f27
+C expected_type_seed_017@367f1f27
 A check main.nomi
 E 0
 N 0
@@ -339,7 +339,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_IterParam_VectorAndSetLiterals@530fd969
+C expected_type_seed_018@530fd969
 A check main.nomi
 E 0
 N 0
@@ -365,7 +365,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_ListElement@38f894cb
+C expected_type_seed_019@38f894cb
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_MapValue@9cb6019c
+C expected_type_seed_020@9cb6019c
 A check main.nomi
 E 0
 N 0
@@ -405,7 +405,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_NestedConstructor@d6516a3e
+C expected_type_seed_021@d6516a3e
 A check main.nomi
 E 0
 N 0
@@ -425,7 +425,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_NoneArgument@fcf1b141
+C expected_type_seed_022@fcf1b141
 A check main.nomi
 E 0
 N 0
@@ -445,7 +445,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_PipeStage@a6edda14
+C expected_type_seed_023@a6edda14
 A check main.nomi
 E 0
 N 0
@@ -465,7 +465,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_ReturnStatement@0774a0b3
+C expected_type_seed_024@0774a0b3
 A check main.nomi
 E 0
 N 0
@@ -488,7 +488,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_ReturnTail@26660099
+C expected_type_seed_025@26660099
 A check main.nomi
 E 0
 N 0
@@ -508,7 +508,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_StructField@76caa750
+C expected_type_seed_026@76caa750
 A check main.nomi
 E 0
 N 0
@@ -531,7 +531,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_TupleElement@4ed99baa
+C expected_type_seed_027@4ed99baa
 A check main.nomi
 E 0
 N 0
@@ -551,7 +551,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExpectedTypeSeed_UnrelatedExpectedTypeIsNotSeeded@d817aecd
+C expected_type_seed_028@d817aecd
 A check main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T   |
 T 2 |   x: Int = Iter.to_map([(1, "one")])
 T   |            ^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestExpectedTypeSeed_UserGenericFunction@cb16ce02
+C expected_type_seed_029@cb16ce02
 A check main.nomi
 E 0
 N 0

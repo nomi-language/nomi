@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestImportOfModuleNamedGo@0509b1e9
+C import_go_module_001@0509b1e9
 A check main.nomi
 E 1
 N 0
@@ -22,7 +22,7 @@ T   |
 T 1 | import a::go
 T   |        ^^^^^
 T
-C TestImportOfModuleNamedGo@1727b9f6
+C import_go_module_002@1727b9f6
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | import go.{hi, Lo}
 T   |        ^^
 T
-C TestImportOfModuleNamedGo@2c1551c5
+C import_go_module_003@2c1551c5
 A check main.nomi
 E 1
 N 0
@@ -56,7 +56,7 @@ T   |
 T 2 |   go.{hi, Lo}
 T   |   ^^
 T
-C TestImportOfModuleNamedGo@2c996dc9
+C import_go_module_004@2c996dc9
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T   |
 T 2 |   a::go
 T   |   ^^^^^
 T
-C TestImportOfModuleNamedGo@412287b2
+C import_go_module_005@412287b2
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T   |
 T 1 | import go
 T   |        ^^
 T
-C TestImportOfModuleNamedGo@8fbe636e
+C import_go_module_006@8fbe636e
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 1 | import go as g
 T   |        ^^
 T
-C TestImportOfModuleNamedGo@93f24cf1
+C import_go_module_007@93f24cf1
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T   |
 T 2 |   go as g
 T   |   ^^
 T
-C TestImportOfModuleNamedGo@aec7c1da
+C import_go_module_008@aec7c1da
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T   |
 T 2 |   go
 T   |   ^^
 T
-C TestImportOfModuleNamedGo@e6e3f909
+C import_go_module_009@e6e3f909
 A check main.nomi
 E 1
 N 0
@@ -160,7 +160,7 @@ T   |
 T 2 |   go.hi
 T   |   ^^
 T
-C TestImportOfModuleNamedGo@f08817d5
+C import_go_module_010@f08817d5
 A check main.nomi
 E 1
 N 0

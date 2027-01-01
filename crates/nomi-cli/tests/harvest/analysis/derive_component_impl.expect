@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestDeriveMissingEqualityHelpNamesThePart@3bf32030
+C derive_component_impl_001@3bf32030
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T 7 |   op: Op
 T   |   ^^
 T   = help: `Op` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for Op` block that leaves it out
 T
-C TestDeriveOverAStdComponentWithoutTheImplIsRefused@2d21695a
+C derive_component_impl_002@2d21695a
 A check main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T   |   ^^^^^
 T   = help: only std can implement `Comparable` for `Json.ShapeError`; wrap it in a type of your own that implements `Comparable`
 T   = note: also required here via `derive Comparable for S`, field `shape`: main.nomi:11:3
 T
-C TestDeriveOverAStdComponentWithoutTheImplIsRefused@52348674
+C derive_component_impl_003@52348674
 A check main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAStdComponentWithoutTheImplIsRefused@573b6851
+C derive_component_impl_004@573b6851
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T   |   ^^^^^
 T   = help: only std can implement `ToJson` for `Json.ShapeError`; wrap it in a type of your own that implements `ToJson`
 T   = note: also required here via `derive ToJson for S`, field `shape`: main.nomi:11:3
 T
-C TestDeriveOverAStdComponentWithoutTheImplIsRefused@d3f05aa3
+C derive_component_impl_005@d3f05aa3
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T   |   ^^^^^
 T   = help: only std can implement `FromJson` for `Json.ShapeError`; wrap it in a type of your own that implements `FromJson`
 T   = note: also required here via `derive FromJson for S`, field `shape`: main.nomi:11:3
 T
-C TestDeriveOverAStdComponentWithoutTheImplIsRefused@fb850c9e
+C derive_component_impl_006@fb850c9e
 A check main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverASubtypeComponentUsesTheBase@4cb275ee
+C derive_component_impl_007@4cb275ee
 A check main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverASubtypeComponentUsesTheBase@5986f530
+C derive_component_impl_008@5986f530
 A check main.nomi
 E 0
 N 0
@@ -224,7 +224,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverASubtypeComponentUsesTheBase@7d104650
+C derive_component_impl_009@7d104650
 A check main.nomi
 E 0
 N 0
@@ -246,7 +246,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverASubtypeComponentUsesTheBase@81225f3e
+C derive_component_impl_010@81225f3e
 A check main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnIntersectionSubtypeComponentUsesTheBase@58780f91
+C derive_component_impl_011@58780f91
 A check main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnIntersectionSubtypeComponentUsesTheBase@59fc1bd7
+C derive_component_impl_012@59fc1bd7
 A check main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnIntersectionSubtypeComponentUsesTheBase@8fff3000
+C derive_component_impl_013@8fff3000
 A check main.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnIntersectionSubtypeComponentUsesTheBase@efb75f96
+C derive_component_impl_014@efb75f96
 A check main.nomi
 E 0
 N 0
@@ -376,7 +376,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@701e8d94
+C derive_component_impl_015@701e8d94
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T 8 |   A Inner
 T   |   ^
 T   = help: add `derive FromJson` to `Inner` or write an `impl FromJson for Inner` block
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@81dd3d74
+C derive_component_impl_016@81dd3d74
 A check main.nomi
 E 0
 N 0
@@ -434,7 +434,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@adad7df5
+C derive_component_impl_017@adad7df5
 A check main.nomi
 E 1
 N 0
@@ -466,7 +466,7 @@ T 8 |   A Inner
 T   |   ^
 T   = help: add `derive Comparable` to `Inner` or write an `impl Comparable for Inner` block
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@bca7fd30
+C derive_component_impl_018@bca7fd30
 A check main.nomi
 E 1
 N 0
@@ -498,7 +498,7 @@ T 8 |   A Inner
 T   |   ^
 T   = help: add `derive Display` to `Inner` or write an `impl Display for Inner` block
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@c886f9f7
+C derive_component_impl_019@c886f9f7
 A check main.nomi
 E 0
 N 0
@@ -524,7 +524,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAnOwnComponentWithoutTheImplSaysToDeriveIt@e76ad9f1
+C derive_component_impl_020@e76ad9f1
 A check main.nomi
 E 1
 N 0

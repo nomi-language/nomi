@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 20
 declared-cases 0
 failing 0
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@0112f615
+C structural_json_001@0112f615
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@0344b185
+C structural_json_002@0344b185
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@053e99d9
+C structural_json_003@053e99d9
 A check main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@19800073
+C structural_json_004@19800073
 A check main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@22a8722b
+C structural_json_005@22a8722b
 A check main.nomi
 E 0
 N 0
@@ -232,7 +232,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@45650816
+C structural_json_006@45650816
 A check main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@4c383df5
+C structural_json_007@4c383df5
 A check main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@7001e3af
+C structural_json_008@7001e3af
 A check main.nomi
 E 0
 N 0
@@ -367,7 +367,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@742c2d32
+C structural_json_009@742c2d32
 A check main.nomi
 E 0
 N 0
@@ -412,7 +412,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@7b8e29cf
+C structural_json_010@7b8e29cf
 A check main.nomi
 E 0
 N 0
@@ -457,7 +457,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonAdmitsWhatItsFieldsImplement@e34736ff
+C structural_json_011@e34736ff
 A check main.nomi
 E 0
 N 0
@@ -502,7 +502,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonDeriveRejectsAFieldWithoutTheImpl@18cf4e05
+C structural_json_012@18cf4e05
 A check main.nomi
 E 1
 N 0
@@ -548,7 +548,7 @@ T 27 |   at: {x: X}
 T    |   ^^
 T    = help: add `derive ToJson` to `X` or write an `impl ToJson for X` block
 T
-C TestAnonStructJsonFieldOfADerivedStruct@f755f756
+C structural_json_013@f755f756
 A check main.nomi
 E 0
 N 0
@@ -602,7 +602,7 @@ T 14 | fn enc<T>(v: T) -> Json where T: ToJson
 T    |        ^
 T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@1f6c2095
+C structural_json_014@1f6c2095
 A check main.nomi
 E 1
 N 0
@@ -646,7 +646,7 @@ T 27 |   _ = put((1, 2))
 T    |           ^^^^^^
 T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@5cb1331f
+C structural_json_015@5cb1331f
 A check main.nomi
 E 1
 N 0
@@ -691,7 +691,7 @@ T 27 |   r: Result<{at: X}, Json.ShapeError> = dec(Json.Null)
 T    |                                         ^^^
 T    = help: `{at: X}` is FromJson when each field is, and `X` is not: add `derive FromJson` to `X` or write an `impl FromJson for X` block with `fn from_json(json: Json) -> Result<X, Json.ShapeError>`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@6910d9cc
+C structural_json_016@6910d9cc
 A check main.nomi
 E 1
 N 0
@@ -735,7 +735,7 @@ T 27 |   _ = enc({p: {at: X{n: 1}}})
 T    |       ^^^
 T    = help: `{p: {at: X}}` is ToJson when each field is, and `{at: X}` is not: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@737eebb4
+C structural_json_017@737eebb4
 A check main.nomi
 E 1
 N 0
@@ -779,7 +779,7 @@ T 27 |   _ = Json.decode_as<{at: X}>("{}")
 T    |       ^^^^
 T    = help: `{at: X}` is FromJson when each field is, and `X` is not: add `derive FromJson` to `X` or write an `impl FromJson for X` block with `fn from_json(json: Json) -> Result<X, Json.ShapeError>`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@92ca354e
+C structural_json_018@92ca354e
 A check main.nomi
 E 1
 N 0
@@ -823,7 +823,7 @@ T 27 |   _ = put({at: X{n: 1}})
 T    |           ^^^^^^^^^^^^^
 T    = help: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@d92a3c87
+C structural_json_019@d92a3c87
 A check main.nomi
 E 1
 N 0
@@ -867,7 +867,7 @@ T 27 |   _ = enc({at: X{n: 1}})
 T    |       ^^^
 T    = help: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
 T
-C TestAnonStructJsonRejectsAFieldWithoutTheImpl@f8ed2d6e
+C structural_json_020@f8ed2d6e
 A check main.nomi
 E 1
 N 0

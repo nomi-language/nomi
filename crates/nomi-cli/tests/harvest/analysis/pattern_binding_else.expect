@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 31
 declared-cases 0
 failing 0
-C TestPatternBindingElse_EachFormChecks@6d0aa975
+C pattern_binding_else_001@6d0aa975
 A check main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@81045cc4
+C pattern_binding_else_002@81045cc4
 A check main.nomi
 E 0
 N 0
@@ -71,7 +71,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@928771e5
+C pattern_binding_else_003@928771e5
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@a81248f7
+C pattern_binding_else_004@a81248f7
 A check main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@b526e9f1
+C pattern_binding_else_005@b526e9f1
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@bcb73671
+C pattern_binding_else_006@bcb73671
 A check main.nomi
 E 0
 N 0
@@ -199,7 +199,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@bd760eb7
+C pattern_binding_else_007@bd760eb7
 A check main.nomi
 E 0
 N 0
@@ -231,7 +231,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@c8f8c5a6
+C pattern_binding_else_008@c8f8c5a6
 A check main.nomi
 E 0
 N 0
@@ -265,7 +265,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@d7eae8cb
+C pattern_binding_else_009@d7eae8cb
 A check main.nomi
 E 0
 N 0
@@ -298,7 +298,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_EachFormChecks@fb213240
+C pattern_binding_else_010@fb213240
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_Errors@45f8467d
+C pattern_binding_else_011@45f8467d
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T 19 |     Some(n) = m
 T    |     ^^^^
 T    = help: `Some(n)` does not match `None`. To unwrap the `Option` and return early on `None`, write `n = try ...`
 T
-C TestPatternBindingElse_Errors@469d69fb
+C pattern_binding_else_012@469d69fb
 A check main.nomi
 E 1
 N 0
@@ -408,7 +408,7 @@ T    |
 T 20 |         0
 T    |         ^
 T
-C TestPatternBindingElse_Errors@7f04c444
+C pattern_binding_else_013@7f04c444
 A check main.nomi
 E 1
 N 0
@@ -447,7 +447,7 @@ T 19 |     Ok(n) = r else
 T    |               ^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestPatternBindingElse_Errors@8cbd349d
+C pattern_binding_else_014@8cbd349d
 A check main.nomi
 E 1
 N 0
@@ -485,7 +485,7 @@ T    |
 T 19 |     (x, y) = p else
 T    |                ^^^^
 T
-C TestPatternBindingElse_Errors@93806000
+C pattern_binding_else_015@93806000
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T    |
 T 23 |         Err(e) ->
 T    |             ^
 T
-C TestPatternBindingElse_Errors@b4b181ea
+C pattern_binding_else_016@b4b181ea
 A check main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T    |
 T 19 |     Ok((w, h)) = r
 T    |     ^^
 T
-C TestPatternBindingElse_Errors@b8bda475
+C pattern_binding_else_017@b8bda475
 A check main.nomi
 E 1
 N 0
@@ -607,7 +607,7 @@ T    |
 T 20 |         0
 T    |         ^
 T
-C TestPatternBindingElse_Errors@c61b0137
+C pattern_binding_else_018@c61b0137
 A check main.nomi
 E 1
 N 0
@@ -645,7 +645,7 @@ T    |
 T 20 |         5
 T    |         ^
 T
-C TestPatternBindingElse_Errors@c776ad8f
+C pattern_binding_else_019@c776ad8f
 A check main.nomi
 E 1
 N 0
@@ -684,7 +684,7 @@ T 19 |     .Valid{score:, ..} = c else
 T    |                            ^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestPatternBindingElse_FallbackTypesTheInnerPattern@f28cd068
+C pattern_binding_else_020@f28cd068
 A check main.nomi
 E 0
 N 0
@@ -730,7 +730,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_Scope@9f24373d
+C pattern_binding_else_021@9f24373d
 A check main.nomi
 E 0
 N 0
@@ -764,7 +764,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternBindingElse_Scope@af76b9e0
+C pattern_binding_else_022@af76b9e0
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T    |
 T 20 |         return b
 T    |                ^
 T
-C TestPatternBindingElse_StructVariantPatternIsNotACatchAll@720bc1cd
+C pattern_binding_else_023@720bc1cd
 A check main.nomi
 E 1
 N 0
@@ -840,7 +840,7 @@ T 19 |     case c
 T    |     ^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestPatternBinding_RefutableVariantWithoutElse@6ea7b7f6
+C pattern_binding_else_024@6ea7b7f6
 A check main.nomi
 E 1
 N 0
@@ -877,7 +877,7 @@ T 19 |     Ok(x) = r
 T    |     ^^
 T    = help: `Ok(x)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `x = try ...`
 T
-C TestPatternBinding_RefutableVariantWithoutElse@7895c24e
+C pattern_binding_else_025@7895c24e
 A check main.nomi
 E 1
 N 0
@@ -913,7 +913,7 @@ T    |
 T 19 |     Err(e) = r
 T    |     ^^^
 T
-C TestPatternBinding_RefutableVariantWithoutElse@81f51a01
+C pattern_binding_else_026@81f51a01
 A check main.nomi
 E 1
 N 0
@@ -950,7 +950,7 @@ T 19 |     Some(x) = m
 T    |     ^^^^
 T    = help: `Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`
 T
-C TestPatternBinding_RefutableVariantWithoutElse@96c2e82d
+C pattern_binding_else_027@96c2e82d
 A check main.nomi
 E 1
 N 0
@@ -986,7 +986,7 @@ T    |
 T 19 |     .Broken(s) = e
 T    |     ^
 T
-C TestPatternBinding_RefutableVariantWithoutElse@b45b81b3
+C pattern_binding_else_028@b45b81b3
 A check main.nomi
 E 1
 N 0
@@ -1023,7 +1023,7 @@ T 19 |     .Some(x) = m
 T    |     ^
 T    = help: `Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`
 T
-C TestPatternBinding_RefutableVariantWithoutElse@d0489a55
+C pattern_binding_else_029@d0489a55
 A check main.nomi
 E 1
 N 0
@@ -1064,7 +1064,7 @@ T 4 |     Ok(balance) =
 T   |     ^^
 T   = help: `Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and put `try` in front of the pipe's last stage
 T
-C TestStructVariantParenPayload_IsTheRecordOfItsFields@d5aae68e
+C pattern_binding_else_030@d5aae68e
 A check main.nomi
 E 0
 N 0
@@ -1097,7 +1097,7 @@ S
 S
 T ok main.nomi
 T
-C TestStructVariantParenPayload_IsTheRecordOfItsFields@fdbb47e9
+C pattern_binding_else_031@fdbb47e9
 A check main.nomi
 E 1
 N 0

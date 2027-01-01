@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestCall_ABlockArgumentFillsItsOwnSlot@4794e26b
+C block_arg_001@4794e26b
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestCall_ABlockArgumentFillsItsOwnSlot@8343c067
+C block_arg_002@8343c067
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T ok main.nomi
 T
-C TestCall_ABlockArgumentFillsItsOwnSlot@d602e92b
+C block_arg_003@d602e92b
 A check main.nomi
 E 1
 N 0

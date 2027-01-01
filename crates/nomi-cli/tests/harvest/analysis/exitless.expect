@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestExitless_EarlyExitWithNoFunctionIsRejected@0f2fe130
+C exitless_001@0f2fe130
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T 2 |     g = fn x: Int = try Some(3) -> x + 1
 T   |                     ^^^
 T   = help: handle the Result or Option inside the default with `case`, or compute the value inside the function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@1a004afb
+C exitless_002@1a004afb
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T 2 |     x = if True then try Some(3) else 4
 T   |                      ^^^
 T   = help: bind the Result or Option and handle it where `n` is read, or compute the value inside a function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@1bc8b6a8
+C exitless_003@1bc8b6a8
 A check main.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T 1 | fn f(x: Int = try Some(3)) -> Option<Int>
 T   |               ^^^
 T   = help: handle the Result or Option inside the default with `case`, or compute the value inside the function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@28e932ba
+C exitless_004@28e932ba
 A check main.nomi
 E 1
 N 0
@@ -81,7 +81,7 @@ T 2 |     v = try Ok(3)
 T   |         ^^^
 T   = help: bind the Result or Option and handle it where `c` is read, or compute the value inside a function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@30949f59
+C exitless_005@30949f59
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T 2 |     assert 1 == 1
 T   |     ^^^^^^
 T   = help: move the `assert` into a function that returns a Result
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@35ebdb7f
+C exitless_006@35ebdb7f
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 1 | once n = try Ok(3)
 T   |          ^^^
 T   = help: bind the Result or Option and handle it where `n` is read, or compute the value inside a function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@45c136f3
+C exitless_007@45c136f3
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T   |
 T 3 |         continue
 T   |         ^^^^^^^^
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@615c19d9
+C exitless_008@615c19d9
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 2 |     g = fn x = try Some(3) -> x + 1
 T   |                ^^^
 T   = help: handle the Result or Option inside the default with `case`, or compute the value inside the function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@6e2bf479
+C exitless_009@6e2bf479
 A check main.nomi
 E 1
 N 0
@@ -189,7 +189,7 @@ T 3 |         return 3
 T   |         ^^^^^^
 T   = help: give each branch of an `if` or `case` its own value instead of exiting
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@7bbc78a9
+C exitless_010@7bbc78a9
 A check main.nomi
 E 1
 N 0
@@ -207,7 +207,7 @@ T 2 |     x: Int = try Some(3)
 T   |              ^^^
 T   = help: handle the Result or Option inside the default with `case`, or compute the value in a function and pass the field
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@aa06d3d6
+C exitless_011@aa06d3d6
 A check main.nomi
 E 1
 N 0
@@ -234,7 +234,7 @@ T   |
 T 3 |         break
 T   |         ^^^^^
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@baffed45
+C exitless_012@baffed45
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T 3 |         return 3
 T   |         ^^^^^^
 T   = help: give each branch of an `if` or `case` its own value instead of exiting
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@f49ec266
+C exitless_013@f49ec266
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T 4 |             return 1
 T   |             ^^^^^^
 T   = help: give each branch of an `if` or `case` its own value instead of exiting
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@fa097bb8
+C exitless_014@fa097bb8
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T 5 | once n = try Some(3)
 T   |          ^^^
 T   = help: bind the Result or Option and handle it where `n` is read, or compute the value inside a function
 T
-C TestExitless_EarlyExitWithNoFunctionIsRejected@fcbc3fb3
+C exitless_015@fcbc3fb3
 A check main.nomi
 E 1
 N 0
@@ -318,7 +318,7 @@ T 4 |     once zero: P = P{x: try Some(0)}
 T   |                         ^^^
 T   = help: bind the Result or Option and handle it where `zero` is read, or compute the value inside a function
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@22df32de
+C exitless_016@22df32de
 A check main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@2a783a5a
+C exitless_017@2a783a5a
 A check main.nomi
 E 0
 N 0
@@ -342,7 +342,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@2af2a269
+C exitless_018@2af2a269
 A check main.nomi
 E 0
 N 0
@@ -357,7 +357,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@baca0cdd
+C exitless_019@baca0cdd
 A check main.nomi
 E 0
 N 0
@@ -372,7 +372,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@bc83c763
+C exitless_020@bc83c763
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExitless_ExitInsideANestedBoundaryIsAccepted@c8f7441f
+C exitless_021@c8f7441f
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 87
 declared-cases 0
 failing 0
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@012cb0c6
+C named_under_call_form_001@012cb0c6
 A check main.nomi
 E 0
 N 0
@@ -94,7 +94,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@0fe8d05e
+C named_under_call_form_002@0fe8d05e
 A check main.nomi
 E 0
 N 0
@@ -182,7 +182,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@2fa19609
+C named_under_call_form_003@2fa19609
 A check main.nomi
 E 0
 N 0
@@ -270,7 +270,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@331fc6a6
+C named_under_call_form_004@331fc6a6
 A check main.nomi
 E 0
 N 0
@@ -358,7 +358,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@39b47cdc
+C named_under_call_form_005@39b47cdc
 A check main.nomi
 E 0
 N 0
@@ -446,7 +446,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@4b732f19
+C named_under_call_form_006@4b732f19
 A check main.nomi
 E 0
 N 0
@@ -534,7 +534,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@5eec043c
+C named_under_call_form_007@5eec043c
 A check main.nomi
 E 0
 N 0
@@ -622,7 +622,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@5f30aa8b
+C named_under_call_form_008@5f30aa8b
 A check main.nomi
 E 0
 N 0
@@ -710,7 +710,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@672fb772
+C named_under_call_form_009@672fb772
 A check main.nomi
 E 0
 N 0
@@ -798,7 +798,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@8ad7e2c2
+C named_under_call_form_010@8ad7e2c2
 A check main.nomi
 E 0
 N 0
@@ -886,7 +886,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@a3b04a03
+C named_under_call_form_011@a3b04a03
 A check main.nomi
 E 0
 N 0
@@ -974,7 +974,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@ad6840c7
+C named_under_call_form_012@ad6840c7
 A check main.nomi
 E 0
 N 0
@@ -1062,7 +1062,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@c7e1f777
+C named_under_call_form_013@c7e1f777
 A check main.nomi
 E 0
 N 0
@@ -1150,7 +1150,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@18e1fcc7
+C named_under_call_form_014@18e1fcc7
 A check main.nomi
 E 1
 N 0
@@ -1249,7 +1249,7 @@ T    |                  ^^
 T    = help: check the value with `S3.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
 T    = help: or test it with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@666bbf0e
+C named_under_call_form_015@666bbf0e
 A check main.nomi
 E 1
 N 0
@@ -1348,7 +1348,7 @@ T    |                  ^
 T    = help: build a S3 from values known only when the program runs with `S3.option_from(...)`, an `Option<S3>`, which checks `fn xs -> List.length(xs) < 2`
 T    = help: or test a value with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@a8d98dfc
+C named_under_call_form_016@a8d98dfc
 A check main.nomi
 E 1
 N 0
@@ -1447,7 +1447,7 @@ T    |                   ^
 T    = help: build a S3 from values known only when the program runs with `S3.option_from(...)`, an `Option<S3>`, which checks `fn xs -> List.length(xs) < 2`
 T    = help: or test a value with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@c55b47e6
+C named_under_call_form_017@c55b47e6
 A check main.nomi
 E 1
 N 0
@@ -1544,7 +1544,7 @@ T    |
 T 81 |     _a = Plain(Sub(["a"]))
 T    |                ^^^^^^^^^^
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@e6def831
+C named_under_call_form_018@e6def831
 A check main.nomi
 E 1
 N 0
@@ -1641,7 +1641,7 @@ T    |
 T 81 |     _a = Plain(Sub["a"])
 T    |                ^^^^^^^^
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@00ee9d2b
+C named_under_call_form_019@00ee9d2b
 A check main.nomi
 E 0
 N 0
@@ -1741,7 +1741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@01d05334
+C named_under_call_form_020@01d05334
 A check main.nomi
 E 0
 N 0
@@ -1841,7 +1841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@030887af
+C named_under_call_form_021@030887af
 A check main.nomi
 E 0
 N 0
@@ -1941,7 +1941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@03ab2509
+C named_under_call_form_022@03ab2509
 A check main.nomi
 E 0
 N 0
@@ -2041,7 +2041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@03f2606e
+C named_under_call_form_023@03f2606e
 A check main.nomi
 E 0
 N 0
@@ -2141,7 +2141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@05811931
+C named_under_call_form_024@05811931
 A check main.nomi
 E 0
 N 0
@@ -2241,7 +2241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0d52b563
+C named_under_call_form_025@0d52b563
 A check main.nomi
 E 0
 N 0
@@ -2341,7 +2341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0e11cdff
+C named_under_call_form_026@0e11cdff
 A check main.nomi
 E 0
 N 0
@@ -2441,7 +2441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0f3f8d95
+C named_under_call_form_027@0f3f8d95
 A check main.nomi
 E 0
 N 0
@@ -2541,7 +2541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0f478095
+C named_under_call_form_028@0f478095
 A check main.nomi
 E 0
 N 0
@@ -2641,7 +2641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@11c6758c
+C named_under_call_form_029@11c6758c
 A check main.nomi
 E 0
 N 0
@@ -2741,7 +2741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@13ca3338
+C named_under_call_form_030@13ca3338
 A check main.nomi
 E 0
 N 0
@@ -2841,7 +2841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@16c081b5
+C named_under_call_form_031@16c081b5
 A check main.nomi
 E 0
 N 0
@@ -2941,7 +2941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@19371b15
+C named_under_call_form_032@19371b15
 A check main.nomi
 E 0
 N 0
@@ -3041,7 +3041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@1b2a6c9f
+C named_under_call_form_033@1b2a6c9f
 A check main.nomi
 E 0
 N 0
@@ -3141,7 +3141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@21696a38
+C named_under_call_form_034@21696a38
 A check main.nomi
 E 0
 N 0
@@ -3241,7 +3241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@237ff773
+C named_under_call_form_035@237ff773
 A check main.nomi
 E 0
 N 0
@@ -3341,7 +3341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@23ccd42b
+C named_under_call_form_036@23ccd42b
 A check main.nomi
 E 0
 N 0
@@ -3441,7 +3441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@24d7a176
+C named_under_call_form_037@24d7a176
 A check main.nomi
 E 0
 N 0
@@ -3541,7 +3541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@263ae034
+C named_under_call_form_038@263ae034
 A check main.nomi
 E 0
 N 0
@@ -3641,7 +3641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@267e3485
+C named_under_call_form_039@267e3485
 A check main.nomi
 E 0
 N 0
@@ -3741,7 +3741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@2811f34d
+C named_under_call_form_040@2811f34d
 A check main.nomi
 E 0
 N 0
@@ -3841,7 +3841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@2ea1cc2a
+C named_under_call_form_041@2ea1cc2a
 A check main.nomi
 E 0
 N 0
@@ -3941,7 +3941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@36093f45
+C named_under_call_form_042@36093f45
 A check main.nomi
 E 0
 N 0
@@ -4041,7 +4041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@378568de
+C named_under_call_form_043@378568de
 A check main.nomi
 E 0
 N 0
@@ -4141,7 +4141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@3a57ea7b
+C named_under_call_form_044@3a57ea7b
 A check main.nomi
 E 0
 N 0
@@ -4241,7 +4241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@40558d65
+C named_under_call_form_045@40558d65
 A check main.nomi
 E 0
 N 0
@@ -4341,7 +4341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@40d1ae48
+C named_under_call_form_046@40d1ae48
 A check main.nomi
 E 0
 N 0
@@ -4441,7 +4441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@419caf3d
+C named_under_call_form_047@419caf3d
 A check main.nomi
 E 0
 N 0
@@ -4541,7 +4541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@45c5a8b1
+C named_under_call_form_048@45c5a8b1
 A check main.nomi
 E 0
 N 0
@@ -4641,7 +4641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4714ad0d
+C named_under_call_form_049@4714ad0d
 A check main.nomi
 E 0
 N 0
@@ -4741,7 +4741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4792f66e
+C named_under_call_form_050@4792f66e
 A check main.nomi
 E 0
 N 0
@@ -4841,7 +4841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4f5f1bc4
+C named_under_call_form_051@4f5f1bc4
 A check main.nomi
 E 0
 N 0
@@ -4941,7 +4941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5a098929
+C named_under_call_form_052@5a098929
 A check main.nomi
 E 0
 N 0
@@ -5041,7 +5041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5b1c9dc2
+C named_under_call_form_053@5b1c9dc2
 A check main.nomi
 E 0
 N 0
@@ -5141,7 +5141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5c3e25ef
+C named_under_call_form_054@5c3e25ef
 A check main.nomi
 E 0
 N 0
@@ -5241,7 +5241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6746b8d3
+C named_under_call_form_055@6746b8d3
 A check main.nomi
 E 0
 N 0
@@ -5341,7 +5341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6a7e4d49
+C named_under_call_form_056@6a7e4d49
 A check main.nomi
 E 0
 N 0
@@ -5441,7 +5441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6d5f1daf
+C named_under_call_form_057@6d5f1daf
 A check main.nomi
 E 0
 N 0
@@ -5541,7 +5541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6d9541d5
+C named_under_call_form_058@6d9541d5
 A check main.nomi
 E 0
 N 0
@@ -5641,7 +5641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@7591201f
+C named_under_call_form_059@7591201f
 A check main.nomi
 E 0
 N 0
@@ -5741,7 +5741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@78919b62
+C named_under_call_form_060@78919b62
 A check main.nomi
 E 0
 N 0
@@ -5841,7 +5841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@79d9703a
+C named_under_call_form_061@79d9703a
 A check main.nomi
 E 0
 N 0
@@ -5941,7 +5941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@8202d72a
+C named_under_call_form_062@8202d72a
 A check main.nomi
 E 0
 N 0
@@ -6041,7 +6041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@82efce06
+C named_under_call_form_063@82efce06
 A check main.nomi
 E 0
 N 0
@@ -6141,7 +6141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@85deec32
+C named_under_call_form_064@85deec32
 A check main.nomi
 E 0
 N 0
@@ -6241,7 +6241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@8e9c0fe9
+C named_under_call_form_065@8e9c0fe9
 A check main.nomi
 E 0
 N 0
@@ -6341,7 +6341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@97a8c4fb
+C named_under_call_form_066@97a8c4fb
 A check main.nomi
 E 0
 N 0
@@ -6441,7 +6441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@9cb314ba
+C named_under_call_form_067@9cb314ba
 A check main.nomi
 E 0
 N 0
@@ -6541,7 +6541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@9d77ecd7
+C named_under_call_form_068@9d77ecd7
 A check main.nomi
 E 0
 N 0
@@ -6641,7 +6641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a4afcd76
+C named_under_call_form_069@a4afcd76
 A check main.nomi
 E 0
 N 0
@@ -6741,7 +6741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a74dfe45
+C named_under_call_form_070@a74dfe45
 A check main.nomi
 E 0
 N 0
@@ -6841,7 +6841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a9c35624
+C named_under_call_form_071@a9c35624
 A check main.nomi
 E 0
 N 0
@@ -6941,7 +6941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@ad648d40
+C named_under_call_form_072@ad648d40
 A check main.nomi
 E 0
 N 0
@@ -7041,7 +7041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@b5c273b3
+C named_under_call_form_073@b5c273b3
 A check main.nomi
 E 0
 N 0
@@ -7141,7 +7141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@c513fe5e
+C named_under_call_form_074@c513fe5e
 A check main.nomi
 E 0
 N 0
@@ -7241,7 +7241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@c988cda9
+C named_under_call_form_075@c988cda9
 A check main.nomi
 E 0
 N 0
@@ -7341,7 +7341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d283f093
+C named_under_call_form_076@d283f093
 A check main.nomi
 E 0
 N 0
@@ -7441,7 +7441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d4162aeb
+C named_under_call_form_077@d4162aeb
 A check main.nomi
 E 0
 N 0
@@ -7541,7 +7541,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d988c1ec
+C named_under_call_form_078@d988c1ec
 A check main.nomi
 E 0
 N 0
@@ -7641,7 +7641,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@e3b0c870
+C named_under_call_form_079@e3b0c870
 A check main.nomi
 E 0
 N 0
@@ -7741,7 +7741,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@e54db9c2
+C named_under_call_form_080@e54db9c2
 A check main.nomi
 E 0
 N 0
@@ -7841,7 +7841,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@edd2722f
+C named_under_call_form_081@edd2722f
 A check main.nomi
 E 0
 N 0
@@ -7941,7 +7941,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f5deade7
+C named_under_call_form_082@f5deade7
 A check main.nomi
 E 0
 N 0
@@ -8041,7 +8041,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f7fc9eca
+C named_under_call_form_083@f7fc9eca
 A check main.nomi
 E 0
 N 0
@@ -8141,7 +8141,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f9552929
+C named_under_call_form_084@f9552929
 A check main.nomi
 E 0
 N 0
@@ -8241,7 +8241,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f9e4d938
+C named_under_call_form_085@f9e4d938
 A check main.nomi
 E 0
 N 0
@@ -8341,7 +8341,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@fe79e7f9
+C named_under_call_form_086@fe79e7f9
 A check main.nomi
 E 0
 N 0
@@ -8441,7 +8441,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@ffbe597d
+C named_under_call_form_087@ffbe597d
 A check main.nomi
 E 0
 N 0

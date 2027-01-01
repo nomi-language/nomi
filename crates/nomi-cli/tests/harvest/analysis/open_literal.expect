@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 21
 declared-cases 0
 failing 0
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@0e54851c
+C open_literal_001@0e54851c
 A check main.nomi
 E 1
 N 0
@@ -34,7 +34,7 @@ T 10 |     items: Short<T> = Short[]
 T    |                       ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@0f7ff28d
+C open_literal_002@0f7ff28d
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T 10 |     when fn s -> s != Short[]
 T    |                       ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@127d114b
+C open_literal_003@127d114b
 A check main.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T 13 |         Short[]
 T    |         ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@1b13dd10
+C open_literal_004@1b13dd10
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 10 |     e: Short<T> = []
 T    |                   ^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@1f403f8f
+C open_literal_005@1f403f8f
 A check main.nomi
 E 1
 N 0
@@ -147,7 +147,7 @@ T 10 |     Short([])
 T    |           ^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@741036df
+C open_literal_006@741036df
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 10 |     []
 T    |     ^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@79001ce1
+C open_literal_007@79001ce1
 A check main.nomi
 E 1
 N 0
@@ -201,7 +201,7 @@ T 10 |     Some(Short[])
 T    |          ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@882bc016
+C open_literal_008@882bc016
 A check main.nomi
 E 1
 N 0
@@ -235,7 +235,7 @@ T 10 |     [Short[], Short[]]
 T    |               ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@b4740521
+C open_literal_009@b4740521
 A check main.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T 10 |     when fn s -> s != Few[]
 T    |                       ^^^^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@b525a42c
+C open_literal_010@b525a42c
 A check main.nomi
 E 1
 N 0
@@ -289,7 +289,7 @@ T 10 |     Short[]
 T    |     ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@cef70dd9
+C open_literal_011@cef70dd9
 A check main.nomi
 E 1
 N 0
@@ -316,7 +316,7 @@ T 10 |     []
 T    |     ^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@d80b43c9
+C open_literal_012@d80b43c9
 A check main.nomi
 E 1
 N 0
@@ -343,7 +343,7 @@ T 10 |     Few[]
 T    |     ^^^^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@d89db1fc
+C open_literal_013@d89db1fc
 A check main.nomi
 E 1
 N 0
@@ -371,7 +371,7 @@ T 10 |     items: Few<T> = []
 T    |                     ^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@db6f0210
+C open_literal_014@db6f0210
 A check main.nomi
 E 1
 N 0
@@ -402,7 +402,7 @@ T 11 |         Short[]
 T    |         ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError@e2fe10b6
+C open_literal_015@e2fe10b6
 A check main.nomi
 E 1
 N 0
@@ -435,7 +435,7 @@ T 15 |         Short[]
 T    |         ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@02ad7851
+C open_literal_016@02ad7851
 A check main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@1d0ff980
+C open_literal_017@1d0ff980
 A check main.nomi
 E 0
 N 0
@@ -477,7 +477,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@2994f4b6
+C open_literal_018@2994f4b6
 A check main.nomi
 E 0
 N 0
@@ -498,7 +498,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@54fc0764
+C open_literal_019@54fc0764
 A check main.nomi
 E 0
 N 0
@@ -519,7 +519,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@89853c5e
+C open_literal_020@89853c5e
 A check main.nomi
 E 0
 N 0
@@ -540,7 +540,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteral_ClosedLiteralsAndOptionFromCheck@8b13e413
+C open_literal_021@8b13e413
 A check main.nomi
 E 0
 N 0

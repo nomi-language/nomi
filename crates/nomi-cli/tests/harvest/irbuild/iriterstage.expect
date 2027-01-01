@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 3
 failing 0
-C TestIRIterStage_AdaptersAndMaterializers@a344aaea
+C iriterstage_001@a344aaea
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ T [[1, 2], [3, 4], [5]]
 T [[1, 1], [2], [1]]
 T True
 T
-C TestIRIterToVector_EverySourceFamily@e0976620
+C iriterstage_002@e0976620
 A run main.nomi
 E 0
 N 0
@@ -105,7 +105,7 @@ T Vector[1, 2]
 T Vector[1]
 T Vector["p", "q"]
 T
-C TestIRLoop_TestBodyTailShapesAndStateless@6d5c133b
+C iriterstage_003@6d5c133b
 A test --all --timeout 0 loop_test.nomi
 E 0
 N 3
@@ -150,7 +150,7 @@ T ok loop_test.nomi :: return is the next state and an if-else tail guards
 T ok loop_test.nomi :: a stateless loop answers Unit
 T test result: ok. 3 passed, 0 failed
 T
-C TestIRSetAlgebra_AndContainerCompare@2598bdd5
+C iriterstage_004@2598bdd5
 A run main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ T Less
 T Equal
 T Greater
 T
-C TestIRStringJoin_EverySourceFamily@60bf6edf
+C iriterstage_005@60bf6edf
 A run main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ T k=1
 T p/q
 T r
 T
-C TestIRVectorSetLiteral_BareNoneTakesTheItemsKind@55df7282
+C iriterstage_006@55df7282
 A run main.nomi
 E 0
 N 0

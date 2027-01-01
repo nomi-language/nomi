@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestPredicateName_EveryFunctionForm@0536db36
+C predicate_names_001@0536db36
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 4 |   fn positive(p: P) -> Bool
 T   |      ^^^^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@172c6489
+C predicate_names_002@172c6489
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T 2 |   fn inner(n: Int) -> Bool
 T   |      ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@36c238a6
+C predicate_names_003@36c238a6
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T 1 | fn log?(n: Int)
 T   |    ^^^^
 T   = help: name it `log`
 T
-C TestPredicateName_EveryFunctionForm@72011105
+C predicate_names_004@72011105
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 1 | fn count?(n: Int) -> Int
 T   |    ^^^^^^
 T   = help: name it `count`
 T
-C TestPredicateName_EveryFunctionForm@7a154920
+C predicate_names_005@7a154920
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T 2 |   fn inner?() -> Int
 T   |      ^^^^^^
 T   = help: name it `inner`
 T
-C TestPredicateName_EveryFunctionForm@8773cf29
+C predicate_names_006@8773cf29
 A check main.nomi
 E 1
 N 0
@@ -130,7 +130,7 @@ T 2 |   fn valid(c: self) -> Bool
 T   |      ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@98724414
+C predicate_names_007@98724414
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 1 | fn ok(n: Int) -> Bool
 T   |    ^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@a6164062
+C predicate_names_008@a6164062
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 1 | host fn ready() -> Bool
 T   |         ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@db9c5012
+C predicate_names_009@db9c5012
 A check main.nomi
 E 1
 N 0
@@ -185,7 +185,7 @@ T 2 |   fn size?(c: self) -> Int
 T   |      ^^^^^
 T   = help: name it `size`
 T
-C TestPredicateName_EveryFunctionForm@eedca15b
+C predicate_names_010@eedca15b
 A check main.nomi
 E 1
 N 0
@@ -204,7 +204,7 @@ T 1 | fn same<T>(a: T, b: T) -> Bool where T: Equatable
 T   |    ^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_EveryFunctionForm@f94ec18e
+C predicate_names_011@f94ec18e
 A check main.nomi
 E 1
 N 0
@@ -223,7 +223,7 @@ T 1 | export fn ready() -> Bool
 T   |           ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_ImportsAndAliases@30c2ac72
+C predicate_names_012@30c2ac72
 A check main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T 1 | import other as o?
 T   |                 ^^
 T   = help: name it `o`
 T
-C TestPredicateName_ImportsAndAliases@34dd39e0
+C predicate_names_013@34dd39e0
 A check main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_ImportsAndAliases@9b7e75e6
+C predicate_names_014@9b7e75e6
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T 1 | import other.{ready? as set}
 T   |                         ^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_ImportsAndAliases@c1a64dac
+C predicate_names_015@c1a64dac
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 1 | import other.{count as many?}
 T   |                        ^^^^^
 T   = help: name it `many`
 T
-C TestPredicateName_ImportsAndAliases@d449743a
+C predicate_names_016@d449743a
 A check main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_ImportsAndAliases@f41dfb97
+C predicate_names_017@f41dfb97
 A check main.nomi
 E 0
 N 0
@@ -385,7 +385,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_MissingQuestionMark@5f79b520
+C predicate_names_018@5f79b520
 A check main.nomi
 E 1
 N 0
@@ -404,7 +404,7 @@ T 1 | fn small(n: Int) -> Bool
 T   |    ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestPredicateName_StrayQuestionMark@8f4d2b4b
+C predicate_names_019@8f4d2b4b
 A check main.nomi
 E 1
 N 0
@@ -423,7 +423,7 @@ T 1 | fn size?(n: Int) -> Int
 T   |    ^^^^^
 T   = help: name it `size`
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@0ba55a7a
+C predicate_names_020@0ba55a7a
 A check main.nomi
 E 1
 N 0
@@ -449,7 +449,7 @@ T 2 |   Some(value? + 1)
 T   |        ^^^^^^
 T   = help: to pass up `value`'s failure, write `try value`
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@0f022825
+C predicate_names_021@0f022825
 A check main.nomi
 E 1
 N 0
@@ -472,7 +472,7 @@ T 6 |   Some(resp.body?)
 T   |             ^^^^^
 T   = help: to pass up `resp.body`'s failure, write `try resp.body`
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@129f9a8c
+C predicate_names_022@129f9a8c
 A check main.nomi
 E 1
 N 0
@@ -499,7 +499,7 @@ T 3 |   Some(found?)
 T   |        ^^^^^^
 T   = help: to pass up `found`'s failure, write `try found`
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@47273a90
+C predicate_names_023@47273a90
 A check main.nomi
 E 0
 N 0
@@ -516,7 +516,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@7a55f975
+C predicate_names_024@7a55f975
 A check main.nomi
 E 0
 N 0
@@ -530,7 +530,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_UnknownNameSuggestsTheTryOperator@a1e4d31f
+C predicate_names_025@a1e4d31f
 A check main.nomi
 E 0
 N 0
@@ -543,7 +543,7 @@ S
 S
 T ok main.nomi
 T
-C TestPredicateName_UnknownNameWithoutItsBaseGetsNoTryHelp@2745fbd3
+C predicate_names_026@2745fbd3
 A check main.nomi
 E 1
 N 0
@@ -561,7 +561,7 @@ T   |
 T 2 |   Some(value?)
 T   |        ^^^^^^
 T
-C TestPredicateName_WrittenWhereverTheFunctionIsNamed@0263f506
+C predicate_names_027@0263f506
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestIs_Accepted@1a6c6b99
+C is_001@1a6c6b99
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Accepted@37fed9fd
+C is_002@37fed9fd
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Accepted@56fefbab
+C is_003@56fefbab
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Accepted@9751da2f
+C is_004@9751da2f
 A check main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Accepted@9803f2e5
+C is_005@9803f2e5
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Accepted@ba9e85df
+C is_006@ba9e85df
 A check main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 S
 T ok main.nomi
 T
-C TestIs_Errors@239d7e89
+C is_007@239d7e89
 A check main.nomi
 E 1
 N 0
@@ -137,7 +137,7 @@ T   |
 T 7 |     k is .C
 T   |          ^
 T
-C TestIs_Errors@28ba220b
+C is_008@28ba220b
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T    |            ^
 T    = help: to use `x`, match with `if P{x:} = p then`
 T    = help: to test only, write `_` where `x` is
 T
-C TestIs_Errors@2a91b8d3
+C is_009@2a91b8d3
 A check main.nomi
 E 1
 N 0
@@ -189,7 +189,7 @@ T   |
 T 7 |     k is _
 T   |       ^^
 T
-C TestIs_Errors@47602a3a
+C is_010@47602a3a
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T 7 |     m is Some(_) or None
 T   |                     ^^^^
 T   = help: `or` here joins two Bool values; to test several patterns, put them in parentheses: `m is (Some(_) or None)`
 T
-C TestIs_Errors@6719d2da
+C is_011@6719d2da
 A check main.nomi
 E 1
 N 0
@@ -244,7 +244,7 @@ T 7 |     a is b
 T   |          ^
 T   = help: to compare the value with `b`, write `a == b`
 T
-C TestIs_Errors@9755c4ca
+C is_012@9755c4ca
 A check main.nomi
 E 1
 N 0
@@ -269,7 +269,7 @@ T   |               ^
 T   = help: to use `n`, match with `if Some(n) = m then`
 T   = help: to test only, write `_` where `n` is
 T
-C TestIs_Errors@b520343d
+C is_013@b520343d
 A check main.nomi
 E 1
 N 0
@@ -292,7 +292,7 @@ T   |
 T 7 |     k is (.A or .B)
 T   |       ^^
 T
-C TestIs_Errors@bd00e901
+C is_014@bd00e901
 A check main.nomi
 E 1
 N 0
@@ -317,7 +317,7 @@ T   |                     ^^^^^
 T   = help: to use `whole`, match with `if Some(1) as whole = m then`
 T   = help: to test only, remove `as whole`
 T
-C TestIs_Errors@be77e87c
+C is_015@be77e87c
 A check main.nomi
 E 1
 N 0

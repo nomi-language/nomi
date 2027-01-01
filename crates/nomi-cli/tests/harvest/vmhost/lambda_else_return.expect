@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestLambdaElseReturn_DecimalFromFloat@fbb4adb4
+C lambda_else_return_001@fbb4adb4
 A run main.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ T 33.8 -> 33.8
 T 2.675 -> 2.7
 T -0.05 -> -0.1
 T
-C TestLambdaElseReturn_RunsInEveryCallback@9a56aee4
+C lambda_else_return_002@9a56aee4
 A run main.nomi
 E 0
 N 0

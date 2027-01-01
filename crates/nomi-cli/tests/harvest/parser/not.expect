@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestNot_Errors@a0cc9fbc
+C not_001@a0cc9fbc
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T 1 | x = -not b
 T   |      ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestNot_Errors@c1b4b741
+C not_002@c1b4b741
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T 1 | x = y |> not try f()
 T   |              ^^^
 T   = help: propagate in a stage of its own and negate after it: `|> try f() |> then fn ok -> not ok`
 T
-C TestNot_Errors@de7baff5
+C not_003@de7baff5
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T 1 | x = a == not b
 T   |          ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestNot_Errors@e73f45e7
+C not_004@e73f45e7
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 1 | x = !y
 T   |     ^
 T
-C TestNot_Errors@ee8d2c70
+C not_005@ee8d2c70
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 1 | x = a + not b
 T   |         ^^^
 T   = help: put the negation in parentheses: `a == (not b)`
 T
-C TestNot_Errors@f7a08966
+C not_006@f7a08966
 A check main.nomi
 E 1
 N 0
@@ -106,7 +106,7 @@ T   |
 T 1 | x = !f(y) and z
 T   |     ^
 T
-C TestNot_IsAKeyword@ba01d016
+C not_007@ba01d016
 A check main.nomi
 E 1
 N 0

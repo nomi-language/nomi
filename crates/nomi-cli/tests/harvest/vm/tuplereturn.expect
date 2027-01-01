@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestTupleReturn_APairTakenApartAllocatesNothing@234accc5
+C tuplereturn_001@234accc5
 A run main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 S
 T 1276275
 T
-C TestTupleReturn_APairTakenApartAllocatesNothing@2e2199fb
+C tuplereturn_002@2e2199fb
 A run main.nomi
 E 0
 N 0
@@ -59,7 +59,7 @@ S
 S
 T 269624
 T
-C TestTupleReturn_APairTakenApartAllocatesNothing@5270c6da
+C tuplereturn_003@5270c6da
 A run main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T 1275100
 T
-C TestTupleReturn_APairTakenApartAllocatesNothing@6d5c5c44
+C tuplereturn_004@6d5c5c44
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T 231267
 T
-C TestTupleReturn_APairTakenApartAllocatesNothing@a77d764b
+C tuplereturn_005@a77d764b
 A run main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S
 S
 T 20100400
 T
-C TestTupleReturn_APairTakenApartAllocatesNothing@e72a0f96
+C tuplereturn_006@e72a0f96
 A run main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S
 S
 T 20120100
 T
-C TestTupleReturn_AReturnInPartsAnswersAsTheRecordDid@2bf70bd4
+C tuplereturn_007@2bf70bd4
 A run main.nomi
 E 0
 N 0
@@ -238,7 +238,7 @@ T (7, 8) 15
 T (55, 89) 55
 T (1, b)
 T
-C TestTupleReturn_AStoppedFrameShowsATupleReturnedInParts@c1474ec3
+C tuplereturn_008@c1474ec3
 A run dbg.nomi
 E 0
 N 0

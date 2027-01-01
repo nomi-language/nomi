@@ -1,7 +1,7 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 330
 declared-cases 445
@@ -576,7 +576,7 @@ A test --all --timeout 0 generic_mono.nomi
 E 0
 N 7
 H 0cf95882ac852828bf81f65612a5b53a65435d63a1536fc4a8cfd0a23a9ca247
-S -- generic_mono.nomi 5188 --
+S -- generic_mono.nomi 5174 --
 S //# A generic function whose type parameters are mentioned at DEPTH, called at
 S //# more than one concrete type argument in one program.
 S //#
@@ -712,8 +712,8 @@ S end
 S
 S test "the same instantiation reached twice is one function"
 S     // Two calls at the SAME type argument. Nothing here can observe the
-S     // interning directly — that is TestMonoInstanceIsInternedPerInstantiation's
-S     // job — but this row runs both calls through whatever the table interned,
+S     // interning directly, such as whether the two calls share one
+S     // instance, but this row runs both calls through whatever the table interned,
 S     // so a collision there shows up as a wrong or missing row.
 S     one =
 S         case recv(Half{slot: 1})
@@ -937,7 +937,7 @@ A run calendar_civil_rungs.nomi
 E 0
 N 0
 H 95ac960200741c53a9d8b04703f4415c39478c26489fce33d7f25c9f19718a64
-S -- calendar_civil_rungs.nomi 7739 --
+S -- calendar_civil_rungs.nomi 7711 --
 S // std/calendar's CIVIL arithmetic, on the rungs whose operands are
 S // `Years`…`Nanoseconds`.
 S //
@@ -950,9 +950,9 @@ S //
 S // # Where the clamp and the divergence are checked
 S //
 S // rt owns these rules: `rt.CivilShift` and `rt.DateTimeCivilShift` implement
-S // them, and the builder binds those symbols. So the `want` string in
-S // calendar_civil_test.go is the assertion for the clamp and the divergence,
-S // and rt/calendar_test.go pins both at the representation level as well.
+S // them, and the builder binds those symbols. So the text recorded of this
+S // program is the assertion for the clamp and the divergence, and nothing of
+S // either is worked out in the lowering.
 S //
 S // Every `Subtract` rung and the seven Nomi-bodied `Add` rungs are lowered Nomi
 S // bodies, so `- Months(1)` reaching the wrong `+ Months(-1)` shows up as a
@@ -1183,7 +1183,7 @@ A run generic_enum.nomi
 E 0
 N 0
 H 25737b465f1c33e17cbfe296d5de625d5d01b3b41be2397c5b55580527a89ecf
-S -- generic_enum.nomi 2375 --
+S -- generic_enum.nomi 2371 --
 S // A USER GENERIC ENUM, MONOMORPHIZED AT TWO ARGUMENT TUPLES IN ONE PROGRAM.
 S //
 S // The two instantiations are the point rather than the coverage. A generic
@@ -1203,8 +1203,8 @@ S // The BARE variant appears only as a `case` PATTERN, and that is a measuremen
 S // rather than an omission. A pattern resolves through the SUBJECT's def, which
 S // is already an instance, so it needs no type arguments — while `Wrapper.Empty`
 S // CONSTRUCTED has nothing that binds `T` and is refused by name. The residue is
-S // that construction and only that, and
-S // TestGenericEnum_BareVariantConstructionIsRefused pins it WITH its firing.
+S // that construction and only that, and it is not in this program, since a
+S // refusal would stop the rest of it.
 S import std::io
 S
 S enum Wrapper<T>
@@ -1667,7 +1667,7 @@ A run fn_destructure_shapes.nomi
 E 0
 N 0
 H 43c21f38fa7d6c3e2371478e70d98ada256539b982c125d1e7ab59605f9be8c7
-S -- fn_destructure_shapes.nomi 6597 --
+S -- fn_destructure_shapes.nomi 6614 --
 S import std::io
 S
 S // Probe: THE TWO DESTRUCTURING-PARAMETER SHAPES THAT HAD NO ARM — an ANONYMOUS
@@ -1676,7 +1676,7 @@ S //
 S // testdata/fn_destructure.nomi and fn_destructure_variant.nomi cover the shapes
 S // that already lowered: a distinct `Meters(m)`, a typed `Point{x, y}`, and a
 S // single-variant enum in both its tuple and brace spellings. The two here
-S // reached lambda.go's refusals instead:
+S // are the rest of what a lambda's parameter takes apart:
 S //
 S //	{x, y}: Point      destructureStruct's p.TypeName == nil arm, which asked
 S //	                    for tagAnonStruct and refused a NAMED struct under
@@ -2024,7 +2024,7 @@ A run task_outcome.nomi
 E 0
 N 0
 H 1a0a7a4b672dbba087e9eef40e66db0ab6c6f12990e5ca3d8d40c97f5675406d
-S -- task_outcome.nomi 7988 --
+S -- task_outcome.nomi 7848 --
 S import
 S     std::io
 S     std::tasks.{Failure, Outcome}
@@ -2033,7 +2033,7 @@ S
 S // `std/tasks.Outcome<T>` in expression and pattern position — a GENERIC std
 S // enum whose three variants use all three payload shapes at once: parametric
 S // (`Completed T`), absent (`Canceled`), and CONCRETE-BUT-NAMED
-S // (`Failed Failure`). See internal/irbuild/taskoutcome.go.
+S // (`Failed Failure`).
 S //
 S // OBSERVABLE rather than a signature witness, for testdata/dotted_values.nomi's
 S // reason and a sharper one. This lowering has three ways to be silently wrong
@@ -2140,8 +2140,8 @@ S //	Outcome.Failed(...)   annotated binding  refused, identically
 S //	Outcome.Completed(1)  annotated binding  LOWERS   (parametric)
 S //
 S // So the limitation is the CONCRETE-payload constructor's and not this type's,
-S // it predates this file, and `Fragment` has it too. Recorded here and asserted
-S // by TestOutcome_ConcretePayloadBindingIsAPreExistingGap rather than worked
+S // it predates this file, and `Fragment` has it too. It is written down here
+S // rather than worked
 S // around silently.
 S fn broke_with(msg: String) -> Outcome<Int>
 S     Outcome.Failed(Failure.Trapped(msg))
@@ -2171,9 +2171,9 @@ S
 S     // The DOT SHORTHAND in EXPRESSION position is deliberately absent. It
 S     // refuses `dot variant`, a pre-existing key that predates this slice — the
 S     // shorthand reads the annotation for the VARIANT and this builder has no arm
-S     // for it on a prelude enum. Asserted by
-S     // TestOutcome_ConcretePayloadBindingIsAPreExistingGap rather than worked
-S     // around here, so the refusal is on record with its operand.
+S     // for it on a prelude enum. It is written down here
+S     // rather than worked
+S     // around, so the refusal is on record with its operand.
 S     //
 S     // The dot shorthand in PATTERN position DOES lower and is exercised above,
 S     // by `tag_of`. That asymmetry is the reason both are named rather than one
@@ -2694,7 +2694,7 @@ A run iter_adapter_ctrl.nomi
 E 0
 N 0
 H 994fc8b79823b3190674867707473ac4a361d6b9dd3b20f591b6e3a85fdfcce6
-S -- iter_adapter_ctrl.nomi 7235 --
+S -- iter_adapter_ctrl.nomi 7198 --
 S import std::io
 S
 S // `break` and `continue` in a LAZY ADAPTER callback, and in `Iter.each`.
@@ -2898,7 +2898,7 @@ S
 S     io.print("nested fn early returns: ${sum_classified}")
 S
 S     // A `break` inside a lambda NESTED in an adapter callback is still refused,
-S     // so this file cannot exercise it; iter_test.go's refusal witnesses do.
+S     // so this file cannot exercise it.
 S     io.print("done")
 S end
 S
@@ -2950,8 +2950,8 @@ S // TWO self-typed positions, and dispatching one on an erased receiver is
 S // refused by name because the implementation is selected from argument zero
 S // while every other self position must hold that same concrete
 S // type, and these two `Point`s are exactly the pair that makes that
-S // false. See `interface function with more than one self-typed parameter`
-S // in impl.go.
+S // false. The refusal is `interface function with more than one self-typed
+S // parameter`.
 S import
 S     std::io
 S     shapes.{theirs, theirs_ordered}
@@ -3068,14 +3068,14 @@ A run pipe_keyword_stages.nomi
 E 0
 N 0
 H 22de4e58a533b32b2c65828350f17397f189ba2a4bd05355fd17fdf288b2e22d
-S -- pipe_keyword_stages.nomi 7991 --
+S -- pipe_keyword_stages.nomi 7960 --
 S import std::io
 S
 S // Probe: `if` AND `case` AS PIPE STAGES.
 S //
 S // These are two refusal keys and ONE gap, and the gap is a PARSER fact rather
 S // than a feature. parsePipeIfStage and parsePipeCaseStage
-S // (parser/parser.go:1628, :1687) already desugar the keyword-prefixed spellings:
+S // already desugar the keyword-prefixed spellings:
 S //
 S //	x |> if C then A else B     ->   (x |> C) |> ast.If{Cond: nil, …}
 S //	x |> case V arms end         ->   (x |> V) |> ast.Case{Value: nil, …}
@@ -3500,14 +3500,14 @@ A run main.nomi
 E 0
 N 0
 H d9d6338800dc285a0b4c7ab44b4623ebe3e3100b205916f062e32114d06653b6
-S -- geometry.nomi 2007 --
+S -- geometry.nomi 1985 --
 S // A sibling FILE whose TYPES cross the file boundary, not just its functions.
 S //
 S // A `Point` named in main.nomi is a type declared in another file. The
 S // builder resolves it to this file's declaration through a mirror in the
 S // referencing module, so both files hold one type, not a copy, and the
-S // same declaration identity (module plus name) at run time. See
-S // internal/irbuild/foreign.go.
+S // same declaration identity
+S // (module plus name) at run time.
 S //
 S // `tag` is deliberately a field name here: a struct field named `tag` must not
 S // collide with an enum's variant tag, however the Nomi program is spelled.
@@ -3551,8 +3551,8 @@ S     m
 S end
 S
 S // A field DEFAULT naming this file's private `seed`. A literal in another file
-S // that omits `n` calls this file's accessor for it; see
-S // foreignfielddefault.go.
+S // that omits `n` calls this file's accessor for it, since the other
+S // file cannot name `seed`.
 S pub struct Defaulted
 S     n: Int = seed()
 S end
@@ -3564,7 +3564,7 @@ S
 S // Not `pub`: file-private, and a reference from another file is an analyzer
 S // error. The builder refuses it by name anyway, so a reference that got past
 S // the analyzer would still not reach this type.
-S // See foreign.go's `private sibling file type`.
+S // The refusal is `private sibling file type`.
 S struct Hidden
 S     n: Int
 S end
@@ -3971,7 +3971,7 @@ A run dotted_values.nomi
 E 0
 N 0
 H 2d181e6895ccf4e04d0df2c75c97bc5b05411bc9c9e64a53c606c2cc392a59e4
-S -- dotted_values.nomi 4515 --
+S -- dotted_values.nomi 4473 --
 S import std::io
 S
 S // The VALUE side of a NAMESPACED (dotted) type name, which
@@ -3988,7 +3988,7 @@ S // # Every spelling, and why each is a separate row
 S //
 S // The refusals this file removes were THREE different tally keys over one gap,
 S // selected by whether the leading segment resolved and whether the variant
-S // carried data — see dottedqual.go for the measurement. So a fixture with one
+S // carried data. So a fixture with one
 S // spelling would not see a fix that composed for that spelling and not the
 S // others, and the three are deliberately all here:
 S //
@@ -4226,7 +4226,7 @@ A run calendar_default_arity.nomi
 E 0
 N 0
 H 8c3f3074bfc3288ce4aa7ab1f995b6306a8e4e58eb90e6a21b9f7eb5c219bcf8
-S -- calendar_default_arity.nomi 1727 --
+S -- calendar_default_arity.nomi 1698 --
 S // A defaulted `DateTime.in_zone` call from a file that CANNOT SEE the default's
 S // type, which is the shape that decides where a stdlib default may be filled.
 S //
@@ -4239,9 +4239,9 @@ S // type registry that has never heard the name, and this file would refuse for
 S // no reason a programmer could act on.
 S //
 S // It is filled in the stdlib's own lowering instead, by an arity-reduced
-S // wrapper, and this file only ever spells a shorter arity. See
-S // internal/irbuild/stdlib.go's emitStdDefaultWrappers, and
-S // TestStdDefaultWrapperIsEmittedAndCalled.
+S // wrapper, and this file only ever spells a shorter arity, so each
+S // call below goes through the wrapper for its
+S // number of arguments.
 S //
 S // Kept separate from calendar_fold.nomi rather than folded into it, because
 S // that file has to import `Disambiguation` to name the other three modes — so
@@ -4516,7 +4516,7 @@ A run stdenum_json.nomi
 E 0
 N 0
 H a948b096431df3bd2e311076c4b7cf05d12a007d2b62c1bf3b2ce7312450ba9c
-S -- stdenum_json.nomi 7491 --
+S -- stdenum_json.nomi 7441 --
 S // `std/json.Json` end to end: construction, pattern matching including the
 S // nested map-pattern form, `decode`, `encode`, and Display/Debug rendering.
 S //
@@ -4524,8 +4524,8 @@ S // # WHY THIS FIXTURE HAS TO EXIST RATHER THAN A UNIT TEST
 S //
 S // `Json` is the FIRST SELF-REFERENTIAL type in any of the shared-def families --
 S // `Arr List<Json>` and `Obj Map<String, Json>` name the type being declared --
-S // and the reflection guards beside it (TestStdEnumSlotsMatchRT,
-S // TestStdEnumDefsArePackageNeutral) check the LAYOUT without ever building a
+S // and the guards over the shared defs beside it
+S // check the LAYOUT without ever building a
 S // value. What they cannot see is whether a `case` over seven variants reads the
 S // right rt field back out, whether a Map payload's entries survive the boundary
 S // in insertion order, or whether the emitted value resolves to std's own
@@ -5527,10 +5527,10 @@ A run tail_callback_boundary.nomi
 E 0
 N 0
 H 62163395ea4f92cc4e781b8687add4ac2cc164c64d619ea4342061d6280eb13a
-S -- tail_callback_boundary.nomi 1520 --
+S -- tail_callback_boundary.nomi 1506 --
 S // The two INLINED-callback boundaries, both inside a tail-cycle member.
 S //
-S // `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and
+S // `Iter.reduce`'s callback becomes a real closure, and
 S // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both
 S // have to clear the tail label: for the closure because a `continue` cannot
 S // cross one, and for the inline loop because `continue <tail label>` there
@@ -5774,7 +5774,7 @@ A run main.nomi
 E 0
 N 0
 H fcf783292f8b99fb28a2c95c487946486c93c66e4c3a72010461c74a9575a70d
-S -- app.nomi 3385 --
+S -- app.nomi 3370 --
 S // A REAL Nomi import cycle, and the shape both corpus witnesses have: an
 S // app-root file declaring the config type plus a dispatching `load`, and one
 S // deployment file per environment, each of which names the root's type. app
@@ -5784,7 +5784,7 @@ S // order never matters and adding an import cannot produce a circular-dependen
 S // error.
 S //
 S // The three files are ONE strongly-connected component and therefore ONE
-S // builder package (component.go). This fixture exists to force a collision
+S // builder package. This fixture exists to force a collision
 S // in every package-level namespace at once, with a DIFFERENT observable value
 S // behind each colliding name, so that a name resolved to the wrong declaration
 S // is a wrong ANSWER on stdout rather than a refusal. A refusal
@@ -5970,7 +5970,7 @@ A test --all --timeout 0 dotted_distinct_shadow.nomi
 E 0
 N 2
 H 7e5ab7a3be57ac1080dfc9b49706091c635242cf865094784862c47154ccd694
-S -- dotted_distinct_shadow.nomi 2443 --
+S -- dotted_distinct_shadow.nomi 2445 --
 S // THE NAME COLLISION between a namespaced TYPE and a PascalCase IMPL FUNCTION,
 S // and the reason it needs a fixture of its own.
 S //
@@ -5986,7 +5986,7 @@ S //     constructor cases live in dotted_distinct.nomi and this file has none: 
 S //     two spellings cannot coexist in one program, so they cannot be one
 S //     fixture.
 S //
-S // WHAT IT DISCRIMINATES. native.go asks implCall BEFORE the namespaced-
+S // WHAT IT DISCRIMINATES. The builder asks implCall BEFORE the namespaced-
 S // constructor arm. Without this file that ordering is UNOBSERVABLE: moving the
 S // arm above implCall survived every guard in the package, measured, because
 S // every other dotted callee in the corpus and in the fixtures ends in a
@@ -6182,7 +6182,7 @@ A test --all --timeout 0 untyped_equality_report.nomi
 E 1
 N 4
 H 2d053feaeaae4cc7419dc6da8c5d6a9a3ec5a9e8466b30fb3f9c4ea2717f0b6c
-S -- untyped_equality_report.nomi 2216 --
+S -- untyped_equality_report.nomi 2215 --
 S // A test that FAILS on purpose, so an assertion whose subject compares against
 S // an UNTYPED literal has its whole failure REPORT compared byte for byte.
 S //
@@ -6202,7 +6202,7 @@ S //
 S // `tests/` contains no program that fails an assertion, so the corpus never
 S // checks failure text. The only way to check an
 S // operand rendering is to produce one. This file is NOT in the corpus and is
-S // never run by `nomi test tests`; internal/irbuild and internal/vm tests run
+S // never run by `nomi test tests`; the harness of the recorded programs runs
 S // it, and the non-zero exit is part of the recorded golden.
 S //
 S // Both operand positions fail, because binary() emits the left operand and the
@@ -7034,7 +7034,7 @@ S pub fn at(lat: Int, lon: Int) -> Point
 S     Point{lat:, lon:}
 S end
 S
-S -- main.nomi 957 --
+S -- main.nomi 923 --
 S // Two same-named sibling types mirrored into ONE package, exactly one of which
 S // declares an `impl Equatable`, and both compared.
 S //
@@ -7042,9 +7042,9 @@ S // alpha's impl compares `x` only and beta's `==` is structural, so the answer
 S // is `alpha = True` and `beta  = False`. Both mirrors carry the Nomi name
 S // `Point`, so a lookup that resolved the owner by NAME would give both types
 S // the same answer. Only the declaration NODE separates them, and the mirror
-S // carries the owner's node verbatim (foreign.go's importDef).
+S // carries the owner's node verbatim.
 S //
-S // TestSiblingFile_SameNamedTypesKeepTheirOwnEquality runs it.
+S // The two lines that it prints are the whole answer.
 S import
 S     std::io
 S     alpha.{self, Point}
@@ -7073,10 +7073,10 @@ A test --all --timeout 0 normalize.nomi
 E 0
 N 3
 H f84e67e400355e142e3397974ac1f7e20e52c02668b7e17c4ec04686ee9bc438
-S -- normalize.nomi 1108 --
-S // `String.normalize` end to end. The host package behind it,
-S // nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this
-S // fixture pins the four forms' answers through that dependency on the VM's
+S -- normalize.nomi 1095 --
+S // `String.normalize` end to end. The normal forms are the host's, which has
+S // them from the tables of Unicode and not from Nomi code, so this
+S // fixture pins the four forms' answers through the VM's
 S // own host table.
 S import std::strings.NormalForm
 S
@@ -7805,12 +7805,12 @@ A run recursive.nomi
 E 0
 N 0
 H 2b48c751028e728603da863ad6f0d914846af50021c61d0ff00828d63bc9086d
-S -- recursive.nomi 877 --
+S -- recursive.nomi 859 --
 S import std::io
 S
 S /// `Link` carries a `Chain`, so a flat inline struct would have infinite size.
 S /// The payload slot is boxed and construction
-S /// allocates; see types.go's boxing rule, which boxes every payload that can
+S /// allocates: the boxing rule boxes every payload that can
 S /// reach its own container.
 S enum Chain
 S     End
@@ -8476,7 +8476,7 @@ A test --all --timeout 0 iter_operand_report.nomi
 E 1
 N 3
 H bb860e93788d18d06f9e225abcfd94cdef8ca715427d436b840e6b915ef0f9f0
-S -- iter_operand_report.nomi 2252 --
+S -- iter_operand_report.nomi 2255 --
 S // A test that FAILS on purpose, so an `Iter<T>` operand has its whole failure
 S // REPORT compared byte for byte.
 S //
@@ -8485,8 +8485,8 @@ S //
 S // A PASSING assertion renders no operand at all, so there is no other way to
 S // observe an operand rendering. `tests/` contains no program that fails
 S // an assertion, so the corpus never checks failure text. This file is
-S // NOT in the corpus and is never run by `nomi test tests`; it is run by an
-S // internal/irbuild test, and the non-zero exit is part of the recorded golden.
+S // NOT in the corpus and is never run by `nomi test tests`; it is run by the
+S // harness of the recorded programs, and the non-zero exit is part of the golden.
 S // Same standing, and the same reason, as untyped_list_report.nomi.
 S //
 S // # Every operand is a NAME, deliberately
@@ -8765,7 +8765,7 @@ A run vectors.nomi
 E 0
 N 0
 H b60254e3648ce07dd1b460406cec24d9fb2023db393d7a464a9a064e64b0d328
-S -- vectors.nomi 13461 --
+S -- vectors.nomi 13433 --
 S import std::io
 S
 S // `Vector<T>` — the first GENERIC STD HOST TYPE with an operation surface, and
@@ -8774,7 +8774,7 @@ S //
 S // A `Set` was `pub opaque struct Set<T> { items: Map<T, Bool> }` over a trie the
 S // builder already had, so its fixture is about a wrapper's identity going
 S // missing. A `Vector` is `pub host type Vector<T>` with nine `pub host fn`s and no
-S // Nomi body anywhere, so rt/vector.go is a real data structure and this fixture
+S // Nomi body anywhere, so what holds one is a real data structure and this fixture
 S // is about a data structure being wrong in a way that still answers.
 S //
 S // The pairs each row is chosen to let disagree:
@@ -8974,9 +8974,9 @@ S     // The MAP KEY rows are here because widening `valueEqual` without widenin
 S     // `valueHash` in step is the one failure that is silent. Equality decides
 S     // whether two keys are the SAME and the hash decides which BUCKET each lands
 S     // in; disagree and an entry is written and then unreachable, which is a lost
-S     // value rather than a wrong answer. `TestMapKeyOpsAgreeOnTheirDomain` holds the
-S     // two functions in step over the shapes its table lists, and a table is only as
-S     // wide as its enumeration.
+S     // value rather than a wrong answer. These rows hold the
+S     // two functions in step over the shapes they list, and rows are only as
+S     // wide as their enumeration.
 S     //
 S     // `key window` and `key tail` are the discriminating pair, and they discriminate
 S     // the same representation fact the `after_tail_*` rows above do. `tail` has
@@ -9098,14 +9098,14 @@ A test --all --timeout 0 dotted_distinct.nomi
 E 0
 N 4
 H c0a030920010b0a45f3c30482125018aa463e7bc5b64ba0ea19587cf1e886470
-S -- dotted_distinct.nomi 2036 --
+S -- dotted_distinct.nomi 2047 --
 S // A NAMESPACED DISTINCT TYPE, constructed and unwrapped, beside the two
 S // constructs whose route it must not steal.
 S //
 S // The three declarations are chosen so the arm's decline conditions are
 S // EXERCISED rather than merely argued: `Day.Hours` is the namespaced distinct
 S // this lowers, `Probe.Reading` is a namespaced ENUM whose variants must keep
-S // dottedqual.go's route, and `Day.add` is a type-qualified CALL on the same node
+S // the route of a qualified variant, and `Day.add` is a type-qualified CALL on the same node
 S // shape that implCall must still claim first.
 S type Day Int
 S     fn shift(d: Day, by: Day.Hours) -> Day
@@ -9184,7 +9184,7 @@ A run compiler_hover.nomi
 E 0
 N 0
 H f62942aeb2847eb263037e6e1a4bacbe88acf181b3b9a766cd0e86cae39bbafb
-S -- compiler_hover.nomi 5296 --
+S -- compiler_hover.nomi 5295 --
 S // `compiler.hover` — the second std/compiler function a VM program can
 S // call, and the whole error surface no corpus program touches.
 S //
@@ -9214,7 +9214,7 @@ S // `hover.markdown` select the right fields in the right order.
 S //
 S // That last one is the discriminating row. `signature` and `markdown` are both
 S // Strings, so a spec that swapped them would still lower and still run. The
-S // absolute text in compiler_hover_test.go is what fails for it,
+S // absolute text recorded of this program is what fails for it,
 S // which is why `markdown_starts_fenced` and `signature_is_one_line` are printed
 S // as separate rows from two reads of one value.
 S import
@@ -9643,7 +9643,7 @@ A run stdkey_overloads.nomi
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
-S -- stdkey_overloads.nomi 5792 --
+S -- stdkey_overloads.nomi 5686 --
 S // Three stdlib families whose members share one spelling, and the one rung
 S // that shares one implementation.
 S //
@@ -9657,18 +9657,18 @@ S //
 S // Zero corpus programs reach any of it, so this fixture is the only guard.
 S //
 S // One line is rt code rather than a lowered body: `+ Duration` on a naive
-S // value is `rt.NaiveDateTimePlusDuration`, so the absolute pinned text in
-S // stdkey_test.go is the assertion there, and rt/calendar_test.go pins the
-S // same rule at the representation level. Everything else below is a lowered
+S // value is `rt.NaiveDateTimePlusDuration`, so the text recorded of this
+S // program is the assertion there, and nothing of the
+S // rule is in the lowering. Everything else below is a lowered
 S // Nomi body.
 S //
 S // What is NOT here: the ten CIVIL rungs (`+ Months(1)` and its end-of-month
 S // clamp, `+ Days(1)` and its DST divergence), whose operands
 S // `Years`…`Nanoseconds` are plain std distincts with opaqueSpec rows. They
-S // are exercised in testdata/calendar_civil_rungs.nomi and
-S // pinned in calendar_civil_test.go, beside the representation-level pins in
-S // rt/calendar_test.go (TestCalendarEndOfMonthClamping,
-S // TestCalendarCivilAndPhysicalDivergeAcrossSpringForward).
+S // are exercised in calendar_civil_rungs.nomi, which has the clamp at
+S // the end of a month and
+S // the hour by which a civil day and a physical one
+S // differ across a spring forward.
 S import
 S     std::calendar.{Error, NaiveDateTime}
 S     std::duration.Duration
@@ -11125,7 +11125,7 @@ A run main.nomi
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
-S -- main.nomi 6131 --
+S -- main.nomi 6076 --
 S // `std/compiler.run_file` and the `std/compiler.RunFile` struct it takes — the
 S // row `15-app-and-defer/effects/effects_test.nomi` was sole-blocked on, whose
 S // whole item list was one site: `stdlib type | std/compiler.RunFile` at 4:30, a
@@ -11163,8 +11163,8 @@ S //
 S // This is the failure mode the contract calls "a default whose value is the zero
 S // value collapses three derivations into one observation", and the honest answer
 S // is that the default is guarded somewhere else: `stdStructSpec.matches` requires
-S // std's declared default to have the shape `{}`, and
-S // TestStdStructSpecsMatchStdSource fails if it does not — at which point NO
+S // std's declared default to have the shape `{}`, and when
+S // it does not, NO
 S // anchor is built and every mention of `RunFile` refuses loudly. So a std edit to
 S // that default is caught; a missing builder default is not, and could not be by
 S // any program.
@@ -11430,7 +11430,7 @@ A test --all --timeout 0 erased_operand_row.nomi
 E 1
 N 6
 H fe3befd3087ab7afe079d7af855947fb32eacadb0d2244b984638a5365017c3d
-S -- erased_operand_row.nomi 3188 --
+S -- erased_operand_row.nomi 3195 --
 S // How an EXISTENTIAL reads in an assertion's `values:` row when the ERASURE IS
 S // NOT IN VIEW at the recording site.
 S //
@@ -11450,7 +11450,7 @@ S //	Kennel{pet: Speech}        a FIELD. The box is inside a value that is itsel
 S //	                           the operand, so the operand's own kind is the
 S //	                           struct and the existential is two levels down.
 S //
-S // erasedop.go closes the fourth position — an ARGUMENT being widened at the call
+S // The fourth position is closed too — an ARGUMENT being widened at the call
 S // site — with no machinery at all, because there the pre-erasure value is still
 S // in hand. It is included below as the CONTROL: if the two routes ever disagree
 S // about one value, this fixture says so rather than each being separately
@@ -11506,7 +11506,7 @@ S     False
 S end
 S
 S test "the erasure IS in view: an argument widened at the call site"
-S     // erasedop.go's route, with no runtime lookup involved. The CONTROL.
+S     // The route of a widened argument, with no runtime lookup involved. The CONTROL.
 S     d = Dog{name: "Rex"}
 S     assert announce(d) == "NOPE"
 S end
@@ -11771,7 +11771,7 @@ S     io.print(announce(Widget{label: "here"}))
 S     io.print(other_announced())
 S end
 S
-S -- other.nomi 1329 --
+S -- other.nomi 1309 --
 S // A `Widget` that coexists with the entry file's same-named type, implementing
 S // the SAME interface and dispatched through a bounded type parameter.
 S //
@@ -11779,13 +11779,13 @@ S // A type's identity is the file that declares it plus its name, so these are
 S // two types, two `rt.TypeID` values, and two bindings in
 S // ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 S // "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-S // would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+S // would panic on the duplicate, the backstop that the dispatch table has to
 S // provide so that registration order cannot decide such a case
 S // silently.
 S //
 S // `announce` is declared HERE rather than imported from shout.nomi because a
 S // cross-file call to a bounded generic is still refused — `generic sibling file
-S // function`, see siblings.go. That refusal is the remaining scope line on this
+S // function`. That refusal is the remaining scope line on this
 S // seam, and it does not weaken the fixture: what has to be distinguishable is
 S // the two Widgets in one table, and two call sites into one table distinguish
 S // them exactly as one would.
@@ -12378,9 +12378,9 @@ A run main.nomi
 E 0
 N 0
 H 00614806df1427eb8d57357fea2abc13b892f808b61d01df1c56f0b13874e563
-S -- main.nomi 2642 --
+S -- main.nomi 2635 --
 S // All THREE typed-literal handler routes in one program, because
-S // literal.go:117-121 keeps them under ONE key on purpose and a fixture holding
+S // the builder keeps them under ONE key on purpose and a fixture holding
 S // only the broken one cannot see the working ones regress.
 S //
 S //   - `Local"..."`   this file's own impl block           (NEGATIVE CONTROL)
@@ -13395,7 +13395,7 @@ A run io_inspect_surfaces.nomi
 E 0
 N 0
 H c8ee0791cca17f69c5ef723ac6ed9767e8f20c232b58ccb361a73cc30548bba5
-S -- io_inspect_surfaces.nomi 3476 --
+S -- io_inspect_surfaces.nomi 3477 --
 S // `io.inspect` IS THE THIRD CALLER OF `debugRendering`, AND THIS FIXTURE IS THE
 S // PAIR THAT PROVES IT RATHER THAN THE CLAIM THAT IT IS.
 S //
@@ -13424,8 +13424,8 @@ S //
 S // The struct rows are FIELD ORDER (declaration versus sorted), which is why
 S // `Rev` declares `zeta` before `alpha`: with `Point{x, y}` the two orders are
 S // one string and this file would be vacuous.
-S // `TestIoInspect_DeclarationOrderIsNotSortedOrder` is the anti-vacuity guard, the
-S // same one dbg_surfaces.nomi carries for the same reason.
+S // A type whose declaration order is its sorted order would show nothing. The
+S // rows of dbg_surfaces.nomi are written so for the same reason.
 S //
 S // THE ALIASED IMPORT IS NOT DECORATION. `stdFreeCall` keys on the CANONICAL
 S // module name, and the tour's own first example writes `import std::io as
@@ -13501,7 +13501,7 @@ A test --all --timeout 0 check_shape_report.nomi
 E 1
 N 2
 H 6f9d51817d60f1059b6b9cc99f8bbdf0c70e24f50033da08a1be97e36a6a2acc
-S -- check_shape_report.nomi 1453 --
+S -- check_shape_report.nomi 1436 --
 S // A test that FAILS on purpose, so the whole failure REPORT of a shape-subject
 S // `testing.check` is compared byte for byte.
 S //
@@ -13512,7 +13512,7 @@ S // only what a passing case prints. The only way to check failure output is to
 S // produce some.
 S //
 S // This file is NOT in the corpus and is never run by `nomi test tests`.
-S // It is run by TestIRAssertSubject_RepositoryFixturesRunWhole, which checks the
+S // The harness of the recorded programs runs it, and checks the
 S // non-zero exit and the text above it against the recorded golden.
 S //
 S // # What it compares that check_shape.nomi cannot
@@ -14277,12 +14277,12 @@ A run main.nomi
 E 0
 N 0
 H a20f020d90886f35c197a1d254bddab5172e280c4f14dc5d27f3c81417656fcb
-S -- main.nomi 1829 --
+S -- main.nomi 1833 --
 S // Orderings of sibling types imported under aliases, through every route that
 S // asks for `Comparable.compare`: the operators, the interface call, sorting,
 S // Set and Map keys, and ranges.
 S //
-S // TestSiblingCompare_AnAliasedTypeImportOrdersARange runs it. The range rows
+S // The range is ordered by a type that is imported under an alias. The range rows
 S // are the ones siblingCompareAt answers.
 S import
 S     std::io
@@ -14420,13 +14420,13 @@ A test --all --timeout 0 debug_embeds.nomi
 E 1
 N 6
 H cb529307a8f98e2aeacf08b726fc9447c5722df46c9d13fc7b8409e7594c32c7
-S -- debug_embeds.nomi 8905 --
+S -- debug_embeds.nomi 8883 --
 S // An enum `embeds` variant's Debug is BARE DELEGATION, and the delegated call
 S // has to pick the EMBEDDED type's impl out of a field of widening rivals.
 S //
 S // # What the gap was, in one line
 S //
-S // `analysis/derive_synthesis.go` synthesizes the `embeds` arm of a
+S // Deriving synthesizes the `embeds` arm of a
 S // universal `impl Debug` as `Debug.inspect(v0)` on the bound embedded value —
 S // no `Variant(...)` wrapping, because "an embedded variant transparently
 S // behaves as the embedded type at the value level". At that call site
@@ -14912,7 +14912,7 @@ A run arg_slots.nomi
 E 0
 N 0
 H ce1fa6df2c9097975d922d696afa4e0ec3a9ad0a3e90836f889fa7c7e33da319
-S -- arg_slots.nomi 2434 --
+S -- arg_slots.nomi 2403 --
 S import std::io
 S
 S // Probe: WHICH SLOT AN ARGUMENT FILLS IS NOT ALWAYS ITS POSITION.
@@ -14969,8 +14969,8 @@ S     // which answers 30 under the same rule, is deliberately absent: a bare
 S     // module-function reference is not an expression this builder lowers yet (it
 S     // reports `unbound name`, since module functions live in g.funcs and not in
 S     // any scope), so including it would refuse the whole fixture for somebody
-S     // else's gap. argSlots implements that arm and TestArgSlots_BareNameRouting
-S     // covers it directly instead.
+S     // else's gap. argSlots implements that arm, and nothing here
+S     // reaches it.
 S end
 S
 S
@@ -15993,7 +15993,7 @@ A test --all --timeout 0 assertion_format.nomi
 E 1
 N 7
 H ba72d910511dd76591d44946233a354601960d4b727263f5e415a66019cbb423
-S -- assertion_format.nomi 4435 --
+S -- assertion_format.nomi 4426 --
 S // `AssertionFailure.format(failure)` — the assertion report as a Nomi String.
 S //
 S // Every case here FAILS an assertion on purpose and then asserts on the rendered
@@ -16007,9 +16007,9 @@ S //
 S // Deliberately absent: any PIPELINE stage. A binding whose defining expression
 S // is a pipe, and a `check` over a pipe, are the `assertion pipe stage` key and
 S // they are a different slice's; the stage-recording path is known to drop the
-S // block on the compiled side today. The renderer's pipeline branches are pinned
-S // as absolute text in rt/assertionformat_test.go instead, where no lowering is
-S // involved. An Assertable's `details:` block is absent for the same kind of
+S // block on the compiled side today. The renderer's pipeline branches are no
+S // part of this case, since what they print depends on the stages that are
+S // recorded. An Assertable's `details:` block is absent for the same kind of
 S // reason — an Assertable subject is refused, so it cannot be reached from a
 S // lowered program at all.
 S import
@@ -16507,7 +16507,7 @@ A run tuple_coerce_and_pattern.nomi
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
-S -- tuple_coerce_and_pattern.nomi 3942 --
+S -- tuple_coerce_and_pattern.nomi 3925 --
 S // Two gaps that turned out to be one shape each, and the answers that pin them.
 S //
 S // # `untyped:` — an UNTYPED LITERAL nested inside a tuple
@@ -16538,7 +16538,7 @@ S // because assembling a tuple out of parts is only correct if it recurses, and
 S // the `_` row is here because a WILDCARD introduces no name and therefore no
 S // recorded type — so it must keep refusing rather than guess. That last one is
 S // commented out precisely because it is a REFUSAL and this file pins answers;
-S // its refusal is asserted in coercetuple_test.go instead.
+S // with it, this program would have none.
 S import std::io
 S
 S fn take_pair(t: (Int, List<Int>)) -> Int
@@ -17477,7 +17477,7 @@ A run list_methods.nomi
 E 0
 N 0
 H 573a3cbb7a6dbf96f5eade918d5f86a090f044a0b0ccfeb410e7ea14460b7b21
-S -- list_methods.nomi 3558 --
+S -- list_methods.nomi 3545 --
 S // The `impl List<T>` method surface, reached type-qualified.
 S //
 S // Every `List.equal?` row here is paired with the same comparison written as
@@ -17539,7 +17539,7 @@ S     io.print("concat-r0 ${List.concat([1, 2], [])}")
 S     io.print("concat-sh ${List.concat(xs, ys)}")
 S
 S     // head/tail return an Option, so they are compared rather than rendered:
-S     // rendering an Option is a separate gap (prelude.go) and not this fixture's
+S     // rendering an Option is a separate gap and not this fixture's
 S     // subject. `case` reads the payload without needing Option equality.
 S     io.print("head      ${head_text(xs)}")
 S     io.print("head-0    ${head_text([])}")
@@ -17735,14 +17735,14 @@ A run iter_reduce_ctrl.nomi
 E 0
 N 0
 H 7e9dd3a4afcb7278bcbd40934d68c5b4ea002dc14122357c3d1610f18b233a4d
-S -- iter_reduce_ctrl.nomi 3445 --
+S -- iter_reduce_ctrl.nomi 3427 --
 S import std::io
 S
 S // `Iter.reduce` whose callback carries a control signal — the ONE place in the
 S // push protocol where a Nomi `break` really has to become a value, because the
 S // callback is driven by the source's own `each_while?` and there is no enclosing
 S // loop for a `break` to target. The encoding is a second return value,
-S // `(acc, keepGoing)`; see rt/seqctl.go.
+S // `(acc, keepGoing)`.
 S //
 S // The four shapes are lifted from tests/13-iterators-and-pipes/
 S // control_flow_test.nomi, which is where the corpus exercises them, and each
@@ -18598,17 +18598,17 @@ A test --all --timeout 0 generic_struct.nomi
 E 1
 N 7
 H c92005a6a050c68953300cb67b04e821435c3c1e66ebb406f84895bc8bb5b02b
-S -- generic_struct.nomi 3556 --
+S -- generic_struct.nomi 3512 --
 S import std::io
 S
 S // A USER generic struct, MONOMORPHIZED per instantiation.
 S //
 S // Four things are pinned here and each one fails differently, which is why they
-S // are one fixture rather than four assertions in a Go test:
+S // are one fixture rather than four:
 S //
 S //  1. THE RENDERED NAME IS THE BARE DECLARATION NAME. Two instantiations of one
 S //     template must BOTH render as `Box`. An instance def carrying `Box<Int>`
-S //     as its Nomi name (which is what stdgenstruct.go's genStructNames chooses
+S //     as its Nomi name (which is what an instance is named
 S //     for the STD family) would render `Box<Int>.{item: 1}` instead.
 S //
 S //     Read from a FAILING assertion's `values:` row, the surface where the
@@ -19216,14 +19216,14 @@ A run std_host_type_boundary.nomi
 E 0
 N 0
 H 1443bb69a564d63f4641fa5649efc849a3536ee4271f71b1a306f63b8b410c97
-S -- std_host_type_boundary.nomi 4864 --
+S -- std_host_type_boundary.nomi 4790 --
 S // A BLESSED stdlib primitive crossing the stdlib boundary, in both
 S // directions.
 S //
 S // `Byte` and `Bytes` look like a fourth anchor family — std/bytes declares them
-S // `pub host type` — and they are not. `analysis/types.go` blesses them as
+S // `pub host type` — and they are not. The checker blesses them as
 S // `*PrimitiveType` singletons in the same class as `Int` and `String`, so the
-S // front end never builds a nominal declaration for either. See stdhost.go.
+S // front end never builds a nominal declaration for either.
 S //
 S // # Which pairs of independently-derived facts this lets disagree
 S //
@@ -19257,8 +19257,8 @@ S // here: std declares `Bytes.to_string` twice for one receiver — inherent,
 S // returning `Result<String, String>`, and `impl Display`, returning `String` —
 S // and Nomi has no return-type overloading, so `addOverload` correctly refuses
 S // BOTH as `ambiguous stdlib method`. Including it would refuse the whole
-S // fixture rather than one line. The rule is pinned ABSOLUTELY in
-S // rt/bytes_test.go instead, at the representation level.
+S // fixture rather than one line. So that rule is no part
+S // of this case.
 S import std::io
 S
 S /// A USER function whose PARAMETER is the stdlib primitive, so `Bytes` is
@@ -19345,7 +19345,7 @@ A run main.nomi
 E 0
 N 0
 H e0a6a56aca41d803ab9aa28b05bb3787e0f2db7ad36007775bf730125f07ae3c
-S -- core.nomi 3712 --
+S -- core.nomi 3697 --
 S // A CO-TENANT THAT ERASES ANOTHER CO-TENANT'S TYPE. No fixture in this package
 S // had that shape, and the two that come closest are each blind to exactly this
 S // arm.
@@ -19359,7 +19359,7 @@ S // value the calling file built itself, so no mirror of it is ever a component
 S // of another type.
 S //
 S // This fixture is both at once: a three-file import cycle — so all three land
-S // in ONE builder package (component.go) — in which
+S // in ONE builder package — in which
 S //
 S //   - `App.logger` is typed by an interface a CO-TENANT declares, so mirroring
 S //     `App` walks `importKind`'s `tagIface` arm, which refused outright
@@ -19508,12 +19508,12 @@ S     // alias each co-tenant declares is exercised rather than merely emitted.
 S     io.print("${wire.mark_text(wire.mark())}${extra.other_text(extra.other())}")
 S end
 S
-S -- shared.nomi 1013 --
+S -- shared.nomi 987 --
 S // A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the
 S // merged package. Nothing here is an existential; this file exists for the
 S // alias-collision arm alone.
 S //
-S // A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+S // A mirror is named by an alias, and that alias must
 S // be declared once per merged package, not once per file. A merged package is
 S // one strongly-connected component, so two co-tenants mirroring this one type
 S // would otherwise declare the alias twice in one namespace.
@@ -19633,7 +19633,7 @@ A run variant_alias.nomi
 E 0
 N 0
 H d7afac1bc4eb48a3013f89d56632cc6322f4f0fd40da031a1aee5fc6d6036bb5
-S -- variant_alias.nomi 3945 --
+S -- variant_alias.nomi 3930 --
 S import
 S     std::comparable.Ordering.{Equal, Less as Lt}
 S     std::io
@@ -19666,13 +19666,13 @@ S //
 S // # The four spellings, and the arm each one lands on
 S //
 S //   - `JStr("v")`  a CARRYING variant of a monomorphic stdlib enum, named bare.
-S //                  native.go's TypeIdent CALL ladder.
-S //   - `JNull`      a BARE variant of the same, in value position. native.go's
+S //                  The builder's TypeIdent CALL ladder.
+S //   - `JNull`      a BARE variant of the same, in value position. The
 S //                  TypeIdent VALUE ladder.
-S //   - `JObj{...}`  the map literal-ATTACH form with a bare head. attach.go's
+S //   - `JObj{...}`  the map literal-ATTACH form with a bare head. It goes through
 S //                  attachLit, which is a second reject site for one key.
 S //   - `Just(7)`    a carrying variant of a PRELUDE enum — a different resolver
-S //                  (prelude.go) reached from the same call-ladder rung.
+S //                  reached from the same call-ladder rung.
 S fn describe(j: Json) -> String
 S     case j
 S         .Obj(_)    -> "obj"
@@ -19761,7 +19761,7 @@ A run iter_to_map.nomi
 E 0
 N 0
 H eeb730fca9ca2c84814adb7d95d962e1b9cf9118840ce20531fb7de991db2733
-S -- iter_to_map.nomi 3125 --
+S -- iter_to_map.nomi 3112 --
 S // `Iter.to_map` over a List of key-value pairs: the map built in the list's
 S // order.
 S //
@@ -19797,7 +19797,7 @@ S     nankey = Iter.to_map([(0.0 / 0.0, "nan")])
 S     dupsize = Iter.to_map([("a", 1), ("b", 2), ("a", 3)])
 S     single = Iter.to_map([("a", 1)])
 S     // `Map.get` returns an `Option`, and `==` on a prelude enum is a separate gap
-S     // (prelude.go) rather than this fixture's subject, so the payload is read
+S     // rather than this fixture's subject, so the payload is read
 S     // with `case`. Reading it is also the stronger assertion: it distinguishes
 S     // Some("a") from Some("b"), which a bare `some?` would not.
 S     nan_hit = found?(Map.get(nankey, 0.0 / 0.0), "nan")
@@ -19994,7 +19994,7 @@ A run map_patterns.nomi
 E 0
 N 0
 H 170d1e1c61a88731d105649826a2cd18f43bc7754fb0a42dadd9fe209785e113
-S -- map_patterns.nomi 7718 --
+S -- map_patterns.nomi 7700 --
 S import std::io
 S
 S // Map patterns in `case`, in all three spellings, plus the four rules that are
@@ -20089,7 +20089,7 @@ S     io.print("nested miss = ${nested({"data" => {"other" => 42}})}")
 S
 S     // The VARIANT literal-attach PATTERN spelling, dotted and qualified. The
 S     // construction side stays in CALL form here, not because the attach form is
-S     // refused — attach.go lowers it, and testdata/typed_attach.nomi is where the
+S     // refused — it lowers, and typed_attach.nomi is where the
 S     // two forms are compared — but so this fixture keeps testing only patterns.
 S     io.print("variant = ${variant(JV.Obj({"a" => JV.Num(1)}))}")
 S     io.print("variant nested = ${variant(JV.Obj({"a" => JV.Obj({"b" => JV.Num(7)})}))}")
@@ -20098,7 +20098,7 @@ S
 S     // The three MAP-DISTINCT spellings. Flat and call-form are literal-attach; the
 S     // call form is an enum pattern whose payload is an anonymous map pattern, so
 S     // those two reach the same code by different routes. The BARE form has no
-S     // type prefix at all: checker.go unwraps a map-distinct scrutinee to its
+S     // type prefix at all: the checker unwraps a map-distinct scrutinee to its
 S     // inner MapType unconditionally, so the runtime has to unwrap it too rather
 S     // than gate the unwrap on the type prefix. A runtime that gated it would
 S     // answer no-match silently, which only an output comparison sees, so the
@@ -20386,12 +20386,12 @@ A test --all --timeout 0 app_fields.nomi
 E 0
 N 8
 H cb525dd2a0c8f5fb4e003c0b33952475e786c6afc3c01c9fdb7d392ec0873926
-S -- app_fields.nomi 3340 --
+S -- app_fields.nomi 3306 --
 S // App fields: staging by `boot`, `with` statements, and the flow to a deep
 S // callee that never mentions the field.
 S //
 S // Every assertion here pins a rule of the language rather than one reasoned
-S // from the construct's name. See internal/irbuild/appfield.go.
+S // from the construct's name.
 S pub struct Settings
 S     label: String
 S     size:  Int
@@ -20528,9 +20528,9 @@ A run struct_update.nomi
 E 0
 N 0
 H 9cbef515b2b0579a3ea417f400a8ba8ab9229f73322050383262fb73ebf9f47e
-S -- struct_update.nomi 4123 --
+S -- struct_update.nomi 4107 --
 S // `Struct.update` — the universal struct patch, whose `Partial<self>` has no
-S // inhabitants and therefore no representation. See structupdate.go for why the
+S // inhabitants and therefore no representation. That is why the
 S // lowering is at the CALL SITE and not at the signature.
 S //
 S // # Which pairs of independently-derived facts this lets disagree
@@ -20788,7 +20788,7 @@ A test --all --timeout 0 pipe_stage_keyword_report.nomi
 E 1
 N 5
 H 98c5702d62e024cfb3af0de4b9a3e9385cda3405fd30e373e60f61ba4fb4f25e
-S -- pipe_stage_keyword_report.nomi 3002 --
+S -- pipe_stage_keyword_report.nomi 2986 --
 S // Probe: THE `pipeline values:` BLOCK FOR A KEYWORD PIPE STAGE.
 S //
 S // EVERY ASSERTION IN THIS FILE FAILS ON PURPOSE. The corpus runs only
@@ -20796,7 +20796,7 @@ S // passing assertions, so it never shows a failure report; that is the same
 S // reason testdata/pipe_stages.nomi exists. What is checked here is the
 S // REPORT TEXT.
 S //
-S // pipestage.go admits `|> if` and `|> case` among the recordable shapes.
+S // `|> if` and `|> case` are among the recordable shapes.
 S //
 S // The rule: the run records a pipeline stage for EVERY stage
 S // shape, so the stage list is a function of the spine here exactly as it is for
@@ -20961,7 +20961,7 @@ A run stdstruct_defaults.nomi
 E 0
 N 0
 H 711d554bb553c14b7038c5d50a2bdd180c8cdac309b74f4c0577073c9548c4a0
-S -- stdstruct_defaults.nomi 5482 --
+S -- stdstruct_defaults.nomi 5471 --
 S // A stdlib record struct whose fields carry DEFAULTS, constructed at a user
 S // position with each subset of them omitted.
 S //
@@ -20979,7 +20979,7 @@ S //     }
 S //
 S // Its three field TYPES are each already expressible by the spec table
 S // (stdScalarField, stdOptionField, stdListField). The DEFAULTS are the whole
-S // question: stdstruct.go's shape check has to accept a field default, or
+S // question: the shape check has to accept a field default, or
 S // the declaration produces no anchor and every mention refuses `stdlib type`.
 S //
 S // # Why the omitted field is the discriminating row
@@ -21109,7 +21109,7 @@ A run enum_tuple.nomi
 E 0
 N 0
 H 20523c7be67fd400f21e0ce829e8075af77f61b4545642fd444cf2b5e2fc87b5
-S -- enum_tuple.nomi 6808 --
+S -- enum_tuple.nomi 6798 --
 S import std::io
 S
 S // A TUPLE-PAYLOAD variant, in every position the corpus reaches it: constructed
@@ -21121,7 +21121,7 @@ S // FOUR HAZARDS THIS FIXTURE IS SHAPED AROUND, each of which would let a real
 S // defect survive:
 S //
 S //  1. THE TWO TAG ENCODINGS MUST NOT COINCIDE. `variantDef.tag` is 1-BASED
-S //     (types.go, `tag: len(d.variants) + 1`) and derive Hashable's variant index
+S //     (`tag: len(d.variants) + 1`) and derive Hashable's variant index
 S //     is 0-BASED — two encodings of one concept, deliberately. `Pos` is the
 S //     THIRD variant, so its tag is 3 and its index 2 and no off-by-one agrees.
 S //
@@ -21297,13 +21297,13 @@ A run prelude_option.nomi
 E 0
 N 0
 H 07ad62b3e5cbe15aa19ab38e1d6346f5cd824ad8b3c9d4429a34c1db226a57de
-S -- prelude_option.nomi 3818 --
+S -- prelude_option.nomi 3812 --
 S // `Option<T>` end to end: declaration (in std), all of its construction
 S // spellings, `case` matching, and use as a parameter, a return and a field
 S // type.
 S //
-S // Every line here is written to be observable. The transcript this pins is in
-S // prelude_test.go, spelled out rather than compared, because the
+S // Every line here is written to be observable. The transcript this pins is
+S // absolute text and not a comparison of two ways, because the
 S // representation `Option` lowers to lives in rt and is implemented once.
 S import std::io
 S
@@ -21543,7 +21543,7 @@ A run calendar_datetime.nomi
 E 0
 N 0
 H faeaf5486b8013c074aaf2c15d53a41f0a622a7e7298b2fa2faba0e2ce51d474
-S -- calendar_datetime.nomi 5662 --
+S -- calendar_datetime.nomi 5635 --
 S // std/calendar's zoned `DateTime`, as a Go struct declared in rt.
 S //
 S // The corpus reaches this type through one file
@@ -21555,7 +21555,7 @@ S // The DISCRIMINATING line is `ny == tokyo`. Equality and ordering on a DateTi
 S // are INSTANT-ONLY: the same moment displayed in two zones is one value, and
 S // the zone is display metadata. std/calendar.nomi hand-writes
 S // `impl Equatable for DateTime` over `instant_nanos` alone to make that so, and
-S // Go's `==` on `rt.DateTime` compares the Zone string too and answers False.
+S // a structural `==` on `rt.DateTime` compares the Zone string too and answers False.
 S // So a structural lowering of `==` on this type is a WRONG ANSWER rather than a
 S // slower right one, and this line is where it shows.
 S //
@@ -21645,8 +21645,8 @@ S     // the same zone is not equal while the same moment in another zone is.
 S     //
 S     // `<` is deliberately absent: `calendar.DateTime.compare` is
 S     // `unlowered stdlib function` in the std index, so ordering on this type does
-S     // not lower yet. rt/calendar_test.go pins the instant-only ORDER at the
-S     // representation level instead, and putting it here would refuse the whole
+S     // not lower yet. The instant-only ORDER is no part of this
+S     // case, since putting it here would refuse the whole
 S     // fixture rather than one line.
 S     earlier = DateTime"2026-06-15T11:00:00-04:00[America/New_York]"
 S     io.print("earlier_ne = " + Bool.to_string(earlier != ny))
@@ -21689,8 +21689,8 @@ A run defer_scope.nomi
 E 0
 N 0
 H 9ddecae8f6eba9026e26d4c24892dc771f5b68bb0282294b908cc53a03bbaa67
-S -- defer_scope.nomi 997 --
-S // `defer`: the three rules. See internal/irbuild/appfield.go.
+S -- defer_scope.nomi 963 --
+S // `defer`: the three rules.
 S //
 S //  1. A deferred call runs at the enclosing BLOCK's exit, not the function's —
 S //     `cleanup inner-b` and `cleanup inner-a` both print before `block-left`.
@@ -22037,7 +22037,7 @@ A run iter_untyped_containers.nomi
 E 0
 N 0
 H 02b16afea69f5fc989550d9b58bd43c782fbc97f8736fd35c851ae9070ed4ffb
-S -- iter_untyped_containers.nomi 3430 --
+S -- iter_untyped_containers.nomi 3424 --
 S import std::io
 S
 S // The two untyped empty containers that reached `Iter` and `Map`, lowered.
@@ -22063,7 +22063,7 @@ S // NOT here, and MEASURED rather than omitted: a CALLBACK over an untyped `[]`
 S // (`Iter.each_while?([], fn _x -> False)`) refuses, and under somebody else's key —
 S // `unrepresentable inferred type (_x: ?12)`. The checker leaves the callback
 S // parameter's type variable unsolved because nothing constrains it, so the
-S // placeholder in iter.go's source arm does not reach it: that arm supplies an
+S // placeholder in the source arm does not reach it: that arm supplies an
 S // element type for the WALK, not for a lambda's parameter. Both corpus sites of
 S // this key are callback-free (`Iter.empty?([])` and `[] |> Iter.chunks(2)`), so
 S // nothing is left unfinished by that boundary — it is written down so the next
@@ -22143,7 +22143,7 @@ A test --all --timeout 0 dbg_surfaces.nomi
 E 1
 N 9
 H fc7c503482e3871d77fa4009ded57b484cb36953ea6502b8d3ba156ea8d8a9a2
-S -- dbg_surfaces.nomi 3876 --
+S -- dbg_surfaces.nomi 3794 --
 S // `dbg` RENDERS THROUGH `Debug.inspect`, NOT THROUGH THE ASSERTION ROW — and
 S // this fixture puts both renderings of the SAME value in one transcript so the
 S // difference is a diff rather than a claim.
@@ -22156,7 +22156,7 @@ S //
 S // `dbg` is real Nomi dispatch through `Debug.inspect`, while an assertion's
 S // `values:` row is a structural walk. The builder's `dbg` therefore takes the
 S // same decision procedure `Debug.inspect(x)` takes, and not the `values:` row's
-S // renderer. That is mutant 1 in debugdisplay_test.go's mutation note, and every
+S // renderer. Every
 S // pair of lines below is a value on which the two answers differ:
 S //
 S //	value                dbg says                 the values: row says
@@ -22168,7 +22168,7 @@ S //
 S // The struct rows are FIELD ORDER (declaration versus sorted), which is why
 S // every struct here declares `zeta` before `alpha` — with `Point{x, y}` the two
 S // orders are one string and the whole file would be vacuous.
-S // `TestDbg_DeclarationOrderIsNotSortedOrder` is the anti-vacuity guard.
+S // A type whose two orders agree would show nothing.
 S //
 S // # A `dbg` INSIDE A TEST BODY IS ITS OWN CASE, and that is the last two tests
 S //
@@ -22404,7 +22404,7 @@ A run typed_attach.nomi
 E 0
 N 0
 H ff2b695a412c2ef78153619728335082ab0b5a45e1cff78279296cb2a6f0f8cc
-S -- typed_attach.nomi 10354 --
+S -- typed_attach.nomi 10344 --
 S import std::io
 S
 S // The literal-ATTACH forms: `JV.Obj{"k" => v}`, `JV.Arr[a, b]`, `Kvs{"k" => v}`,
@@ -22444,7 +22444,7 @@ S // # All three HEAD spellings
 S //
 S // A head is `JV.Obj` (QualifiedType), `.Obj` (DotVariantType, resolved by the
 S // analyzer against the expected type) or `Kvs` (SimpleType, a distinct).
-S // dotvariant.go routes the map and list attach forms through it, so the bare
+S // The map and list attach forms are routed through it, so the bare
 S // dot has to be exercised or that route is untested. `expect_jv` and the
 S // annotated bindings are what give a bare
 S // dot an expected type.
@@ -23272,15 +23272,15 @@ A run main.nomi
 E 0
 N 0
 H 4ba26f738837ee409183b7cdb7bb9bd70c8ff22e1fb9a4a2c1a522c6f17af274
-S -- alpha.nomi 1672 --
+S -- alpha.nomi 1611 --
 S // One of two sibling files declaring a type called `Point`, and the file whose
 S // SIGNATURES cross the boundary in every shape the builder admits.
 S //
 S // The names below are the four positions a sibling file signature can take
 S // at the call site (parameter, return, container ELEMENT either way) plus a
 S // destructuring parameter, which the sibling path resolves through the same
-S // funcDecl rules the declaring file uses. See siblings.go's
-S // typeFileFunc.
+S // funcDecl rules the declaring
+S // file uses.
 S pub struct Point
 S     x: Int
 S     y: Int
@@ -23303,7 +23303,7 @@ S
 S /// A sibling type as a container ELEMENT, in parameter position. `List<Point>`
 S /// is interned in the DECLARING gen against its own rendering of `Point`, and
 S /// re-interned in the caller's against the caller's alias for it — which is why
-S /// a mirror exists rather than one shared def. See foreign.go's importKind.
+S /// a mirror exists rather than one shared def.
 S pub fn spread(ps: List<Point>) -> Int
 S     case ps
 S         [a, b] -> (b.x - a.x) + (b.y - a.y)
@@ -23354,7 +23354,7 @@ S pub fn pair(p: Point) -> (Point, Float)
 S     (p, p.lat)
 S end
 S
-S -- main.nomi 2360 --
+S -- main.nomi 2319 --
 S // A sibling file's SIGNATURE crossing the file boundary in every
 S // shape, and `==` on a MIRROR of a sibling file's struct.
 S //
@@ -23371,7 +23371,7 @@ S // be POSITIVELY established: a missing impl is exactly when `==` is
 S // structural, and an impl that exists is when it calls the impl, so a
 S // structural answer is right in the first case and a silent wrong answer in the
 S // second. testdata/sibsig_impl and testdata/sibsig_orphan are the two negative
-S // halves. See foreign.go's foreignNoEquatableImpl.
+S // halves.
 S import
 S     std::io
 S     alpha.{self, Point}
@@ -23456,7 +23456,7 @@ A run main.nomi
 E 0
 N 0
 H 9d90266ef28ca58066a5d2a9713f4ceb32f4618367aa4df8d5e95606f891f375
-S -- main.nomi 3763 --
+S -- main.nomi 3755 --
 S // A DERIVE-SYNTHESIZED impl function reached type-qualified, and `==` on a
 S // struct whose `derive Equatable` lives in another file.
 S //
@@ -23466,7 +23466,7 @@ S //
 S // GAP ONE. `derive FromJson for T` synthesizes `fn from_json(json: Json):
 S // Result<T, Json.ShapeError>`. Every node of that signature carries a position
 S // in derive synthesis' fake band (`synthLineBase = 1<<30`), and
-S // analysis/builder.go DELIBERATELY keeps that band out of `fa.References` so LSP
+S // the checker DELIBERATELY keeps that band out of `fa.References` so LSP
 S // rename and find-references cannot emit an unnavigable position. `preludeTypeOf`
 S // resolved the prelude anchor by reading `fa.References` at the node's position,
 S // so `Result<...>` answered kindInvalid, `implItemSig` refused the whole block
@@ -24455,7 +24455,7 @@ A test --all --timeout 0 untyped_list_report.nomi
 E 1
 N 5
 H 8ae6cf8fdc11d7910206386dbd242708737c259cffc3e6d8a74fadada3c08029
-S -- untyped_list_report.nomi 2263 --
+S -- untyped_list_report.nomi 2262 --
 S // A test that FAILS on purpose, so a `List.` call over the untyped `[]` has its
 S // whole failure REPORT compared byte for byte.
 S //
@@ -24477,7 +24477,7 @@ S //
 S // `tests/` contains no program that fails an assertion, so the corpus never
 S // checks failure text. The only way to check an
 S // operand rendering is to produce one. This file is NOT in the corpus and is
-S // never run by `nomi test tests`; internal/irbuild and internal/vm tests run
+S // never run by `nomi test tests`; the harness of the recorded programs runs
 S // it, and the non-zero exit is part of the recorded golden.
 S //
 S // Every failing subject puts the `List.` call on the LEFT and the untyped
@@ -24739,7 +24739,7 @@ A run list_compare.nomi
 E 0
 N 0
 H 86071567d7a8ca469e2702301fd3bc1965c8d48f89a86e7441b7b108498bafc7
-S -- list_compare.nomi 4763 --
+S -- list_compare.nomi 4746 --
 S // Nomi's lexicographic order on `List<T>` — `List.compare` and the four
 S // ordering operators, which are the same operation.
 S //
@@ -24749,7 +24749,7 @@ S //
 S // Every group below names the wrong implementation it catches. The VM calls
 S // `rt.ListCompare` with an element comparator built out of std's own
 S // `Int.compare` / `Float.compare`, so the skeleton is what this fixture
-S // checks, and the reference bytes are pinned absolutely in lists_test.go.
+S // checks, and the text recorded of it holds the answers.
 S import std::io
 S
 S /// Two structurally equal `List<Int>` built SEPARATELY, so no cons cell is
@@ -25963,7 +25963,7 @@ A run ranges.nomi
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
-S -- ranges.nomi 14120 --
+S -- ranges.nomi 14086 --
 S // `std/ranges.Range<T>` as an anchored GENERIC stdlib struct: the literal, the
 S // five `impl Range<T>` functions, `impl Iter for Range<T> where T: Discrete`,
 S // `StepByRange`, and the rendering.
@@ -25976,12 +25976,12 @@ S // `Discrete.next`, `Discrete.steps_between` and `Steppable.step_by` at each
 S // element type are ordinary Nomi in std/int.nomi, std/code_points.nomi and
 S // std/decimal.nomi and they LOWER, so the VM runs std's own successor
 S // predicate rather than a copy of it. What is rt code is
-S // rt/range.go: three fields, four walks and a formatter.
+S // three fields, four walks and a formatter.
 S //
 S // So the output is strong for the WALKS — a wrong bound polarity, a
 S // dropped last element, a lost zero-step guard are all visible — and says nothing
 S // about the value's identity or about which element method each walk was handed.
-S // That is why ranges_test.go pins the reference bytes.
+S // Neither is a part of this case.
 S //
 S // # Every group below is a rule with a WRONG IMPLEMENTATION attached
 S //
@@ -26523,7 +26523,7 @@ A test --all --timeout 0 assertable_subject_report.nomi
 E 1
 N 4
 H 05c80f4ca76bc0d793ab45bca0d2b02449a2019ef07cdbfe3dacf49502fdcf82
-S -- assertable_subject_report.nomi 3305 --
+S -- assertable_subject_report.nomi 3285 --
 S // A test that FAILS on purpose over an ASSERTABLE subject, so the whole
 S // rendered report and the non-zero exit are compared byte for byte.
 S //
@@ -26536,7 +26536,7 @@ S // failure prints. rt.WriteAssertionFailure once dropped that block, and the
 S // corpus could not have shown it.
 S //
 S // This file is NOT in the corpus and is never run by `nomi test tests`.
-S // It is run by TestIRAssertSubject_RepositoryFixturesRunWhole.
+S // The harness of the recorded programs runs it.
 S //
 S // # What it compares that assertable_subject.nomi cannot
 S //
@@ -26606,7 +26606,7 @@ S // every other guard in this slice — the two arms are two calls and only one
 S // them was covered.
 S //
 S // APPENDED BELOW every pinned line above on purpose: the two cases before this
-S // one carry absolute line numbers in assertable_test.go.
+S // one have their line numbers in the recorded text.
 S test "a failing Assertable assertion on a bound name shows where it came from"
 S     comparison = equals(5, 6)
 S     assert comparison
@@ -26725,13 +26725,13 @@ A run std_dynamic_boundary.nomi
 E 0
 N 0
 H 4813c1807a70c2370ad71783d7e067d770d51acd02509830bf1d349bb15f2799
-S -- std_dynamic_boundary.nomi 11269 --
+S -- std_dynamic_boundary.nomi 11220 --
 S // std/dynamic across the boundary: every one of the thirteen operations the
 S // `pub host type Dynamic` row armed, on BOTH answers where there are two.
 S //
 S // WHY THIS FIXTURE IS ABOUT WIRING AND NOT ABOUT SEMANTICS. The rules behind
-S // these calls live in rt/dynamicops.go, and the absolute pins in
-S // rt/dynamicops_test.go cover them. What this fixture CAN
+S // these calls live in rt, and are the same whoever
+S // calls them. What this fixture CAN
 S // catch, and what nothing else can, is a mis-WIRED registry row: `as_int` bound
 S // to rt.DynamicAsFloat, or `field` and `index` transposed, or an argument order
 S // reversed. Each of those prints a wrong value against the recorded golden.
@@ -26962,7 +26962,7 @@ S     // were dropped or reordered still answers Ok.
 S     //
 S     // `it: Dynamic` below is ANNOTATED on purpose. An origin-identified
 S     // `stdHostSpecs` row is deliberately absent from the INFERRED channel
-S     // (stdhost.go's stdHostKindOfPrimitive): a solved type arrives with no scope to
+S     // (stdHostKindOfPrimitive): a solved type arrives with no scope to
 S     // consult and a `*PrimitiveType` carries only a NAME, so the only available
 S     // test would be a string match, and that would let a user's own FFI
 S     // `pub host type Dynamic` adopt rt's representation, which would be
@@ -27404,7 +27404,7 @@ A run calendar_offset_datetime.nomi
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
-S -- calendar_offset_datetime.nomi 12948 --
+S -- calendar_offset_datetime.nomi 12883 --
 S // std/calendar's FIXED-OFFSET type, and the eleven-member overload set that
 S // shares one spelling.
 S //
@@ -27427,11 +27427,11 @@ S // `Subtract` counterparts are there for the same reason in the other directio
 S //
 S // # Where each rule is checked
 S //
-S // rt owns this whole type (rt/calendar_offset.go), so the wall projection, the
+S // rt owns this whole type, so the wall projection, the
 S // ±18h cap, the whole-second offset rule, the ISO rendering and the month clamp
-S // are rt code. The absolute text in calendar_offset_test.go is the assertion
-S // for those, and rt's own calendar_offset_test.go pins them at the
-S // representation level.
+S // are rt code. The text recorded of this program is the assertion
+S // for those, and nothing of them is in the
+S // lowering.
 S //
 S // The nine Nomi-bodied `Add` rungs, all ten `Subtract` rungs, `equal?`, `hash`,
 S // `compare`, `between`, `inspect` and `from_fragments` are lowered Nomi
@@ -27492,7 +27492,7 @@ S     // --- THE TWO REJECTIONS, both about the OFFSET and neither about the
 S     // reading, because the reading arrives already validated ------------------
 S     //
 S     // A sub-second offset is REFUSED rather than truncated: neither IANA nor
-S     // Go's fixed zones carry one, so truncating would answer about a different
+S     // a fixed zone carries one, so truncating would answer about a different
 S     // offset than the caller named. Beyond ±18h is refused against the same cap
 S     // Temporal uses.
 S     io.print(
@@ -27624,7 +27624,7 @@ S     io.print("physical_day = " + OffsetDateTime.to_string(day_base + Duration.
 S
 S     // --- IDENTITY IS THE INSTANT, NOT THE OFFSET -----------------------------
 S     //
-S     // Go's `==` on `rt.OffsetDateTime` compares OffsetSeconds too and answers
+S     // A structural `==` on `rt.OffsetDateTime` compares OffsetSeconds too and answers
 S     // False for the pair below, so these two lines fail for a structural lowering
 S     // of `==` and for nothing else. `hash` has to agree with it, and `compare`
 S     // has to order by the instant as well.
@@ -27779,14 +27779,14 @@ S pub fn join(fs: List<Fragment<String>>) -> String
 S     Iter.reduce(fs, "", fn acc, f -> acc + "|" + show_string(f))
 S end
 S
-S -- main.nomi 1195 --
+S -- main.nomi 1173 --
 S // `Fragment` is named NOWHERE in this file, and that is the whole fixture.
 S //
 S // Every value below has a `std/literals.Fragment<T>` type the CHECKER solved
 S // off a sibling's signature, so `preludeAnchorsOf` — which builds an anchor
 S // only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
-S // the layout is the type's own Origin plus std's own validated declaration.
-S // See preludeorigin.go.
+S // the layout is the type's own Origin plus
+S // std's own validated declaration.
 S //
 S // Both instantiations are present because at `T = String` a `Fragment`'s two
 S // payloads are the same type: a spec with them swapped is invisible there
@@ -28119,7 +28119,7 @@ A run std_iface_shadow.nomi
 E 0
 N 0
 H 0705ac138e952a20316e87e75e86af891f0a2b829d9db6e0f1f3aabcc5937341
-S -- std_iface_shadow.nomi 2108 --
+S -- std_iface_shadow.nomi 2054 --
 S import std::io
 S
 S // A USER's own interface whose NAME is a stdlib interface's name.
@@ -28129,7 +28129,7 @@ S // stdlib interface and it is NOT one of the 13 the prelude auto-prepends, so
 S // this file declares it without importing anything and nothing is in scope to
 S // collide with. A stdlib interface NAME is therefore not what makes something a
 S // stdlib interface — only the declaring module is, which is the whole content of
-S // the identity rule in stdiface.go.
+S // the identity rule.
 S //
 S // This fixture was written against `Display` on the measured ground that the
 S // analyzer accepted `pub interface Display`, because checkReservedTypeName
@@ -28137,9 +28137,9 @@ S // reached defineStructStub / defineEnumStub / defineTypeDefStub /
 S // defineTypeAliasStub and never defineInterfaceStub. That acceptance was the
 S // DEFECT, not the language: it made `where T: Display` pass statically for a
 S // type with no `to_string` and the program crash at runtime. Prelude interface
-S // names are now reserved (analysis/builder.go), so the `Display` spelling is
+S // names are reserved, so the `Display` spelling is
 S // rejected at its declaration and the name-keyed hazard is FENCED rather than
-S // merely unobserved. analysis/reserved_names_test.go pins the fence; this file
+S // merely unobserved. The fence is no part of this case; this file
 S // keeps the builder half reachable through a name the fence does not cover.
 S //
 S // What must happen: this declaration wins, its dispatch table is a variable in
@@ -28339,7 +28339,7 @@ A run prelude_unsolved.nomi
 E 0
 N 0
 H 9aed771fcd641fabfca925ae62930429a53fc986176ac283bc826e0d22d4ef3b
-S -- prelude_unsolved.nomi 6065 --
+S -- prelude_unsolved.nomi 6008 --
 S import std::io
 S
 S // A prelude constructor whose instantiation the checker left HALF solved.
@@ -28458,8 +28458,8 @@ S     //
 S     // IT ARRIVES SOLVED TOO, because the checker validates a
 S     // field's VALUE against its declared type — the admission it uses unifies,
 S     // which solves the hole. So the struct-field asymmetry this fixture recorded
-S     // is gone and the refusal it named has no witness; see
-S     // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable.
+S     // is gone and the refusal it named
+S     // has no witness.
 S     //
 S     // Their printed output would be the same either way, so the check that
 S     // matters for these is that each LOWERS: a defaulted hole in a
@@ -28600,7 +28600,7 @@ A run branch_untyped_literal.nomi
 E 0
 N 0
 H 71f655e2cda60293ca062a7ab030e4ca46251073ba203640bbf9650c313b3884
-S -- branch_untyped_literal.nomi 7757 --
+S -- branch_untyped_literal.nomi 7724 --
 S import std::io
 S
 S // Probe: AN UNTYPED LITERAL IN THE FIRST BRANCH OF A `case` OR `if`.
@@ -28619,7 +28619,7 @@ S // working one.
 S //
 S // THE FOUR UNTYPED LITERALS, NOT THE ONE THE CORPUS NEEDED. `[]`, `None`,
 S // `{}` and `Set[]` are the four values whose type the CHECKER solves from
-S // context (types.go's untypedLiteral), and the widening delegates to gen.coerce
+S // context (untypedLiteral), and the widening delegates to gen.coerce
 S // rather than restating a list of tags — so all four are exercised, because a
 S // table-driven guard is only as wide as its table and a rule that named only
 S // `tagEmptyList` would be a list of one wearing a general name.
@@ -28635,8 +28635,8 @@ S //
 S //   - THE POSITION OF THE UNTYPED ARM. `middle_empty` puts it between two typed
 S //     arms and `last_empty` puts it last, so a fix keyed on "the first arm"
 S //     rather than on "an untyped arm" answers one and not the others.
-S //   - `case` vs `if`. Two separate reconciliations (case.go's caseInto and
-S //     native.go's ifInto) with two separate keys, sharing one helper. Both are
+S //   - `case` vs `if`. Two separate reconciliations (caseInto and
+S //     ifInto) with two separate keys, sharing one helper. Both are
 S //     here so they cannot disagree about the same literal.
 S //   - THE CASCADE. `Bag` is the corpus shape: a struct literal whose FIELD VALUE
 S //     is such a `case`. litFieldValues suppresses a field whose value has no
@@ -28971,7 +28971,7 @@ A run namespaced_types.nomi
 E 0
 N 0
 H b42115fe08e2be67da82efc87142f40b9e2a2ef78f98cf3039cf9ec23c0faeda
-S -- namespaced_types.nomi 5051 --
+S -- namespaced_types.nomi 5022 --
 S import std::io
 S
 S // A NAMESPACED type name: a declaration whose own name carries a dot, declared
@@ -29036,8 +29036,8 @@ S
 S // PARAMETER position on the dotted ENUM — the one the whole slice is about.
 S // Never called: no construction form for a dotted enum lowers yet, so calling
 S // it would refuse for a reason that is not this file's subject. The signature
-S // still has to resolve, and TestNamespacedTypeNamesReachEverySignaturePosition
-S // is what asserts it does.
+S // still has to resolve, and that the program
+S // runs is what asserts it does.
 S pub fn severity(r: Probe.Reading) -> Int
 S     case r
 S         .Steady    -> 0
@@ -30233,7 +30233,7 @@ A run calendar_fold.nomi
 E 0
 N 0
 H 45f368d1a5e73df2209dea908c13ab88745f0a1b842f251251f2139b4fb57e16
-S -- calendar_fold.nomi 6801 --
+S -- calendar_fold.nomi 6765 --
 S // `DateTime.in_zone` — the wall-reading-to-instant projection, and the only
 S // stdlib function in the corpus whose lowering turns on a parameter DEFAULT.
 S //
@@ -30251,7 +30251,7 @@ S // # The two discriminating families
 S //
 S // **The DEFAULT.** `mode: Disambiguation = Disambiguation.Compatible` is
 S // declared in std/calendar.nomi and filled by an arity-reduced wrapper built
-S // in the stdlib's own lowering (internal/irbuild/stdlib.go's
+S // in the stdlib's own lowering (by
 S // emitStdDefaultWrappers). A wrong default value is not a refusal and not
 S // a crash — it is a different instant. Three lines pin it, and it takes all
 S // three:
@@ -30265,13 +30265,13 @@ S //     `Tag: 2` changes nothing observable in a fold and changes `gap_default`
 S //     from 03:30 to 01:30.
 S //
 S // **Instant-only identity.** `tokyo_equals_later` is the same moment in two
-S // zones and it is True. Go's `==` on `rt.DateTime` compares the Zone string too
+S // zones and it is True. A structural `==` on `rt.DateTime` compares the Zone string too
 S // and answers False, so a structural lowering of `==` on this type is a WRONG
 S // answer rather than a slower right one. testdata/calendar_datetime.nomi pins
 S // that for a parsed value; here the value comes out of `in_zone`.
 S //
-S // rt owns the projection (rt/calendar.go), so the pinned text in
-S // stdfold_test.go is the guard for both properties.
+S // rt owns the projection, so the text recorded of this
+S // program is the guard for both properties.
 S import
 S     std::calendar.{DateTime, Disambiguation, Error, NaiveDateTime}
 S     std::instant.Instant
@@ -31033,7 +31033,7 @@ A run lambda_inferred.nomi
 E 0
 N 0
 H 635a7087319c897f55f234325a2a0c089bf9ede7e83e4f970005e73b85c586f3
-S -- lambda_inferred.nomi 4850 --
+S -- lambda_inferred.nomi 4816 --
 S import std::io
 S
 S // Probe: A LAMBDA PARAMETER WHOSE TYPE THE PROGRAMMER NEVER WROTE.
@@ -31042,8 +31042,8 @@ S // Every lambda below omits its parameter annotation, and the builder still ha
 S // to give each parameter a concrete kind. The type comes from the
 S // analyzer: `checkLambdaExpecting` solves each unannotated parameter from the
 S // expected `FuncType` at the call site and `attachParamType` records the answer
-S // on the parameter's own symbol, which is the fact LSP hover renders. See
-S // internal/irbuild/inferred.go.
+S // on the parameter's own symbol, which is the fact
+S // LSP hover renders.
 S //
 S // Why the fixture is wide rather than one case: the work is a PROJECTION from
 S // `analysis.Type` into the builder's `kind`, and a projection is exactly the
@@ -32438,12 +32438,12 @@ A test --all --timeout 0 prelude_hof.nomi
 E 0
 N 13
 H cca0903c3613574f81458efb969ce89213d2cc3adb5e879c9ec2e07f28ad02fe
-S -- prelude_hof.nomi 8151 --
+S -- prelude_hof.nomi 8053 --
 S // The HIGHER-ORDER half of `impl Option<T>` and `impl Result<T, E>`: `map` and
 S // `flat_map` on both enums, and `map_err`.
 S //
 S // A TEST file rather than a program. The VM answers `map`, `flat_map` and
-S // `map_err` through rt/preludehof.go, while std/option.nomi and
+S // `map_err` itself, while std/option.nomi and
 S // std/results.nomi state the same rules as Nomi `case` bodies; the asserted
 S // answers below are what both must agree with.
 S //
@@ -32462,8 +32462,8 @@ S //     `map_err` leaves `T` alone, so an `Err("oops")` mapped over its Ok side
 S //     must still carry `"oops"` and an `Ok(3)` mapped over its Err side must
 S //     still carry `3`. A lowering that rebuilt the struct without copying the
 S //     other field would answer `Err("")` and `Ok(0)`.
-S //   - NAMING THE VARIANT INSTEAD OF COPYING THE TAG. rt/preludehof.go's header
-S //     argues this at length; the observable half is that both variants of both
+S //   - NAMING THE VARIANT INSTEAD OF COPYING THE TAG. What can be
+S //     observed of it is that both variants of both
 S //     enums round-trip.
 S //
 S // # WHY EVERY CALLBACK HERE IS A LAMBDA, AND WHY TWO ARE NOT
@@ -32472,7 +32472,7 @@ S // A lambda's lowering is more than an inline expression. An arm that lowers
 S // its arguments and then declines leaves that work behind for a later arm to
 S // lower a second time. That double lowering is invisible for as long as every
 S // argument is inline, so the callbacks here are lambdas ON PURPOSE. If the
-S // route to preludeHofCall is ever moved below preludefn.go's own `callArgs`,
+S // route to preludeHofCall is ever moved below the one that lowers `callArgs`,
 S // this fixture is where that should show.
 S //
 S // Two rows use a bare FUNCTION REFERENCE instead, because that is the spelling
@@ -32488,7 +32488,7 @@ S // Every absent comparison is written against a typed `None`-valued helper
 S // rather than against a bare `None`. A callback answering an UNTYPED
 S // literal (`fn x -> []`, `fn x -> None`) is
 S // refused by name as `prelude function over an unsolved instance` and is
-S // asserted in preludehof_test.go rather than here, because a refused construct
+S // not here, because a refused construct
 S // cannot appear in a run fixture at all.
 S fn none_int() -> Option<Int>
 S     None
@@ -32684,15 +32684,15 @@ A run calendar_date_time.nomi
 E 0
 N 0
 H 1bbbe2ef1977f614ef394ea76c581555fae4f6e80fd707f5dbc44865e2ad2b29
-S -- calendar_date_time.nomi 10921 --
+S -- calendar_date_time.nomi 10892 --
 S // std/calendar's two civil types: `Date` (no time, no zone) and `Time` (no
 S // date, no zone), reached through the `Date"…"` / `Time"…"` typed literals.
 S //
 S // # Where each rule is checked
 S //
 S // rt owns the calendar semantics, so the parse, the clamp, the day count, the
-S // midnight wrap and both renderings are rt code. For those the `want` string
-S // in calendar_date_time_test.go is the assertion.
+S // midnight wrap and both renderings are rt code. For those the text
+S // recorded of this program is the assertion.
 S //
 S // The rest are Nomi bodies: the four `Date.Subtract<Unit, Date>`
 S // rungs, `Add<Weeks, Date>`, `Subtract<Duration, Time>`, `impl Literal` for both
@@ -32761,7 +32761,7 @@ S     io.print("date_padded = " + Date.to_string(Date"0001-01-01"))
 S
 S     // --- THE THREE PARSE FAULT SHAPES ----------------------------------------
 S     //
-S     // These messages live in rt/calendar_civil.go with the types. They are
+S     // These messages live in rt with the types. They are
 S     // user-visible, so printing them makes a drift a wrong answer rather than
 S     // an invisible one. Shape, non-numeric and value are three
 S     // different arms and only the third comes from the validator.
@@ -32825,7 +32825,7 @@ S     // modular reduction would surface.
 S     io.print("tod_full_day = " + Time.to_string(late_tod + Duration.hours(24)))
 S     io.print("wall_full_day = " + NaiveDateTime.to_string(late_wall + Duration.hours(24)))
 S
-S     // Backward across midnight. Go's `%` keeps the sign of the DIVIDEND, so
+S     // Backward across midnight. A remainder keeps the sign of the DIVIDEND, so
 S     // without the explicit correction in `rt.TimePlusDuration` this prints a
 S     // negative hour. Every forward row above passes under that mutant.
 S     io.print("tod_wraps_back = " + Time.to_string(Time"00:30:00" + Duration.hours(-1)))
@@ -33116,7 +33116,7 @@ A run prelude_result.nomi
 E 0
 N 0
 H 18b462345624f3938d8d9e919dd88d462032962d4a19eb0cde966afae716f19f
-S -- prelude_result.nomi 3687 --
+S -- prelude_result.nomi 3646 --
 S // `Result<T, E>` end to end, and the two-type-parameter case `Option` cannot
 S // exercise.
 S //
@@ -33216,9 +33216,9 @@ S     // That is closed: the checker now validates a field's VALUE against
 S     // its declared type, and the admission it uses unifies, which solves the
 S     // hole. The inline spelling lowers today. Left as a call because the
 S     // function is what this row reads back and rewriting it would change what
-S     // the fixture pins; the refusal it worked around is gone and
-S     // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable is where that is
-S     // asserted.
+S     // the fixture pins; the refusal it worked around is gone,
+S     // since no type argument is left
+S     // unsolved.
 S     o = Outcome{parsed: parse("1")}
 S     io.print(render(o.parsed))
 S

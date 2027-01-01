@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 9
 failing 2
-C TestAsPattern_NestedRecordPatternsRun@bd74c389
+C as_pattern_001@bd74c389
 A test --all --timeout 0 record_as_test.nomi
 E 1
 N 6
@@ -78,7 +78,7 @@ T       Ok({a: 1, b: 2})
 T     actual: Ok({a: 1, b: 2})
 T test result: FAILED. 5 passed, 1 failed
 T
-C TestAsPattern_RunsInEveryPosition@2de98aab
+C as_pattern_002@2de98aab
 A run main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ T 9 ok
 T not ok
 T [4, 10]
 T
-C TestAsPattern_RunsInTests@d2693736
+C as_pattern_003@d2693736
 A test --all --timeout 0 as_test.nomi
 E 1
 N 3

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestListPatternRest_BeforeTailsIsAName@145b6788
+C list_pattern_rest_001@145b6788
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 3 |         [a, .., b, .., c] -> 0
 T   |                    ^^
 T
-C TestListPatternRest_BeforeTailsIsAName@97d3a08d
+C list_pattern_rest_002@97d3a08d
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T   |
 T 3 |         [a, ..[b], c] -> 0
 T   |             ^^
 T
-C TestListPatternRest_DiscardIsBare@68c2058a
+C list_pattern_rest_003@68c2058a
 A check main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T   |
 T 3 |         [a, .._] -> 0
 T   |               ^
 T
-C TestListPatternRest_DiscardIsBare@a55d58e8
+C list_pattern_rest_004@a55d58e8
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T   |
 T 3 |         [a, .._, z] -> 0
 T   |               ^
 T
-C TestListPatternRest_DiscardIsBare@ce2c5b93
+C list_pattern_rest_005@ce2c5b93
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 3 |         Ids[a, .._] -> 0
 T   |                  ^
 T
-C TestListPatternRest_DiscardIsBare@dccfe1d1
+C list_pattern_rest_006@dccfe1d1
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 3 |         ["a", .._] -> 0
 T   |                 ^
 T
-C TestListPatternRest_MayBeBare@ae176301
+C list_pattern_rest_007@ae176301
 A check main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ S
 S
 T ok main.nomi
 T
-C TestListPatternRest_MayBeBare@b54e444d
+C list_pattern_rest_008@b54e444d
 A check main.nomi
 E 1
 N 0
@@ -166,7 +166,7 @@ T 2 |     [ce, ..rest] = xs else return 0
 T   |            ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestListPatternRest_MayBeBare@e816ead1
+C list_pattern_rest_009@e816ead1
 A check main.nomi
 E 0
 N 0

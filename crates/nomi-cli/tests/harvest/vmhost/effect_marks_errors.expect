@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestCheckLowering_AnErrorOutsideAFunctionMarksNothing@ad24a958
+C effect_marks_errors_001@ad24a958
 A run main.nomi
 E 1
 N 0
@@ -35,7 +35,7 @@ T   |
 T 4 |     total: Amount
 T   |            ^^^^^^
 T
-C TestReachedMarked_ABlockWithAFunctionThatDoesNotCheck@7e615185
+C effect_marks_errors_002@7e615185
 A run main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T 10 |     case payment
 T    |     ^^^^^^^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestReachedMarked_AFunctionThatDoesNotCheckInAnImportedFile@6bdcc206
+C effect_marks_errors_003@6bdcc206
 A run main.nomi
 E 1
 N 0

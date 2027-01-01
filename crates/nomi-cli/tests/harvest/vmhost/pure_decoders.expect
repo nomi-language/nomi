@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestEffects_ARuleMayDecodeText@7571ea68
+C pure_decoders_001@7571ea68
 A run main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T 15 |     _: CsvText = "a,\"b"
 T    |                  ^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `CsvText.option_from(...)`, an `Option<CsvText>`
 T
-C TestEffects_ARuleMayDecodeText@9a04354d
+C pure_decoders_002@9a04354d
 A run main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S end
 S
 S
 T
-C TestEffects_ARuleMayDecodeText@dcfe9406
+C pure_decoders_003@dcfe9406
 A run main.nomi
 E 1
 N 0
@@ -96,7 +96,7 @@ T 15 |     _: XmlText = "<a>"
 T    |                  ^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `XmlText.option_from(...)`, an `Option<XmlText>`
 T
-C TestEffects_DecodersOfPlainValuesHaveNone@77f7ab2f
+C pure_decoders_004@77f7ab2f
 A check decoders.nomi
 E 0
 N 0

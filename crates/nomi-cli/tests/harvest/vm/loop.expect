@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 11
 declared-cases 0
 failing 0
-C TestLoop_ACanceledTaskStopsInItsLoop@17a8d7fc
+C loop_001@17a8d7fc
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T cleanup ran
 T stopped
 T
-C TestLoop_ARedirectedLoopRunsTheReplacement@e017f81c
+C loop_002@e017f81c
 A run main.nomi
 E 0
 N 0
@@ -73,7 +73,7 @@ S
 S
 T 5 10
 T
-C TestLoop_ASelfTailCallMovesOnlyTheOperandsThatChange@cccdd535
+C loop_003@cccdd535
 A run main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T 48
 T
-C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@2c6ddc73
+C loop_004@2c6ddc73
 A run main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ S
 S
 T 190 Vector[16, 17, 18, 19, 12, 13, 14, 15]
 T
-C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@55c93149
+C loop_005@55c93149
 A run main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T 0 Vector[0, 0, 0, 0, 0, 0, 0, 0]
 T
-C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@9d5e94a2
+C loop_006@9d5e94a2
 A run main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T 19900 Vector[192, 193, 194, 195, 196, 197, 198, 199]
 T
-C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@e0ef7643
+C loop_007@e0ef7643
 A run main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S
 S
 T 1225 Vector[48, 49, 42, 43, 44, 45, 46, 47]
 T
-C TestLoop_EveryOperandReachesItsParameter@8f035ea1
+C loop_008@8f035ea1
 A run main.nomi
 E 0
 N 0
@@ -235,7 +235,7 @@ T 1987
 T -1.5
 T -1000000042000000733000006804000035427000098098000112847
 T
-C TestLoop_EveryOperandReachesItsParameter@989e8868
+C loop_009@989e8868
 A run main.nomi
 E 0
 N 0
@@ -258,7 +258,7 @@ T left 1
 T left 2
 T 0
 T
-C TestLoop_HookedMachinesCompileTheTailCall@3fd60849
+C loop_010@3fd60849
 A run main.nomi
 E 0
 N 0
@@ -282,7 +282,7 @@ S
 S
 T 3
 T
-C TestLoop_TrapsAndEarlyExitsLeaveTheLoopAsTheTailCallDoes@031add0c
+C loop_011@031add0c
 A run main.nomi
 E 1
 N 0

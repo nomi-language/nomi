@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver@314a73b3
+C ifacedefaultslots_001@314a73b3
 A run main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ T p named x1
 T q label
 T q lambda q/3
 T
-C TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver@c4040990
+C ifacedefaultslots_002@c4040990
 A run main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ T p named x1
 T q label
 T q lambda q/3
 T
-C TestIfaceDefault_KnownReceiverTakesEachSlotsDefault@4e928324
+C ifacedefaultslots_003@4e928324
 A run main.nomi
 E 0
 N 0
@@ -244,7 +244,7 @@ T ring scale
 T shape tail
 T erased 62
 T
-C TestIfaceDefault_KnownReceiverTakesEachSlotsDefault@d12ab481
+C ifacedefaultslots_004@d12ab481
 A run main.nomi
 E 0
 N 0

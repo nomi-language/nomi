@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestStdRecvGeneric_SelflessCallQualifiedByTheContainer@64bcb938
+C stdrecvgeneric_001@64bcb938
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 T Ok(Some(1))
 T Ok([Some(2), Some(2)])
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@00441295
+C stdrecvgeneric_002@00441295
 A check main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@0fcac2c1
+C stdrecvgeneric_003@0fcac2c1
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@12ba252b
+C stdrecvgeneric_004@12ba252b
 A check main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@1a75d0dd
+C stdrecvgeneric_005@1a75d0dd
 A check main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@5a33a256
+C stdrecvgeneric_006@5a33a256
 A check main.nomi
 E 0
 N 0
@@ -101,7 +101,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@64ba63f9
+C stdrecvgeneric_007@64ba63f9
 A check main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@71914c6c
+C stdrecvgeneric_008@71914c6c
 A check main.nomi
 E 0
 N 0
@@ -123,7 +123,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@909f94ce
+C stdrecvgeneric_009@909f94ce
 A check main.nomi
 E 0
 N 0
@@ -134,7 +134,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@98bdf090
+C stdrecvgeneric_010@98bdf090
 A check main.nomi
 E 0
 N 0
@@ -145,7 +145,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@9a00aac0
+C stdrecvgeneric_011@9a00aac0
 A check main.nomi
 E 0
 N 0
@@ -156,7 +156,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@c285ce3a
+C stdrecvgeneric_012@c285ce3a
 A check main.nomi
 E 0
 N 0
@@ -167,7 +167,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@c2b5f91c
+C stdrecvgeneric_013@c2b5f91c
 A check main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@d0651255
+C stdrecvgeneric_014@d0651255
 A check main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeNamesAnyWalksEveryCompositeForm@e39555d5
+C stdrecvgeneric_015@e39555d5
 A check main.nomi
 E 0
 N 0

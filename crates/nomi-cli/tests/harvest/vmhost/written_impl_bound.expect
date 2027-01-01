@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@0c7dd608
+C written_impl_bound_001@0c7dd608
 A run main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 T tagged ft
 T [Some(tagged ft)]
 T
-C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@28796320
+C written_impl_bound_002@28796320
 A run main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ T Some(3 ft)
 T [3 ft]
 T (3 ft, 1)
 T
-C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@7eb2c7b0
+C written_impl_bound_003@7eb2c7b0
 A run main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S
 S
 T Bare{n: 1}..Bare{n: 3}
 T
-C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@ab4c2da7
+C written_impl_bound_004@ab4c2da7
 A run main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ T 3
 T Less
 T Greater
 T
-C TestWrittenImplBound_IsAllTheImplAsksOfItsTypeArguments@de3954d8
+C written_impl_bound_005@de3954d8
 A run main.nomi
 E 0
 N 0
@@ -268,7 +268,7 @@ S
 T ft
 T [ft, none]
 T
-C TestWrittenImplBound_StillAsksItsWhereClause@317c591e
+C written_impl_bound_006@317c591e
 A run main.nomi
 E 1
 N 0
@@ -323,7 +323,7 @@ T    |                 ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplBound_StillAsksItsWhereClause@a6a5c1fb
+C written_impl_bound_007@a6a5c1fb
 A run main.nomi
 E 1
 N 0
@@ -378,7 +378,7 @@ T    |                               ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestWrittenImplBound_StillAsksItsWhereClause@c3df6718
+C written_impl_bound_008@c3df6718
 A run main.nomi
 E 1
 N 0
@@ -439,7 +439,7 @@ T 37 |     io.print(Display.to_string(Box{value: Feet{n: 0}}))
 T    |                               ^
 T    = help: add `derive Display` to `Feet` or write an `impl Display for Feet` block
 T
-C TestWrittenImplBound_StillAsksItsWhereClause@f95659c9
+C written_impl_bound_009@f95659c9
 A run main.nomi
 E 1
 N 0

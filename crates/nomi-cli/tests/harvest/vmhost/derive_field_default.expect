@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestDerivedFromJsonReportsABadDefaultAtItsSource@a274e22e
+C derive_field_default_001@a274e22e
 A run main.nomi
 E 1
 N 0
@@ -31,7 +31,7 @@ T   |
 T 5 |     misses: Int = "x"
 T   |                   ^^^
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@09323ec1
+C derive_field_default_002@09323ec1
 A run main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ T Ok(S{v: 3})
 T Ok(Rec{v: 3})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@1255af76
+C derive_field_default_003@1255af76
 A run main.nomi
 E 0
 N 0
@@ -141,7 +141,7 @@ T Ok(S{v: {"a" => 1}})
 T Ok(Rec{v: {"a" => 1}})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@1962eb29
+C derive_field_default_004@1962eb29
 A run main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ T Ok(S{v: True})
 T Ok(Rec{v: True})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@1b65c4e2
+C derive_field_default_005@1b65c4e2
 A run main.nomi
 E 0
 N 0
@@ -257,7 +257,7 @@ T Ok(S{v: 5})
 T Ok(Rec{v: 5})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@26c2b847
+C derive_field_default_006@26c2b847
 A run main.nomi
 E 0
 N 0
@@ -312,7 +312,7 @@ T Ok(S{v: [1, 2, 3]})
 T Ok(Rec{v: [1, 2, 3]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@2ed987b8
+C derive_field_default_007@2ed987b8
 A run main.nomi
 E 0
 N 0
@@ -367,7 +367,7 @@ T Ok(S{v: [0, 1, 2]})
 T Ok(Rec{v: [0, 1, 2]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@411a76c9
+C derive_field_default_008@411a76c9
 A run main.nomi
 E 0
 N 0
@@ -422,7 +422,7 @@ T Ok(S{v: "n=3"})
 T Ok(Rec{v: "n=3"})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@639a6a3f
+C derive_field_default_009@639a6a3f
 A run main.nomi
 E 0
 N 0
@@ -477,7 +477,7 @@ T Ok(S{v: Red})
 T Ok(Rec{v: Red})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@7089e682
+C derive_field_default_010@7089e682
 A run main.nomi
 E 0
 N 0
@@ -532,7 +532,7 @@ T Ok(S{v: -0.5})
 T Ok(Rec{v: -0.5})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@71acf492
+C derive_field_default_011@71acf492
 A run main.nomi
 E 0
 N 0
@@ -587,7 +587,7 @@ T Ok(S{v: Vector[1, 2]})
 T Ok(Rec{v: Vector[1, 2]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@720d4161
+C derive_field_default_012@720d4161
 A run main.nomi
 E 0
 N 0
@@ -642,7 +642,7 @@ T Ok(S{v: Inner{a: 2}})
 T Ok(Rec{v: Inner{a: 2}})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@7a909cca
+C derive_field_default_013@7a909cca
 A run main.nomi
 E 0
 N 0
@@ -697,7 +697,7 @@ T Ok(S{v: {"a" => 1}})
 T Ok(Rec{v: {"a" => 1}})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@9d127b6a
+C derive_field_default_014@9d127b6a
 A run main.nomi
 E 0
 N 0
@@ -752,7 +752,7 @@ T Ok(S{v: 2})
 T Ok(Rec{v: 2})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@a0a54dca
+C derive_field_default_015@a0a54dca
 A run main.nomi
 E 0
 N 0
@@ -807,7 +807,7 @@ T Ok(S{v: [10, 20]})
 T Ok(Rec{v: [10, 20]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@a478a375
+C derive_field_default_016@a478a375
 A run main.nomi
 E 0
 N 0
@@ -862,7 +862,7 @@ T Ok(S{v: Set[]})
 T Ok(Rec{v: Set[]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@ab686634
+C derive_field_default_017@ab686634
 A run main.nomi
 E 0
 N 0
@@ -917,7 +917,7 @@ T Ok(S{v: Set["a", "b"]})
 T Ok(Rec{v: Set["a", "b"]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@ad2f177f
+C derive_field_default_018@ad2f177f
 A run main.nomi
 E 0
 N 0
@@ -972,7 +972,7 @@ T Ok(S{v: Set["a"]})
 T Ok(Rec{v: Set["a"]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@bbd5f5ec
+C derive_field_default_019@bbd5f5ec
 A run main.nomi
 E 0
 N 0
@@ -1027,7 +1027,7 @@ T Ok(S{v: [1, 2]})
 T Ok(Rec{v: [1, 2]})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@cb3a7836
+C derive_field_default_020@cb3a7836
 A run main.nomi
 E 0
 N 0
@@ -1082,7 +1082,7 @@ T Ok(S{v: Inner{a: 1}})
 T Ok(Rec{v: Inner{a: 1}})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@cff65eb0
+C derive_field_default_021@cff65eb0
 A run main.nomi
 E 0
 N 0
@@ -1137,7 +1137,7 @@ T Ok(S{v: 7})
 T Ok(Rec{v: 7})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@d4fe06e5
+C derive_field_default_022@d4fe06e5
 A run main.nomi
 E 0
 N 0
@@ -1192,7 +1192,7 @@ T Ok(S{v: "a"})
 T Ok(Rec{v: "a"})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@ea59b175
+C derive_field_default_023@ea59b175
 A run main.nomi
 E 0
 N 0
@@ -1253,7 +1253,7 @@ T Ok(S{v: 20})
 T Ok(Rec{v: 20})
 T True
 T
-C TestDerivedJsonFillsEveryKindOfFieldDefault@ee2e998b
+C derive_field_default_024@ee2e998b
 A run main.nomi
 E 0
 N 0

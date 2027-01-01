@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestKeywordAsNameAcceptsNamesThatAreNotKeywords@74f90eb9
+C keyword_name_001@74f90eb9
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T 1 | fn apply(item: Int, todos: Int) -> Int
 T   |          ^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestKeywordAsNameAcceptsNamesThatAreNotKeywords@ebb7f3c5
+C keyword_name_002@ebb7f3c5
 A check main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S end
 S
 T ok main.nomi
 T
-C TestKeywordAsNameSaysItIsAKeyword@09b6195b
+C keyword_name_003@09b6195b
 A check main.nomi
 E 1
 N 0
@@ -54,7 +54,7 @@ T   |
 T 2 |     x = fn test -> 1
 T   |            ^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@11eee952
+C keyword_name_004@11eee952
 A check main.nomi
 E 1
 N 0
@@ -71,7 +71,7 @@ T   |
 T 2 |     when = 1
 T   |     ^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@1edda0c4
+C keyword_name_005@1edda0c4
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T   |
 T 1 | fn apply(with: Int, patch: Int) -> Int { patch }
 T   |          ^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@5b98a381
+C keyword_name_006@5b98a381
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T   |
 T 2 |     s = S{test: 1}
 T   |           ^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@7507ff46
+C keyword_name_007@7507ff46
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T   |
 T 2 |     A{in: Int}
 T   |       ^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@9078ad3a
+C keyword_name_008@9078ad3a
 A check main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T   |
 T 1 | fn unreachable() end
 T   |    ^^^^^^^^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@c0a15fa9
+C keyword_name_009@c0a15fa9
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T   |
 T 2 |     for = 2
 T   |     ^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@e6117b67
+C keyword_name_010@e6117b67
 A check main.nomi
 E 1
 N 0
@@ -169,7 +169,7 @@ T   |
 T 2 |     when: Int
 T   |     ^^^^
 T
-C TestKeywordAsNameSaysItIsAKeyword@eed0bdbe
+C keyword_name_011@eed0bdbe
 A check main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T   |
 T 3 |         type -> 1
 T   |         ^^^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@04867253
+C keyword_name_012@04867253
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T   |
 T 1 | test = 1
 T   | ^^^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@2e70f180
+C keyword_name_013@2e70f180
 A check main.nomi
 E 1
 N 0
@@ -218,7 +218,7 @@ T   |
 T 1 | pub = 1
 T   | ^^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@966b42d2
+C keyword_name_014@966b42d2
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T   |
 T 1 | import = 1
 T   | ^^^^^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@990b59e0
+C keyword_name_015@990b59e0
 A check main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T   |
 T 1 | fn=main() end
 T   | ^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@a7b84ed0
+C keyword_name_016@a7b84ed0
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T   |
 T 1 | type = 1
 T   | ^^^^
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@b4bafa5a
+C keyword_name_017@b4bafa5a
 A check main.nomi
 E 1
 N 0
@@ -283,7 +283,7 @@ T 1 | fn=main() {
 T   |           ^
 T   = help: write the body on the lines below the header and close it with `end`
 T
-C TestRecoveryStepsOverAKeywordRefusedAsABindingName@dfb11ac6
+C keyword_name_018@dfb11ac6
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T   |
 T 1 | fn=
 T   | ^^
 T
-C TestTodoIsANameWhereANameStands@02f8c05f
+C keyword_name_019@02f8c05f
 A check main.nomi
 E 1
 N 0
@@ -331,7 +331,7 @@ T   |
 T 2 |     s = S{todo: 1}
 T   |         ^
 T
-C TestTodoIsANameWhereANameStands@1761bd65
+C keyword_name_020@1761bd65
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T 2 |     todo = 1
 T   |     ^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestTodoIsANameWhereANameStands@2d0a501b
+C keyword_name_021@2d0a501b
 A check main.nomi
 E 1
 N 0
@@ -375,7 +375,7 @@ T 3 |     _ = x.todo
 T   |         ^
 T   = help: did you mean 'f'?
 T
-C TestTodoIsANameWhereANameStands@2fea3b0b
+C keyword_name_022@2fea3b0b
 A check main.nomi
 E 1
 N 0
@@ -401,7 +401,7 @@ T   |
 T 1 | fn main()
 T   |    ^^^^
 T
-C TestTodoIsANameWhereANameStands@302b2f71
+C keyword_name_023@302b2f71
 A check main.nomi
 E 0
 N 0
@@ -413,7 +413,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTodoIsANameWhereANameStands@323c6584
+C keyword_name_024@323c6584
 A check main.nomi
 E 1
 N 0
@@ -429,7 +429,7 @@ T 1 | import std::list.{todo}
 T   |        ^^^^^^^^^
 T   = help: did you mean 'std::lists'?
 T
-C TestTodoIsANameWhereANameStands@dcf470d3
+C keyword_name_025@dcf470d3
 A check main.nomi
 E 1
 N 0
@@ -452,7 +452,7 @@ T   |
 T 1 | fn apply(todo: Todo) -> Todo
 T   |                         ^^^^
 T
-C TestTodoIsANameWhereANameStands@de6fa40d
+C keyword_name_026@de6fa40d
 A check main.nomi
 E 0
 N 0
@@ -464,7 +464,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTodoIsANameWhereANameStands@ec8c44e8
+C keyword_name_027@ec8c44e8
 A check main.nomi
 E 0
 N 0

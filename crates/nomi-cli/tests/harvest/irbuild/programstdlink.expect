@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestLinkedStd_ChecksOnlyTheBodiesItLowers@26d18468
+C programstdlink_001@26d18468
 A run linked.nomi
 E 0
 N 0
@@ -29,7 +29,7 @@ S
 T dbg line 10: Html.each(pets, fn pet -> Html.text(pet.name)) = Html("RexTom &amp; Co")
 T dbg line 11: csv.Options{lazy_quotes: True} = Options{delimiter: Codepoint(44), comment: None, trim_leading_space: False, lazy_quotes: True, fields: SameAsFirst}
 T
-C TestLinkedStd_ChecksOnlyTheBodiesItLowers@3ab118f2
+C programstdlink_002@3ab118f2
 A run linked.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T dbg line 4: Result.ok?(fs.read_text("notes.txt")) = False
 T
-C TestLinkedStd_NamesDoNotDependOnTheLowering@5338eccb
+C programstdlink_003@5338eccb
 A run linked.nomi
 E 0
 N 0

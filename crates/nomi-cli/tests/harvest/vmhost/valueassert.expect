@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 8
 failing 1
-C TestRun_AFailedAssertionBoundInMainEndsTheProgram@0350d849
+C valueassert_001@0350d849
 A run main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T     values:
 T       n
 T         = 0
 T
-C TestRun_AnAssertionAsAValueInAFunction@df673f49
+C valueassert_002@df673f49
 A run main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ T dbg line 81: cas(True, True) = Ok(True)
 T dbg line 82: show(cas(True, False)) = "Err(line 48)"
 T dbg line 83: tail(Ok(4)) = Ok(4)
 T
-C TestTest_AnAssertionAsAValueInATestBody@a9bc4e0b
+C valueassert_003@a9bc4e0b
 A test --all --timeout 0 main.nomi
 E 1
 N 8

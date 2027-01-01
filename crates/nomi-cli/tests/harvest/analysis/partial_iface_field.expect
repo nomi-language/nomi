@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestPartialIfaceField_LiteralControlStillAccepted@21bd6fb4
+C partial_iface_field_001@21bd6fb4
 A check main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialIfaceField_UpdateAdmitsImplementer@acdf7225
+C partial_iface_field_002@acdf7225
 A check main.nomi
 E 0
 N 0
@@ -72,7 +72,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialIfaceField_UpdateAdmitsImplementerAtDepth@4ae4eb67
+C partial_iface_field_003@4ae4eb67
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialIfaceField_UpdateRecordsConformance@c00b97b1
+C partial_iface_field_004@c00b97b1
 A check main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T ok main.nomi
 T
-C TestPartialIfaceField_UpdateRejectsNonImplementer@f1faec01
+C partial_iface_field_005@f1faec01
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T 26 |   Struct.update(base, {clock: NoClock{t: 4242}})
 T    |                               ^^^^^^^^^^^^^^^^
 T    = help: write an `impl Clock for NoClock` block with `fn at(c: NoClock) -> Int`
 T
-C TestPartialIfaceField_UpdateRejectsNonImplementerAtDepth@72968aa4
+C partial_iface_field_006@72968aa4
 A check main.nomi
 E 1
 N 0

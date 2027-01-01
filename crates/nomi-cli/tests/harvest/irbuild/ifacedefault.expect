@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestIfaceDefault_LoweredInItsDeclaringFile@78b6ff0f
+C ifacedefault_001@78b6ff0f
 A run main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ T 61726561203235!
 T area 2 doubled 4
 T ["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]
 T
-C TestIfaceDefault_LoweredInItsDeclaringFile@7a4f209e
+C ifacedefault_002@7a4f209e
 A run main.nomi
 E 0
 N 0
@@ -332,7 +332,7 @@ T 61726561203235!
 T area 2 doubled 4
 T ["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]
 T
-C TestIfaceDefault_LoweredInItsDeclaringFile@8d03f7a7
+C ifacedefault_003@8d03f7a7
 A run main.nomi
 E 0
 N 0

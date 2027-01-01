@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestDiagnosticShape@142bcc38
+C diagnostic_shape_001@142bcc38
 A check main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ T   |
 T 2 |   x: Int = "s"
 T   |            ^^^
 T
-C TestDiagnosticShape@1c6fca18
+C diagnostic_shape_002@1c6fca18
 A check main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T   |
 T 6 |   g("s")
 T   |     ^^^
 T
-C TestDiagnosticShape@24e65ebc
+C diagnostic_shape_003@24e65ebc
 A check main.nomi
 E 1
 N 0
@@ -72,7 +72,7 @@ T 7 |     Display.to_string(foo)
 T   |     ^^^^^^^^^^^^^^^^^^^^^^
 T   = help: Debug.inspect(foo) renders its fields
 T
-C TestDiagnosticShape@31b80e63
+C diagnostic_shape_004@31b80e63
 A check main.nomi
 E 1
 N 0
@@ -92,7 +92,7 @@ T 3 |   count + cuont
 T   |           ^^^^^
 T   = help: did you mean 'count'?
 T
-C TestDiagnosticShape@3452fbb6
+C diagnostic_shape_005@3452fbb6
 A check main.nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T 10 | impl Shape for Sq
 T    | ^^^^^^^^^^^^^^^^^
 T    = note: 'label' is declared here: main.nomi:3:6
 T
-C TestDiagnosticShape@3466393f
+C diagnostic_shape_006@3466393f
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T   |    ^^^
 T   = help: pick a different name
 T   = note: 'dup' is first defined here: main.nomi:1:4
 T
-C TestDiagnosticShape@4e7627ab
+C diagnostic_shape_007@4e7627ab
 A check main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T 3 |   |> then fn xs -> xs |> Iter.filter(fn x -> x > Iter.count(xs))
 T   |                                                             ^^
 T   = help: write the body below `then fn xs ->`, closed by `end`, to keep the pipe inside it
 T
-C TestDiagnosticShape@6ca351e6
+C diagnostic_shape_008@6ca351e6
 A check main.nomi
 E 1
 N 0
@@ -197,7 +197,7 @@ T    |                   ^^
 T    = help: rename it 'factor'
 T    = note: interface function 'scale' is declared here: main.nomi:2:6
 T
-C TestDiagnosticShape@9a1442ae
+C diagnostic_shape_009@9a1442ae
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 2 |   "s"
 T   |   ^^^
 T   = note: the return type is declared here: main.nomi:1:11
 T
-C TestDiagnosticShape@a4884de7
+C diagnostic_shape_010@a4884de7
 A check main.nomi
 E 1
 N 0
@@ -236,7 +236,7 @@ T 2 |   unused = 1
 T   |   ^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestDiagnosticShape@b8ac1161
+C diagnostic_shape_011@b8ac1161
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T   |
 T 7 |   Person{name: "a"}
 T   |   ^^^^^^
 T
-C TestDiagnosticShape@bb9b53a9
+C diagnostic_shape_012@bb9b53a9
 A check main.nomi
 E 1
 N 0
@@ -278,7 +278,7 @@ T   |
 T 2 |   x = _
 T   |       ^
 T
-C TestDiagnosticShape@e7a896fe
+C diagnostic_shape_013@e7a896fe
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T 6 |   p.nmae
 T   |     ^^^^
 T   = help: did you mean 'name'?
 T
-C TestDiagnosticShape@e83a4d8c
+C diagnostic_shape_014@e83a4d8c
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T 7 |   case c
 T   |   ^^^^^^
 T   = help: add an arm for each missing variant, or a `_` arm
 T
-C TestDiagnosticShape_NoFollowOnMismatch@1e967d9a
+C diagnostic_shape_015@1e967d9a
 A check main.nomi
 E 1
 N 0
@@ -345,7 +345,7 @@ T   |
 T 2 |   Some(fn x: Int -> x + nope)
 T   |                         ^^^^
 T
-C TestDiagnosticShape_NoFollowOnMismatch@6b870237
+C diagnostic_shape_016@6b870237
 A check main.nomi
 E 1
 N 0
@@ -364,7 +364,7 @@ T 2 |   (1, _)
 T   |       ^
 T   = help: as a hole, it stands for a value of type `Int`
 T
-C TestDiagnosticShape_NoFollowOnMismatch@9211d178
+C diagnostic_shape_017@9211d178
 A check main.nomi
 E 1
 N 0
@@ -383,7 +383,7 @@ T 2 |   fn _n: Int -> _
 T   |                 ^
 T   = help: as a hole, it stands for a value of type `Int`
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@1553ba74
+C diagnostic_shape_018@1553ba74
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ S
 S
 T ok main.nomi
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@44966977
+C diagnostic_shape_019@44966977
 A check main.nomi
 E 0
 N 0
@@ -411,7 +411,7 @@ S
 S
 T ok main.nomi
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63
+C diagnostic_shape_020@573ecf63
 A check main.nomi
 E 1
 N 0
@@ -434,7 +434,7 @@ T 3 |   f(case Some(fn x -> x)
 T   |                  ^
 T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@878157d5
+C diagnostic_shape_021@878157d5
 A check main.nomi
 E 1
 N 0
@@ -454,7 +454,7 @@ T 2 |   f = fn x -> x
 T   |          ^
 T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@aff33dfc
+C diagnostic_shape_022@aff33dfc
 A check main.nomi
 E 0
 N 0
@@ -467,7 +467,7 @@ S
 S
 T ok main.nomi
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@e427a962
+C diagnostic_shape_023@e427a962
 A check main.nomi
 E 0
 N 0
@@ -480,7 +480,7 @@ S
 S
 T ok main.nomi
 T
-C TestDiagnosticShape_UndeterminedLambdaParameter@ebcb4900
+C diagnostic_shape_024@ebcb4900
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestOptionFuse_AFusedLookupAnswersAsTheRecordDid@d9cc9ffd
+C optionfuse_001@d9cc9ffd
 A run main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ T min two and a half 1
 T 70k - -1
 T - zero -1
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@00ce3364
+C optionfuse_002@00ce3364
 A run main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T 77000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@0f07209c
+C optionfuse_003@0f07209c
 A run main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ S
 S
 T 2438
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@1fd7c872
+C optionfuse_004@1fd7c872
 A run main.nomi
 E 0
 N 0
@@ -189,7 +189,7 @@ S
 S
 T 300000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@257fd1a6
+C optionfuse_005@257fd1a6
 A run main.nomi
 E 0
 N 0
@@ -216,7 +216,7 @@ S
 S
 T 9750
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@2690308a
+C optionfuse_006@2690308a
 A run main.nomi
 E 0
 N 0
@@ -248,7 +248,7 @@ S
 S
 T 800000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@452cacb2
+C optionfuse_007@452cacb2
 A run main.nomi
 E 0
 N 0
@@ -275,7 +275,7 @@ S
 S
 T 77000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@8dadf932
+C optionfuse_008@8dadf932
 A run main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T 300000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@a96a2417
+C optionfuse_009@a96a2417
 A run main.nomi
 E 0
 N 0
@@ -329,7 +329,7 @@ S
 S
 T 77000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@b3ed8cd7
+C optionfuse_010@b3ed8cd7
 A run main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T 200000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@b88958b0
+C optionfuse_011@b88958b0
 A run main.nomi
 E 0
 N 0
@@ -390,7 +390,7 @@ S
 S
 T 300000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@be9a70e8
+C optionfuse_012@be9a70e8
 A run main.nomi
 E 0
 N 0
@@ -417,7 +417,7 @@ S
 S
 T 300000
 T
-C TestOptionFuse_AMatchedLookupAllocatesNothing@eb58ceb4
+C optionfuse_013@eb58ceb4
 A run main.nomi
 E 0
 N 0
@@ -444,7 +444,7 @@ S
 S
 T 77000
 T
-C TestOptionFuse_AStoppedFrameShowsAFusedOption@bf6daf27
+C optionfuse_014@bf6daf27
 A run dbg.nomi
 E 0
 N 0

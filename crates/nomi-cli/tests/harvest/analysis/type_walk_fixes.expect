@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestAPartialParameterIsHandedOn@22cc310c
+C type_walk_fixes_001@22cc310c
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestAPartialParameterIsHandedOn@968079e4
+C type_walk_fixes_002@968079e4
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T    |
 T 11 |   Struct.update(base, p)
 T    |                       ^
 T
-C TestAPartialParameterIsHandedOn@b252b230
+C type_walk_fixes_003@b252b230
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestAPartialParameterIsHandedOn@f61c3b6c
+C type_walk_fixes_004@f61c3b6c
 A check main.nomi
 E 0
 N 0
@@ -87,7 +87,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@5cbfc2aa
+C type_walk_fixes_005@5cbfc2aa
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@84a1b035
+C type_walk_fixes_006@84a1b035
 A check main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@b7d4a2f8
+C type_walk_fixes_007@b7d4a2f8
 A check main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@be389393
+C type_walk_fixes_008@be389393
 A check main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@d926f22d
+C type_walk_fixes_009@d926f22d
 A check main.nomi
 E 0
 N 0
@@ -152,7 +152,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonErasesASubtypeInsideAnAnonymousStruct@e45e0566
+C type_walk_fixes_010@e45e0566
 A check main.nomi
 E 0
 N 0
@@ -165,7 +165,7 @@ S
 S
 T ok main.nomi
 T
-C TestEarlierFunctionElementSetsALambdasEnum@469c12f0
+C type_walk_fixes_011@469c12f0
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestEarlierFunctionElementSetsALambdasEnum@542bdab6
+C type_walk_fixes_012@542bdab6
 A check main.nomi
 E 0
 N 0
@@ -211,7 +211,7 @@ S
 S
 T ok main.nomi
 T
-C TestEarlierFunctionElementSetsALambdasEnum@5b801cab
+C type_walk_fixes_013@5b801cab
 A check main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ S
 S
 T ok main.nomi
 T
-C TestEarlierFunctionElementSetsALambdasEnum@c0b03b31
+C type_walk_fixes_014@c0b03b31
 A check main.nomi
 E 0
 N 0
@@ -257,7 +257,7 @@ S
 S
 T ok main.nomi
 T
-C TestEarlierFunctionElementSetsALambdasEnum@e311452f
+C type_walk_fixes_015@e311452f
 A check main.nomi
 E 0
 N 0
@@ -283,7 +283,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeParameterInAConjunctionTakesAnExplicitArgument@59962fb7
+C type_walk_fixes_016@59962fb7
 A check main.nomi
 E 0
 N 0
@@ -328,7 +328,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeParameterInAConjunctionTakesAnExplicitArgument@a33d9c05
+C type_walk_fixes_017@a33d9c05
 A check main.nomi
 E 1
 N 0
@@ -379,7 +379,7 @@ T 34 |   both?<String>(Ints{n: 1})
 T    |                 ^^^^^^^^^^
 T    = help: Ints does not implement Source<String>; write an `impl Source<String> for Ints` block with `fn pull(s: Ints) -> Option<String>`
 T
-C TestTypeParameterInAConjunctionTakesAnExplicitArgument@a3dfc8bd
+C type_walk_fixes_018@a3dfc8bd
 A check main.nomi
 E 0
 N 0
@@ -424,7 +424,7 @@ S
 S
 T ok main.nomi
 T
-C TestTypeParameterInAConjunctionTakesAnExplicitArgument@b8744be1
+C type_walk_fixes_019@b8744be1
 A check main.nomi
 E 0
 N 0

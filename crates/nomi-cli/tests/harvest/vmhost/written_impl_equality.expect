@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestWrittenImplEquality_RunsThroughTheWrittenBody@618555b9
+C written_impl_equality_001@618555b9
 A run main.nomi
 E 0
 N 0
@@ -89,7 +89,7 @@ T 2
 T True
 T True
 T
-C TestWrittenImplEquality_StillRefuses@280dd8f8
+C written_impl_equality_002@280dd8f8
 A run main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T    |
 T 44 |     io.inspect(Some(f) == Some(f))
 T    |                        ^^
 T
-C TestWrittenImplEquality_StillRefuses@4dba7fcf
+C written_impl_equality_003@4dba7fcf
 A run main.nomi
 E 1
 N 0
@@ -210,7 +210,7 @@ T 44 |     io.inspect(List.equal?([f], [f]))
 T    |                           ^
 T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestWrittenImplEquality_StillRefuses@5c707600
+C written_impl_equality_004@5c707600
 A run main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T 43 |     f: (Int) -> Int
 T    |     ^
 T    = help: a function value has no equality; write an `impl Equatable for Holder` that leaves the field out
 T
-C TestWrittenImplEquality_StillRefuses@7919e94d
+C written_impl_equality_005@7919e94d
 A run main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 44 |     io.inspect(f in [f])
 T    |                     ^
 T    = help: a function value has no equality
 T
-C TestWrittenImplEquality_StillRefuses@80bdee91
+C written_impl_equality_006@80bdee91
 A run main.nomi
 E 1
 N 0
@@ -397,7 +397,7 @@ T    |
 T 44 |     io.inspect(Box{value: f} == Box{value: f})
 T    |                              ^^
 T
-C TestWrittenImplEquality_StillRefuses@ab5e7cc5
+C written_impl_equality_007@ab5e7cc5
 A run main.nomi
 E 1
 N 0
@@ -457,7 +457,7 @@ T    |
 T 44 |     io.inspect([f] == [f])
 T    |                    ^^
 T
-C TestWrittenImplEquality_StillRefuses@df8af7b3
+C written_impl_equality_008@df8af7b3
 A run main.nomi
 E 1
 N 0

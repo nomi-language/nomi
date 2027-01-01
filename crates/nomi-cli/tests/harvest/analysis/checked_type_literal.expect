@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 33
 declared-cases 0
 failing 0
-C TestCheckedTypeLiteral_AComputedPartIsRefused@2aa29113
+C checked_type_literal_001@2aa29113
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 37 |     [..xs, ..ys]
 T    |     ^
 T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@461a7034
+C checked_type_literal_002@461a7034
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T 37 |     [..xs, 1]
 T    |        ^^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@77ddf953
+C checked_type_literal_003@77ddf953
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T 37 |     Two[1, n]
 T    |            ^
 T    = help: build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@91218b9f
+C checked_type_literal_004@91218b9f
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 37 |     Few[1, n]
 T    |            ^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@92ffbac8
+C checked_type_literal_005@92ffbac8
 A check main.nomi
 E 1
 N 0
@@ -276,7 +276,7 @@ T 37 |     Loud[n]
 T    |          ^
 T    = help: build a Loud from values known only when the program runs with `Loud.option_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@94366e2c
+C checked_type_literal_006@94366e2c
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 37 |     [1, n]
 T    |         ^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@95ba12f3
+C checked_type_literal_007@95ba12f3
 A check main.nomi
 E 1
 N 0
@@ -384,7 +384,7 @@ T 37 |     Kvs{"a" => n}
 T    |                ^
 T    = help: build a Kvs from values known only when the program runs with `Kvs.option_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@9d905386
+C checked_type_literal_008@9d905386
 A check main.nomi
 E 1
 N 0
@@ -438,7 +438,7 @@ T 37 |     [1, n]
 T    |         ^
 T    = help: build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair
 T
-C TestCheckedTypeLiteral_AComputedPartIsRefused@cae8d66c
+C checked_type_literal_009@cae8d66c
 A check main.nomi
 E 1
 N 0
@@ -492,7 +492,7 @@ T 37 |     Path[n]
 T    |          ^
 T    = help: build a Path from values known only when the program runs with `Path.option_from(...)`, an `Option<Path>`, which checks `fn v -> Vector.length(v) < 3`
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@3624851a
+C checked_type_literal_010@3624851a
 A check main.nomi
 E 0
 N 0
@@ -540,7 +540,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@4c34571b
+C checked_type_literal_011@4c34571b
 A check main.nomi
 E 0
 N 0
@@ -588,7 +588,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@504239bf
+C checked_type_literal_012@504239bf
 A check main.nomi
 E 0
 N 0
@@ -636,7 +636,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@7a916ba9
+C checked_type_literal_013@7a916ba9
 A check main.nomi
 E 0
 N 0
@@ -684,7 +684,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@87171c78
+C checked_type_literal_014@87171c78
 A check main.nomi
 E 0
 N 0
@@ -732,7 +732,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@b45a0548
+C checked_type_literal_015@b45a0548
 A check main.nomi
 E 0
 N 0
@@ -780,7 +780,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_AShapeThatHoldsSomethingNeedsNoLiteralParts@f501321f
+C checked_type_literal_016@f501321f
 A check main.nomi
 E 0
 N 0
@@ -828,7 +828,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@08ae28ca
+C checked_type_literal_017@08ae28ca
 A check main.nomi
 E 1
 N 0
@@ -890,7 +890,7 @@ T 38 |     _b: Ids = []
 T    |               ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@1c221343
+C checked_type_literal_018@1c221343
 A check main.nomi
 E 0
 N 0
@@ -938,7 +938,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@21757de6
+C checked_type_literal_019@21757de6
 A check main.nomi
 E 0
 N 0
@@ -987,7 +987,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@3d54c905
+C checked_type_literal_020@3d54c905
 A check main.nomi
 E 0
 N 0
@@ -1035,7 +1035,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@b3235d19
+C checked_type_literal_021@b3235d19
 A check main.nomi
 E 0
 N 0
@@ -1084,7 +1084,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@b5160881
+C checked_type_literal_022@b5160881
 A check main.nomi
 E 0
 N 0
@@ -1133,7 +1133,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@ca3da40b
+C checked_type_literal_023@ca3da40b
 A check main.nomi
 E 0
 N 0
@@ -1182,7 +1182,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@ce5ee2fc
+C checked_type_literal_024@ce5ee2fc
 A check main.nomi
 E 0
 N 0
@@ -1237,7 +1237,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@d03c76df
+C checked_type_literal_025@d03c76df
 A check main.nomi
 E 0
 N 0
@@ -1285,7 +1285,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@e796ce24
+C checked_type_literal_026@e796ce24
 A check main.nomi
 E 0
 N 0
@@ -1335,7 +1335,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@f05a4747
+C checked_type_literal_027@f05a4747
 A check main.nomi
 E 0
 N 0
@@ -1384,7 +1384,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@f8e23a27
+C checked_type_literal_028@f8e23a27
 A check main.nomi
 E 0
 N 0
@@ -1433,7 +1433,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_IsRecordedForItsRules@ff66c0c0
+C checked_type_literal_029@ff66c0c0
 A check main.nomi
 E 0
 N 0
@@ -1482,7 +1482,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedTypeLiteral_OtherShapesAreRefused@2e98cbf1
+C checked_type_literal_030@2e98cbf1
 A check main.nomi
 E 1
 N 0
@@ -1537,7 +1537,7 @@ T 38 |     _a: Ids = xs
 T    |               ^^
 T    = help: Ids is a new type, which nothing converts to; build one with `Ids(...)` from a literal, or check a value with `Ids.option_from(...)`
 T
-C TestCheckedTypeLiteral_OtherShapesAreRefused@86a930d0
+C checked_type_literal_031@86a930d0
 A check main.nomi
 E 1
 N 0
@@ -1590,7 +1590,7 @@ T    |
 T 37 |     _a = Ids{"a" => 1}
 T    |          ^^^
 T
-C TestCheckedTypeLiteral_OtherShapesAreRefused@b315ab3b
+C checked_type_literal_032@b315ab3b
 A check main.nomi
 E 1
 N 0
@@ -1643,7 +1643,7 @@ T    |
 T 37 |     _a = UserId[1]
 T    |          ^^^^^^
 T
-C TestCheckedTypeLiteral_OtherShapesAreRefused@f128ac79
+C checked_type_literal_033@f128ac79
 A check main.nomi
 E 1
 N 0

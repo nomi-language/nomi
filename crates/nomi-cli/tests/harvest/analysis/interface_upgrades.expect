@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestImplFinalDefaultOmittedOk@176e9da4
+C interface_upgrades_001@176e9da4
 A check main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplOnRequiredMethodUnchanged@a9fdb10d
+C interface_upgrades_002@a9fdb10d
 A check main.nomi
 E 0
 N 0
@@ -53,7 +53,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplOverridesFinalDefaultErrors@d2723132
+C interface_upgrades_003@d2723132
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T    |
 T 17 |   fn final_default(_u: User) -> String
 T    |      ^^^^^^^^^^^^^
 T
-C TestImplOverridesOpenDefaultOk@b4f314b3
+C interface_upgrades_004@b4f314b3
 A check main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplStructOnMethodsOnlyInterfaceRedundantButOk@f600c352
+C interface_upgrades_005@f600c352
 A check main.nomi
 E 0
 N 0
@@ -138,7 +138,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplStructOnNonInterfaceErrors@8f5573bf
+C interface_upgrades_006@8f5573bf
 A check main.nomi
 E 1
 N 0
@@ -167,7 +167,7 @@ T   |
 T 1 | pub struct other
 T   |            ^^^^^
 T
-C TestOpenErrorPointsAtDecorator@346ba1e9
+C interface_upgrades_007@346ba1e9
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRRetainedTry_BesideAFunctionMapFieldRuns@86f3d7c8
+C irretainedtry_001@86f3d7c8
 A run main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 T Outer{p: [Point{x: 42}], hooks: {}}
 T Ok(42)
 T
-C TestIRRetainedTry_CompletePrograms@376bb212
+C irretainedtry_002@376bb212
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ T success
 T value 42
 T bad
 T
-C TestIRRetainedTry_OperandOrderAndNestedCalls@2c69bb1b
+C irretainedtry_003@2c69bb1b
 A run main.nomi
 E 0
 N 0
@@ -115,7 +115,7 @@ T 1
 T get
 T bad
 T
-C TestIRRetainedTry_OptionAndPipes@8c5c6f23
+C irretainedtry_004@8c5c6f23
 A run main.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ T success
 T value 42
 T empty
 T
-C TestIRRetainedTry_PureAndConditionalOperands@4c6f137e
+C irretainedtry_005@4c6f137e
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestTypePrefixedListLit_DistinctIsNotTheListItWraps@41c8765e
+C type_prefixed_list_lit_001@41c8765e
 A check main.nomi
 E 1
 N 0
@@ -27,7 +27,7 @@ T   |
 T 6 |   _y = f(Ids[1, 2])
 T   |          ^^^^^^^^^
 T
-C TestTypePrefixedListLit_DotVariantWhereAListIsExpected@86fb2f71
+C type_prefixed_list_lit_002@86fb2f71
 A check main.nomi
 E 1
 N 0
@@ -44,7 +44,7 @@ T   |
 T 2 |   _z: List<Int> = .Arr[1]
 T   |                   ^
 T
-C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@c97f1ccd
+C type_prefixed_list_lit_003@c97f1ccd
 A check main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T   |
 T 2 |   _n = Iter.count(X[1, 2])
 T   |                   ^
 T
-C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@e508af61
+C type_prefixed_list_lit_004@e508af61
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T   |
 T 2 |   _x: List<Int> = X[1, 2]
 T   |                   ^
 T
-C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@ee17196c
+C type_prefixed_list_lit_005@ee17196c
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T   |
 T 5 |   _c = Holder{items: X[1, 2]}
 T   |                      ^
 T
-C TestTypePrefixedListLit_UnknownPrefixWhereAListIsExpected@f781a568
+C type_prefixed_list_lit_006@f781a568
 A check main.nomi
 E 1
 N 0
@@ -118,7 +118,7 @@ T   |
 T 5 |   _y = f(X[1])
 T   |          ^
 T
-C TestTypePrefixedListLit_ValidFormsCheck@043b427a
+C type_prefixed_list_lit_007@043b427a
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypePrefixedListLit_VariantIsNotTheListItWraps@b6571ee2
+C type_prefixed_list_lit_008@b6571ee2
 A check main.nomi
 E 1
 N 0

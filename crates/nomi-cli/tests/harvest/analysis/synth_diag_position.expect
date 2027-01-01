@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestSynthDiagnostics_AHandWrittenImplKeepsItsOwnPosition@4d6daa44
+C synth_diag_position_001@4d6daa44
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 11 |   fn to_string(_value: P) -> Nope
 T    |      ^^^^^^^^^
 T    = help: interface 'Display' requires `fn to_string(value: P) -> String`
 T
-C TestSynthDiagnostics_BuilderImplErrorsNameTheDeclaration@27af4935
+C synth_diag_position_002@27af4935
 A check main.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T   |
 T 3 | type Code Int end
 T   |      ^^^^
 T
-C TestSynthDiagnostics_BuilderImplErrorsNameTheDeclaration@c788c689
+C synth_diag_position_003@c788c689
 A check main.nomi
 E 1
 N 0
@@ -108,7 +108,7 @@ T   |
 T 5 | impl Equatable for Code end
 T   | ^^^^
 T
-C TestSynthDiagnostics_NeverCarryASynthBandPosition@4e3ed4c4
+C synth_diag_position_004@4e3ed4c4
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T 7 |     a: Display
 T   |     ^
 T   = help: type the field with `ToJson` in place of `Display`, or write an `impl ToJson for P` by hand
 T
-C TestSynthDiagnostics_NeverCarryASynthBandPosition@dd3f6c3f
+C synth_diag_position_005@dd3f6c3f
 A check main.nomi
 E 1
 N 0

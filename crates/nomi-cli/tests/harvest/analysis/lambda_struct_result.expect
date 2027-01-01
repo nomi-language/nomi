@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestLambdaStructResult_ANamedLiteralKeepsAFixedArgument@f61d8416
+C lambda_struct_result_001@f61d8416
 A check main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_QualifiedVariantAndFixedArguments@428d39bd
+C lambda_struct_result_002@428d39bd
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_QualifiedVariantAndFixedArguments@684bc50b
+C lambda_struct_result_003@684bc50b
 A check main.nomi
 E 0
 N 0
@@ -140,7 +140,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_QualifiedVariantAndFixedArguments@9de64e59
+C lambda_struct_result_004@9de64e59
 A check main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_QualifiedVariantAndFixedArguments@e97dc3a7
+C lambda_struct_result_005@e97dc3a7
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_RefusesAValueTheFixedArgumentDoesNotTake@1062e6f9
+C lambda_struct_result_006@1062e6f9
 A check main.nomi
 E 1
 N 0
@@ -277,7 +277,7 @@ T    |
 T 27 |     answer = through(2, fn n -> {answer: "two", new_state: "three"})
 T    |                                                            ^^^^^^^
 T
-C TestLambdaStructResult_RefusesAWrongField@ab475c91
+C lambda_struct_result_007@ab475c91
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T    |
 T 27 |     answer = through(2, fn n -> {answer: "two", state: n})
 T    |                                 ^
 T
-C TestLambdaStructResult_SolvesTheCallFromTheLiteral@40286260
+C lambda_struct_result_008@40286260
 A check main.nomi
 E 0
 N 0
@@ -371,7 +371,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_SolvesTheCallFromTheLiteral@932d0df9
+C lambda_struct_result_009@932d0df9
 A check main.nomi
 E 0
 N 0
@@ -410,7 +410,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_SolvesTheCallFromTheLiteral@bff23742
+C lambda_struct_result_010@bff23742
 A check main.nomi
 E 0
 N 0
@@ -454,7 +454,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_SolvesTheCallFromTheLiteral@c03369af
+C lambda_struct_result_011@c03369af
 A check main.nomi
 E 0
 N 0
@@ -498,7 +498,7 @@ S
 S
 T ok main.nomi
 T
-C TestLambdaStructResult_SolvesTheCallFromTheLiteral@c25c6e59
+C lambda_struct_result_012@c25c6e59
 A check main.nomi
 E 0
 N 0

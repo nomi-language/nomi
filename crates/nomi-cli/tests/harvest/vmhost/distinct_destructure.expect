@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestDistinctDestructuring_EveryFormRuns@a8df7e3a
+C distinct_destructure_001@a8df7e3a
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ T 3
 T Balance(84)
 T (1, "x")
 T
-C TestDistinctDestructuring_StatementsRunAsPatterns@e6b7fd85
+C distinct_destructure_002@e6b7fd85
 A run main.nomi
 E 0
 N 0
@@ -124,7 +124,7 @@ T 4
 T (1, "z")
 T 9
 T
-C TestDistinctDestructuring_TheInnerTypesNameDoesNotUnwrap@2c6a660b
+C distinct_destructure_003@2c6a660b
 A run main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T 5 |     _ = balance |> Int()
 T   |                    ^^^
 T   = help: to get the Int inside, destructure the Balance: `Balance(n) = balance`
 T
-C TestDistinctDestructuring_TheInnerTypesNameDoesNotUnwrap@557e837c
+C distinct_destructure_004@557e837c
 A run main.nomi
 E 1
 N 0

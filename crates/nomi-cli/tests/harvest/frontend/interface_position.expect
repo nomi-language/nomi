@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 35
 declared-cases 0
 failing 0
-C TestInterfacePosition_ALogFieldNamesTheParameterItFills@4b7c332e
+C interface_position_001@4b7c332e
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T    |                         ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@10507c2f
+C interface_position_002@10507c2f
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@12ca206e
+C interface_position_003@12ca206e
 A check main.nomi
 E 1
 N 0
@@ -220,7 +220,7 @@ T    |                      ^
 T    = help: `Measure<P>`'s `ToSql` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@1cb84b1f
+C interface_position_004@1cb84b1f
 A check main.nomi
 E 1
 N 0
@@ -305,7 +305,7 @@ T 68 |     _ = shown(Some(f))
 T    |               ^^^^^^^
 T    = help: `Option<Foo>` is Display when `Foo` is, and `Foo` is not: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`
 T
-C TestInterfacePosition_OneErrorPerCause@23439d74
+C interface_position_005@23439d74
 A check main.nomi
 E 0
 N 0
@@ -384,7 +384,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@2384a55b
+C interface_position_006@2384a55b
 A check main.nomi
 E 0
 N 0
@@ -463,7 +463,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@3a874c87
+C interface_position_007@3a874c87
 A check main.nomi
 E 0
 N 0
@@ -542,7 +542,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@3d50e0a1
+C interface_position_008@3d50e0a1
 A check main.nomi
 E 1
 N 0
@@ -627,7 +627,7 @@ T 68 |     _ = Html"<p>${Some(True)}</p>"
 T    |                   ^^^^^^^^^^
 T    = help: an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing
 T
-C TestInterfacePosition_OneErrorPerCause@3ee53f23
+C interface_position_009@3ee53f23
 A check main.nomi
 E 1
 N 0
@@ -712,7 +712,7 @@ T 68 |     _ = Html"<p class='${h}'></p>"
 T    |                          ^
 T    = help: an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`
 T
-C TestInterfacePosition_OneErrorPerCause@405c4e63
+C interface_position_010@405c4e63
 A check main.nomi
 E 0
 N 0
@@ -791,7 +791,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@42255837
+C interface_position_011@42255837
 A check main.nomi
 E 1
 N 0
@@ -877,7 +877,7 @@ T    |                ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@4458b9c2
+C interface_position_012@4458b9c2
 A check main.nomi
 E 0
 N 0
@@ -956,7 +956,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@4b4d254a
+C interface_position_013@4b4d254a
 A check main.nomi
 E 1
 N 0
@@ -1041,7 +1041,7 @@ T 68 |     _ = "${f}"
 T    |            ^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block
 T
-C TestInterfacePosition_OneErrorPerCause@4dd3c60b
+C interface_position_014@4dd3c60b
 A check main.nomi
 E 1
 N 0
@@ -1126,7 +1126,7 @@ T 68 |     _ = gshown(Some(f), 1)
 T    |                    ^
 T    = help: `Option<Foo>` is Display when `Foo` is, and `Foo` is not: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`
 T
-C TestInterfacePosition_OneErrorPerCause@6128398e
+C interface_position_015@6128398e
 A check main.nomi
 E 1
 N 0
@@ -1212,7 +1212,7 @@ T    |                   ^
 T    = help: `Measure<P>`'s `ToHtml` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@756022ae
+C interface_position_016@756022ae
 A check main.nomi
 E 0
 N 0
@@ -1291,7 +1291,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@7b89c82b
+C interface_position_017@7b89c82b
 A check main.nomi
 E 1
 N 0
@@ -1376,7 +1376,7 @@ T 68 |     _ = "${[f]}"
 T    |            ^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block
 T
-C TestInterfacePosition_OneErrorPerCause@7f36334d
+C interface_position_018@7f36334d
 A check main.nomi
 E 1
 N 0
@@ -1461,7 +1461,7 @@ T 68 |     _ = shown([[f]])
 T    |               ^^^^^
 T    = help: `List<List<Foo>>` is Display when `List<Foo>` is, and `List<Foo>` is not: `List<Foo>` is Display when `Foo` is, and `Foo` is not: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`
 T
-C TestInterfacePosition_OneErrorPerCause@8e97cc8a
+C interface_position_019@8e97cc8a
 A check main.nomi
 E 1
 N 0
@@ -1546,7 +1546,7 @@ T 68 |     _ = Html"<p class='${[h]}'></p>"
 T    |                          ^^^
 T    = help: an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`
 T
-C TestInterfacePosition_OneErrorPerCause@92ce0a77
+C interface_position_020@92ce0a77
 A check main.nomi
 E 1
 N 0
@@ -1631,7 +1631,7 @@ T 68 |     _ = Html"<p class='${Some(h)}'></p>"
 T    |                          ^^^^^^^
 T    = help: an attribute's value is text: pass a `String` or another `Display` value, or an `Option` of one, which writes nothing for `None`
 T
-C TestInterfacePosition_OneErrorPerCause@976c1a73
+C interface_position_021@976c1a73
 A check main.nomi
 E 1
 N 0
@@ -1716,7 +1716,7 @@ T 68 |     _ = gshown(f, 1)
 T    |                ^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`
 T
-C TestInterfacePosition_OneErrorPerCause@9b0c917b
+C interface_position_022@9b0c917b
 A check main.nomi
 E 1
 N 0
@@ -1802,7 +1802,7 @@ T    |            ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@9de7c47b
+C interface_position_023@9de7c47b
 A check main.nomi
 E 0
 N 0
@@ -1881,7 +1881,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@9e1e51d8
+C interface_position_024@9e1e51d8
 A check main.nomi
 E 1
 N 0
@@ -1965,7 +1965,7 @@ T    |
 T 68 |     _ = Sql"SELECT ${Some(f)}"
 T    |                          ^
 T
-C TestInterfacePosition_OneErrorPerCause@a0d62e4e
+C interface_position_025@a0d62e4e
 A check main.nomi
 E 1
 N 0
@@ -2050,7 +2050,7 @@ T 68 |     _ = shown(f)
 T    |               ^
 T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block with `fn to_string(value: Foo) -> String`
 T
-C TestInterfacePosition_OneErrorPerCause@b0f66383
+C interface_position_026@b0f66383
 A check main.nomi
 E 0
 N 0
@@ -2129,7 +2129,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@c63303de
+C interface_position_027@c63303de
 A check main.nomi
 E 1
 N 0
@@ -2215,7 +2215,7 @@ T    |                      ^
 T    = help: `Measure<P>`'s `ToSql` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@d8d151d8
+C interface_position_028@d8d151d8
 A check main.nomi
 E 0
 N 0
@@ -2294,7 +2294,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfacePosition_OneErrorPerCause@d9d3b2c4
+C interface_position_029@d9d3b2c4
 A check main.nomi
 E 1
 N 0
@@ -2379,7 +2379,7 @@ T 68 |     _ = Html"<p>${Some(f)}</p>"
 T    |                   ^^^^^^^
 T    = help: an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing
 T
-C TestInterfacePosition_OneErrorPerCause@df7a781a
+C interface_position_030@df7a781a
 A check main.nomi
 E 1
 N 0
@@ -2465,7 +2465,7 @@ T    |                          ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@e8a9d69c
+C interface_position_031@e8a9d69c
 A check main.nomi
 E 1
 N 0
@@ -2549,7 +2549,7 @@ T    |
 T 68 |     _ = Sql"SELECT ${f}"
 T    |                      ^
 T
-C TestInterfacePosition_OneErrorPerCause@ef0796ae
+C interface_position_032@ef0796ae
 A check main.nomi
 E 1
 N 0
@@ -2634,7 +2634,7 @@ T 68 |     _ = shown([h])
 T    |               ^^^
 T    = help: `List<Html>` is Display when `Html` is, and `Html` is not: only std can implement `Display` for `Html`; wrap it in a type of your own that implements `Display`
 T
-C TestInterfacePosition_OneErrorPerCause@ef7ea378
+C interface_position_033@ef7ea378
 A check main.nomi
 E 1
 N 0
@@ -2720,7 +2720,7 @@ T    |               ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestInterfacePosition_OneErrorPerCause@f07f7829
+C interface_position_034@f07f7829
 A check main.nomi
 E 1
 N 0
@@ -2805,7 +2805,7 @@ T 68 |     _ = Html"<p>${f}</p>"
 T    |                   ^
 T    = help: an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, an `Option` of one), or any other `Display` value, escaped as text
 T
-C TestInterfacePosition_OneErrorPerCause@f653b252
+C interface_position_035@f653b252
 A check main.nomi
 E 1
 N 0

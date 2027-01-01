@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTryMismatch_WritesTheConversion@1e3514ac
+C try_conversion_hint_001@1e3514ac
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 24 |   n = try bad()
 T    |       ^^^
 T    = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
 T
-C TestTryMismatch_WritesTheConversion@a5d0b68c
+C try_conversion_hint_002@a5d0b68c
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T    |
 T 24 |   n = try quiet()
 T    |       ^^^
 T
-C TestTryMismatch_WritesTheConversion@c6bc74cb
+C try_conversion_hint_003@c6bc74cb
 A check main.nomi
 E 1
 N 0
@@ -135,7 +135,7 @@ T    |
 T 29 |   n = try bad()
 T    |       ^^^
 T
-C TestTryMismatch_WritesTheConversion@ddc9eff4
+C try_conversion_hint_004@ddc9eff4
 A check main.nomi
 E 1
 N 0

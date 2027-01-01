@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestProgramStd_AStdInterfaceValueWithAProgramImplRuns@8c65912e
+C programstd_001@8c65912e
 A run main.nomi
 E 1
 N 0
@@ -173,7 +173,7 @@ T    |
 T 52 |     shut: Result<List<Int>, conn.Error> = Pool.column(Pool{conn: Closed{name: "shut"}, log: fn x -> x}, "select")
 T    |                             ^^^^
 T
-C TestProgramStd_FunctionDefaultsOfGenericFunctionsFillFromTheirModule@818ab73e
+C programstd_002@818ab73e
 A run main.nomi
 E 1
 N 0

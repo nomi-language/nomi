@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@33a07308
+C embed_001@33a07308
 A check main.nomi
 E 0
 N 0
@@ -58,7 +58,7 @@ T 3 | embed site `web/dist`
 T   |             ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@661747b3
+C embed_002@661747b3
 A check main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ T 3 | embed site `nope`
 T   |             ^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@895bbb62
+C embed_003@895bbb62
 A check main.nomi
 E 0
 N 0
@@ -162,7 +162,7 @@ T 3 | embed site `static web/dist`
 T   |                    ^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@9419382c
+C embed_004@9419382c
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ T 3 | embed site `web/dist/*.js`
 T   |             ^^^^^^^^^^^^^
 T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
 T
-C TestEmbed_AcceptedPatterns@23c48718
+C embed_005@23c48718
 A check main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@26309680
+C embed_006@26309680
 A check main.nomi
 E 0
 N 0
@@ -307,7 +307,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@29bd1c4e
+C embed_007@29bd1c4e
 A check main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@7d5ded6b
+C embed_008@7d5ded6b
 A check main.nomi
 E 0
 N 0
@@ -397,7 +397,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@8726eaca
+C embed_009@8726eaca
 A check main.nomi
 E 0
 N 0
@@ -442,7 +442,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@c4506e64
+C embed_010@c4506e64
 A check main.nomi
 E 0
 N 0
@@ -487,7 +487,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@e3b87c0c
+C embed_011@e3b87c0c
 A check main.nomi
 E 0
 N 0
@@ -532,7 +532,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_AcceptedPatterns@ffb65463
+C embed_012@ffb65463
 A check main.nomi
 E 0
 N 0
@@ -577,7 +577,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_EachPatternErrorRefuses@0804959e
+C embed_013@0804959e
 A check main.nomi
 E 1
 N 0
@@ -627,7 +627,7 @@ T   |
 T 3 | embed site `all:`
 T   |             ^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@20720737
+C embed_014@20720737
 A check main.nomi
 E 1
 N 0
@@ -677,7 +677,7 @@ T   |
 T 3 | embed site `static/[-a]`
 T   |             ^^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@212285b6
+C embed_015@212285b6
 A check main.nomi
 E 1
 N 0
@@ -728,7 +728,7 @@ T 3 | embed site `static\a`
 T   |             ^^^^^^^^
 T   = help: names in a pattern are separated by `/` on every system
 T
-C TestEmbed_EachPatternErrorRefuses@23a3c917
+C embed_016@23a3c917
 A check main.nomi
 E 1
 N 0
@@ -778,7 +778,7 @@ T   |
 T 3 | embed site `tools`
 T   |             ^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@276002c7
+C embed_017@276002c7
 A check main.nomi
 E 1
 N 0
@@ -828,7 +828,7 @@ T   |
 T 3 | embed site `static//a`
 T   |             ^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@2aece46f
+C embed_018@2aece46f
 A check main.nomi
 E 1
 N 0
@@ -878,7 +878,7 @@ T   |
 T 3 | embed site `static/[^]`
 T   |             ^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@302a16b0
+C embed_019@302a16b0
 A check main.nomi
 E 1
 N 0
@@ -929,7 +929,7 @@ T 3 | embed site `static static/*.txt`
 T   |                    ^^^^^^^^^^^^
 T   = help: a pattern names files from the package root, as an import path does
 T
-C TestEmbed_EachPatternErrorRefuses@409226df
+C embed_020@409226df
 A check main.nomi
 E 1
 N 0
@@ -979,7 +979,7 @@ T   |
 T 3 | embed site `static/[a-c]/[b-d-e]`
 T   |             ^^^^^^^^^^^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@48d337a4
+C embed_021@48d337a4
 A check main.nomi
 E 1
 N 0
@@ -1030,7 +1030,7 @@ T 3 | embed site `empty`
 T   |             ^^^^^
 T   = help: files whose names start with `.` or `_` are left out of a directory; write `all:empty` to embed them too
 T
-C TestEmbed_EachPatternErrorRefuses@52e7b450
+C embed_022@52e7b450
 A check main.nomi
 E 1
 N 0
@@ -1081,7 +1081,7 @@ T 3 | embed site `../x`
 T   |             ^^^^
 T   = help: an `embed` reads only files in its own package, named from the package root
 T
-C TestEmbed_EachPatternErrorRefuses@6994be53
+C embed_023@6994be53
 A check main.nomi
 E 1
 N 0
@@ -1131,7 +1131,7 @@ T   |
 T 3 | embed site `static/[]a]`
 T   |             ^^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@6e57ffde
+C embed_024@6e57ffde
 A check main.nomi
 E 1
 N 0
@@ -1182,7 +1182,7 @@ T 3 | embed site `/static`
 T   |             ^^^^^^^
 T   = help: a pattern names files from the package root; remove the `/`
 T
-C TestEmbed_EachPatternErrorRefuses@8a7f692e
+C embed_025@8a7f692e
 A check main.nomi
 E 1
 N 0
@@ -1232,7 +1232,7 @@ T   |
 T 3 | embed site `static/[a-]`
 T   |             ^^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@b3cb9dd4
+C embed_026@b3cb9dd4
 A check main.nomi
 E 1
 N 0
@@ -1283,7 +1283,7 @@ T 3 | embed site `./static`
 T   |             ^^^^^^^^
 T   = help: a pattern names files from the package root; leave out `./`
 T
-C TestEmbed_EachPatternErrorRefuses@cbc1968a
+C embed_027@cbc1968a
 A check main.nomi
 E 1
 N 0
@@ -1333,7 +1333,7 @@ T   |
 T 3 | embed site `static/[a`
 T   |             ^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@d068984f
+C embed_028@d068984f
 A check main.nomi
 E 1
 N 0
@@ -1383,7 +1383,7 @@ T   |
 T 3 | embed site `static/[a-`
 T   |             ^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@d939d999
+C embed_029@d939d999
 A check main.nomi
 E 1
 N 0
@@ -1434,7 +1434,7 @@ T 3 | embed site `static/**`
 T   |             ^^^^^^^^^
 T   = help: a directory's name embeds every file under it: write the directory
 T
-C TestEmbed_EachPatternErrorRefuses@dde09e9f
+C embed_030@dde09e9f
 A check main.nomi
 E 1
 N 0
@@ -1485,7 +1485,7 @@ T 3 | embed site `static/*.png`
 T   |             ^^^^^^^^^^^^
 T   = help: a pattern names files from the package root, as an import path does
 T
-C TestEmbed_EachPatternErrorRefuses@e8ef529b
+C embed_031@e8ef529b
 A check main.nomi
 E 1
 N 0
@@ -1535,7 +1535,7 @@ T   |
 T 3 | embed site `tools/gen.nomi`
 T   |             ^^^^^^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@f443b125
+C embed_032@f443b125
 A check main.nomi
 E 1
 N 0
@@ -1585,7 +1585,7 @@ T   |
 T 3 | embed site `static/[]`
 T   |             ^^^^^^^^^
 T
-C TestEmbed_EachPatternErrorRefuses@f8898e9c
+C embed_033@f8898e9c
 A check main.nomi
 E 1
 N 0
@@ -1636,7 +1636,7 @@ T 3 | embed site `static/`
 T   |             ^^^^^^^
 T   = help: a directory's name embeds every file under it; remove the `/`
 T
-C TestEmbed_PatternsAreFromTheModuleRoot@0e6f5496
+C embed_034@0e6f5496
 A check main.nomi
 E 1
 N 0
@@ -1674,7 +1674,7 @@ T 1 | pub embed site `assets static`
 T   |                        ^^^^^^
 T   = help: a pattern names files from the package root, as an import path does
 T
-C TestEmbed_PatternsAreFromTheModuleRoot@7f54c052
+C embed_035@7f54c052
 A check main.nomi
 E 0
 N 0
@@ -1706,7 +1706,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_PatternsAreFromTheModuleRoot@ca146cc9
+C embed_036@ca146cc9
 A check main.nomi
 E 0
 N 0
@@ -1738,7 +1738,7 @@ S
 S
 T ok main.nomi
 T
-C TestEmbed_PatternsAreFromTheModuleRoot@e258b97b
+C embed_037@e258b97b
 A check main.nomi
 E 0
 N 0

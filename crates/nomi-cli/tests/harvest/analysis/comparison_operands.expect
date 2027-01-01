@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 34
 declared-cases 0
 failing 0
-C TestComparisonOperand_BothDotLeading_Error@2eb58547
+C comparison_operands_001@2eb58547
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T   |
 T 7 |     if .Deposit == .Withdrawal then 1 else 0
 T   |                 ^^
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@099f471d
+C comparison_operands_002@099f471d
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@1d658124
+C comparison_operands_003@1d658124
 A check main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@32dd0a19
+C comparison_operands_004@32dd0a19
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@46b38662
+C comparison_operands_005@46b38662
 A check main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T   |
 T 3 |     (1, xs) < (1, ys)
 T   |             ^
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@58bc39c6
+C comparison_operands_006@58bc39c6
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@5f4720fd
+C comparison_operands_007@5f4720fd
 A check main.nomi
 E 0
 N 0
@@ -113,7 +113,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@67078d7c
+C comparison_operands_008@67078d7c
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T   |
 T 3 |     xs < ys
 T   |        ^
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@b92e5825
+C comparison_operands_009@b92e5825
 A check main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T   |
 T 3 |     List.length(xs) < 1.0
 T   |                     ^
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@bce611f0
+C comparison_operands_010@bce611f0
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@c05487fc
+C comparison_operands_011@c05487fc
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@e4f35736
+C comparison_operands_012@e4f35736
 A check main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@373ad6ab
+C comparison_operands_013@373ad6ab
 A check main.nomi
 E 0
 N 0
@@ -219,7 +219,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@41a722bc
+C comparison_operands_014@41a722bc
 A check main.nomi
 E 0
 N 0
@@ -249,7 +249,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@4beae02d
+C comparison_operands_015@4beae02d
 A check main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@66708b9d
+C comparison_operands_016@66708b9d
 A check main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@87e193fa
+C comparison_operands_017@87e193fa
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T 17 | fn pick(k: Kind) -> Int
 T    |         ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@90debba5
+C comparison_operands_018@90debba5
 A check main.nomi
 E 0
 N 0
@@ -377,7 +377,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@b64ada59
+C comparison_operands_019@b64ada59
 A check main.nomi
 E 0
 N 0
@@ -406,7 +406,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@ba53c0e2
+C comparison_operands_020@ba53c0e2
 A check main.nomi
 E 0
 N 0
@@ -435,7 +435,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@c5a40a8c
+C comparison_operands_021@c5a40a8c
 A check main.nomi
 E 1
 N 0
@@ -471,7 +471,7 @@ T 17 | fn pick(k: Kind) -> Int
 T    |         ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@dd34f0e0
+C comparison_operands_022@dd34f0e0
 A check main.nomi
 E 0
 N 0
@@ -500,7 +500,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@fd0d4faf
+C comparison_operands_023@fd0d4faf
 A check main.nomi
 E 0
 N 0
@@ -529,7 +529,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_TakesTheOtherOperandsType@ffb256bb
+C comparison_operands_024@ffb256bb
 A check main.nomi
 E 0
 N 0
@@ -558,7 +558,7 @@ S
 S
 T ok main.nomi
 T
-C TestComparisonOperand_UnknownVariant_NamesTheOperandsEnum@89959f2e
+C comparison_operands_025@89959f2e
 A check main.nomi
 E 1
 N 0
@@ -582,7 +582,7 @@ T   |
 T 7 |     b: Bool = k == .Refund
 T   |                    ^
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@06f9d8c0
+C comparison_operands_026@06f9d8c0
 A check main.nomi
 E 0
 N 0
@@ -595,7 +595,7 @@ S
 S
 T ok main.nomi
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@25f19f59
+C comparison_operands_027@25f19f59
 A check main.nomi
 E 0
 N 0
@@ -608,7 +608,7 @@ S
 S
 T ok main.nomi
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@47ef0dcb
+C comparison_operands_028@47ef0dcb
 A check main.nomi
 E 0
 N 0
@@ -621,7 +621,7 @@ S
 S
 T ok main.nomi
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@5c607662
+C comparison_operands_029@5c607662
 A check main.nomi
 E 0
 N 0
@@ -634,7 +634,7 @@ S
 S
 T ok main.nomi
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@64c05a59
+C comparison_operands_030@64c05a59
 A check main.nomi
 E 0
 N 0
@@ -648,7 +648,7 @@ S
 S
 T ok main.nomi
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@6511d572
+C comparison_operands_031@6511d572
 A check main.nomi
 E 1
 N 0
@@ -680,7 +680,7 @@ T   |
 T 2 |     _ = 1..2.0
 T   |          ^^
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@c25ac870
+C comparison_operands_032@c25ac870
 A check main.nomi
 E 1
 N 0
@@ -698,7 +698,7 @@ T   |
 T 2 |     _ = (1, xs)..(1, ys)
 T   |                ^^
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@e8891490
+C comparison_operands_033@e8891490
 A check main.nomi
 E 1
 N 0
@@ -716,7 +716,7 @@ T   |
 T 2 |     _ = xs..ys
 T   |           ^^
 T
-C TestRangeEndpoints_SettleAnEmptyLiteral@fc21831e
+C comparison_operands_034@fc21831e
 A check main.nomi
 E 0
 N 0

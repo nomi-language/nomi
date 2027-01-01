@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@11fcc5f0
+C open_literal_001@11fcc5f0
 A run main.nomi
 E 1
 N 0
@@ -37,7 +37,7 @@ T 10 |     []
 T    |     ^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@42777d83
+C open_literal_002@42777d83
 A run main.nomi
 E 1
 N 0
@@ -69,7 +69,7 @@ T 10 |     items: Short<T> = Short[]
 T    |                       ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@5ed7070a
+C open_literal_003@5ed7070a
 A run main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T 10 |     when fn s -> s != Few[]
 T    |                       ^^^^^
 T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@6615d96a
+C open_literal_004@6615d96a
 A run main.nomi
 E 0
 N 0
@@ -146,7 +146,7 @@ T dbg line 29: s = ["a"]
 T dbg line 31: e = Some(Short([]))
 T dbg line 32: fixed("x") = Short([1])
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@d9eedce7
+C open_literal_005@d9eedce7
 A run main.nomi
 E 1
 N 0
@@ -177,7 +177,7 @@ T 10 |     Some(Short[])
 T    |          ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@f4e01490
+C open_literal_006@f4e01490
 A run main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 10 |     when fn s -> s != Short[]
 T    |                       ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@f5ae8362
+C open_literal_007@f5ae8362
 A run main.nomi
 E 1
 N 0
@@ -239,7 +239,7 @@ T 10 |     Short[]
 T    |     ^^^^^^^
 T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
 T
-C TestSubtype_ALiteralAtATypeParameterIsADiagnostic@f799f0a1
+C open_literal_008@f799f0a1
 A run main.nomi
 E 1
 N 0

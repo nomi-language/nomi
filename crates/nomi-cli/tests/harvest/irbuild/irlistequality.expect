@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRListEquality_CompletePrograms@eb1b78f1
+C irlistequality_001@eb1b78f1
 A run main.nomi
 E 0
 N 0
@@ -43,7 +43,7 @@ T True
 T True
 T True
 T
-C TestIRListEquality_DistinctElementsRetain@24bad48c
+C irlistequality_002@24bad48c
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S end
 S
 T True
 T
-C TestIRListEquality_FindLinksThroughProcess@6e4b2456
+C irlistequality_003@6e4b2456
 A run main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ T Some(30)
 T None
 T None
 T
-C TestIRListEquality_VectorsAndMapsCompareStructurally@268ecc44
+C irlistequality_004@268ecc44
 A run main.nomi
 E 0
 N 0

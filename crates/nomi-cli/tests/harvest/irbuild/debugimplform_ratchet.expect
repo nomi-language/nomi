@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestNoteDebugImpl_ATypeDeclaredInABody@f4148850
+C debugimplform_ratchet_001@f4148850
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 T dbg line 7: (Shape.Dot, Shape.Circle(2)) = (Dot, Circle(2))
 T dbg line 8: Some(Shape.Dot) = Some(Dot)
 T
-C TestNoteDebugImpl_AnEmbeddedDistinct@b7355d4e
+C debugimplform_ratchet_002@b7355d4e
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 S
 T Dot
 T
-C TestNoteDebugImpl_AnUnlistedClassFails@d7a50672
+C debugimplform_ratchet_003@d7a50672
 A run main.nomi
 E 0
 N 0

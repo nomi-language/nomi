@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestAwaitCanceledTask_PropagatesTheCancellation@67d83fc0
+C awaitcancel_001@67d83fc0
 A run main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ S
 T --- stderr ---
 T line 15: task canceled: `main` awaited a task that was canceled, so the remaining work was not run; use `Task.outcome` to read a cancellation you asked for
 T
-C TestAwaitCanceledTask_PropagatesTheCancellation@913d47e5
+C awaitcancel_002@913d47e5
 A run main.nomi
 E 0
 N 0

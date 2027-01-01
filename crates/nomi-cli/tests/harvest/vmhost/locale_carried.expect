@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestLocaleLiteral_CarriedOrUnlistedIsNoError@5d5f864f
+C locale_carried_001@5d5f864f
 A run main.nomi
 E 0
 N 0
@@ -28,7 +28,7 @@ S
 S
 T a et b
 T
-C TestLocaleLiteral_CarriedOrUnlistedIsNoError@abc52797
+C locale_carried_002@abc52797
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S
 S
 T a und b
 T
-C TestLocaleLiteral_CarriedOrUnlistedIsNoError@b14ebd0f
+C locale_carried_003@b14ebd0f
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 S
 T a and b
 T
-C TestLocaleLiteral_CarriedOrUnlistedIsNoError@bc3c7bfa
+C locale_carried_004@bc3c7bfa
 A run main.nomi
 E 0
 N 0
@@ -109,7 +109,7 @@ S
 S
 T a und b
 T
-C TestLocaleLiteral_NotCarriedIsACompileError@442c2e8b
+C locale_carried_005@442c2e8b
 A run main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T 6 |     io.print(String.join_list(["a", "b"], Locale"fr"))
 T   |                                           ^^^^^^^^^^
 T   = help: a locale the program does not carry formats as its source locale; to name one it only compares or negotiates, parse it while the program runs with `Locale.parse`
 T
-C TestNotCarriedLocale_FormatsAsTheSource@0d047a4d
+C locale_carried_006@0d047a4d
 A run main.nomi
 E 0
 N 0
@@ -185,7 +185,7 @@ T de
 T de
 T [fr]
 T
-C TestNotCarriedLocale_FormatsAsTheSource@621d34f1
+C locale_carried_007@621d34f1
 A run main.nomi
 E 0
 N 0

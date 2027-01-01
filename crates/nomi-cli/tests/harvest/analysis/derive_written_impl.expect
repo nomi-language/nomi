@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 58
 declared-cases 0
 failing 0
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@4af7a478
+C derive_written_impl_001@4af7a478
 A check main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@68612eb7
+C derive_written_impl_002@68612eb7
 A check main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@a516d2e0
+C derive_written_impl_003@a516d2e0
 A check main.nomi
 E 0
 N 0
@@ -281,7 +281,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@a90db43c
+C derive_written_impl_004@a90db43c
 A check main.nomi
 E 1
 N 0
@@ -377,7 +377,7 @@ T 77 |     m: Measure<T>
 T    |     ^
 T    = help: require it on the derive: `derive Equatable for Hold<T> where T: Equatable and Unit2`
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@ac4d847b
+C derive_written_impl_005@ac4d847b
 A check main.nomi
 E 1
 N 0
@@ -473,7 +473,7 @@ T 77 |     m: Measure<T>
 T    |     ^
 T    = help: require it on the derive: `derive Hashable for Hold<T> where T: Hashable and Unit2`
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@bcc36924
+C derive_written_impl_006@bcc36924
 A check main.nomi
 E 1
 N 0
@@ -569,7 +569,7 @@ T 77 |     m: Measure<T>
 T    |     ^
 T    = help: require it on the derive: `derive Display for Hold<T> where T: Display and Unit2`
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@d6c76edc
+C derive_written_impl_007@d6c76edc
 A check main.nomi
 E 0
 N 0
@@ -659,7 +659,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@f8ccd587
+C derive_written_impl_008@f8ccd587
 A check main.nomi
 E 1
 N 0
@@ -761,7 +761,7 @@ T    |           ^^
 T    = help: `Hold<T>`'s `Equatable` impl requires `T: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@fa4fd5c1
+C derive_written_impl_009@fa4fd5c1
 A check main.nomi
 E 0
 N 0
@@ -851,7 +851,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AGenericDeriveNeedsTheBound@fb2462fb
+C derive_written_impl_010@fb2462fb
 A check main.nomi
 E 1
 N 0
@@ -947,7 +947,7 @@ T 77 |     m: Measure<T>
 T    |     ^
 T    = help: require it on the derive: `derive Comparable for Hold<T> where T: Comparable and Unit2`
 T
-C TestDeriveOverAWrittenImpl_APartThatDerives@1b5eed8f
+C derive_written_impl_011@1b5eed8f
 A check main.nomi
 E 1
 N 0
@@ -1050,7 +1050,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_APartThatDerives@90a0c9bd
+C derive_written_impl_012@90a0c9bd
 A check main.nomi
 E 0
 N 0
@@ -1146,7 +1146,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_APartThatDerives@f090bc9b
+C derive_written_impl_013@f090bc9b
 A check main.nomi
 E 1
 N 0
@@ -1249,7 +1249,7 @@ T    |     ^
 T    = help: `Inner<T>`'s `Equatable` impl requires `T: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@017159fb
+C derive_written_impl_014@017159fb
 A check main.nomi
 E 0
 N 0
@@ -1339,7 +1339,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@05ee0c44
+C derive_written_impl_015@05ee0c44
 A check main.nomi
 E 0
 N 0
@@ -1429,7 +1429,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@09cffdca
+C derive_written_impl_016@09cffdca
 A check main.nomi
 E 0
 N 0
@@ -1519,7 +1519,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@0aae4050
+C derive_written_impl_017@0aae4050
 A check main.nomi
 E 0
 N 0
@@ -1609,7 +1609,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@114e5e5c
+C derive_written_impl_018@114e5e5c
 A check main.nomi
 E 0
 N 0
@@ -1699,7 +1699,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@12ad7703
+C derive_written_impl_019@12ad7703
 A check main.nomi
 E 1
 N 0
@@ -1796,7 +1796,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@15e23c4e
+C derive_written_impl_020@15e23c4e
 A check main.nomi
 E 0
 N 0
@@ -1886,7 +1886,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@196e5b11
+C derive_written_impl_021@196e5b11
 A check main.nomi
 E 0
 N 0
@@ -1976,7 +1976,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@1fded6f3
+C derive_written_impl_022@1fded6f3
 A check main.nomi
 E 1
 N 0
@@ -2073,7 +2073,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@2239eb3d
+C derive_written_impl_023@2239eb3d
 A check main.nomi
 E 0
 N 0
@@ -2163,7 +2163,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@28e66244
+C derive_written_impl_024@28e66244
 A check main.nomi
 E 0
 N 0
@@ -2253,7 +2253,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@2b557ad3
+C derive_written_impl_025@2b557ad3
 A check main.nomi
 E 0
 N 0
@@ -2343,7 +2343,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@2b5c9737
+C derive_written_impl_026@2b5c9737
 A check main.nomi
 E 0
 N 0
@@ -2433,7 +2433,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@2f0c7363
+C derive_written_impl_027@2f0c7363
 A check main.nomi
 E 0
 N 0
@@ -2523,7 +2523,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@30bc985f
+C derive_written_impl_028@30bc985f
 A check main.nomi
 E 0
 N 0
@@ -2613,7 +2613,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@32018f45
+C derive_written_impl_029@32018f45
 A check main.nomi
 E 1
 N 0
@@ -2710,7 +2710,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@33935364
+C derive_written_impl_030@33935364
 A check main.nomi
 E 1
 N 0
@@ -2807,7 +2807,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@339a3b97
+C derive_written_impl_031@339a3b97
 A check main.nomi
 E 0
 N 0
@@ -2897,7 +2897,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@3c19a260
+C derive_written_impl_032@3c19a260
 A check main.nomi
 E 0
 N 0
@@ -2987,7 +2987,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@3fb3d1ab
+C derive_written_impl_033@3fb3d1ab
 A check main.nomi
 E 0
 N 0
@@ -3077,7 +3077,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@4f3d1149
+C derive_written_impl_034@4f3d1149
 A check main.nomi
 E 1
 N 0
@@ -3174,7 +3174,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@540b4fe1
+C derive_written_impl_035@540b4fe1
 A check main.nomi
 E 1
 N 0
@@ -3271,7 +3271,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@59981b5a
+C derive_written_impl_036@59981b5a
 A check main.nomi
 E 0
 N 0
@@ -3361,7 +3361,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@5b79598a
+C derive_written_impl_037@5b79598a
 A check main.nomi
 E 1
 N 0
@@ -3458,7 +3458,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@660d2bc3
+C derive_written_impl_038@660d2bc3
 A check main.nomi
 E 0
 N 0
@@ -3548,7 +3548,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@68972a67
+C derive_written_impl_039@68972a67
 A check main.nomi
 E 0
 N 0
@@ -3638,7 +3638,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@69a858de
+C derive_written_impl_040@69a858de
 A check main.nomi
 E 1
 N 0
@@ -3735,7 +3735,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@6a765283
+C derive_written_impl_041@6a765283
 A check main.nomi
 E 1
 N 0
@@ -3832,7 +3832,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@6de0e511
+C derive_written_impl_042@6de0e511
 A check main.nomi
 E 1
 N 0
@@ -3929,7 +3929,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@723f5c56
+C derive_written_impl_043@723f5c56
 A check main.nomi
 E 1
 N 0
@@ -4026,7 +4026,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@805b5543
+C derive_written_impl_044@805b5543
 A check main.nomi
 E 0
 N 0
@@ -4116,7 +4116,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@824c71df
+C derive_written_impl_045@824c71df
 A check main.nomi
 E 0
 N 0
@@ -4206,7 +4206,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@89812f83
+C derive_written_impl_046@89812f83
 A check main.nomi
 E 0
 N 0
@@ -4296,7 +4296,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@97c9b459
+C derive_written_impl_047@97c9b459
 A check main.nomi
 E 1
 N 0
@@ -4393,7 +4393,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@a04cac55
+C derive_written_impl_048@a04cac55
 A check main.nomi
 E 0
 N 0
@@ -4483,7 +4483,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@a5ba1f04
+C derive_written_impl_049@a5ba1f04
 A check main.nomi
 E 1
 N 0
@@ -4580,7 +4580,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@ad1fb3da
+C derive_written_impl_050@ad1fb3da
 A check main.nomi
 E 0
 N 0
@@ -4670,7 +4670,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@b77ae7af
+C derive_written_impl_051@b77ae7af
 A check main.nomi
 E 1
 N 0
@@ -4767,7 +4767,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@c956139c
+C derive_written_impl_052@c956139c
 A check main.nomi
 E 0
 N 0
@@ -4857,7 +4857,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@d396b7ce
+C derive_written_impl_053@d396b7ce
 A check main.nomi
 E 0
 N 0
@@ -4947,7 +4947,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@de99ae0c
+C derive_written_impl_054@de99ae0c
 A check main.nomi
 E 0
 N 0
@@ -5037,7 +5037,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@e0fb77da
+C derive_written_impl_055@e0fb77da
 A check main.nomi
 E 1
 N 0
@@ -5134,7 +5134,7 @@ T    |     ^
 T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@f101c985
+C derive_written_impl_056@f101c985
 A check main.nomi
 E 0
 N 0
@@ -5224,7 +5224,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@f1429924
+C derive_written_impl_057@f1429924
 A check main.nomi
 E 0
 N 0
@@ -5314,7 +5314,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeriveOverAWrittenImpl_AsksItsWhereClause@fa67177d
+C derive_written_impl_058@fa67177d
 A check main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 2
 failing 0
-C TestOwnerFnBlockParam_InstantiatesAtTheCheckersBlock@341990e5
+C ownerfnopen_001@341990e5
 A run main.nomi
 E 0
 N 0
@@ -38,7 +38,7 @@ T True
 T True
 T Some(2)
 T
-C TestOwnerFnOpenTypeArg_ABoundedOneInstantiates@bb78dde8
+C ownerfnopen_002@bb78dde8
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 T none
 T 3
 T
-C TestOwnerFnOpenTypeArg_Instantiates@13e7da4d
+C ownerfnopen_003@13e7da4d
 A run main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ T True
 T True
 T Some(2)
 T
-C TestOwnerFnOpenTypeArg_Instantiates@5cc95cc3
+C ownerfnopen_004@5cc95cc3
 A test --all --timeout 0 boxes.nomi
 E 0
 N 2

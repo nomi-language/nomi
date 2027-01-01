@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 45
 declared-cases 0
 failing 0
-C TestBuildScopes_Binding@cc09cc91
+C builder_001@cc09cc91
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T 4 |     y
 T   |     ^
 T   = note: the return type is declared here: main.nomi:1:14
 T
-C TestBuildScopes_Enum@1f6e6154
+C builder_002@1f6e6154
 A check main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_ForwardReference@4f1f10c0
+C builder_003@4f1f10c0
 A check main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_Function@385de58b
+C builder_004@385de58b
 A check main.nomi
 E 0
 N 0
@@ -67,7 +67,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_FunctionParams@d851721a
+C builder_005@d851721a
 A check main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_ImportSelective@18adba6b
+C builder_006@18adba6b
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T   |
 T 1 | import models.{User, Point}
 T   |        ^^^^^^
 T
-C TestBuildScopes_Interface@d5561f13
+C builder_007@d5561f13
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 1 | interface Display
 T   |           ^^^^^^^
 T
-C TestBuildScopes_InterfaceMethodMembers@a09e7d92
+C builder_008@a09e7d92
 A check main.nomi
 E 1
 N 0
@@ -129,7 +129,7 @@ T   |
 T 1 | interface Display
 T   |           ^^^^^^^
 T
-C TestBuildScopes_InterfaceQualifiedReference@f533dd8f
+C builder_009@f533dd8f
 A check main.nomi
 E 1
 N 0
@@ -156,7 +156,7 @@ T 5 | 	Greeting.greet("hello")
 T   | 	              ^
 T   = help: write an `impl Greeting for String` block
 T
-C TestBuildScopes_InterfaceSelfStaysInTheInterface@0dd3540c
+C builder_010@0dd3540c
 A check main.nomi
 E 0
 N 0
@@ -168,7 +168,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_InterfaceSelfStaysInTheInterface@7a9a4991
+C builder_011@7a9a4991
 A check main.nomi
 E 0
 N 0
@@ -180,7 +180,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_References@155c53f0
+C builder_012@155c53f0
 A check main.nomi
 E 0
 N 0
@@ -192,7 +192,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_Struct@1a4042c2
+C builder_013@1a4042c2
 A check main.nomi
 E 0
 N 0
@@ -205,7 +205,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuildScopes_TypeDef@772b4a13
+C builder_014@772b4a13
 A check main.nomi
 E 0
 N 0
@@ -215,7 +215,7 @@ S type UserId Int end
 S
 T ok main.nomi
 T
-C TestBuilderInlinePubFn@1a0d1f6d
+C builder_015@1a0d1f6d
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S end
 S
 T ok main.nomi
 T
-C TestBuilderInlinePubOnce@ea00edee
+C builder_016@ea00edee
 A check main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ S pub once max_retries: Int = 3
 S
 T ok main.nomi
 T
-C TestBuilder_ReExport_AliasIsThePublicName@21dc08ae
+C builder_017@21dc08ae
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 1 | pub import other.{thing as t}
 T   |            ^^^^^
 T
-C TestBuilder_ReExport_DownstreamConsumerCanImportReExport@c82e5dfd
+C builder_018@c82e5dfd
 A check main.nomi
 E 1
 N 0
@@ -271,7 +271,7 @@ T   |
 T 1 | import main.{thing}
 T   |              ^^^^^
 T
-C TestBuilder_ReExport_EveryItem@a47acc1a
+C builder_019@a47acc1a
 A check main.nomi
 E 1
 N 0
@@ -286,7 +286,7 @@ T   |
 T 1 | pub import other.{a, b}
 T   |            ^^^^^
 T
-C TestBuilder_ReExport_NotExportedByDefault@13729d29
+C builder_020@13729d29
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T   |
 T 1 | import other.{thing}
 T   |        ^^^^^
 T
-C TestBuilder_ReExport_UnderImportedName@f2ed3195
+C builder_021@f2ed3195
 A check main.nomi
 E 1
 N 0
@@ -316,7 +316,7 @@ T   |
 T 1 | pub import other.{thing}
 T   |            ^^^^^
 T
-C TestCrossFile_CacheHit@5f05e8dd
+C builder_022@5f05e8dd
 A check main.nomi
 E 1
 N 0
@@ -342,7 +342,7 @@ T   |
 T 1 | import math
 T   |        ^^^^
 T
-C TestCrossFile_NamespaceImportResolvesQualifiedAccess@53ae17fd
+C builder_023@53ae17fd
 A check main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T   |
 T 3 |     math.double(21)
 T   |     ^^^^^^^^^^^^^^^
 T
-C TestCrossFile_NilLoaderFallsBack@1eeca570
+C builder_024@1eeca570
 A check main.nomi
 E 1
 N 0
@@ -383,7 +383,7 @@ T   |
 T 1 | import math: math
 T   |        ^^^^
 T
-C TestCrossFile_QualifiedEnumVariantResolves@ae43b955
+C builder_025@ae43b955
 A check main.nomi
 E 0
 N 0
@@ -401,7 +401,7 @@ S end
 S
 T ok main.nomi
 T
-C TestCrossFile_SelectiveImportResolvesKindAndDoc@a32c3fe4
+C builder_026@a32c3fe4
 A check main.nomi
 E 1
 N 0
@@ -421,7 +421,7 @@ T   |
 T 1 | import math.{double}
 T   |              ^^^^^^
 T
-C TestCrossFile_TransitiveImport@822aa103
+C builder_027@822aa103
 A check main.nomi
 E 1
 N 0
@@ -454,7 +454,7 @@ T   |
 T 1 | import helpers
 T   |        ^^^^^^^
 T
-C TestEmbeds_VariantDoesNotShadowDistinctType@8a96c598
+C builder_028@8a96c598
 A check main.nomi
 E 0
 N 0
@@ -471,7 +471,7 @@ S end
 S
 T ok main.nomi
 T
-C TestEmbeds_VariantDoesNotShadowUnderlyingStruct@43f7c770
+C builder_029@43f7c770
 A check main.nomi
 E 0
 N 0
@@ -490,7 +490,7 @@ S end
 S
 T ok main.nomi
 T
-C TestExternFuncInScope@d0ec0ca3
+C builder_030@d0ec0ca3
 A check main.nomi
 E 1
 N 0
@@ -503,7 +503,7 @@ T nomi check: nomi: no host table answers 1 `host` declaration:
 T   - print	(entry:1:9)
 T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
 T
-C TestExternTypeInScope@0ad40429
+C builder_031@0ad40429
 A check main.nomi
 E 1
 N 0
@@ -518,7 +518,7 @@ T   |
 T 1 | host type Int end
 T   |           ^^^
 T
-C TestImplicitSelfModuleAliasResolvesFileMembers@8714f2cf
+C builder_032@8714f2cf
 A check main.nomi
 E 1
 N 0
@@ -540,7 +540,7 @@ T   |
 T 7 |   sample.answer()
 T   |   ^^^^^^
 T
-C TestImplicitSelfModuleAliasYieldsToTopLevelDeclaration@b8ada7f6
+C builder_033@b8ada7f6
 A check main.nomi
 E 0
 N 0
@@ -552,7 +552,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImport_DrillThroughLiftsVariants@84f04137
+C builder_034@84f04137
 A check main.nomi
 E 0
 N 0
@@ -570,7 +570,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImport_DrillThroughLiftsVariantsFromDottedOwner@5f91cc1e
+C builder_035@5f91cc1e
 A check main.nomi
 E 0
 N 0
@@ -591,7 +591,7 @@ S once c = Camel
 S
 T ok main.nomi
 T
-C TestImport_DrillThroughMissingVariantDiagnoses@30f214a8
+C builder_036@30f214a8
 A check main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T   |
 T 1 | import shape.Shape.{Bogus}
 T   |                     ^^^^^
 T
-C TestImport_FlatSelectiveVariantRejected@d7f1c1a0
+C builder_037@d7f1c1a0
 A check main.nomi
 E 1
 N 0
@@ -637,7 +637,7 @@ T   |
 T 1 | import shape.{Circle}
 T   |               ^^^^^^
 T
-C TestImport_SelectiveNameNotExportedDiagnoses@c8144399
+C builder_038@c8144399
 A check main.nomi
 E 1
 N 0
@@ -656,7 +656,7 @@ T   |
 T 1 | import clock.{NonexistentClock}
 T   |               ^^^^^^^^^^^^^^^^
 T
-C TestImport_SelectsModuleFunction@8c62883c
+C builder_039@8c62883c
 A check main.nomi
 E 0
 N 0
@@ -677,7 +677,7 @@ S
 S
 T ok main.nomi
 T
-C TestSameFile_BareStructVariantConstructionRejected@62fb6cf0
+C builder_040@62fb6cf0
 A check main.nomi
 E 1
 N 0
@@ -699,7 +699,7 @@ T   |
 T 7 |     HttpError{status: 404, message: "x"}
 T   |     ^^^^^^^^^
 T
-C TestSameFile_BareVariantConstructionRejected@ba4fc05b
+C builder_041@ba4fc05b
 A check main.nomi
 E 1
 N 0
@@ -721,7 +721,7 @@ T   |
 T 7 |     Circle(5.0)
 T   |     ^^^^^^
 T
-C TestTypeExprResolution_EnumVariantField@3b5cc6b3
+C builder_042@3b5cc6b3
 A check main.nomi
 E 1
 N 0
@@ -742,7 +742,7 @@ T   |
 T 1 | enum Bool
 T   |      ^^^^
 T
-C TestTypeExprResolution_FuncType@1e6cf6a1
+C builder_043@1e6cf6a1
 A check main.nomi
 E 0
 N 0
@@ -754,7 +754,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTypeExprResolution_GenericType@68008662
+C builder_044@68008662
 A check main.nomi
 E 1
 N 0
@@ -772,7 +772,7 @@ T 2 |     x
 T   |     ^
 T   = note: the return type is declared here: main.nomi:1:25
 T
-C TestTypeExprResolution_StructField@5933013c
+C builder_045@5933013c
 A check main.nomi
 E 1
 N 0

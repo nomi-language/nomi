@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestCallTypeArgs_AReturnedSelfIsInferred@bb98032b
+C call_type_args_forms_001@bb98032b
 A check main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ S
 S
 T ok main.nomi
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@0ad011af
+C call_type_args_forms_002@0ad011af
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T    |
 T 46 |     _ = h<Int>(1)
 T    |         ^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@1e087483
+C call_type_args_forms_003@1e087483
 A check main.nomi
 E 1
 N 0
@@ -203,7 +203,7 @@ T    |
 T 45 |     _ = Meters.half<Nope>(3)
 T    |                     ^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@28b7fe3c
+C call_type_args_forms_004@28b7fe3c
 A check main.nomi
 E 1
 N 0
@@ -264,7 +264,7 @@ T    |
 T 45 |     _ = 4 |> Unit2.times<Meters, Int>()
 T    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@53acf1ac
+C call_type_args_forms_005@53acf1ac
 A check main.nomi
 E 1
 N 0
@@ -325,7 +325,7 @@ T    |
 T 45 |     _ = Conv.conv<Meters, Int, Int>(5)
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@59769f42
+C call_type_args_forms_006@59769f42
 A check main.nomi
 E 1
 N 0
@@ -386,7 +386,7 @@ T    |
 T 45 |     _ = Unit2.symbol<Meters, Int>()
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@5dd4343a
+C call_type_args_forms_007@5dd4343a
 A check main.nomi
 E 1
 N 0
@@ -453,7 +453,7 @@ T    |
 T 45 |     _ = 1 |> inc<Nope>()
 T    |                  ^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@5fb75990
+C call_type_args_forms_008@5fb75990
 A check main.nomi
 E 1
 N 0
@@ -514,7 +514,7 @@ T    |
 T 45 |     _ = 1 |> inc<Int>()
 T    |              ^^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@b4089dce
+C call_type_args_forms_009@b4089dce
 A check main.nomi
 E 1
 N 0
@@ -575,7 +575,7 @@ T    |
 T 41 |     f<Int>(x)
 T    |     ^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@b9e0a9f6
+C call_type_args_forms_010@b9e0a9f6
 A check main.nomi
 E 1
 N 0
@@ -636,7 +636,7 @@ T    |
 T 45 |     _ = g<Int>()
 T    |         ^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@bea6b792
+C call_type_args_forms_011@bea6b792
 A check main.nomi
 E 1
 N 0
@@ -697,7 +697,7 @@ T    |
 T 45 |     _ = 1 |> Meters.half<Int>()
 T    |              ^^^^^^^^^^^^^^^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@bf573f79
+C call_type_args_forms_012@bf573f79
 A check main.nomi
 E 1
 N 0
@@ -758,7 +758,7 @@ T    |
 T 45 |     _ = Unit2.symbol<Nope>()
 T    |                      ^^^^
 T
-C TestCallTypeArgs_EveryCallFormChecksItsTypeArguments@e07abbe8
+C call_type_args_forms_013@e07abbe8
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestBoundTypeArgs_StepByAcceptsTheElementsOwnStep@4de1be0b
+C bound_type_args_001@4de1be0b
 A check main.nomi
 E 0
 N 0
@@ -19,7 +19,7 @@ S
 S
 T ok main.nomi
 T
-C TestBoundTypeArgs_StepByAcceptsTheElementsOwnStep@84c43994
+C bound_type_args_002@84c43994
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestBoundTypeArgs_StepByAcceptsTheElementsOwnStep@c795ae42
+C bound_type_args_003@c795ae42
 A check main.nomi
 E 0
 N 0
@@ -45,7 +45,7 @@ S
 S
 T ok main.nomi
 T
-C TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@01401486
+C bound_type_args_004@01401486
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T 2 |     _ = 1..10 |> Range.step_by(0.5) |> Iter.to_list()
 T   |                  ^^^^^
 T   = help: `Int` implements `Steppable<Int>`; Int, Float and Decimal never convert implicitly
 T
-C TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@33491958
+C bound_type_args_005@33491958
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T 2 |     _ = 1..=10 |> Range.step_by(1d) |> Iter.to_list()
 T   |                   ^^^^^
 T   = help: `Int` implements `Steppable<Int>`; Int, Float and Decimal never convert implicitly
 T
-C TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@47972b4e
+C bound_type_args_006@47972b4e
 A check main.nomi
 E 1
 N 0
@@ -102,7 +102,7 @@ T 2 |     _ = Range.step_by(1.0d..1.3d, 0.1) |> Iter.to_list()
 T   |         ^^^^^
 T   = help: `Decimal` implements `Steppable<Decimal>`; Int, Float and Decimal never convert implicitly
 T
-C TestBoundTypeArgs_StepByRejectsAStepOfAnotherNumericType@a85af80b
+C bound_type_args_007@a85af80b
 A check main.nomi
 E 1
 N 0

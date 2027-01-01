@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestDotVariant_GenericEnumBareVariant@f0a890ed
+C dotvariant_generic_001@f0a890ed
 A run main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ T 1
 T [Empty, Full(2), Empty]
 T Empty
 T
-C TestDotVariant_GenericSlotSolvedByItsSiblings@77834051
+C dotvariant_generic_002@77834051
 A run main.nomi
 E 0
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRNestedFreeParam_PassedThroughParameterRuns@2093e740
+C nestedfreeparam_001@2093e740
 A run main.nomi
 E 0
 N 0
@@ -34,7 +34,7 @@ S
 T None
 T True
 T
-C TestIRNestedFreeParam_PassedThroughParameterRuns@54b6e365
+C nestedfreeparam_002@54b6e365
 A run main.nomi
 E 0
 N 0
@@ -54,7 +54,7 @@ S
 S
 T True
 T
-C TestIRNestedFreeParam_PassedThroughParameterRuns@6f63be72
+C nestedfreeparam_003@6f63be72
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 T 0
 T 0
 T
-C TestIRNestedFreeParam_PassedThroughParameterRuns@9b2f346e
+C nestedfreeparam_004@9b2f346e
 A run main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T Err(x)
 T
-C TestIRNestedFreeParam_PassedThroughParameterRuns@deda4d5b
+C nestedfreeparam_005@deda4d5b
 A run main.nomi
 E 0
 N 0

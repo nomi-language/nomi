@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 47
 declared-cases 0
 failing 0
-C TestInterfaceValueHint_DoesNotFire@0e0de444
+C interface_value_hint_001@0e0de444
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@1ab7f66c
+C interface_value_hint_002@1ab7f66c
 A check main.nomi
 E 1
 N 0
@@ -142,7 +142,7 @@ T 55 |     fn tag<T>(t: Box, value: T) -> String where T: Named
 T    |               ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestInterfaceValueHint_DoesNotFire@1b9e9572
+C interface_value_hint_003@1b9e9572
 A check main.nomi
 E 0
 N 0
@@ -208,7 +208,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@1c625b50
+C interface_value_hint_004@1c625b50
 A check main.nomi
 E 0
 N 0
@@ -271,7 +271,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@24353713
+C interface_value_hint_005@24353713
 A check main.nomi
 E 0
 N 0
@@ -333,7 +333,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@2e0fab24
+C interface_value_hint_006@2e0fab24
 A check main.nomi
 E 0
 N 0
@@ -395,7 +395,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@2f20b579
+C interface_value_hint_007@2f20b579
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T 51 |     fn tag<T>(t: self, value: T) -> String where T: Named
 T    |               ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestInterfaceValueHint_DoesNotFire@33c2acb6
+C interface_value_hint_008@33c2acb6
 A check main.nomi
 E 0
 N 0
@@ -527,7 +527,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@36aea5be
+C interface_value_hint_009@36aea5be
 A check main.nomi
 E 0
 N 0
@@ -589,7 +589,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@3e517118
+C interface_value_hint_010@3e517118
 A check main.nomi
 E 0
 N 0
@@ -651,7 +651,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@55bf07ff
+C interface_value_hint_011@55bf07ff
 A check main.nomi
 E 0
 N 0
@@ -713,7 +713,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@5f74eae4
+C interface_value_hint_012@5f74eae4
 A check main.nomi
 E 0
 N 0
@@ -775,7 +775,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@7239ffd6
+C interface_value_hint_013@7239ffd6
 A check main.nomi
 E 0
 N 0
@@ -837,7 +837,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@7d3def9c
+C interface_value_hint_014@7d3def9c
 A check main.nomi
 E 0
 N 0
@@ -900,7 +900,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@8bc716da
+C interface_value_hint_015@8bc716da
 A check main.nomi
 E 0
 N 0
@@ -962,7 +962,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@b2d3b82e
+C interface_value_hint_016@b2d3b82e
 A check main.nomi
 E 0
 N 0
@@ -1025,7 +1025,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@cf875f15
+C interface_value_hint_017@cf875f15
 A check main.nomi
 E 0
 N 0
@@ -1088,7 +1088,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_DoesNotFire@ee6ad309
+C interface_value_hint_018@ee6ad309
 A check main.nomi
 E 0
 N 0
@@ -1150,7 +1150,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@32f127ec
+C interface_value_hint_019@32f127ec
 A check main.nomi
 E 0
 N 0
@@ -1212,7 +1212,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@4a0ccbbb
+C interface_value_hint_020@4a0ccbbb
 A check main.nomi
 E 0
 N 0
@@ -1275,7 +1275,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@50aae21a
+C interface_value_hint_021@50aae21a
 A check main.nomi
 E 0
 N 0
@@ -1345,7 +1345,7 @@ T 50 | fn label<U, T>(other: U, value: T) -> U where U: Display, T: Named
 T    |             ^
 T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Fires@56f0d3b3
+C interface_value_hint_022@56f0d3b3
 A check main.nomi
 E 0
 N 0
@@ -1414,7 +1414,7 @@ T 50 | pub fn label<T>(value: T) -> String where T: Pub
 T    |              ^
 T    = help: a parameter of type Pub takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Fires@7bf2ef8d
+C interface_value_hint_023@7bf2ef8d
 A check main.nomi
 E 0
 N 0
@@ -1476,7 +1476,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@801df358
+C interface_value_hint_024@801df358
 A check main.nomi
 E 0
 N 0
@@ -1539,7 +1539,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@86eb2c32
+C interface_value_hint_025@86eb2c32
 A check main.nomi
 E 0
 N 0
@@ -1609,7 +1609,7 @@ T 50 | fn label<T, U>(value: T, other: U) -> U where T: Named, U: Display
 T    |          ^
 T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Fires@abea79db
+C interface_value_hint_026@abea79db
 A check main.nomi
 E 1
 N 0
@@ -1678,7 +1678,7 @@ T    |
 T 50 | impl Box
 T    | ^^^^
 T
-C TestInterfaceValueHint_Fires@c409f2f8
+C interface_value_hint_027@c409f2f8
 A check main.nomi
 E 1
 N 0
@@ -1747,7 +1747,7 @@ T    |
 T 50 | impl Box
 T    | ^^^^
 T
-C TestInterfaceValueHint_Fires@d9421ed6
+C interface_value_hint_028@d9421ed6
 A check main.nomi
 E 0
 N 0
@@ -1809,7 +1809,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@ea7b6ebe
+C interface_value_hint_029@ea7b6ebe
 A check main.nomi
 E 0
 N 0
@@ -1878,7 +1878,7 @@ T 50 | fn top<T>(value: T) -> Int where T: Ranked<Int>
 T    |        ^
 T    = help: a parameter of type Ranked<Int> takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Fires@ef2eb699
+C interface_value_hint_030@ef2eb699
 A check main.nomi
 E 0
 N 0
@@ -1947,7 +1947,7 @@ T 50 | fn shown<T>(value: T) -> String where T: Display
 T    |          ^
 T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Fires@ef8db9e8
+C interface_value_hint_031@ef8db9e8
 A check main.nomi
 E 0
 N 0
@@ -2009,7 +2009,7 @@ S
 S
 T ok main.nomi
 T
-C TestInterfaceValueHint_Fires@f68ada78
+C interface_value_hint_032@f68ada78
 A check main.nomi
 E 0
 N 0
@@ -2078,7 +2078,7 @@ T 50 | fn label<T>(value: T) -> String where T: Named
 T    |          ^
 T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_FiresForAPerProgramStdInterface@6a9fbc97
+C interface_value_hint_033@6a9fbc97
 A check main.nomi
 E 0
 N 0
@@ -2100,7 +2100,7 @@ T 3 | fn bind<T>(value: T) -> Value where T: ToSql
 T   |         ^
 T   = help: a parameter of type ToSql takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueHint_Position@38b23057
+C interface_value_hint_034@38b23057
 A check main.nomi
 E 0
 N 0
@@ -2169,7 +2169,7 @@ T 50 | fn label<T>(value: T) -> String where T: Named
 T    |          ^
 T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestInterfaceValueParam_MismatchHelp@14837695
+C interface_value_hint_035@14837695
 A check main.nomi
 E 1
 N 0
@@ -2206,7 +2206,7 @@ T 20 |     _ = label(Point{x: 1})
 T    |               ^^^^^^^^^^^
 T    = help: write an `impl Named for Point` block with `fn name(value: Point) -> String`
 T
-C TestInterfaceValueParam_MismatchHelp@9503df64
+C interface_value_hint_036@9503df64
 A check main.nomi
 E 1
 N 0
@@ -2243,7 +2243,7 @@ T 20 |     _ = has?("abc", 3)
 T    |                     ^
 T    = help: only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it
 T
-C TestStringIsNoIter@409d05be
+C interface_value_hint_037@409d05be
 A check main.nomi
 E 1
 N 0
@@ -2271,7 +2271,7 @@ T 11 |     _ = joined("abc")
 T    |                ^^^^^
 T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T
-C TestStringIsNoIter@661febce
+C interface_value_hint_038@661febce
 A check main.nomi
 E 1
 N 0
@@ -2300,7 +2300,7 @@ T    |                  ^^^^^^^^^^
 T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T    = note: the piped value is a String: main.nomi:11:9
 T
-C TestStringIsNoIter@719e37fd
+C interface_value_hint_039@719e37fd
 A check main.nomi
 E 1
 N 0
@@ -2328,7 +2328,7 @@ T 11 |     _ = Iter.count("abc")
 T    |                    ^^^^^
 T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T
-C TestStringIsNoIter@9b26c662
+C interface_value_hint_040@9b26c662
 A check main.nomi
 E 0
 N 0
@@ -2350,7 +2350,7 @@ S
 S
 T ok main.nomi
 T
-C TestStringIsNoIter@9cf4f61d
+C interface_value_hint_041@9cf4f61d
 A check main.nomi
 E 0
 N 0
@@ -2372,7 +2372,7 @@ S
 S
 T ok main.nomi
 T
-C TestStringIsNoIter@a1f1296a
+C interface_value_hint_042@a1f1296a
 A check main.nomi
 E 1
 N 0
@@ -2400,7 +2400,7 @@ T 11 |     _ = String.join("abc", ", ")
 T    |                     ^^^^^
 T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T
-C TestStringIsNoIter@b7b599e0
+C interface_value_hint_043@b7b599e0
 A check main.nomi
 E 0
 N 0
@@ -2422,7 +2422,7 @@ S
 S
 T ok main.nomi
 T
-C TestStringIsNoIter@bd064e00
+C interface_value_hint_044@bd064e00
 A check main.nomi
 E 1
 N 0
@@ -2450,7 +2450,7 @@ T 11 |     _ = Iter.count(n)
 T    |                    ^
 T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T
-C TestStringIsNoIter@d6d0c434
+C interface_value_hint_045@d6d0c434
 A check main.nomi
 E 0
 N 0
@@ -2472,7 +2472,7 @@ S
 S
 T ok main.nomi
 T
-C TestStringIsNoIter@de6d895f
+C interface_value_hint_046@de6d895f
 A check main.nomi
 E 0
 N 0
@@ -2494,7 +2494,7 @@ S
 S
 T ok main.nomi
 T
-C TestStringIsNoIter@f9d38084
+C interface_value_hint_047@f9d38084
 A check main.nomi
 E 1
 N 0

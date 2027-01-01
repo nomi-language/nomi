@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCheckMainParams_AcceptsTheEntryForms@0a61e5d7
+C main_params_001@0a61e5d7
 A check main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckMainParams_AcceptsTheEntryForms@9a5182c9
+C main_params_002@9a5182c9
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckMainParams_AcceptsTheEntryForms@c10f5505
+C main_params_003@c10f5505
 A check main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckMainParams_AcceptsTheEntryForms@f41bc609
+C main_params_004@f41bc609
 A check main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckMainParams_RejectsParameters@6a4bbe93
+C main_params_005@6a4bbe93
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T 1 | fn main(_: Int)
 T   |         ^^^^^^
 T   = help: a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`, and keeps what `main` needs in the application struct
 T
-C TestCheckMainParams_RejectsParameters@6b0d6bd1
+C main_params_006@6b0d6bd1
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 1 | fn main(args: List<String>)
 T   |         ^^^^^^^^^^^^^^^^^^
 T   = help: a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`, and keeps what `main` needs in the application struct
 T
-C TestCheckMainParams_RejectsParameters@953cb21e
+C main_params_007@953cb21e
 A check main.nomi
 E 1
 N 0

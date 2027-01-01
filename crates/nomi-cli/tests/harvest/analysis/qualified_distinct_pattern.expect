@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestQualifiedDistinctLiteral_SameNameOtherModuleRejected@af800fd1
+C qualified_distinct_pattern_001@af800fd1
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 5 |     other.Path[1, 2]
 T   |     ^^^^^^^^^^^^^^^^
 T   = note: the return type is declared here: main.nomi:4:11
 T
-C TestQualifiedDistinctPrefix_Accepted@f0abd4cb
+C qualified_distinct_pattern_002@f0abd4cb
 A check main.nomi
 E 0
 N 0
@@ -97,7 +97,7 @@ S
 S
 T ok main.nomi
 T
-C TestQualifiedDistinctPrefix_OtherTypeRejected@512d2ed2
+C qualified_distinct_pattern_003@512d2ed2
 A check main.nomi
 E 1
 N 0
@@ -146,7 +146,7 @@ T   |
 T 5 |         kinds.Qt((x, y)) -> x + y
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_OtherTypeRejected@b4226a3a
+C qualified_distinct_pattern_004@b4226a3a
 A check main.nomi
 E 1
 N 0
@@ -196,7 +196,7 @@ T   |
 T 5 |         kinds.Items{"a" => v} -> v
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_OtherTypeRejected@e88b171b
+C qualified_distinct_pattern_005@e88b171b
 A check main.nomi
 E 1
 N 0
@@ -246,7 +246,7 @@ T   |
 T 5 |         kinds.Other[x, y] -> x + y
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@2c3ff78e
+C qualified_distinct_pattern_006@2c3ff78e
 A check main.nomi
 E 1
 N 0
@@ -327,7 +327,7 @@ T   |
 T 6 |         other.Pt((x, y)) -> x + y
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@33d28280
+C qualified_distinct_pattern_007@33d28280
 A check main.nomi
 E 1
 N 0
@@ -409,7 +409,7 @@ T   |
 T 6 |         other.Path[x, ..] -> x
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@42bb82b0
+C qualified_distinct_pattern_008@42bb82b0
 A check main.nomi
 E 1
 N 0
@@ -491,7 +491,7 @@ T   |
 T 6 |         other.Tags[5] -> 1
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@4dabaec8
+C qualified_distinct_pattern_009@4dabaec8
 A check main.nomi
 E 1
 N 0
@@ -573,7 +573,7 @@ T   |
 T 6 |         other.Items[x, ..] -> x
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@8d8b8b2f
+C qualified_distinct_pattern_010@8d8b8b2f
 A check main.nomi
 E 1
 N 0
@@ -661,7 +661,7 @@ T   |
 T 2 | import other
 T   |        ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@b481fe6e
+C qualified_distinct_pattern_011@b481fe6e
 A check main.nomi
 E 1
 N 0
@@ -743,7 +743,7 @@ T   |
 T 6 |         other.Kvs{"a" => v} -> v
 T   |         ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@c382bf7f
+C qualified_distinct_pattern_012@c382bf7f
 A check main.nomi
 E 1
 N 0
@@ -831,7 +831,7 @@ T   |
 T 2 | import other
 T   |        ^^^^^
 T
-C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@ea799ccb
+C qualified_distinct_pattern_013@ea799ccb
 A check main.nomi
 E 1
 N 0
@@ -884,7 +884,7 @@ T 6 |     q.0
 T   |       ^
 T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
 T
-C TestQualifiedDistinctPrefix_SameNameRightModuleAccepted@c283f9f5
+C qualified_distinct_pattern_014@c283f9f5
 A check main.nomi
 E 0
 N 0

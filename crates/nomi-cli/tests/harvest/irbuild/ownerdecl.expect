@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestOwnerDecl_BareImportedPreludeMethods@d51baf23
+C ownerdecl_001@d51baf23
 A run main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ T True
 T Some(10)
 T Err("error 6")
 T
-C TestOwnerDecl_BareStdMethodBesideALocalOwner@12d9069b
+C ownerdecl_002@12d9069b
 A run main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ T True
 T False
 T Date{day: 1}
 T
-C TestOwnerDecl_BlockImportRebindsAStdType@93e0f6c4
+C ownerdecl_003@93e0f6c4
 A run main.nomi
 E 0
 N 0

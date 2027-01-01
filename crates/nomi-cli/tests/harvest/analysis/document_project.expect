@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc
+C document_project_001@bda23ecc
 A check app/main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T 1 | [package
 T   | ^^^^^^^^
 T   = note: [dependencies] dep of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
-C TestDocumentManager_AManifestEditedIntoErrorIsOneError@c963a16d
+C document_project_002@c963a16d
 A check lox/main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T ok lox/main.nomi
 T
-C TestDocumentManager_AManifestInErrorIsOneError@68bd0a08
+C document_project_003@68bd0a08
 A check lox/interpreter.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 1 | [module]
 T   | ^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba
+C document_project_004@8e2a1dba
 A check lox/main.nomi
 E 1
 N 0
@@ -207,7 +207,7 @@ T   |
 T 1 | [package
 T   | ^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@a02c9d64
+C document_project_005@a02c9d64
 A check lox/main.nomi
 E 1
 N 0
@@ -253,7 +253,7 @@ T   |
 T 1 | [module]
 T   | ^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@cb30007f
+C document_project_006@cb30007f
 A check lox/interpreter.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T   |
 T 1 | [package]
 T   | ^^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@d001f499
+C document_project_007@d001f499
 A check lox/interpreter.nomi
 E 1
 N 0
@@ -343,7 +343,7 @@ T   |
 T 1 | [package
 T   | ^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@d5cb85f5
+C document_project_008@d5cb85f5
 A check lox/main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T   |
 T 1 | [package]
 T   | ^^^^^^^^^
 T
-C TestDocumentManager_AManifestInErrorIsOneError@ff01c5ba
+C document_project_009@ff01c5ba
 A check lox/interpreter.nomi
 E 0
 N 0

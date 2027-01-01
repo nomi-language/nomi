@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestDotVariant_GenericConstructorInAGenericResult@768c1eb5
+C dot_variant_generic_result_001@768c1eb5
 A check main.nomi
 E 0
 N 0
@@ -33,7 +33,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_GenericConstructorInAGenericResult@88f74abc
+C dot_variant_generic_result_002@88f74abc
 A check main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_GenericConstructorInAGenericResult@d04843b9
+C dot_variant_generic_result_003@d04843b9
 A check main.nomi
 E 0
 N 0
@@ -84,7 +84,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_GenericConstructorInAGenericResult@ee3d7fd7
+C dot_variant_generic_result_004@ee3d7fd7
 A check main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_GenericConstructorInAGenericResult@ef871138
+C dot_variant_generic_result_005@ef871138
 A check main.nomi
 E 0
 N 0
@@ -132,7 +132,7 @@ S
 S
 T ok main.nomi
 T
-C TestDotVariant_GenericConstructorInAGenericResultChecksTheVariant@3d9ef60c
+C dot_variant_generic_result_006@3d9ef60c
 A check main.nomi
 E 1
 N 0

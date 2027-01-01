@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 16
 declared-cases 0
 failing 0
-C TestIs_Errors@039bc2d0
+C is_001@039bc2d0
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T 1 | y = x is Some(_) or _
 T   |                  ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestIs_Errors@1342cfef
+C is_002@1342cfef
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T 1 | y = x is .A or .B
 T   |             ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestIs_Errors@3172cbf2
+C is_003@3172cbf2
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T 1 | y = a and x is .A or .B
 T   |                   ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestIs_Errors@371faeac
+C is_004@371faeac
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T 1 | y = x is .A |> f()
 T   |             ^^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) |> ...`
 T
-C TestIs_Errors@5276a7b9
+C is_005@5276a7b9
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T   |
 T 1 | y = is .A
 T   |     ^^
 T
-C TestIs_Errors@6ac56e50
+C is_006@6ac56e50
 A check main.nomi
 E 1
 N 0
@@ -107,7 +107,7 @@ T 1 | y = a < b is True
 T   |           ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestIs_Errors@79a53722
+C is_007@79a53722
 A check main.nomi
 E 1
 N 0
@@ -124,7 +124,7 @@ T 1 | y = x is .A == b
 T   |             ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestIs_Errors@93be035d
+C is_008@93be035d
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T 1 | y = x is not .A
 T   |          ^^^
 T   = help: to test that a value does not match, write `not x is P`
 T
-C TestIs_Errors@93db0d3a
+C is_009@93db0d3a
 A check main.nomi
 E 1
 N 0
@@ -158,7 +158,7 @@ T 1 | y = x is .A or .B{r: 1}
 T   |             ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestIs_Errors@a651bd66
+C is_010@a651bd66
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T   |
 T 1 | y = x is
 T   |       ^^
 T
-C TestIs_Errors@a65ff3ab
+C is_011@a65ff3ab
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T 1 | y = a == b is True
 T   |            ^^
 T   = help: put one side in parentheses: `(a == b) is True`, or `a == (b is P)`
 T
-C TestIs_Errors@ada1fd76
+C is_012@ada1fd76
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 1 | y = x is .A is .B
 T   |             ^^
 T   = help: join two tests with `and`: `x is P and y is Q`
 T
-C TestIs_Errors@c92d2c55
+C is_013@c92d2c55
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T 1 | y = x is 1 + 1
 T   |            ^
 T   = help: to use the test's value, put the test in parentheses: `(x is P) + ...`
 T
-C TestIs_Errors@ce7ff62c
+C is_014@ce7ff62c
 A check main.nomi
 E 1
 N 0
@@ -242,7 +242,7 @@ T 1 | y = x is .A(_) or .B(_)
 T   |                ^^
 T   = help: to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`
 T
-C TestIs_Errors@d3117a48
+C is_015@d3117a48
 A check main.nomi
 E 1
 N 0
@@ -259,7 +259,7 @@ T 1 | y = x is .A != b
 T   |             ^^
 T   = help: put the test in parentheses: `(x is P) == b`
 T
-C TestIs_IsAKeyword@6e643243
+C is_016@6e643243
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestOpenLiteralElems_FitTheExpectedType@150af07d
+C open_literal_elems_001@150af07d
 A check main.nomi
 E 0
 N 0
@@ -21,7 +21,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_FitTheExpectedType@830bab9c
+C open_literal_elems_002@830bab9c
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_FitTheExpectedType@af8ef448
+C open_literal_elems_003@af8ef448
 A check main.nomi
 E 0
 N 0
@@ -51,7 +51,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_FitTheExpectedType@c5c4b0a1
+C open_literal_elems_004@c5c4b0a1
 A check main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_FitTheExpectedType@daaacddc
+C open_literal_elems_005@daaacddc
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_MismatchStillReported@240704ab
+C open_literal_elems_006@240704ab
 A check main.nomi
 E 1
 N 0
@@ -100,7 +100,7 @@ T   |
 T 2 |     _m: Map<Int, Option<Int>> = {1 => None, 2 => Some("a")}
 T   |                                                  ^^^^^^^^^
 T
-C TestOpenLiteralElems_MismatchStillReported@885201d2
+C open_literal_elems_007@885201d2
 A check main.nomi
 E 1
 N 0
@@ -119,7 +119,7 @@ T   |
 T 2 |     _m = {Some(1) => 1, Some("a") => 2}
 T   |                         ^^^^^^^^^
 T
-C TestOpenLiteralElems_MismatchStillReported@975e7280
+C open_literal_elems_008@975e7280
 A check main.nomi
 E 1
 N 0
@@ -138,7 +138,7 @@ T   |
 T 2 |     _m: Map<Option<Int>, Int> = {None => 1, Some("a") => 2}
 T   |                                             ^^^^^^^^^
 T
-C TestOpenLiteralElems_MismatchStillReported@f407433b
+C open_literal_elems_009@f407433b
 A check main.nomi
 E 1
 N 0
@@ -157,7 +157,7 @@ T   |
 T 2 |     _m = {1 => [1], 2 => ["a"]}
 T   |                          ^^^^^
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@1b73c8eb
+C open_literal_elems_010@1b73c8eb
 A check main.nomi
 E 0
 N 0
@@ -172,7 +172,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@232d5dd1
+C open_literal_elems_011@232d5dd1
 A check main.nomi
 E 0
 N 0
@@ -187,7 +187,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@2b124a8e
+C open_literal_elems_012@2b124a8e
 A check main.nomi
 E 0
 N 0
@@ -202,7 +202,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@39c49f50
+C open_literal_elems_013@39c49f50
 A check main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@3dccfae5
+C open_literal_elems_014@3dccfae5
 A check main.nomi
 E 0
 N 0
@@ -232,7 +232,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@a81061bf
+C open_literal_elems_015@a81061bf
 A check main.nomi
 E 0
 N 0
@@ -247,7 +247,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@b6394b77
+C open_literal_elems_016@b6394b77
 A check main.nomi
 E 0
 N 0
@@ -262,7 +262,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@c01ab7eb
+C open_literal_elems_017@c01ab7eb
 A check main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@daaeb141
+C open_literal_elems_018@daaeb141
 A check main.nomi
 E 0
 N 0
@@ -292,7 +292,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpenLiteralElems_TakeTheOtherElementsType@f58068fb
+C open_literal_elems_019@f58068fb
 A check main.nomi
 E 0
 N 0

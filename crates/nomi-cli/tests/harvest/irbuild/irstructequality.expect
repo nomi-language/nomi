@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestIRStructEquality_FloatFieldsAndInequality@cd521375
+C irstructequality_001@cd521375
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ T False
 T True
 T dbg line 15: m = {Reading{label: "a", value: 1.0} => 3, Reading{label: "b", value: 2.0} => 2}
 T
-C TestIRStructEquality_HandWrittenImplIsCalled@96489057
+C irstructequality_002@96489057
 A run main.nomi
 E 0
 N 0
@@ -63,7 +63,7 @@ S
 T True
 T True
 T
-C TestIRStructEquality_ImplRecursesIntoItsOwnTypeFields@f9e54e09
+C irstructequality_003@f9e54e09
 A run main.nomi
 E 0
 N 0
@@ -118,7 +118,7 @@ T True
 T True
 T 1024
 T
-C TestIRStructEquality_TourPoints@8c3000dd
+C irstructequality_004@8c3000dd
 A run main.nomi
 E 0
 N 0

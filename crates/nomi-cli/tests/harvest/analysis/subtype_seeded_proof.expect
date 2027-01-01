@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 19
 declared-cases 0
 failing 0
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@3c5c1ec6
+C subtype_seeded_proof_001@3c5c1ec6
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 22 |     Ok(n)
 T    |     ^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@7459ea9c
+C subtype_seeded_proof_002@7459ea9c
 A check main.nomi
 E 1
 N 0
@@ -99,7 +99,7 @@ T 23 |     Some(n)
 T    |     ^^^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@8fefedd2
+C subtype_seeded_proof_003@8fefedd2
 A check main.nomi
 E 1
 N 0
@@ -145,7 +145,7 @@ T 22 |     Some(n)
 T    |     ^^^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@988e56f4
+C subtype_seeded_proof_004@988e56f4
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T 22 |     Some(n)
 T    |     ^^^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@e5afd5a0
+C subtype_seeded_proof_005@e5afd5a0
 A check main.nomi
 E 1
 N 0
@@ -237,7 +237,7 @@ T 22 |     Some(even)
 T    |     ^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentNeedsTheProof@ea09c080
+C subtype_seeded_proof_006@ea09c080
 A check main.nomi
 E 1
 N 0
@@ -284,7 +284,7 @@ T 23 |     Some(Some(n))
 T    |     ^^^^^^^^^^^^^
 T    = note: the return type is declared here: main.nomi:21:29
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@300a4a12
+C subtype_seeded_proof_007@300a4a12
 A check main.nomi
 E 1
 N 0
@@ -324,7 +324,7 @@ T 21 | fn f(n: Int, even: Even) -> Result<Port, String>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@38744e55
+C subtype_seeded_proof_008@38744e55
 A check main.nomi
 E 1
 N 0
@@ -364,7 +364,7 @@ T 21 | fn f(n: Int, even: Even) -> List<Port>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@7d72f314
+C subtype_seeded_proof_009@7d72f314
 A check main.nomi
 E 1
 N 0
@@ -404,7 +404,7 @@ T 21 | fn f(n: Int, even: Even) -> Option<Even and Port>
 T    |      ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@87f052ad
+C subtype_seeded_proof_010@87f052ad
 A check main.nomi
 E 1
 N 0
@@ -444,7 +444,7 @@ T 21 | fn f(n: Int, even: Even) -> Result<String, Port>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@89ae0e88
+C subtype_seeded_proof_011@89ae0e88
 A check main.nomi
 E 1
 N 0
@@ -484,7 +484,7 @@ T 21 | fn f(n: Int, even: Even) -> List<Port>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@96a6e932
+C subtype_seeded_proof_012@96a6e932
 A check main.nomi
 E 1
 N 0
@@ -524,7 +524,7 @@ T 21 | fn f(n: Int, even: Even) -> Option<PositiveInt>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@9b01e86f
+C subtype_seeded_proof_013@9b01e86f
 A check main.nomi
 E 1
 N 0
@@ -564,7 +564,7 @@ T 21 | fn f(n: Int, even: Even) -> Server
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@a7e18099
+C subtype_seeded_proof_014@a7e18099
 A check main.nomi
 E 1
 N 0
@@ -605,7 +605,7 @@ T 21 | fn f(n: Int, even: Even) -> Int
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@c392dd98
+C subtype_seeded_proof_015@c392dd98
 A check main.nomi
 E 1
 N 0
@@ -645,7 +645,7 @@ T 21 | fn f(n: Int, even: Even) -> Option<Port>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@d08c205d
+C subtype_seeded_proof_016@d08c205d
 A check main.nomi
 E 1
 N 0
@@ -685,7 +685,7 @@ T 21 | fn f(n: Int, even: Even) -> Option<NonEmptyList<Int>>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@e22bdeed
+C subtype_seeded_proof_017@e22bdeed
 A check main.nomi
 E 1
 N 0
@@ -725,7 +725,7 @@ T 21 | fn f(n: Int, even: Even) -> (Port, String)
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@e33b1119
+C subtype_seeded_proof_018@e33b1119
 A check main.nomi
 E 1
 N 0
@@ -765,7 +765,7 @@ T 21 | fn f(n: Int, even: Even) -> Option<Port>
 T    |              ^^^^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestSubtypeProof_AGenericCallsArgumentTakesTheExpectedSubtype@f1af469f
+C subtype_seeded_proof_019@f1af469f
 A check main.nomi
 E 1
 N 0

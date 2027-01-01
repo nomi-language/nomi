@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 1
 declared-cases 5
 failing 1
-C TestStdHostTypeRowsRenderAsDebug@bc7f20d8
+C stdhostrowdebug_001@bc7f20d8
 A test --all --timeout 0 entry.nomi
 E 1
 N 5

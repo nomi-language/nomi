@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 72
 failing 6
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@11438ef9
+C irimage_001@11438ef9
 A run b011/main.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ S end
 S
 T dbg line 3: "done" = "done"
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@118668ea
+C irimage_002@118668ea
 A run b066/main.nomi
 E 0
 N 0
@@ -1462,7 +1462,7 @@ S
 T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
 T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@1f7b944e
+C irimage_003@1f7b944e
 A run b009/main.nomi
 E 0
 N 0
@@ -1750,7 +1750,7 @@ S end
 S
 T dbg line 3: greeting = "Hello, Nomi!"
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@479dc984
+C irimage_004@479dc984
 A test --all --timeout 0 b005/main.nomi
 E 0
 N 1
@@ -1900,7 +1900,7 @@ S
 T ok b005/main.nomi :: double //! test lines 1-2
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@4d2ff0f2
+C irimage_005@4d2ff0f2
 A test --all --timeout 0 subtests_names_report.nomi
 E 1
 N 12
@@ -1997,7 +1997,7 @@ T   1 of 1 subtest failed
 T ok subtests_names_report.nomi :: every named row passes (2 cases)
 T test result: FAILED. 6 passed, 6 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@6fba0a9f
+C irimage_006@6fba0a9f
 A test --all --timeout 0 stdlib_trap_tests.nomi
 E 1
 N 5
@@ -2047,7 +2047,7 @@ T   line 26: Int.pow: exponent 100000000000 is too large: the power would have m
 T ok stdlib_trap_tests.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 4 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@7b9cdade
+C irimage_007@7b9cdade
 A run b069/main.nomi
 E 0
 N 0
@@ -3231,7 +3231,7 @@ S
 T dbg line 2: Range.contains?("a".."m", "h") = True
 T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@85992e67
+C irimage_008@85992e67
 A test --all --timeout 0 infinite_iter_traps.nomi
 E 1
 N 34
@@ -3512,7 +3512,7 @@ T FAIL infinite_iter_traps.nomi :: to_list of an unbounded range from a negative
 T   line 203: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T test result: FAILED. 1 passed, 33 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@9d81187a
+C irimage_009@9d81187a
 A test --all --timeout 0 tests_group_boot_failure.nomi
 E 1
 N 2
@@ -3569,7 +3569,7 @@ T   second cleanup
 T   first cleanup
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@d702f7a8
+C irimage_010@d702f7a8
 A run b065/main.nomi
 E 0
 N 0
@@ -4720,7 +4720,7 @@ S
 T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
 T dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@d89490e1
+C irimage_011@d89490e1
 A test --all --timeout 0 subtests_report.nomi
 E 1
 N 14
@@ -4828,7 +4828,7 @@ T   line 46: `NonZeroInt.option_from(n)` found nothing
 T ok subtests_report.nomi :: every row passes (2 cases)
 T test result: FAILED. 8 passed, 6 failed
 T
-C TestIRImage_DecodedProgramsMatchTheCommittedRecords@fe77a05a
+C irimage_012@fe77a05a
 A test --all --timeout 0 string_literal_report.nomi
 E 1
 N 4
@@ -4904,7 +4904,7 @@ T       expected
 T         = ["one\nthree", "a\\b"]
 T test result: FAILED. 0 passed, 4 failed
 T
-C TestIRImage_TheStdlibRoundTrips@c1270a86
+C irimage_013@c1270a86
 A run hello.nomi
 E 0
 N 0

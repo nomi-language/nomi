@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 1
 failing 0
-C TestIRDestructureStatement_RunsInATestBody@2c47bb99
+C irdestructurestmt_001@2c47bb99
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 1
@@ -30,7 +30,7 @@ S
 T ok shapes_test.nomi :: destructures in a test body
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRDestructureStatement_RunsInEveryPosition@432aa861
+C irdestructurestmt_002@432aa861
 A run main.nomi
 E 0
 N 0

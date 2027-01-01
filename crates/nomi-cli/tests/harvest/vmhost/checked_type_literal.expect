@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 30
 declared-cases 0
 failing 0
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@08c80d55
+C checked_type_literal_001@08c80d55
 A run main.nomi
 E 1
 N 0
@@ -66,7 +66,7 @@ T 43 |     dbg Few[1, n]
 T    |                ^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@531099c7
+C checked_type_literal_002@531099c7
 A run main.nomi
 E 1
 N 0
@@ -126,7 +126,7 @@ T 43 |     dbg Kvs{"a" => n}
 T    |                    ^
 T    = help: build a Kvs from values known only when the program runs with `Kvs.option_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@58a19341
+C checked_type_literal_003@58a19341
 A run main.nomi
 E 1
 N 0
@@ -188,7 +188,7 @@ T 44 |     a: Ids = xs
 T    |              ^^
 T    = help: Ids is a new type, which nothing converts to; build one with `Ids(...)` from a literal, or check a value with `Ids.option_from(...)`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@9a07ad5e
+C checked_type_literal_004@9a07ad5e
 A run main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T 43 |     dbg Two[1, n]
 T    |                ^
 T    = help: build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@ab4b9914
+C checked_type_literal_005@ab4b9914
 A run main.nomi
 E 1
 N 0
@@ -309,7 +309,7 @@ T 43 |     a: Few = [n]
 T    |               ^
 T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@c989785e
+C checked_type_literal_006@c989785e
 A run main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T 43 |     a: Kvs = {"a" => n}
 T    |                      ^
 T    = help: build a Kvs from values known only when the program runs with `Kvs.option_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@dc1c416c
+C checked_type_literal_007@dc1c416c
 A run main.nomi
 E 1
 N 0
@@ -432,7 +432,7 @@ T 44 |     a: Few = xs
 T    |              ^^
 T    = help: Few is a new type, which nothing converts to; build one with `Few(...)` from a literal, or check a value with `Few.option_from(...)`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@e655f2fb
+C checked_type_literal_008@e655f2fb
 A run main.nomi
 E 1
 N 0
@@ -492,7 +492,7 @@ T 43 |     dbg Loud[n]
 T    |              ^
 T    = help: build a Loud from values known only when the program runs with `Loud.option_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`
 T
-C TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile@e77596c6
+C checked_type_literal_009@e77596c6
 A run main.nomi
 E 1
 N 0
@@ -552,7 +552,7 @@ T 43 |     dbg Path[n]
 T    |              ^
 T    = help: build a Path from values known only when the program runs with `Path.option_from(...)`, an `Option<Path>`, which checks `fn v -> Vector.length(v) < 3`
 T
-C TestCheckedTypeLiteral_LiteralsThatKeepTheRulesRun@b0a16bd8
+C checked_type_literal_010@b0a16bd8
 A run main.nomi
 E 0
 N 0
@@ -658,7 +658,7 @@ T Scores({"a" => 7})
 T Loud(["x", "y"])
 T Loud([1])
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@0074dbb5
+C checked_type_literal_011@0074dbb5
 A run main.nomi
 E 1
 N 0
@@ -717,7 +717,7 @@ T 42 |     dbg Path[1, 2, 3]
 T    |         ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Path.option_from(...)`, an `Option<Path>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@0b24c492
+C checked_type_literal_012@0b24c492
 A run main.nomi
 E 1
 N 0
@@ -777,7 +777,7 @@ T 42 |     a: Few = [1, 2, 3]
 T    |              ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@102aaf59
+C checked_type_literal_013@102aaf59
 A run main.nomi
 E 1
 N 0
@@ -837,7 +837,7 @@ T 42 |     a: Option<Few> = Some([1, 2, 3])
 T    |                           ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@124fa583
+C checked_type_literal_014@124fa583
 A run main.nomi
 E 1
 N 0
@@ -897,7 +897,7 @@ T 42 |     a: Tags = ["a", "b"]
 T    |               ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tags.option_from(...)`, an `Option<Tags>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@2ef686a0
+C checked_type_literal_015@2ef686a0
 A run main.nomi
 E 1
 N 0
@@ -956,7 +956,7 @@ T 42 |     dbg Scores{}
 T    |         ^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Scores.option_from(...)`, an `Option<Scores>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@38db6c2e
+C checked_type_literal_016@38db6c2e
 A run main.nomi
 E 1
 N 0
@@ -1016,7 +1016,7 @@ T 42 |     a: Path = [1, 2, 3]
 T    |               ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Path.option_from(...)`, an `Option<Path>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@3fc4da96
+C checked_type_literal_017@3fc4da96
 A run main.nomi
 E 1
 N 0
@@ -1075,7 +1075,7 @@ T 42 |     dbg Tags["a", "b"]
 T    |         ^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tags.option_from(...)`, an `Option<Tags>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@5454782d
+C checked_type_literal_018@5454782d
 A run main.nomi
 E 1
 N 0
@@ -1135,7 +1135,7 @@ T 42 |     a: Loud<Int> = []
 T    |                    ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Loud.option_from(...)`, an `Option<Loud<Int>>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@5968446a
+C checked_type_literal_019@5968446a
 A run main.nomi
 E 1
 N 0
@@ -1195,7 +1195,7 @@ T 42 |     a: List<Few> = [[1], [1, 2, 3]]
 T    |                          ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@5a8618fe
+C checked_type_literal_020@5a8618fe
 A run main.nomi
 E 1
 N 0
@@ -1254,7 +1254,7 @@ T 42 |     dbg Kvs{"a" => 1, "b" => 2}
 T    |         ^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Kvs.option_from(...)`, an `Option<Kvs>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@64008e99
+C checked_type_literal_021@64008e99
 A run main.nomi
 E 1
 N 0
@@ -1313,7 +1313,7 @@ T 42 |     dbg Both[]
 T    |         ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Both.option_from(...)`, an `Option<Both>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@75edb5ef
+C checked_type_literal_022@75edb5ef
 A run main.nomi
 E 1
 N 0
@@ -1373,7 +1373,7 @@ T 42 |     a: Two = [1]
 T    |              ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Two.option_from(...)`, an `Option<Two>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@975adbd6
+C checked_type_literal_023@975adbd6
 A run main.nomi
 E 1
 N 0
@@ -1433,7 +1433,7 @@ T 42 |     a: Kvs = {"a" => 1, "b" => 2}
 T    |              ^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Kvs.option_from(...)`, an `Option<Kvs>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@a00b72ef
+C checked_type_literal_024@a00b72ef
 A run main.nomi
 E 1
 N 0
@@ -1492,7 +1492,7 @@ T 42 |     dbg Filled{}
 T    |         ^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Filled.option_from(...)`, an `Option<Filled>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@a70c4fd2
+C checked_type_literal_025@a70c4fd2
 A run main.nomi
 E 1
 N 0
@@ -1552,7 +1552,7 @@ T 42 |     a: Ids = []
 T    |              ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@b4c834ea
+C checked_type_literal_026@b4c834ea
 A run main.nomi
 E 1
 N 0
@@ -1611,7 +1611,7 @@ T 42 |     dbg Two[1, 2, 3]
 T    |         ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Two.option_from(...)`, an `Option<Two>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@b6303a51
+C checked_type_literal_027@b6303a51
 A run main.nomi
 E 1
 N 0
@@ -1671,7 +1671,7 @@ T 42 |     a: Filled = {}
 T    |                 ^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Filled.option_from(...)`, an `Option<Filled>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@e0ea5531
+C checked_type_literal_028@e0ea5531
 A run main.nomi
 E 1
 N 0
@@ -1730,7 +1730,7 @@ T 42 |     dbg Ids[]
 T    |         ^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@e7cbad8f
+C checked_type_literal_029@e7cbad8f
 A run main.nomi
 E 1
 N 0
@@ -1789,7 +1789,7 @@ T 42 |     dbg Few[1, 2, 3]
 T    |         ^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule@edd5c36f
+C checked_type_literal_030@edd5c36f
 A run main.nomi
 E 1
 N 0

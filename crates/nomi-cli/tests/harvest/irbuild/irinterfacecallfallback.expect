@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestIRInterfaceCall_BesideAFunctionMapFieldRuns@305ff6ee
+C irinterfacecallfallback_001@305ff6ee
 A run main.nomi
 E 0
 N 0
@@ -39,7 +39,7 @@ S
 T token
 T Outer{p: [Point{x: 1}], hooks: {}}
 T
-C TestIRInterfaceCall_ErasedReceiverDispatches@a89800ed
+C irinterfacecallfallback_002@a89800ed
 A run main.nomi
 E 0
 N 0

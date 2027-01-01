@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestTap_BadOperandDoesNotCascade@1e2dc0b0
+C tap_stage_001@1e2dc0b0
 A check main.nomi
 E 1
 N 0
@@ -36,7 +36,7 @@ T   |
 T 6 |     v |> then 2
 T   |          ^^^^
 T
-C TestTap_CallIsNoName@1f9f8251
+C tap_stage_002@1f9f8251
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T 1 | x = 5 |> tap io.print(1)
 T   |          ^^^
 T   = help: write `tap io.print` to call it with the piped value, or a lambda such as `tap fn v -> io.print(v, ...)` to pass more arguments
 T
-C TestTap_Errors@0e32001c
+C tap_stage_003@0e32001c
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 1 | x = tap fn v -> v
 T   |     ^^^
 T
-C TestTap_Errors@17986af8
+C tap_stage_004@17986af8
 A check main.nomi
 E 1
 N 0
@@ -82,7 +82,7 @@ T   |
 T 1 | x = 5 |> tap 42
 T   |          ^^^
 T
-C TestTap_Errors@4b61c141
+C tap_stage_005@4b61c141
 A check main.nomi
 E 1
 N 0
@@ -97,7 +97,7 @@ T   |
 T 1 | x = 5 |> if tap fn v -> v {}
 T   |             ^^^
 T
-C TestTap_Errors@4d657279
+C tap_stage_006@4d657279
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T   |
 T 1 | tap = 1
 T   | ^^^
 T
-C TestTap_Errors@4d69654b
+C tap_stage_007@4d69654b
 A check main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T   |
 T 1 | x = 5 |> dbg tap fn v -> v
 T   |          ^^^
 T
-C TestTap_Errors@83472206
+C tap_stage_008@83472206
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T 1 | x = 5 |> must tap fn v -> v
 T   |          ^^^^
 T   = help: handle the failure inside the lambda, or use `|> must then fn v -> ...` to replace the value
 T
-C TestTap_Errors@88c70612
+C tap_stage_009@88c70612
 A check main.nomi
 E 1
 N 0
@@ -159,7 +159,7 @@ T 1 | x = 5 |> try tap f
 T   |          ^^^
 T   = help: handle the failure inside the lambda, or use `|> try then fn v -> ...` to replace the value
 T
-C TestTap_Errors@a62a9a3a
+C tap_stage_010@a62a9a3a
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T   |
 T 1 | x = 5 |> tap
 T   |          ^^^
 T
-C TestTap_FunctionNameInParentheses@715526be
+C tap_stage_011@715526be
 A check main.nomi
 E 1
 N 0
@@ -190,7 +190,7 @@ T   |
 T 1 | x = 5 |> tap concurrent
 T   |              ^^^^^^^^^^
 T
-C TestTap_FunctionNameInParentheses@b2744ac8
+C tap_stage_012@b2744ac8
 A check main.nomi
 E 1
 N 0
@@ -206,7 +206,7 @@ T 1 | x = 5 |> tap (f)(1)
 T   |          ^^^
 T   = help: write `tap f` to call it with the piped value, or a lambda such as `tap fn v -> f(v, ...)` to pass more arguments
 T
-C TestTap_FunctionNameInParentheses@df68d239
+C tap_stage_013@df68d239
 A check main.nomi
 E 1
 N 0
@@ -221,7 +221,7 @@ T   |
 T 1 | x = 5 |> tap (1)
 T   |          ^^^
 T
-C TestTap_FunctionNameInParentheses@f514fc60
+C tap_stage_014@f514fc60
 A check main.nomi
 E 1
 N 0

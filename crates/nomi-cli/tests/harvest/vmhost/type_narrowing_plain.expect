@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 2
 failing 0
-C TestTypeNarrowing_ABoolArmLeavesTheNameABool@26615b65
+C type_narrowing_plain_001@26615b65
 A test --all --timeout 0 bool_arm_test.nomi
 E 0
 N 2
@@ -33,7 +33,7 @@ T ok bool_arm_test.nomi :: t
 T ok bool_arm_test.nomi :: f
 T test result: ok. 2 passed, 0 failed
 T
-C TestTypeNarrowing_APlainVariantArmKeepsTheEnum@0ad50f3e
+C type_narrowing_plain_002@0ad50f3e
 A run main.nomi
 E 0
 N 0

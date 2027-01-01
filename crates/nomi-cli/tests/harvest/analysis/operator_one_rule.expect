@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 45
 declared-cases 0
 failing 0
-C TestOperatorForm_AnEmbeddedValueComparesAtItsEnum@064d01b0
+C operator_one_rule_001@064d01b0
 A check main.nomi
 E 0
 N 0
@@ -52,7 +52,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_InterfaceValueAndConcreteValueDispatch@45df0caa
+C operator_one_rule_002@45df0caa
 A check main.nomi
 E 1
 N 0
@@ -140,7 +140,7 @@ T 71 |     b < a
 T    |         ^
 T    = help: take a type parameter bounded by both: `fn f?<T>(a: T, b: Int) -> Bool where T: Equatable and Comparable`
 T
-C TestOperatorForm_InterfaceValueAndConcreteValueDispatch@6608af98
+C operator_one_rule_003@6608af98
 A check main.nomi
 E 0
 N 0
@@ -282,7 +282,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@02892c1f
+C operator_one_rule_004@02892c1f
 A check main.nomi
 E 0
 N 0
@@ -376,7 +376,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@0c6211dc
+C operator_one_rule_005@0c6211dc
 A check main.nomi
 E 0
 N 0
@@ -470,7 +470,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@0e3499e6
+C operator_one_rule_006@0e3499e6
 A check main.nomi
 E 0
 N 0
@@ -564,7 +564,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@1970fed5
+C operator_one_rule_007@1970fed5
 A check main.nomi
 E 0
 N 0
@@ -658,7 +658,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@1fb2d1bc
+C operator_one_rule_008@1fb2d1bc
 A check main.nomi
 E 0
 N 0
@@ -752,7 +752,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@2250e5ca
+C operator_one_rule_009@2250e5ca
 A check main.nomi
 E 0
 N 0
@@ -846,7 +846,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@2423ec55
+C operator_one_rule_010@2423ec55
 A check main.nomi
 E 0
 N 0
@@ -940,7 +940,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@2d3b1a34
+C operator_one_rule_011@2d3b1a34
 A check main.nomi
 E 0
 N 0
@@ -1034,7 +1034,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@347eed1a
+C operator_one_rule_012@347eed1a
 A check main.nomi
 E 0
 N 0
@@ -1128,7 +1128,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@355fe86c
+C operator_one_rule_013@355fe86c
 A check main.nomi
 E 0
 N 0
@@ -1222,7 +1222,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@37b58d1d
+C operator_one_rule_014@37b58d1d
 A check main.nomi
 E 0
 N 0
@@ -1316,7 +1316,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@4c99abd2
+C operator_one_rule_015@4c99abd2
 A check main.nomi
 E 0
 N 0
@@ -1410,7 +1410,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@4cc98a77
+C operator_one_rule_016@4cc98a77
 A check main.nomi
 E 0
 N 0
@@ -1504,7 +1504,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@54e123d1
+C operator_one_rule_017@54e123d1
 A check main.nomi
 E 0
 N 0
@@ -1598,7 +1598,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@550b4f60
+C operator_one_rule_018@550b4f60
 A check main.nomi
 E 0
 N 0
@@ -1692,7 +1692,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@5518bc1c
+C operator_one_rule_019@5518bc1c
 A check main.nomi
 E 0
 N 0
@@ -1786,7 +1786,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@5666db9c
+C operator_one_rule_020@5666db9c
 A check main.nomi
 E 0
 N 0
@@ -1880,7 +1880,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@5fd5c9b7
+C operator_one_rule_021@5fd5c9b7
 A check main.nomi
 E 0
 N 0
@@ -1974,7 +1974,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@611e9350
+C operator_one_rule_022@611e9350
 A check main.nomi
 E 0
 N 0
@@ -2068,7 +2068,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@64603a00
+C operator_one_rule_023@64603a00
 A check main.nomi
 E 0
 N 0
@@ -2162,7 +2162,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@65d16082
+C operator_one_rule_024@65d16082
 A check main.nomi
 E 0
 N 0
@@ -2256,7 +2256,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@67d0bb01
+C operator_one_rule_025@67d0bb01
 A check main.nomi
 E 0
 N 0
@@ -2350,7 +2350,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@79157178
+C operator_one_rule_026@79157178
 A check main.nomi
 E 0
 N 0
@@ -2444,7 +2444,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@86b526a0
+C operator_one_rule_027@86b526a0
 A check main.nomi
 E 0
 N 0
@@ -2538,7 +2538,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@91026ce9
+C operator_one_rule_028@91026ce9
 A check main.nomi
 E 0
 N 0
@@ -2632,7 +2632,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@a2f78b0d
+C operator_one_rule_029@a2f78b0d
 A check main.nomi
 E 0
 N 0
@@ -2726,7 +2726,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@a793110a
+C operator_one_rule_030@a793110a
 A check main.nomi
 E 0
 N 0
@@ -2820,7 +2820,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@acd55768
+C operator_one_rule_031@acd55768
 A check main.nomi
 E 0
 N 0
@@ -2914,7 +2914,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@b3eb33f9
+C operator_one_rule_032@b3eb33f9
 A check main.nomi
 E 0
 N 0
@@ -3008,7 +3008,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@b469dea7
+C operator_one_rule_033@b469dea7
 A check main.nomi
 E 0
 N 0
@@ -3102,7 +3102,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@b5f96595
+C operator_one_rule_034@b5f96595
 A check main.nomi
 E 0
 N 0
@@ -3196,7 +3196,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@b8604e31
+C operator_one_rule_035@b8604e31
 A check main.nomi
 E 0
 N 0
@@ -3290,7 +3290,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@bd0a2abc
+C operator_one_rule_036@bd0a2abc
 A check main.nomi
 E 0
 N 0
@@ -3384,7 +3384,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@c8da174c
+C operator_one_rule_037@c8da174c
 A check main.nomi
 E 0
 N 0
@@ -3478,7 +3478,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@c961cd29
+C operator_one_rule_038@c961cd29
 A check main.nomi
 E 0
 N 0
@@ -3572,7 +3572,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@d632f046
+C operator_one_rule_039@d632f046
 A check main.nomi
 E 0
 N 0
@@ -3666,7 +3666,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@d6962776
+C operator_one_rule_040@d6962776
 A check main.nomi
 E 0
 N 0
@@ -3760,7 +3760,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@dbeca14c
+C operator_one_rule_041@dbeca14c
 A check main.nomi
 E 0
 N 0
@@ -3854,7 +3854,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@dfd8ce0b
+C operator_one_rule_042@dfd8ce0b
 A check main.nomi
 E 0
 N 0
@@ -3948,7 +3948,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@e0168f3f
+C operator_one_rule_043@e0168f3f
 A check main.nomi
 E 0
 N 0
@@ -4042,7 +4042,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@e6b03e85
+C operator_one_rule_044@e6b03e85
 A check main.nomi
 E 0
 N 0
@@ -4136,7 +4136,7 @@ S
 S
 T ok main.nomi
 T
-C TestOperatorForm_OneRuleWhereverAsked@f4c2d60c
+C operator_one_rule_045@f4c2d60c
 A check main.nomi
 E 0
 N 0

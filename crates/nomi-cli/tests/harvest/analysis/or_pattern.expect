@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestOrPattern_Accepts@7a87182c
+C or_pattern_001@7a87182c
 A check main.nomi
 E 0
 N 0
@@ -104,7 +104,7 @@ S
 S
 T ok main.nomi
 T
-C TestOrPattern_Errors@141d8d9c
+C or_pattern_002@141d8d9c
 A check main.nomi
 E 1
 N 0
@@ -152,7 +152,7 @@ T    |
 T 30 |         .A(k) or .B(k) when k -> k
 T    |                             ^
 T
-C TestOrPattern_Errors@2b4606a7
+C or_pattern_003@2b4606a7
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T    |
 T 30 |         (0, a) or (a, a) -> a
 T    |                       ^
 T
-C TestOrPattern_Errors@63d4eab4
+C or_pattern_004@63d4eab4
 A check main.nomi
 E 1
 N 0
@@ -248,7 +248,7 @@ T    |
 T 30 |         .Point or .Circle{r:} -> r
 T    |                           ^
 T
-C TestOrPattern_Errors@73e363f9
+C or_pattern_005@73e363f9
 A check main.nomi
 E 1
 N 0
@@ -296,7 +296,7 @@ T    |
 T 29 |     .A(k) or .B(k) = t else
 T    |                        ^^^^
 T
-C TestOrPattern_Errors@778e7789
+C or_pattern_006@778e7789
 A check main.nomi
 E 1
 N 0
@@ -341,7 +341,7 @@ T    |
 T 28 | fn f(.Red or .Green: Color) -> Int
 T    |      ^
 T
-C TestOrPattern_Errors@9aa3e951
+C or_pattern_007@9aa3e951
 A check main.nomi
 E 1
 N 0
@@ -387,7 +387,7 @@ T    |
 T 29 |     .Red or .Green = c
 T    |     ^
 T
-C TestOrPattern_Errors@ae4a9b76
+C or_pattern_008@ae4a9b76
 A check main.nomi
 E 1
 N 0
@@ -436,7 +436,7 @@ T 29 |     case m
 T    |     ^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestOrPattern_Errors@aff368a7
+C or_pattern_009@aff368a7
 A check main.nomi
 E 1
 N 0
@@ -484,7 +484,7 @@ T 29 |     case c
 T    |     ^^^^^^
 T    = help: add an arm for each missing variant, or a `_` arm
 T
-C TestOrPattern_Errors@b981a822
+C or_pattern_010@b981a822
 A check main.nomi
 E 1
 N 0
@@ -533,7 +533,7 @@ T    |
 T 30 |         .N(v) or .S(v) -> case v
 T    |                     ^
 T
-C TestOrPattern_Errors@fc015068
+C or_pattern_011@fc015068
 A check main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T    |
 T 30 |         .Circle{r:} or .Point -> r
 T    |                        ^^^^^^
 T
-C TestOrPattern_NameHasItsType@6fcf50ef
+C or_pattern_012@6fcf50ef
 A check main.nomi
 E 0
 N 0
@@ -624,7 +624,7 @@ S
 S
 T ok main.nomi
 T
-C TestOrPattern_UnusedNameReportedOnce@f341f390
+C or_pattern_013@f341f390
 A check main.nomi
 E 1
 N 0

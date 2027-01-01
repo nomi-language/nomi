@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestImplBlock_CorrectSignatures_NoError@47329ddc
+C impl_block_conformance_001@47329ddc
 A check main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_DestructuredParamNameFree_Allowed@b6b715b4
+C impl_block_conformance_002@b6b715b4
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T   |
 T 6 | pub type counter Int end
 T   |          ^^^^^^^
 T
-C TestImplBlock_ExternReturnTypeMismatch_Rejected@e0f7ba27
+C impl_block_conformance_003@e0f7ba27
 A check main.nomi
 E 1
 N 0
@@ -94,7 +94,7 @@ T 10 |     host fn speak(d: Dog) -> Int
 T    |             ^^^^^
 T    = help: interface 'Speech' requires `fn speak(value: Dog) -> String`
 T
-C TestImplBlock_FnParamTypeMismatch_Rejected@64efcd2c
+C impl_block_conformance_004@64efcd2c
 A check main.nomi
 E 1
 N 0
@@ -122,7 +122,7 @@ T 10 |     fn greet(_b: Bot, _name: Int) -> String
 T    |        ^^^^^
 T    = help: interface 'Greeter' requires `fn greet(value: Bot, name: String) -> String`
 T
-C TestImplBlock_FnReturnTypeMismatch_Rejected@a01b8e5c
+C impl_block_conformance_005@a01b8e5c
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T 10 |     fn speak(_d: Dog) -> Int
 T    |        ^^^^^
 T    = help: interface 'Speech' requires `fn speak(value: Dog) -> String`
 T
-C TestImplBlock_OverridesFinalDefault_Rejected@77f36ac8
+C impl_block_conformance_006@77f36ac8
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T    |
 T 12 |     fn greet(_b: Bot) -> String
 T    |        ^^^^^
 T
-C TestImplBlock_OverridesOpenDefault_Allowed@73e352ab
+C impl_block_conformance_007@73e352ab
 A check main.nomi
 E 0
 N 0
@@ -203,7 +203,7 @@ S end
 S
 T ok main.nomi
 T
-C TestImplBlock_ParamNameMismatch_Rejected@f7f05960
+C impl_block_conformance_008@f7f05960
 A check main.nomi
 E 1
 N 0
@@ -238,7 +238,7 @@ T   |
 T 5 | pub struct counter
 T   |            ^^^^^^^
 T
-C TestImplBlock_SelfParamNameFree_Allowed@088621a3
+C impl_block_conformance_009@088621a3
 A check main.nomi
 E 1
 N 0

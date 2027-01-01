@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@18cb67e1
+C equality_iter_operand_001@18cb67e1
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@3016a344
+C equality_iter_operand_002@3016a344
 A check main.nomi
 E 0
 N 0
@@ -42,7 +42,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@303bec07
+C equality_iter_operand_003@303bec07
 A check main.nomi
 E 1
 N 0
@@ -65,7 +65,7 @@ T   |
 T 7 |     dbg Iter.map(list, double) == Iter.map(list, double)
 T   |                                ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@8202d812
+C equality_iter_operand_004@8202d812
 A check main.nomi
 E 1
 N 0
@@ -88,7 +88,7 @@ T   |
 T 7 |     dbg list != Iter.map(list, double)
 T   |              ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@87ae4eed
+C equality_iter_operand_005@87ae4eed
 A check main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T   |
 T 7 |     assert list == Iter.map(list, double)
 T   |                 ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@8973d462
+C equality_iter_operand_006@8973d462
 A check main.nomi
 E 1
 N 0
@@ -134,7 +134,7 @@ T   |
 T 7 |     dbg list == Iter.map(list, double)
 T   |              ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@8a65eb34
+C equality_iter_operand_007@8a65eb34
 A check main.nomi
 E 0
 N 0
@@ -152,7 +152,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@c5902777
+C equality_iter_operand_008@c5902777
 A check main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@c68a3533
+C equality_iter_operand_009@c68a3533
 A check main.nomi
 E 1
 N 0
@@ -193,7 +193,7 @@ T   |
 T 7 |     dbg Iter.map(list, double) == list
 T   |                                ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@c922a47f
+C equality_iter_operand_010@c922a47f
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T   |
 T 7 |     dbg (1, list) == (1, Iter.map(list, double))
 T   |                   ^^
 T
-C TestEquality_AnIterOperandIsRejectedOnEitherSide@d7f55c81
+C equality_iter_operand_011@d7f55c81
 A check main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_CollectionNeighborsOfAnIter@5546e34c
+C equality_iter_operand_012@5546e34c
 A check main.nomi
 E 1
 N 0
@@ -256,7 +256,7 @@ T   |
 T 6 |     dbg list == Vector[1, 2]
 T   |              ^^
 T
-C TestEquality_CollectionNeighborsOfAnIter@cc33659a
+C equality_iter_operand_013@cc33659a
 A check main.nomi
 E 0
 N 0
@@ -273,7 +273,7 @@ S
 S
 T ok main.nomi
 T
-C TestEquality_CollectionNeighborsOfAnIter@d4716897
+C equality_iter_operand_014@d4716897
 A check main.nomi
 E 1
 N 0
@@ -295,7 +295,7 @@ T   |
 T 6 |     dbg Set[1, 2] == list
 T   |                   ^^
 T
-C TestEquality_CollectionNeighborsOfAnIter@f5ce28f6
+C equality_iter_operand_015@f5ce28f6
 A check main.nomi
 E 0
 N 0

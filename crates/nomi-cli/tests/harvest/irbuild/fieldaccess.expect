@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestFieldRead_OffAnUnwrapOrATry@e703d8d1
+C fieldaccess_001@e703d8d1
 A run entry.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ T 3
 T 8
 T 2
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@6cf92023
+C fieldaccess_002@6cf92023
 A check main.nomi
 E 1
 N 0
@@ -60,7 +60,7 @@ T 2 |   d.name
 T   |     ^^^^
 T   = help: an interface declares functions only; declare `fn name(value: self) -> ...` in 'Display' and call `Display.name(value)`
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@7710980e
+C fieldaccess_003@7710980e
 A check main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T   |
 T 8 |   w.r
 T   |     ^
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@99d5953f
+C fieldaccess_004@99d5953f
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T 2 |   x.name
 T   |     ^^^^
 T   = help: a type parameter has no fields; declare `fn name(value: self) -> ...` in its bound and call `T.name(value)`
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@a70e257a
+C fieldaccess_005@a70e257a
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T   |
 T 4 |   m.n
 T   |     ^
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@a7e6ad8e
+C fieldaccess_006@a7e6ad8e
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T   |
 T 2 |   n.x
 T   |     ^
 T
-C TestFieldRead_TheCheckerWallsOffThreeBackstops@e462d790
+C fieldaccess_007@e462d790
 A check main.nomi
 E 1
 N 0

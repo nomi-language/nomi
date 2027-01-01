@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestAsPattern_NameMustBeABindingName@37a3e043
+C as_pattern_001@37a3e043
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T   |
 T 2 |     Ok(x) as Big -> 0
 T   |           ^^
 T
-C TestAsPattern_NameMustBeABindingName@a1ef2f24
+C as_pattern_002@a1ef2f24
 A check main.nomi
 E 1
 N 0
@@ -40,7 +40,7 @@ T   |
 T 2 |     Ok(x) as (r) -> 0
 T   |           ^^
 T
-C TestAsPattern_NameMustBeABindingName@bdce6fd3
+C as_pattern_003@bdce6fd3
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |
 T 2 |     Ok(x) as _ -> 0
 T   |           ^^
 T
-C TestAsPattern_NameMustBeABindingName@f3c2222c
+C as_pattern_004@f3c2222c
 A check main.nomi
 E 1
 N 0
@@ -74,7 +74,7 @@ T   |
 T 2 |     Ok(x) as -> 0
 T   |           ^^
 T
-C TestAsPattern_StatementAndParameterPositions@0cb1fb42
+C as_pattern_005@0cb1fb42
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T   |
 T 2 |     assert Some(n) as m = find()
 T   |                           ^^^^
 T
-C TestAsPattern_StatementAndParameterPositions@5d2c0ff9
+C as_pattern_006@5d2c0ff9
 A check main.nomi
 E 1
 N 0

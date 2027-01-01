@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 24
 declared-cases 0
 failing 0
-C TestNouns_ACompleteProjectChecks@7f121c79
+C nouns_001@7f121c79
 A check main.nomi
 E 0
 N 0
@@ -65,7 +65,7 @@ S
 S
 T ok main.nomi
 T
-C TestNouns_AGenderedSourceLocaleIsRefused@ace0e6c9
+C nouns_002@ace0e6c9
 A check main.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T 1 | pub noun book `książka`
 T   |     ^^^^
 T   = help: declare nouns in a project whose `[i18n].source_locale` is a language without grammatical gender, such as English
 T
-C TestNouns_APartialLocaleMayLackANoun@2fb891bc
+C nouns_003@2fb891bc
 A check main.nomi
 E 0
 N 0
@@ -179,7 +179,7 @@ S
 S
 T ok main.nomi
 T
-C TestNouns_EachCheckRefuses@01499a21
+C nouns_004@01499a21
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T 15 | text = '''.input {$product :nomi:gender} .match $product feminine {{Twoja
 T    |                                                 ^^^^^^^^
 T    = help: a selector on a noun's gender has an arm for every gender the program's nouns have in Polish: `feminine`, `inanimate` and `neuter`
 T
-C TestNouns_EachCheckRefuses@0860fd2b
+C nouns_005@0860fd2b
 A check main.nomi
 E 1
 N 0
@@ -344,7 +344,7 @@ T 15 | text = '''.input {$product :nomi:gender} .match $product feminine {{Twoja
 T    |                                                                                                                                               ^^^^^^^^^^
 T    = help: a `Noun` is the value a `noun` declaration names, passed as a parameter typed `Noun`
 T
-C TestNouns_EachCheckRefuses@0c81c1e8
+C nouns_006@0c81c1e8
 A check main.nomi
 E 1
 N 0
@@ -410,7 +410,7 @@ T 10 | text = '''laptop'''
 T    | ^^^^
 T    = help: write its forms as `nominative = '''laptop'''` and the other cases phrases ask for
 T
-C TestNouns_EachCheckRefuses@1e1630e8
+C nouns_007@1e1630e8
 A check main.nomi
 E 1
 N 0
@@ -484,7 +484,7 @@ T 14 | source = '''Your {$product :nomi:noun} has shipped.'''
 T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: update the translation, then accept it with the quick fix or `nomi phrases accept pl has_shipped`
 T
-C TestNouns_EachCheckRefuses@2869c43c
+C nouns_008@2869c43c
 A check main.nomi
 E 1
 N 0
@@ -556,7 +556,7 @@ T 15 | text = '''.input {$product :nomi:gender} .match $product feminine {{Twoja
 T    |                                                 ^^^^^^^^
 T    = help: a selector on a noun's gender has an arm for every gender the program's nouns have in Polish: `feminine` and `inanimate`
 T
-C TestNouns_EachCheckRefuses@2c1bc865
+C nouns_009@2c1bc865
 A check main.nomi
 E 1
 N 0
@@ -621,7 +621,7 @@ T 1 | pub noun book(n: Int) `.input {$count :integer} .match $count one {{book}}
 T   |          ^^^^
 T   = help: its forms read one value, `$count`, how many things the text names, which a phrase gives with `:nomi:noun count=...`
 T
-C TestNouns_EachCheckRefuses@41285971
+C nouns_010@41285971
 A check main.nomi
 E 1
 N 0
@@ -705,7 +705,7 @@ T 3 | gender = "neuter"
 T   | ^^^^^^^^^^^^^^^^^
 T   = help: remove the `gender`
 T
-C TestNouns_EachCheckRefuses@42f79519
+C nouns_011@42f79519
 A check main.nomi
 E 1
 N 0
@@ -769,7 +769,7 @@ T    |
 T 10 | nominative = '''.input {$count :integer} .match $count one {{laptop}} many {{laptopów}} * {{laptopa}}'''
 T    |                                                 ^^^^^^
 T
-C TestNouns_EachCheckRefuses@4b94b6c0
+C nouns_012@4b94b6c0
 A check main.nomi
 E 1
 N 0
@@ -846,7 +846,7 @@ T 15 | text = '''.input {$product :nomi:gender} .match $product feminine {{Twoja
 T    |                                                 ^^^^^^^^
 T    = help: a selector on a noun's gender has an arm for every gender the program's nouns have in Polish: `feminine`, `inanimate` and `personal`
 T
-C TestNouns_EachCheckRefuses@58f97102
+C nouns_013@58f97102
 A check main.nomi
 E 1
 N 0
@@ -920,7 +920,7 @@ T 18 | source = '''No {$product :nomi:noun count=2} left.'''
 T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: update the translation, then accept it with the quick fix or `nomi phrases accept pl sold_out`
 T
-C TestNouns_EachCheckRefuses@612362ee
+C nouns_014@612362ee
 A check main.nomi
 E 1
 N 0
@@ -984,7 +984,7 @@ T 1 | [book]
 T   | ^^^^^^
 T   = help: Polish nouns are `animate`, `inanimate`, `personal`, `feminine` or `neuter`: add `gender = "..."` with the one `book` is
 T
-C TestNouns_EachCheckRefuses@62bcc02b
+C nouns_015@62bcc02b
 A check main.nomi
 E 1
 N 0
@@ -1051,7 +1051,7 @@ T 9 | pub noun mug
 T   |          ^^^
 T   = help: write its English form in backticks, MessageFormat 2 over `$count`: `.input {$count :integer} .match $count one {{book}} * {{books}}`
 T
-C TestNouns_EachCheckRefuses@76a562c0
+C nouns_016@76a562c0
 A check main.nomi
 E 1
 N 0
@@ -1124,7 +1124,7 @@ T 1 | [book]
 T   | ^^^^^^
 T   = help: add `genitive = '''...'''` to `[book]`: every noun has each form a phrase in its locale asks for, since a phrase may be given any noun
 T
-C TestNouns_EachCheckRefuses@7ba1aaf5
+C nouns_017@7ba1aaf5
 A check main.nomi
 E 1
 N 0
@@ -1189,7 +1189,7 @@ T 3 | gender = "masculine"
 T   |          ^^^^^^^^^^^
 T   = help: Polish has `animate`, `inanimate`, `personal`, `feminine` and `neuter`
 T
-C TestNouns_EachCheckRefuses@8f379d3e
+C nouns_018@8f379d3e
 A check main.nomi
 E 1
 N 0
@@ -1249,7 +1249,7 @@ T   |          ^^^^^^
 T   = help: add `[laptop]` with its `source`, its `gender` and its `nominative` form to locales/pl/shop.toml
 T   = help: or list pl in `[i18n].partial_locales`, where a noun may be left untranslated
 T
-C TestNouns_EachCheckRefuses@95c698d2
+C nouns_019@95c698d2
 A check main.nomi
 E 1
 N 0
@@ -1314,7 +1314,7 @@ T 19 | text = '''Brak {$product :nomi:noun case=genetive count=5}.'''
 T    |                                          ^^^^^^^^
 T    = help: Polish has `nominative`, `genitive`, `dative`, `accusative`, `instrumental`, `vocative` and `locative`
 T
-C TestNouns_EachCheckRefuses@9d65b6b5
+C nouns_020@9d65b6b5
 A check main.nomi
 E 1
 N 0
@@ -1379,7 +1379,7 @@ T 7 |     io.print(Phrase.format(shop.has_shipped("The Pragmatic Programmer"), L
 T   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: a `Noun` is a `noun` declaration, whose gender and forms the compiler holds every phrase to; text known only at run time, such as a product's name from a database, has neither, so pass a declared noun (`shop.book`), or give the phrase a `String` parameter it writes as `{$name}`
 T
-C TestNouns_EachCheckRefuses@a0bfe40c
+C nouns_021@a0bfe40c
 A check main.nomi
 E 1
 N 0
@@ -1443,7 +1443,7 @@ T 7 | [laptop]
 T   | ^^^^^^^^
 T   = help: add `genitive = '''...'''` to `[laptop]`: every noun has each form a phrase in its locale asks for, since a phrase may be given any noun
 T
-C TestNouns_EachCheckRefuses@b26f5773
+C nouns_022@b26f5773
 A check main.nomi
 E 1
 N 0
@@ -1514,7 +1514,7 @@ T 7 | [laptop]
 T   | ^^^^^^^^
 T   = help: add `nominative = '''...'''` to `[laptop]`: every noun has each form a phrase in its locale asks for, since a phrase may be given any noun
 T
-C TestNouns_EachCheckRefuses@ceeab063
+C nouns_023@ceeab063
 A check main.nomi
 E 1
 N 0
@@ -1587,7 +1587,7 @@ T 2 | source = '''.input {$count :integer} .match $count one {{book}} * {{books}
 T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T   = help: update the translation, then accept it with the quick fix or `nomi phrases accept pl book`
 T
-C TestNouns_EachCheckRefuses@e90ae6e2
+C nouns_024@e90ae6e2
 A check main.nomi
 E 1
 N 0

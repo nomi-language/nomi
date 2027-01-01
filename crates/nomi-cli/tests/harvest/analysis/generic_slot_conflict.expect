@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 34
 declared-cases 0
 failing 0
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@0e3c7d62
+C generic_slot_conflict_001@0e3c7d62
 A check main.nomi
 E 0
 N 0
@@ -92,7 +92,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@16621b42
+C generic_slot_conflict_002@16621b42
 A check main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@267f945c
+C generic_slot_conflict_003@267f945c
 A check main.nomi
 E 0
 N 0
@@ -264,7 +264,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@2b40ffdc
+C generic_slot_conflict_004@2b40ffdc
 A check main.nomi
 E 0
 N 0
@@ -350,7 +350,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@3458fa2a
+C generic_slot_conflict_005@3458fa2a
 A check main.nomi
 E 0
 N 0
@@ -436,7 +436,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@3488cea2
+C generic_slot_conflict_006@3488cea2
 A check main.nomi
 E 1
 N 0
@@ -530,7 +530,7 @@ T 76 |     x = Generator.weighted([(-10.0, "bad")])
 T    |                              ^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeFloat.option_from(...)`, an `Option<NonNegativeFloat>`
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@453f525c
+C generic_slot_conflict_007@453f525c
 A check main.nomi
 E 0
 N 0
@@ -616,7 +616,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@520009b0
+C generic_slot_conflict_008@520009b0
 A check main.nomi
 E 0
 N 0
@@ -702,7 +702,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@6499dfb2
+C generic_slot_conflict_009@6499dfb2
 A check main.nomi
 E 0
 N 0
@@ -788,7 +788,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@6ece08b9
+C generic_slot_conflict_010@6ece08b9
 A check main.nomi
 E 0
 N 0
@@ -874,7 +874,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@7f5921f3
+C generic_slot_conflict_011@7f5921f3
 A check main.nomi
 E 0
 N 0
@@ -960,7 +960,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@84a018ed
+C generic_slot_conflict_012@84a018ed
 A check main.nomi
 E 0
 N 0
@@ -1046,7 +1046,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@9bec888d
+C generic_slot_conflict_013@9bec888d
 A check main.nomi
 E 0
 N 0
@@ -1132,7 +1132,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@9c1f6a57
+C generic_slot_conflict_014@9c1f6a57
 A check main.nomi
 E 0
 N 0
@@ -1218,7 +1218,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@b96c46ca
+C generic_slot_conflict_015@b96c46ca
 A check main.nomi
 E 0
 N 0
@@ -1304,7 +1304,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@c7a51b24
+C generic_slot_conflict_016@c7a51b24
 A check main.nomi
 E 0
 N 0
@@ -1390,7 +1390,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MatchingArgumentsAreAccepted@cf373fe4
+C generic_slot_conflict_017@cf373fe4
 A check main.nomi
 E 0
 N 0
@@ -1476,7 +1476,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@01cd79dd
+C generic_slot_conflict_018@01cd79dd
 A check main.nomi
 E 1
 N 0
@@ -1567,7 +1567,7 @@ T    |
 T 74 |     x = weight_vector([(1.0, "x"), (2.0, 1)])
 T    |                                    ^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@0474c926
+C generic_slot_conflict_019@0474c926
 A check main.nomi
 E 1
 N 0
@@ -1658,7 +1658,7 @@ T    |
 T 74 |     x = weight((1.0, "x", 2))
 T    |                ^^^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@05e7b290
+C generic_slot_conflict_020@05e7b290
 A check main.nomi
 E 1
 N 0
@@ -1749,7 +1749,7 @@ T    |
 T 74 |     x = result?(Ok(True))
 T    |                    ^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@0c515672
+C generic_slot_conflict_021@0c515672
 A check main.nomi
 E 1
 N 0
@@ -1842,7 +1842,7 @@ T    |
 T 76 |     x = Generator.weighted([(1.0, "ok"), (True, "x")])
 T    |                                           ^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@3ec46c2f
+C generic_slot_conflict_022@3ec46c2f
 A check main.nomi
 E 1
 N 0
@@ -1933,7 +1933,7 @@ T    |
 T 74 |     x = weight((True, "x"))
 T    |                ^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@48ae0016
+C generic_slot_conflict_023@48ae0016
 A check main.nomi
 E 1
 N 0
@@ -2024,7 +2024,7 @@ T    |
 T 74 |     x = nested(((True, "x"), 1))
 T    |                ^^^^^^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@5bd63975
+C generic_slot_conflict_024@5bd63975
 A check main.nomi
 E 1
 N 0
@@ -2115,7 +2115,7 @@ T    |
 T 74 |     x = option(Some(True), 1)
 T    |                     ^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@5ee5dad3
+C generic_slot_conflict_025@5ee5dad3
 A check main.nomi
 E 1
 N 0
@@ -2206,7 +2206,7 @@ T    |
 T 74 |     x = weight_set(Set[(1.0, "x"), (2.0, 1)])
 T    |                                    ^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@6c485c61
+C generic_slot_conflict_026@6c485c61
 A check main.nomi
 E 1
 N 0
@@ -2297,7 +2297,7 @@ T    |
 T 74 |     x = floats([True], 1)
 T    |                 ^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@6ce02f13
+C generic_slot_conflict_027@6ce02f13
 A check main.nomi
 E 1
 N 0
@@ -2388,7 +2388,7 @@ T    |
 T 74 |     x = rest([(True, "x")])
 T    |              ^^^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@9576b3c0
+C generic_slot_conflict_028@9576b3c0
 A check main.nomi
 E 1
 N 0
@@ -2479,7 +2479,7 @@ T    |
 T 74 |     x = weight_map({1.0 => "x", 2.0 => 1})
 T    |                                        ^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@9a07ea75
+C generic_slot_conflict_029@9a07ea75
 A check main.nomi
 E 1
 N 0
@@ -2570,7 +2570,7 @@ T    |
 T 74 |     x = record({w: True, t: 1})
 T    |                ^^^^^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@9f4e01dd
+C generic_slot_conflict_030@9f4e01dd
 A check main.nomi
 E 1
 N 0
@@ -2663,7 +2663,7 @@ T    |
 T 76 |     x = Generator.weighted([(True, "bad")])
 T    |                              ^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@c12268b4
+C generic_slot_conflict_031@c12268b4
 A check main.nomi
 E 1
 N 0
@@ -2754,7 +2754,7 @@ T    |
 T 74 |     x = weights([(1.0, "x"), (2.0, 1)])
 T    |                              ^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@c787040e
+C generic_slot_conflict_032@c787040e
 A check main.nomi
 E 1
 N 0
@@ -2845,7 +2845,7 @@ T    |
 T 74 |     x = first((Size{w: 1}, "x"))
 T    |               ^^^^^^^^^^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@ce7fb200
+C generic_slot_conflict_033@ce7fb200
 A check main.nomi
 E 1
 N 0
@@ -2936,7 +2936,7 @@ T    |
 T 74 |     x = first((1, "x"))
 T    |               ^^^^^^^^
 T
-C TestGenericSlotConflict_MismatchIsRejectedAtTheArgument@dbd11ae9
+C generic_slot_conflict_034@dbd11ae9
 A check main.nomi
 E 1
 N 0

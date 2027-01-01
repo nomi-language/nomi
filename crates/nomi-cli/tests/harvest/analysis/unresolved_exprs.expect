@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestUnresolvedExprs_APipeIntoALocalFunctionValueIsTyped@c28ae5bc
+C unresolved_exprs_001@c28ae5bc
 A check main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnresolvedExprs_APipedStructCallFormIsTyped@2c7d4007
+C unresolved_exprs_002@2c7d4007
 A check main.nomi
 E 0
 N 0
@@ -50,7 +50,7 @@ S
 S
 T ok main.nomi
 T
-C TestUnresolvedExprs_AWellTypedFileReportsNothing@fef3b1b0
+C unresolved_exprs_003@fef3b1b0
 A check main.nomi
 E 0
 N 0

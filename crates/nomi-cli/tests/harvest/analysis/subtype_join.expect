@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 35
 declared-cases 0
 failing 0
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@44fe038d
+C subtype_join_001@44fe038d
 A check main.nomi
 E 1
 N 0
@@ -58,7 +58,7 @@ T 28 |     _ = (apply(count, i), nz)
 T    |                       ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@4ddeeb62
+C subtype_join_002@4ddeeb62
 A check main.nomi
 E 1
 N 0
@@ -104,7 +104,7 @@ T    |
 T 29 |     v = if c then nn else s
 T    |                           ^
 T
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@bed831ac
+C subtype_join_003@bed831ac
 A check main.nomi
 E 1
 N 0
@@ -149,7 +149,7 @@ T 28 |     _ = (both(i), nn, nz)
 T    |               ^
 T    = help: Both is a subtype of NonNegativeInt and NonZeroInt; check the value with `Both.option_from(...)`, which is `Some` when it is each of NonNegativeInt and NonZeroInt, and `None` when not
 T
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@c76a1b20
+C subtype_join_004@c76a1b20
 A check main.nomi
 E 1
 N 0
@@ -194,7 +194,7 @@ T 28 |     _ = (nonzero(if c then nn else nz), i)
 T    |                  ^^^^^^^^^^^^^^^^^^^^
 T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
 T
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@f1e42b02
+C subtype_join_005@f1e42b02
 A check main.nomi
 E 1
 N 0
@@ -240,7 +240,7 @@ T 28 |     n: NonNegativeInt = if c then nn else i
 T    |                         ^^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestSubtypeJoin_NoNearerThanTheSharedAncestor@fba24b50
+C subtype_join_006@fba24b50
 A check main.nomi
 E 1
 N 0
@@ -286,7 +286,7 @@ T 29 |     _ = (count(j), nz)
 T    |                ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@0573cfcb
+C subtype_join_007@0573cfcb
 A check main.nomi
 E 0
 N 0
@@ -301,7 +301,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@148561a4
+C subtype_join_008@148561a4
 A check main.nomi
 E 1
 N 0
@@ -321,7 +321,7 @@ T 2 |     xs = [1, 2, 3]
 T   |     ^^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@1b7cda38
+C subtype_join_009@1b7cda38
 A check main.nomi
 E 0
 N 0
@@ -335,7 +335,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@4a5e7374
+C subtype_join_010@4a5e7374
 A check main.nomi
 E 0
 N 0
@@ -349,7 +349,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@4b1f55ea
+C subtype_join_011@4b1f55ea
 A check main.nomi
 E 0
 N 0
@@ -363,7 +363,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@4fba4a81
+C subtype_join_012@4fba4a81
 A check main.nomi
 E 0
 N 0
@@ -378,7 +378,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@6823386a
+C subtype_join_013@6823386a
 A check main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@7cc92755
+C subtype_join_014@7cc92755
 A check main.nomi
 E 0
 N 0
@@ -406,7 +406,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@af50be6e
+C subtype_join_015@af50be6e
 A check main.nomi
 E 0
 N 0
@@ -420,7 +420,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_StdCountsAreNonNegative@d1027d62
+C subtype_join_016@d1027d62
 A check main.nomi
 E 0
 N 0
@@ -435,7 +435,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@073a4d46
+C subtype_join_017@073a4d46
 A check main.nomi
 E 1
 N 0
@@ -505,7 +505,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@0c48d57d
+C subtype_join_018@0c48d57d
 A check main.nomi
 E 1
 N 0
@@ -578,7 +578,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@106bd5c9
+C subtype_join_019@106bd5c9
 A check main.nomi
 E 1
 N 0
@@ -654,7 +654,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@12e96b85
+C subtype_join_020@12e96b85
 A check main.nomi
 E 1
 N 0
@@ -724,7 +724,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@1b7332b8
+C subtype_join_021@1b7332b8
 A check main.nomi
 E 1
 N 0
@@ -787,7 +787,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@1db7683c
+C subtype_join_022@1db7683c
 A check main.nomi
 E 1
 N 0
@@ -843,7 +843,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@3bf58ae6
+C subtype_join_023@3bf58ae6
 A check main.nomi
 E 1
 N 0
@@ -899,7 +899,7 @@ T 36 |     nn: NonNegativeInt = 1
 T    |     ^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@3de0f4ca
+C subtype_join_024@3de0f4ca
 A check main.nomi
 E 1
 N 0
@@ -970,7 +970,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@3df1a880
+C subtype_join_025@3df1a880
 A check main.nomi
 E 1
 N 0
@@ -1041,7 +1041,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@4f45e3ca
+C subtype_join_026@4f45e3ca
 A check main.nomi
 E 1
 N 0
@@ -1118,7 +1118,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@5269d51f
+C subtype_join_027@5269d51f
 A check main.nomi
 E 1
 N 0
@@ -1181,7 +1181,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@5bee38a8
+C subtype_join_028@5bee38a8
 A check main.nomi
 E 1
 N 0
@@ -1237,7 +1237,7 @@ T 36 |     nn: NonNegativeInt = 1
 T    |     ^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@6ab3a393
+C subtype_join_029@6ab3a393
 A check main.nomi
 E 1
 N 0
@@ -1308,7 +1308,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@aa4153c3
+C subtype_join_030@aa4153c3
 A check main.nomi
 E 1
 N 0
@@ -1385,7 +1385,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@b6747d95
+C subtype_join_031@b6747d95
 A check main.nomi
 E 1
 N 0
@@ -1449,7 +1449,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@ce7e160f
+C subtype_join_032@ce7e160f
 A check main.nomi
 E 1
 N 0
@@ -1512,7 +1512,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@d7ea02f3
+C subtype_join_033@d7ea02f3
 A check main.nomi
 E 1
 N 0
@@ -1583,7 +1583,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@e9885390
+C subtype_join_034@e9885390
 A check main.nomi
 E 1
 N 0
@@ -1653,7 +1653,7 @@ T 38 |     p: PositiveInt = 2
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestSubtypeJoin_TheNearestSharedAncestor@fc8976dd
+C subtype_join_035@fc8976dd
 A check main.nomi
 E 1
 N 0

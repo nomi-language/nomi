@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestIRNestedPattern_FloatFieldSubPatternRuns@95801db8
+C irnestedpattern_001@95801db8
 A run main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ T 0
 T 0
 T -1
 T
-C TestIRNestedPattern_HandleFieldsInStructsAndVariants@ec439acb
+C irnestedpattern_002@ec439acb
 A run main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T 12
 T
-C TestIRNestedPattern_SelfCarryingHandlesRun@46266c9c
+C irnestedpattern_003@46266c9c
 A run main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S
 T 2
 T 1
 T
-C TestIRNestedPattern_SelfCarryingHandlesRun@c40b0d30
+C irnestedpattern_004@c40b0d30
 A run main.nomi
 E 0
 N 0
@@ -186,7 +186,7 @@ S
 T 2
 T 1
 T
-C TestIRNestedPattern_SpawnOverACalledAppScope@22b4ba6c
+C irnestedpattern_005@22b4ba6c
 A run main.nomi
 E 0
 N 0
@@ -218,7 +218,7 @@ S
 S
 T ran
 T
-C TestIRNestedPattern_SpawnOverAMultilineCalledScope@fcf5ceeb
+C irnestedpattern_006@fcf5ceeb
 A run main.nomi
 E 0
 N 0
@@ -266,7 +266,7 @@ S
 S
 T done
 T
-C TestIRNestedPattern_VariantInsidePreludePayload@5d8c73b8
+C irnestedpattern_007@5d8c73b8
 A run main.nomi
 E 0
 N 0

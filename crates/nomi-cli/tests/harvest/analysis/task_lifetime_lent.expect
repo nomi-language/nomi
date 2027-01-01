@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestTaskLifetime_AFunctionLentAScopeAnswersResults@0fec9035
+C task_lifetime_lent_001@0fec9035
 A check main.nomi
 E 0
 N 0
@@ -60,7 +60,7 @@ S
 S
 T ok main.nomi
 T
-C TestTaskLifetime_AFunctionLentAScopeAnswersResults@6a2542d5
+C task_lifetime_lent_002@6a2542d5
 A check main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ S
 S
 T ok main.nomi
 T
-C TestTaskLifetime_AFunctionLentAScopeAnswersResults@c4600c55
+C task_lifetime_lent_003@c4600c55
 A check main.nomi
 E 0
 N 0
@@ -171,7 +171,7 @@ S
 S
 T ok main.nomi
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@24687b13
+C task_lifetime_lent_004@24687b13
 A check main.nomi
 E 1
 N 0
@@ -227,7 +227,7 @@ T 39 |     _ = Task.outcome(Runner.within(Plain{}, start))
 T    |                             ^^^^^^
 T    = help: await the task inside that function and return its result
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@273fdcdd
+C task_lifetime_lent_005@273fdcdd
 A check main.nomi
 E 1
 N 0
@@ -282,7 +282,7 @@ T    |
 T 39 |     _ = Task.outcome(group(fn s -> Task.spawn(s, fn -> 1)))
 T    |                                              ^
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@57ccf181
+C task_lifetime_lent_006@57ccf181
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T    |
 T 39 |     _ = Iter.map(group(fn s -> [start(s)]), Task.await)
 T    |                                ^
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@80eb5c22
+C task_lifetime_lent_007@80eb5c22
 A check main.nomi
 E 1
 N 0
@@ -394,7 +394,7 @@ T    |
 T 40 |         return Some(start(s))
 T    |                    ^
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@84ce0572
+C task_lifetime_lent_008@84ce0572
 A check main.nomi
 E 1
 N 0
@@ -450,7 +450,7 @@ T 39 |     _ = Task.outcome(go(Job{run: start}))
 T    |                      ^^
 T    = help: await the task inside that function and return its result
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@8c83ccb4
+C task_lifetime_lent_009@8c83ccb4
 A check main.nomi
 E 1
 N 0
@@ -506,7 +506,7 @@ T 39 |     _ = Task.outcome(Plain.within(Plain{}, start))
 T    |                            ^^^^^^
 T    = help: await the task inside that function and return its result
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@9654841a
+C task_lifetime_lent_010@9654841a
 A check main.nomi
 E 1
 N 0
@@ -561,7 +561,7 @@ T    |
 T 39 |     _ = group(fn s -> s)
 T    |                       ^
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@a4bcd313
+C task_lifetime_lent_011@a4bcd313
 A check main.nomi
 E 1
 N 0
@@ -617,7 +617,7 @@ T 39 |     _ = Task.outcome(group(start))
 T    |                      ^^^^^
 T    = help: await the task inside that function and return its result
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@e25e95d1
+C task_lifetime_lent_012@e25e95d1
 A check main.nomi
 E 1
 N 0
@@ -673,7 +673,7 @@ T 39 |     _ = [start] |> Iter.map(group) |> Iter.map(Task.await) |> Iter.to_lis
 T    |                             ^^^^^
 T    = help: await the task inside that function and return its result
 T
-C TestTaskLifetime_NothingLeavesAFunctionLentAScope@f2e84df9
+C task_lifetime_lent_013@f2e84df9
 A check main.nomi
 E 1
 N 0

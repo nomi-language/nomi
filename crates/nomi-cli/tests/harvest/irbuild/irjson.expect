@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestIRJSON_DecodedValueAndDebug@84da8822
+C irjson_001@84da8822
 A run main.nomi
 E 0
 N 0
@@ -32,7 +32,7 @@ S
 S
 T dbg line 14: shape = {"items":[1,{"ok":true},null,2.5]}
 T
-C TestIRJSON_DerivedFieldsOfGenericInstances@f3b3b745
+C irjson_002@f3b3b745
 A run main.nomi
 E 0
 N 0
@@ -112,7 +112,7 @@ S
 T dbg line 66: p = Profile{bio: Null, age: Given(4), tags: [Given("x"), Null], span: Pair{left: 1, right: 2}, names: Pair{left: Given("l"), right: Null}}
 T dbg line 67: Json.encode(ToJson.to_json(p)) = "{\"bio\":null,\"age\":4,\"tags\":[\"x\",null],\"span\":[1,2],\"names\":[\"l\",null]}"
 T
-C TestIRJSON_DerivedFromJsonOnGenericTypes@fb2b2d1f
+C irjson_003@fb2b2d1f
 A run main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ T dbg line 26: text = "{\"a\":{\"Some\":\"x\"},\"b\":\"Nothing\"}"
 T dbg line 28: back = Pair{a: Some("x"), b: Nothing}
 T dbg line 30: o = Err(Json.ShapeError{path: [], expected: "Opt", got: "array"})
 T
-C TestIRJSON_DerivedMissingFieldOfAModuleQualifiedStdType@3941bcc6
+C irjson_004@3941bcc6
 A run main.nomi
 E 0
 N 0
@@ -183,7 +183,7 @@ S
 S
 T True
 T
-C TestIRJSON_EncodeDecodeRoundTrips@f68ee4fc
+C irjson_005@f68ee4fc
 A run main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ T dbg line 39: point_of("{\"x\": 1,") = "decode error at 1:9: unexpected end of 
 T dbg line 42: flag_text = "{\"label\":\"a \\\"quoted\\\" label\",\"ratio\":0.25,\"on\":true}"
 T dbg line 51: back = Flag{label: "a \"quoted\" label", ratio: 0.25, on: True}
 T
-C TestIRJSON_NestedPayloadPatternRetains@ed2c33b7
+C irjson_006@ed2c33b7
 A run main.nomi
 E 0
 N 0
@@ -279,7 +279,7 @@ S
 T 7
 T 0
 T
-C TestIRJSON_TourDeriveRoundTrip@6f724d64
+C irjson_007@6f724d64
 A run main.nomi
 E 0
 N 0
@@ -322,7 +322,7 @@ T   |> ToJson.to_json()
 T   |> Json.encode()
 T   = "{\"firstName\":\"Ada\",\"age\":36}"
 T
-C TestIRJSON_WrittenConstructors@d6fad061
+C irjson_008@d6fad061
 A run main.nomi
 E 0
 N 0

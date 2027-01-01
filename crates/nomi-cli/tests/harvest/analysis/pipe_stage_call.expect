@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 30
 declared-cases 0
 failing 0
-C TestPipeStage_BareNameIsRejected@0a3647e2
+C pipe_stage_call_001@0a3647e2
 A check main.nomi
 E 1
 N 0
@@ -42,7 +42,7 @@ T 18 |   x = 3 |> Int.to_string
 T    |            ^^^^^^^^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@0ae5b863
+C pipe_stage_call_002@0ae5b863
 A check main.nomi
 E 1
 N 0
@@ -78,7 +78,7 @@ T 18 |   x: Result<Int, String> = 3 |> Ok
 T    |                                 ^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@1a48af59
+C pipe_stage_call_003@1a48af59
 A check main.nomi
 E 1
 N 0
@@ -114,7 +114,7 @@ T 18 |   x = 3 |> 4
 T    |            ^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@20dd3b9b
+C pipe_stage_call_004@20dd3b9b
 A check main.nomi
 E 1
 N 0
@@ -150,7 +150,7 @@ T 18 |   x = 3 |> double
 T    |            ^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@3937aad3
+C pipe_stage_call_005@3937aad3
 A check main.nomi
 E 1
 N 0
@@ -186,7 +186,7 @@ T 18 |   x: Dir = 3 |> .North
 T    |                 ^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@633ffad2
+C pipe_stage_call_006@633ffad2
 A check main.nomi
 E 1
 N 0
@@ -222,7 +222,7 @@ T 18 |   x = 3 |> double |> Int.to_string()
 T    |            ^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@6fdef7b3
+C pipe_stage_call_007@6fdef7b3
 A check main.nomi
 E 1
 N 0
@@ -258,7 +258,7 @@ T 18 |   x = 3 |> (double)
 T    |            ^^^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@bee148c1
+C pipe_stage_call_008@bee148c1
 A check main.nomi
 E 1
 N 0
@@ -294,7 +294,7 @@ T 18 |   x = 3 |> Box.make
 T    |            ^^^^^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_BareNameIsRejected@dd220df4
+C pipe_stage_call_009@dd220df4
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T 18 |   x: Option<Int> = 3 |> Some
 T    |                         ^^^^
 T    = help: the pipe passes its value as the first argument of the call after `|>`; a name without parentheses is a function reference
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@0103558d
+C pipe_stage_call_010@0103558d
 A check main.nomi
 E 0
 N 0
@@ -361,7 +361,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@0cb069d8
+C pipe_stage_call_011@0cb069d8
 A check main.nomi
 E 0
 N 0
@@ -392,7 +392,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@15edcbc2
+C pipe_stage_call_012@15edcbc2
 A check main.nomi
 E 0
 N 0
@@ -423,7 +423,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@16be4084
+C pipe_stage_call_013@16be4084
 A check main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@1ca9691d
+C pipe_stage_call_014@1ca9691d
 A check main.nomi
 E 0
 N 0
@@ -487,7 +487,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@2cf9d446
+C pipe_stage_call_015@2cf9d446
 A check main.nomi
 E 0
 N 0
@@ -518,7 +518,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@3a715a76
+C pipe_stage_call_016@3a715a76
 A check main.nomi
 E 0
 N 0
@@ -549,7 +549,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@6498fba4
+C pipe_stage_call_017@6498fba4
 A check main.nomi
 E 0
 N 0
@@ -580,7 +580,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@6e6b76a5
+C pipe_stage_call_018@6e6b76a5
 A check main.nomi
 E 0
 N 0
@@ -614,7 +614,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@a4f9701f
+C pipe_stage_call_019@a4f9701f
 A check main.nomi
 E 0
 N 0
@@ -645,7 +645,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@c92cf396
+C pipe_stage_call_020@c92cf396
 A check main.nomi
 E 0
 N 0
@@ -676,7 +676,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_CallsLambdasAndKeywordsAreAccepted@f49d8a75
+C pipe_stage_call_021@f49d8a75
 A check main.nomi
 E 0
 N 0
@@ -707,7 +707,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_GroupedDbgIsRejected@ac47b8ea
+C pipe_stage_call_022@ac47b8ea
 A check main.nomi
 E 1
 N 0
@@ -743,7 +743,7 @@ T 18 |   x = 5 |> ((dbg double))
 T    |            ^^^^^^^^^^^^^^
 T    = help: write `|> dbg` to print the piped value and pass it on, or `dbg expr` as its own statement
 T
-C TestPipeStage_GroupedDbgIsRejected@e922c072
+C pipe_stage_call_023@e922c072
 A check main.nomi
 E 1
 N 0
@@ -779,7 +779,7 @@ T 18 |   x = 5 |> (dbg 1)
 T    |            ^^^^^^^
 T    = help: write `|> dbg` to print the piped value and pass it on, or `dbg expr` as its own statement
 T
-C TestPipeStage_IfConditionIsReportedAtThePipedValue@44729183
+C pipe_stage_call_024@44729183
 A check main.nomi
 E 1
 N 0
@@ -814,7 +814,7 @@ T    |
 T 18 |   x = 0 == if 1 then 1 else 0
 T    |               ^
 T
-C TestPipeStage_IfConditionIsReportedAtThePipedValue@4d2b6cf6
+C pipe_stage_call_025@4d2b6cf6
 A check main.nomi
 E 1
 N 0
@@ -849,7 +849,7 @@ T    |
 T 18 |   x = 0 == 1 |> if then 1 else 0
 T    |            ^
 T
-C TestPipeStage_InterfaceMethodHasTheDirectCallsType@d30c22c7
+C pipe_stage_call_026@d30c22c7
 A check main.nomi
 E 0
 N 0
@@ -866,7 +866,7 @@ S
 S
 T ok main.nomi
 T
-C TestPipeStage_LambdaIsRejected@063d05d9
+C pipe_stage_call_027@063d05d9
 A check main.nomi
 E 1
 N 0
@@ -902,7 +902,7 @@ T 18 |   x = 3 |> fn n -> n + 1 |> double()
 T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^
 T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
 T
-C TestPipeStage_LambdaIsRejected@1160cc91
+C pipe_stage_call_028@1160cc91
 A check main.nomi
 E 1
 N 0
@@ -938,7 +938,7 @@ T 18 |   x = 3 |> (fn n -> n + 1)
 T    |             ^^^^^^^^^^^^^
 T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
 T
-C TestPipeStage_LambdaIsRejected@2fb21725
+C pipe_stage_call_029@2fb21725
 A check main.nomi
 E 1
 N 0
@@ -974,7 +974,7 @@ T 18 |   x = 3 |> fn n -> n + 1
 T    |            ^^^^^^^^^^^^^
 T    = help: `then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step
 T
-C TestPipeStage_LambdaIsRejected@df8632c5
+C pipe_stage_call_030@df8632c5
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestWiden_AnInvariantArgumentConvertsNothing@136a6262
+C widening_invariant_001@136a6262
 A check main.nomi
 E 1
 N 0
@@ -48,7 +48,7 @@ T 25 |     _ = two(ri, rp)
 T    |                 ^^
 T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
 T
-C TestWiden_AnInvariantArgumentConvertsNothing@258b0c09
+C widening_invariant_002@258b0c09
 A check main.nomi
 E 1
 N 0
@@ -90,7 +90,7 @@ T 25 |     _ = hold(i, rp)
 T    |                 ^^
 T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
 T
-C TestWiden_AnInvariantArgumentConvertsNothing@5fe1ece5
+C widening_invariant_003@5fe1ece5
 A check main.nomi
 E 1
 N 0
@@ -132,7 +132,7 @@ T 25 |     _ = through(positive, ri)
 T    |                           ^^
 T    = help: ClosedRange<Int> does not convert to ClosedRange<PositiveInt>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<PositiveInt> from the value's parts
 T
-C TestWiden_AnInvariantArgumentConvertsNothing@d892e832
+C widening_invariant_004@d892e832
 A check main.nomi
 E 1
 N 0
@@ -174,7 +174,7 @@ T 25 |     _ = two(rp, ri)
 T    |                 ^^
 T    = help: ClosedRange<Int> does not convert to ClosedRange<PositiveInt>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<PositiveInt> from the value's parts
 T
-C TestWiden_AnInvariantArgumentConvertsNothing@dcb29d34
+C widening_invariant_005@dcb29d34
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T 25 |     _ = Int.clamp(i, rp)
 T    |                      ^^
 T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
 T
-C TestWiden_ToTheAncestorAnInvariantArgumentNames@2ece7cb2
+C widening_invariant_006@2ece7cb2
 A check main.nomi
 E 0
 N 0
@@ -252,7 +252,7 @@ S
 S
 T ok main.nomi
 T
-C TestWiden_ToTheAncestorAnInvariantArgumentNames@47cb65f7
+C widening_invariant_007@47cb65f7
 A check main.nomi
 E 0
 N 0
@@ -289,7 +289,7 @@ S
 S
 T ok main.nomi
 T
-C TestWiden_ToTheAncestorAnInvariantArgumentNames@7ab57cdf
+C widening_invariant_008@7ab57cdf
 A check main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ S
 S
 T ok main.nomi
 T
-C TestWiden_ToTheAncestorAnInvariantArgumentNames@eb8ab926
+C widening_invariant_009@eb8ab926
 A check main.nomi
 E 0
 N 0

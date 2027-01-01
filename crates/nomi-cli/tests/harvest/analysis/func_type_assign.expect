@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 29
 declared-cases 0
 failing 0
-C TestFuncTypeAssign_SoundIsAccepted@2aa5b85c
+C func_type_assign_001@2aa5b85c
 A check main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@2c8bba47
+C func_type_assign_002@2c8bba47
 A check main.nomi
 E 0
 N 0
@@ -155,7 +155,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@42dffd67
+C func_type_assign_003@42dffd67
 A check main.nomi
 E 0
 N 0
@@ -233,7 +233,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@62300389
+C func_type_assign_004@62300389
 A check main.nomi
 E 0
 N 0
@@ -308,7 +308,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@6aa027d7
+C func_type_assign_005@6aa027d7
 A check main.nomi
 E 0
 N 0
@@ -382,7 +382,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@806bab1c
+C func_type_assign_006@806bab1c
 A check main.nomi
 E 0
 N 0
@@ -456,7 +456,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@93fbc45a
+C func_type_assign_007@93fbc45a
 A check main.nomi
 E 0
 N 0
@@ -530,7 +530,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@99229f34
+C func_type_assign_008@99229f34
 A check main.nomi
 E 0
 N 0
@@ -605,7 +605,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@ab2fae64
+C func_type_assign_009@ab2fae64
 A check main.nomi
 E 0
 N 0
@@ -679,7 +679,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@b55d4f52
+C func_type_assign_010@b55d4f52
 A check main.nomi
 E 0
 N 0
@@ -754,7 +754,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@c76e24d3
+C func_type_assign_011@c76e24d3
 A check main.nomi
 E 0
 N 0
@@ -829,7 +829,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_SoundIsAccepted@e90f89d2
+C func_type_assign_012@e90f89d2
 A check main.nomi
 E 0
 N 0
@@ -904,7 +904,7 @@ S
 S
 T ok main.nomi
 T
-C TestFuncTypeAssign_UnsoundIsRejected@10ac198c
+C func_type_assign_013@10ac198c
 A check main.nomi
 E 1
 N 0
@@ -984,7 +984,7 @@ T    |
 T 63 |   fs: List<(Iter<Int>) -> Int> = [sum_list]
 T    |                                   ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@32c3627f
+C func_type_assign_014@32c3627f
 A check main.nomi
 E 1
 N 0
@@ -1063,7 +1063,7 @@ T    |
 T 63 |   _ = use_iter(sum_list)
 T    |                ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@38bb0fda
+C func_type_assign_015@38bb0fda
 A check main.nomi
 E 1
 N 0
@@ -1142,7 +1142,7 @@ T    |
 T 63 |   _ = higher(give_iter)
 T    |              ^^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@6fc27f63
+C func_type_assign_016@6fc27f63
 A check main.nomi
 E 1
 N 0
@@ -1222,7 +1222,7 @@ T    |
 T 63 |   h = Holder{f: sum_list}
 T    |                 ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@890e14bd
+C func_type_assign_017@890e14bd
 A check main.nomi
 E 1
 N 0
@@ -1302,7 +1302,7 @@ T    |
 T 63 |   f: (Iter<Int>) -> Int = sum_list
 T    |                           ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@9412e5d7
+C func_type_assign_018@9412e5d7
 A check main.nomi
 E 1
 N 0
@@ -1383,7 +1383,7 @@ T 63 |   l = [shown, float_str]
 T    |               ^^^^^^^^^
 T    = help: annotate the binding: `l: List<(Float) -> String> = ...`
 T
-C TestFuncTypeAssign_UnsoundIsRejected@94adb3e6
+C func_type_assign_019@94adb3e6
 A check main.nomi
 E 1
 N 0
@@ -1462,7 +1462,7 @@ T    |
 T 63 |   _ = use_display(float_str)
 T    |                   ^^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@b3497441
+C func_type_assign_020@b3497441
 A check main.nomi
 E 1
 N 0
@@ -1542,7 +1542,7 @@ T    |
 T 63 |   b: Box<(Display) -> String> = Box{v: float_str}
 T    |                                        ^^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@b8cd0e2e
+C func_type_assign_021@b8cd0e2e
 A check main.nomi
 E 1
 N 0
@@ -1622,7 +1622,7 @@ T    |
 T 63 |   c = pick(True, shown, float_str)
 T    |                         ^^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@bd1e6577
+C func_type_assign_022@bd1e6577
 A check main.nomi
 E 1
 N 0
@@ -1703,7 +1703,7 @@ T 63 |   c = pick(True, float_str, shown)
 T    |                             ^^^^^
 T    = help: a type parameter takes a function of exactly its type; pass a lambda of that type instead
 T
-C TestFuncTypeAssign_UnsoundIsRejected@bf41bc76
+C func_type_assign_023@bf41bc76
 A check main.nomi
 E 1
 N 0
@@ -1783,7 +1783,7 @@ T 63 |   _ = use_shape(r_of)
 T    |                 ^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestFuncTypeAssign_UnsoundIsRejected@bfe663c9
+C func_type_assign_024@bfe663c9
 A check main.nomi
 E 1
 N 0
@@ -1880,7 +1880,7 @@ T    |
 T 68 |     return sum_list
 T    |            ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@cd60f81d
+C func_type_assign_025@cd60f81d
 A check main.nomi
 E 1
 N 0
@@ -1961,7 +1961,7 @@ T 63 |   g = if True then shown else float_str
 T    |                               ^^^^^^^^^
 T    = help: annotate the binding: `g: (Float) -> String = ...`
 T
-C TestFuncTypeAssign_UnsoundIsRejected@f02857d8
+C func_type_assign_026@f02857d8
 A check main.nomi
 E 1
 N 0
@@ -2058,7 +2058,7 @@ T    |
 T 68 |     return sum_list
 T    |            ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@f0a09db4
+C func_type_assign_027@f0a09db4
 A check main.nomi
 E 1
 N 0
@@ -2137,7 +2137,7 @@ T    |
 T 63 |   _ = use_iter(f: sum_list)
 T    |                   ^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@f25599cb
+C func_type_assign_028@f25599cb
 A check main.nomi
 E 1
 N 0
@@ -2217,7 +2217,7 @@ T    |
 T 63 |   n: (Int) -> List<Int> = fn x: Int -> 0..x
 T    |                           ^^^^^^^^^^^^^^^^^
 T
-C TestFuncTypeAssign_UnsoundIsRejected@f4f21001
+C func_type_assign_029@f4f21001
 A check main.nomi
 E 1
 N 0

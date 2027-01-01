@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestNominalEquality_TwoModulesSameNameIsRefused@3129bbbe
+C nominal_equality_fence_001@3129bbbe
 A check main.nomi
 E 1
 N 0
@@ -52,7 +52,7 @@ T   |
 T 5 |   b = alpha.make() == beta.make()
 T   |                    ^^
 T
-C TestNominalEquality_TwoModulesSameNameIsRefused@7405afe6
+C nominal_equality_fence_002@7405afe6
 A check main.nomi
 E 1
 N 0

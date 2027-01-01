@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 18
 declared-cases 0
 failing 0
-C TestInfallible_ACallToANeverReturningFunctionStops@3bf60eeb
+C infallible_001@3bf60eeb
 A run main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:4: never
 T
-C TestInfallible_ACallToANeverReturningFunctionStops@46d0b88c
+C infallible_002@46d0b88c
 A run main.nomi
 E 1
 N 0
@@ -61,7 +61,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:13
 T
-C TestInfallible_ACallToANeverReturningFunctionStops@49d48b5d
+C infallible_003@49d48b5d
 A run main.nomi
 E 1
 N 0
@@ -87,7 +87,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:4: never
 T
-C TestInfallible_ACallToANeverReturningFunctionStops@88354e04
+C infallible_004@88354e04
 A run main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:4: never
 T
-C TestInfallible_ACallToANeverReturningFunctionStops@b9bfcae3
+C infallible_005@b9bfcae3
 A run main.nomi
 E 1
 N 0
@@ -139,7 +139,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:4: never
 T
-C TestInfallible_ACallToANeverReturningFunctionStops@fff6d03b
+C infallible_006@fff6d03b
 A run main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:4: never
 T
-C TestInfallible_ALiteralBesideAnOpenOkTakesItsType@92cee014
+C infallible_007@92cee014
 A run main.nomi
 E 0
 N 0
@@ -198,7 +198,7 @@ T Some(Ok(4))
 T 2
 T [Ok(3), Ok(4)]
 T
-C TestInfallible_AResultThatCannotFailRendersComparesAndHashes@4f68d0a7
+C infallible_008@4f68d0a7
 A run main.nomi
 E 0
 N 0
@@ -243,7 +243,7 @@ T 3
 T Ok(4)
 T Ok(6)
 T
-C TestInfallible_AValueHoldingATodoStopsAtTheTodo@596f0402
+C infallible_009@596f0402
 A run main.nomi
 E 1
 N 0
@@ -262,7 +262,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:5
 T
-C TestInfallible_AValueHoldingATodoStopsAtTheTodo@8e2fd04e
+C infallible_010@8e2fd04e
 A run main.nomi
 E 1
 N 0
@@ -281,7 +281,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:5
 T
-C TestInfallible_AValueHoldingATodoStopsAtTheTodo@95adbcd2
+C infallible_011@95adbcd2
 A run main.nomi
 E 1
 N 0
@@ -300,7 +300,7 @@ T before
 T --- stderr ---
 T todo reached at main.nomi:5
 T
-C TestInfallible_AnEnumWithAnInfalliblePayload@cc6df516
+C infallible_012@cc6df516
 A run main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ T Circle(2)
 T True
 T Some(1)
 T
-C TestInfallible_EmptyCollectionsOfItAreValues@03a76fe2
+C infallible_013@03a76fe2
 A run main.nomi
 E 0
 N 0
@@ -354,7 +354,7 @@ T []
 T None
 T 0
 T
-C TestInfallible_FunctionsOverItLowerAndAreNeverCalled@3eec9942
+C infallible_014@3eec9942
 A run main.nomi
 E 0
 N 0
@@ -393,7 +393,7 @@ S
 S
 T ok 3
 T
-C TestInfallible_ItsDisplayEquatableAndHashableImpls@c941ed1b
+C infallible_015@c941ed1b
 A run main.nomi
 E 0
 N 0
@@ -446,7 +446,7 @@ T Err(bad)
 T Some(1)
 T True
 T
-C TestInfallible_ItsImplFunctionsAreValues@a59b2130
+C infallible_016@a59b2130
 A run main.nomi
 E 0
 N 0
@@ -470,7 +470,7 @@ T []
 T []
 T 0
 T
-C TestInfallible_MainReturningAResultThatCannotFail@24cac6e5
+C infallible_017@24cac6e5
 A run main.nomi
 E 0
 N 0
@@ -486,7 +486,7 @@ S
 S
 T ran
 T
-C TestInfallible_UntakenNeverReturningCallsComplete@5f80c3ea
+C infallible_018@5f80c3ea
 A run main.nomi
 E 0
 N 0

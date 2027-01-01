@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 12
 failing 1
-C TestIRIterSort_StdElementTakesStdComparator@d92312bb
+C irtestbodyshapes_001@d92312bb
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 1
@@ -23,7 +23,7 @@ S
 T ok shapes_test.nomi :: std elements sort by std's comparator
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRNestedFn_IsAClosureBoundByName@a40c0eef
+C irtestbodyshapes_002@a40c0eef
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 2
@@ -64,7 +64,7 @@ T ok shapes_test.nomi :: a nested fn rebinds its parameter
 T ok shapes_test.nomi :: a nested fn captures and returns early
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRNestedFn_RecursionIsASelfCapture@9cdf0367
+C irtestbodyshapes_003@9cdf0367
 A run main.nomi
 E 0
 N 0
@@ -83,7 +83,7 @@ S
 S
 T 120
 T
-C TestIRNestedFn_RecursionRuns@62adee48
+C irtestbodyshapes_004@62adee48
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ T 120
 T 4
 T 100
 T
-C TestIRTestBody_RebindingBesideALambdaRuns@dda580cc
+C irtestbodyshapes_005@dda580cc
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 1
@@ -133,7 +133,7 @@ S
 T ok shapes_test.nomi :: a rebinding after a lambda
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRTestBody_StatementShapes@aba63a93
+C irtestbodyshapes_006@aba63a93
 A test --all --timeout 0 shapes_test.nomi
 E 1
 N 6
@@ -201,7 +201,7 @@ T ok shapes_test.nomi :: a block-valued binding
 T ok shapes_test.nomi :: a single-branch case
 T test result: FAILED. 4 passed, 2 failed
 T
-C TestIRTestBody_UnitIfAndStructListHead@88c91a9c
+C irtestbodyshapes_007@88c91a9c
 A test --all --timeout 0 shapes_test.nomi
 E 0
 N 2

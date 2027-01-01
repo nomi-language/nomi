@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestPatternVerdict_APatternWithAnErrorIsOneError@002af6d5
+C pattern_verdict_001@002af6d5
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T    |
 T 16 |     if Other{x:, y:} = p then x + y else 0
 T    |        ^^^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@0f62857d
+C pattern_verdict_002@0f62857d
 A check main.nomi
 E 1
 N 0
@@ -70,7 +70,7 @@ T    |
 T 16 |     if Tag(n) = i then n else 0
 T    |        ^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@23fc6e0b
+C pattern_verdict_003@23fc6e0b
 A check main.nomi
 E 1
 N 0
@@ -103,7 +103,7 @@ T    |
 T 16 |     {x:, z:} = p else return 0
 T    |     ^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@2cecd5d1
+C pattern_verdict_004@2cecd5d1
 A check main.nomi
 E 1
 N 0
@@ -136,7 +136,7 @@ T    |
 T 16 |     Tag(n) = i else return 0
 T    |     ^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@4ce373f1
+C pattern_verdict_005@4ce373f1
 A check main.nomi
 E 1
 N 0
@@ -168,7 +168,7 @@ T    |
 T 16 |     if (a, b, c) = t then a + b + c else 0
 T    |        ^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@77e605ef
+C pattern_verdict_006@77e605ef
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T    |
 T 16 |     if p is Other{x: _, y: _} then 1 else 0
 T    |             ^^^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@7f2d188d
+C pattern_verdict_007@7f2d188d
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T    |
 T 16 |     Other{x:, y:} = p
 T    |     ^^^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@8523503a
+C pattern_verdict_008@8523503a
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T    |
 T 16 |     Other{x: 1, y:} = p
 T    |     ^^^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@9092789c
+C pattern_verdict_009@9092789c
 A check main.nomi
 E 1
 N 0
@@ -298,7 +298,7 @@ T    |
 T 16 |     if Point{x:, z:} = p then x + z else 0
 T    |        ^^^^^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@b8feab9a
+C pattern_verdict_010@b8feab9a
 A check main.nomi
 E 1
 N 0
@@ -330,7 +330,7 @@ T    |
 T 16 |     if {x:, z:} = p then x + z else 0
 T    |        ^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@bd055374
+C pattern_verdict_011@bd055374
 A check main.nomi
 E 1
 N 0
@@ -363,7 +363,7 @@ T    |
 T 16 |     (a, b, c) = t else return 0
 T    |     ^
 T
-C TestPatternVerdict_APatternWithAnErrorIsOneError@e8a651e8
+C pattern_verdict_012@e8a651e8
 A check main.nomi
 E 1
 N 0
@@ -396,7 +396,7 @@ T    |
 T 16 |     Other{x:, y:} = p else return 0
 T    |     ^^^^^
 T
-C TestPatternVerdict_ASoundPatternIsStillJudged@1417c66e
+C pattern_verdict_013@1417c66e
 A check main.nomi
 E 1
 N 0
@@ -429,7 +429,7 @@ T    |
 T 16 |     Point{x:, y:} = p else return 0
 T    |                       ^^^^
 T
-C TestPatternVerdict_ASoundPatternIsStillJudged@2861af1f
+C pattern_verdict_014@2861af1f
 A check main.nomi
 E 1
 N 0
@@ -462,7 +462,7 @@ T    |
 T 16 |     Point{x: 1, y:} = p
 T    |     ^^^^^
 T
-C TestPatternVerdict_ASoundPatternIsStillJudged@2fd0ae6d
+C pattern_verdict_015@2fd0ae6d
 A check main.nomi
 E 0
 N 0
@@ -503,7 +503,7 @@ S
 S
 T ok main.nomi
 T
-C TestPatternVerdict_ASoundPatternIsStillJudged@6f006a0b
+C pattern_verdict_016@6f006a0b
 A check main.nomi
 E 1
 N 0
@@ -535,7 +535,7 @@ T    |
 T 16 |     if p is Point{x: _, y: _} then 1 else 0
 T    |          ^^
 T
-C TestPatternVerdict_ASoundPatternIsStillJudged@7511ef91
+C pattern_verdict_017@7511ef91
 A check main.nomi
 E 1
 N 0

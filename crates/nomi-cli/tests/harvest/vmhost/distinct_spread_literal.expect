@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@0e0f6f3a
+C distinct_spread_literal_001@0e0f6f3a
 A run main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 T Ids([1, 2, 7])
 T Ids([1, 2, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@1ae87c7d
+C distinct_spread_literal_002@1ae87c7d
 A run main.nomi
 E 0
 N 0
@@ -82,7 +82,7 @@ S
 T Ids([1, 2, 7])
 T Kvs({"a" => 1, "b" => 2})
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@2d519a0c
+C distinct_spread_literal_003@2d519a0c
 A run main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 T Ids([1, 2, 7])
 T Kvs({"b" => 2, "a" => 1})
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@3f7cb1d1
+C distinct_spread_literal_004@3f7cb1d1
 A run main.nomi
 E 0
 N 0
@@ -158,7 +158,7 @@ S
 T Ids([1, 2, 7])
 T Path(Vector[1, 2, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@4ce4b684
+C distinct_spread_literal_005@4ce4b684
 A run main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S
 T Ids([1, 2, 7])
 T Ids([9, 1, 2])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@56866047
+C distinct_spread_literal_006@56866047
 A run main.nomi
 E 0
 N 0
@@ -234,7 +234,7 @@ S
 T Ids([1, 2, 7])
 T Ids([0, 1, 2, 5, 3, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@5feacadb
+C distinct_spread_literal_007@5feacadb
 A run main.nomi
 E 0
 N 0
@@ -272,7 +272,7 @@ S
 T Ids([1, 2, 7])
 T Path(Vector[9, 1, 2])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@8f143292
+C distinct_spread_literal_008@8f143292
 A run main.nomi
 E 0
 N 0
@@ -310,7 +310,7 @@ S
 T Ids([1, 2, 7])
 T Ids([1, 2, 3])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@95d0a600
+C distinct_spread_literal_009@95d0a600
 A run main.nomi
 E 0
 N 0
@@ -348,7 +348,7 @@ S
 T Ids([1, 2, 7])
 T Tags(Set["a"])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@9c5af3fc
+C distinct_spread_literal_010@9c5af3fc
 A run main.nomi
 E 0
 N 0
@@ -386,7 +386,7 @@ S
 T Ids([1, 2, 7])
 T Path(Vector[1, 2, 1, 2])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@b33835cd
+C distinct_spread_literal_011@b33835cd
 A run main.nomi
 E 0
 N 0
@@ -424,7 +424,7 @@ S
 T Ids([1, 2, 7])
 T Path(Vector[0, 1, 2, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@d493e3b4
+C distinct_spread_literal_012@d493e3b4
 A run main.nomi
 E 0
 N 0
@@ -462,7 +462,7 @@ S
 T Ids([1, 2, 7])
 T Full([1, 2, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@d75f9fde
+C distinct_spread_literal_013@d75f9fde
 A run main.nomi
 E 0
 N 0
@@ -500,7 +500,7 @@ S
 T Ids([1, 2, 7])
 T Kvs({"a" => 1})
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@e9895c12
+C distinct_spread_literal_014@e9895c12
 A run main.nomi
 E 0
 N 0
@@ -538,7 +538,7 @@ S
 T Ids([1, 2, 7])
 T Tags(Set["a", "b"])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@eededfd0
+C distinct_spread_literal_015@eededfd0
 A run main.nomi
 E 0
 N 0
@@ -576,7 +576,7 @@ S
 T Ids([1, 2, 7])
 T Tags(Set["b", "a"])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@f183d46b
+C distinct_spread_literal_016@f183d46b
 A run main.nomi
 E 0
 N 0
@@ -614,7 +614,7 @@ S
 T Ids([1, 2, 7])
 T Full([0, 1, 2, 9])
 T
-C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns@fab089ad
+C distinct_spread_literal_017@fab089ad
 A run main.nomi
 E 0
 N 0

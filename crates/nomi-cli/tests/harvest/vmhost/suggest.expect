@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestUnknownNames_SuggestTheClosestName@281627d4
+C suggest_001@281627d4
 A run main.nomi
 E 1
 N 0
@@ -47,7 +47,7 @@ T 2 | import helper.{greett}
 T   |                ^^^^^^
 T   = help: did you mean 'greet'?
 T
-C TestUnknownNames_SuggestTheClosestName@2df408fc
+C suggest_002@2df408fc
 A run main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T    |
 T 18 |   io.print(Int.to_string(zzzzzz))
 T    |                          ^^^^^^
 T
-C TestUnknownNames_SuggestTheClosestName@2e7f6a89
+C suggest_003@2e7f6a89
 A run main.nomi
 E 1
 N 0
@@ -127,7 +127,7 @@ T 18 |   c: Color = .Gren
 T    |              ^
 T    = help: did you mean 'Green'?
 T
-C TestUnknownNames_SuggestTheClosestName@32a79585
+C suggest_004@32a79585
 A run main.nomi
 E 1
 N 0
@@ -172,7 +172,7 @@ T 21 |     Color.Gren -> "g"
 T    |     ^^^^^
 T    = help: did you mean 'Green'?
 T
-C TestUnknownNames_SuggestTheClosestName@36479d1d
+C suggest_005@36479d1d
 A run main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T 18 |   p: Pointt = Point{x: 1, y: 2}
 T    |      ^^^^^^
 T    = help: did you mean 'Point'?
 T
-C TestUnknownNames_SuggestTheClosestName@676214e0
+C suggest_006@676214e0
 A run main.nomi
 E 1
 N 0
@@ -254,7 +254,7 @@ T 18 |   c = Color.Gren
 T    |             ^^^^
 T    = help: did you mean 'Green'?
 T
-C TestUnknownNames_SuggestTheClosestName@859c8771
+C suggest_007@859c8771
 A run main.nomi
 E 1
 N 0
@@ -294,7 +294,7 @@ T 18 |   io.print(Int.to_string(count_itemz(1)))
 T    |                          ^^^^^^^^^^^
 T    = help: did you mean 'count_items'?
 T
-C TestUnknownNames_SuggestTheClosestName@9337247e
+C suggest_008@9337247e
 A run main.nomi
 E 1
 N 0
@@ -335,7 +335,7 @@ T 19 |   io.print(Int.to_string(p.yy))
 T    |                            ^^
 T    = help: did you mean 'y'?
 T
-C TestUnknownNames_SuggestTheClosestName@c167e9cc
+C suggest_009@c167e9cc
 A run main.nomi
 E 1
 N 0
@@ -376,7 +376,7 @@ T 19 |   io.print(Int.to_string(totl + total))
 T    |                          ^^^^
 T    = help: did you mean 'total'?
 T
-C TestUnknownNames_SuggestTheClosestName@c5e45c24
+C suggest_010@c5e45c24
 A run main.nomi
 E 1
 N 0

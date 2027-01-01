@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 0
 failing 0
-C TestIRUnicode_ClustersAndScalars@58d729d5
+C irunicode_001@58d729d5
 A run main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ T é
 T 👩‍💻
 T ["é", "👩‍💻"]
 T
-C TestIRUnicode_CodepointListDebug@cab19d6c
+C irunicode_002@cab19d6c
 A run main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S
 S
 T [Codepoint(97), Codepoint(769)]
 T
-C TestIRUnicode_CodepointListEquality@36c30665
+C irunicode_003@36c30665
 A run main.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 T True
 T True
 T
-C TestIRUnicode_NominalListPatterns@73aea347
+C irunicode_004@73aea347
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ S
 S
 T 1
 T
-C TestIRUnicode_TourTextProgram@9d6bd3b5
+C irunicode_005@9d6bd3b5
 A run main.nomi
 E 0
 N 0

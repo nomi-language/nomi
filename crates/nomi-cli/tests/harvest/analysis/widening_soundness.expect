@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@29773935
+C widening_soundness_001@29773935
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 56 |     shape: Shape = Square{s: 2}
 T    |     ^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@77332564
+C widening_soundness_002@77332564
 A check main.nomi
 E 1
 N 0
@@ -179,7 +179,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8514d384
+C widening_soundness_003@8514d384
 A check main.nomi
 E 0
 N 0
@@ -250,7 +250,7 @@ S
 S
 T ok main.nomi
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8d179587
+C widening_soundness_004@8d179587
 A check main.nomi
 E 1
 N 0
@@ -334,7 +334,7 @@ T 56 |     shape: Shape = Square{s: 2}
 T    |     ^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8ec42f5a
+C widening_soundness_005@8ec42f5a
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@954028ab
+C widening_soundness_006@954028ab
 A check main.nomi
 E 1
 N 0
@@ -502,7 +502,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@ab1f4be1
+C widening_soundness_007@ab1f4be1
 A check main.nomi
 E 1
 N 0
@@ -585,7 +585,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@d4bd0bfc
+C widening_soundness_008@d4bd0bfc
 A check main.nomi
 E 1
 N 0
@@ -668,7 +668,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@d80ed993
+C widening_soundness_009@d80ed993
 A check main.nomi
 E 1
 N 0
@@ -751,7 +751,7 @@ T 58 |     i = int_of(c)
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@f87f2173
+C widening_soundness_010@f87f2173
 A check main.nomi
 E 1
 N 0
@@ -834,7 +834,7 @@ T 56 |     shape: Shape = Square{s: 2}
 T    |     ^^^^^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestWiden_NotPastAFunctionArgument@a7970051
+C widening_soundness_011@a7970051
 A check main.nomi
 E 1
 N 0
@@ -931,7 +931,7 @@ T 59 |     _ = apply(count, i)
 T    |                      ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestWiden_NotPastAFunctionArgument@b5516c69
+C widening_soundness_012@b5516c69
 A check main.nomi
 E 1
 N 0
@@ -1028,7 +1028,7 @@ T 59 |     _ = apply_all(count, [i])
 T    |                           ^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T
-C TestWiden_NotPastAFunctionArgument@cbe64a81
+C widening_soundness_013@cbe64a81
 A check main.nomi
 E 1
 N 0
@@ -1125,7 +1125,7 @@ T 59 |     _ = apply_all(area, [shape])
 T    |                          ^^^^^
 T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
 T
-C TestWiden_NotPastAFunctionArgument@ecaf1ed1
+C widening_soundness_014@ecaf1ed1
 A check main.nomi
 E 1
 N 0

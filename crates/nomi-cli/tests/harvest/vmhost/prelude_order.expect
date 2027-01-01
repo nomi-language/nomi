@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestPreludeAnchorsDoNotDependOnOrder@aab2c892
+C prelude_order_001@aab2c892
 A run main.nomi
 E 0
 N 0
@@ -20,7 +20,7 @@ S
 S
 T dbg line 3: Map.get(config, "host") = Some("localhost")
 T
-C TestPreludeAnchorsDoNotDependOnOrder@d23d144d
+C prelude_order_002@d23d144d
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 S
 T dbg line 3: Map.get(m, "a") = Some([1, 2])
 T
-C TestPreludeAnchorsDoNotDependOnOrder@d98ded76
+C prelude_order_003@d98ded76
 A run main.nomi
 E 0
 N 0
@@ -55,7 +55,7 @@ T dbg line 4: Map.get(m, "a") = Some(1)
 T dbg line 5: List.first([Some(1)]) = Some(Some(1))
 T dbg line 6: Iter.get(Vector["x"], 0) = Some("x")
 T
-C TestPreludeAnchorsDoNotDependOnOrder@ff5f027b
+C prelude_order_004@ff5f027b
 A run main.nomi
 E 0
 N 0

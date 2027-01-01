@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 14
 declared-cases 0
 failing 0
-C TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls@dd01b9c7
+C irconcurrency_001@dd01b9c7
 A run main.nomi
 E 0
 N 0
@@ -40,7 +40,7 @@ S
 T cleanup
 T dbg line 21: first = Some(1)
 T
-C TestIRConcurrency_CompletePrograms@7b4561b8
+C irconcurrency_002@7b4561b8
 A run main.nomi
 E 0
 N 0
@@ -81,7 +81,7 @@ S
 S
 T dbg line 30: outcome = Err("boom")
 T
-C TestIRConcurrency_CompletePrograms@b9b911a8
+C irconcurrency_003@b9b911a8
 A run main.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T dbg line 14: total = 120
 T
-C TestIRConcurrency_CompletePrograms@c8b74652
+C irconcurrency_004@c8b74652
 A run main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T dbg line 19: results = ["user-3", "user-1"]
 T
-C TestIRConcurrency_CompletePrograms@d57a1629
+C irconcurrency_005@d57a1629
 A run main.nomi
 E 0
 N 0
@@ -174,7 +174,7 @@ S
 S
 T dbg line 27: total = 60
 T
-C TestIRConcurrency_CompletePrograms@dc2d86ce
+C irconcurrency_006@dc2d86ce
 A run main.nomi
 E 0
 N 0
@@ -206,7 +206,7 @@ S
 S
 T dbg line 21: outcome = Canceled
 T
-C TestIRConcurrency_Mechanisms@00ab8e50
+C irconcurrency_007@00ab8e50
 A run main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S
 S
 T dbg line 10: results = [110, 120, 130, 140]
 T
-C TestIRConcurrency_Mechanisms@291e8c8f
+C irconcurrency_008@291e8c8f
 A run main.nomi
 E 0
 N 0
@@ -257,7 +257,7 @@ S
 S
 T dbg line 17: label = "ada-41"
 T
-C TestIRConcurrency_Mechanisms@90f47102
+C irconcurrency_009@90f47102
 A run main.nomi
 E 0
 N 0
@@ -293,7 +293,7 @@ S
 T from a task
 T dbg line 23: outer = 6
 T
-C TestIRConcurrency_Mechanisms@ce984644
+C irconcurrency_010@ce984644
 A run main.nomi
 E 0
 N 0
@@ -330,7 +330,7 @@ S
 T dbg line 22: outcome = Completed(42)
 T dbg line 24: found = None
 T
-C TestIRConcurrency_Mechanisms@dd67d4c3
+C irconcurrency_011@dd67d4c3
 A run main.nomi
 E 0
 N 0
@@ -379,7 +379,7 @@ T dbg line 33: pick(5) = 70
 T dbg line 34: classify(0) = "long"
 T dbg line 35: find() = 5
 T
-C TestIRConcurrency_Mechanisms@fb509460
+C irconcurrency_012@fb509460
 A run main.nomi
 E 0
 N 0
@@ -400,7 +400,7 @@ S
 T 7 1.5 True s
 T n=3
 T
-C TestIRConcurrency_TryAndLoopInsideTheBlockRun@0aa51436
+C irconcurrency_013@0aa51436
 A run main.nomi
 E 0
 N 0
@@ -442,7 +442,7 @@ S
 T 2
 T 0
 T
-C TestIRConcurrency_TryAndLoopInsideTheBlockRun@5f95263d
+C irconcurrency_014@5f95263d
 A run main.nomi
 E 0
 N 0

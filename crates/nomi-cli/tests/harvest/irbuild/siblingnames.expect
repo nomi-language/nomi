@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestSiblingNames_AnInterfaceAndItsDefaultsMeanTheirFilesNames@0093c6be
+C siblingnames_001@0093c6be
 A run main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ T dbg line 24: lib.Maker.make(foo, 4).n = 7
 T dbg line 25: lib.Maker.size(foo, 5) = 48
 T dbg line 26: lib.Maker.size(foo, 5, extra: 100) = 108
 T
-C TestSiblingNames_AnInterfaceAndItsDefaultsMeanTheirFilesNames@b4b5f727
+C siblingnames_002@b4b5f727
 A run main.nomi
 E 0
 N 0

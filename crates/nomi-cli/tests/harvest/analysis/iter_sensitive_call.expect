@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 35
 declared-cases 0
 failing 0
-C TestIterSensitiveCall_ASignalInAConcurrentBlock@2ead8d2d
+C iter_sensitive_call_001@2ead8d2d
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 3 |         break
 T   |         ^^^^^
 T
-C TestIterSensitiveCall_ASignalInAConcurrentBlock@c9ab8959
+C iter_sensitive_call_002@c9ab8959
 A check main.nomi
 E 0
 N 0
@@ -44,7 +44,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterSensitiveCall_ASignalInAConcurrentBlock@fc5636c7
+C iter_sensitive_call_003@fc5636c7
 A check main.nomi
 E 0
 N 0
@@ -64,7 +64,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterSensitiveCall_AdmitsAGenericFunction@0d0c7825
+C iter_sensitive_call_004@0d0c7825
 A check main.nomi
 E 0
 N 0
@@ -85,7 +85,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterSensitiveCall_AdmitsAGenericFunction@a0e598d8
+C iter_sensitive_call_005@a0e598d8
 A check main.nomi
 E 1
 N 0
@@ -112,7 +112,7 @@ T 10 |     _ = Iter.map([["a"], []], fn xs -> head_or_skip(xs)) |> Iter.to_list(
 T    |                                        ^^^^^^^^^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `head_or_skip` and write `continue` here
 T
-C TestIterSensitiveCall_AdmitsASignalInACallbackBeforeFrom@84b42ce6
+C iter_sensitive_call_006@84b42ce6
 A check main.nomi
 E 0
 N 0
@@ -136,7 +136,7 @@ S
 S
 T ok main.nomi
 T
-C TestIterSensitiveCall_AdmitsTheCallbackItself@eb7ce555
+C iter_sensitive_call_007@eb7ce555
 A check main.nomi
 E 1
 N 0
@@ -213,7 +213,7 @@ T    |
 T 50 |     _ = Iter.find([1, 2], f: big)
 T    |                              ^^^
 T
-C TestIterSensitiveCall_RejectsABreakInANestedLambda@6967cc01
+C iter_sensitive_call_008@6967cc01
 A check main.nomi
 E 1
 N 0
@@ -242,7 +242,7 @@ T   |
 T 7 |         if y == 2 then continue
 T   |                        ^^^^^^^^
 T
-C TestIterSensitiveCall_RejectsABreakInANestedLambda@a5e7673a
+C iter_sensitive_call_009@a5e7673a
 A check main.nomi
 E 1
 N 0
@@ -267,7 +267,7 @@ T   |
 T 7 |         if y == 2 then continue
 T   |                        ^^^^^^^^
 T
-C TestIterSensitiveCall_RejectsAChain@2bcdaa51
+C iter_sensitive_call_010@2bcdaa51
 A check main.nomi
 E 1
 N 0
@@ -293,7 +293,7 @@ T   |
 T 6 |     inner(x)
 T   |     ^^^^^
 T
-C TestIterSensitiveCall_RejectsEveryCall@01bb268a
+C iter_sensitive_call_011@01bb268a
 A check main.nomi
 E 1
 N 0
@@ -365,7 +365,7 @@ T 49 |     _ = Iter.loop(0, fn n -> step(n))
 T    |                              ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `step` and write `break` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@2214796d
+C iter_sensitive_call_012@2214796d
 A check main.nomi
 E 1
 N 0
@@ -440,7 +440,7 @@ T 51 |         keep(acc, y)
 T    |         ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@2964a977
+C iter_sensitive_call_013@2964a977
 A check main.nomi
 E 1
 N 0
@@ -512,7 +512,7 @@ T 49 |     _ = Iter.reduce([1], 0, fn acc, x -> keep(acc, x * 2))
 T    |                                          ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@33910ecc
+C iter_sensitive_call_014@33910ecc
 A check main.nomi
 E 1
 N 0
@@ -584,7 +584,7 @@ T 49 |     _ = Iter.reduce([1], (0, []), fn (n, xs), x -> add((n, xs), x))
 T    |                                                    ^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `add` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@3cf9950e
+C iter_sensitive_call_015@3cf9950e
 A check main.nomi
 E 1
 N 0
@@ -653,7 +653,7 @@ T 50 |         defer io.print(skip(x))
 T    |                        ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@42d38df5
+C iter_sensitive_call_016@42d38df5
 A check main.nomi
 E 1
 N 0
@@ -725,7 +725,7 @@ T 49 |     _ = Iter.map([1], fn x -> skip(x) + 1) |> Iter.to_list()
 T    |                               ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@444a96f8
+C iter_sensitive_call_017@444a96f8
 A check main.nomi
 E 1
 N 0
@@ -797,7 +797,7 @@ T 49 |     _ = Iter.scan([1], 0, fn acc, x -> keep(acc, x)) |> Iter.to_list()
 T    |                                        ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@4479b59c
+C iter_sensitive_call_018@4479b59c
 A check main.nomi
 E 1
 N 0
@@ -869,7 +869,7 @@ T 49 |     _ = Iter.map([1], fn x -> skip(x)) |> Iter.to_list()
 T    |                               ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@511c4508
+C iter_sensitive_call_019@511c4508
 A check main.nomi
 E 1
 N 0
@@ -941,7 +941,7 @@ T 49 |     _ = Iter.map_reduce([1], 0, fn s, x -> emit(s, x))
 T    |                                            ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `emit` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@53a85035
+C iter_sensitive_call_020@53a85035
 A check main.nomi
 E 1
 N 0
@@ -1013,7 +1013,7 @@ T 49 |     _ = Iter.map([1], fn x -> keep(1, x)) |> Iter.to_list()
 T    |                               ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@56a47a29
+C iter_sensitive_call_021@56a47a29
 A check main.nomi
 E 1
 N 0
@@ -1085,7 +1085,7 @@ T 49 |     _ = Iter.find([1], f: fn x -> big?(x))
 T    |                                   ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `big?` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@60fdd4c9
+C iter_sensitive_call_022@60fdd4c9
 A check main.nomi
 E 1
 N 0
@@ -1162,7 +1162,7 @@ T 51 |             _ = skip(x)
 T    |                 ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@64e73ad0
+C iter_sensitive_call_023@64e73ad0
 A check main.nomi
 E 1
 N 0
@@ -1233,7 +1233,7 @@ T    |
 T 49 |     _ = skip(1)
 T    |         ^^^^
 T
-C TestIterSensitiveCall_RejectsEveryCall@75e100e1
+C iter_sensitive_call_024@75e100e1
 A check main.nomi
 E 1
 N 0
@@ -1305,7 +1305,7 @@ T 49 |     _ = Iter.map([1], fn x -> apply(fn y -> skip(y), x)) |> Iter.to_list(
 T    |                                             ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@7ab60654
+C iter_sensitive_call_025@7ab60654
 A check main.nomi
 E 1
 N 0
@@ -1380,7 +1380,7 @@ T 50 |         1 -> skip(x)
 T    |              ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@86fd1fc3
+C iter_sensitive_call_026@86fd1fc3
 A check main.nomi
 E 1
 N 0
@@ -1452,7 +1452,7 @@ T 49 |     _ = Iter.reduce([1], 0, fn acc, x -> keep(acc, x))
 T    |                                          ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@bb3e248d
+C iter_sensitive_call_027@bb3e248d
 A check main.nomi
 E 1
 N 0
@@ -1524,7 +1524,7 @@ T 49 |     _ = Iter.reduce([1], 0, fn acc, x -> if x > 1 then keep(acc, x) else 
 T    |                                                        ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@e2d9cf56
+C iter_sensitive_call_028@e2d9cf56
 A check main.nomi
 E 1
 N 0
@@ -1596,7 +1596,7 @@ T 49 |     _ = Iter.iterate(1, fn n -> step(n)) |> Iter.take(2) |> Iter.to_list(
 T    |                                 ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `step` and write `break` here
 T
-C TestIterSensitiveCall_RejectsEveryCall@ebe98bfd
+C iter_sensitive_call_029@ebe98bfd
 A check main.nomi
 E 1
 N 0
@@ -1668,7 +1668,7 @@ T 49 |     _ = Iter.map([1], fn x -> apply(fn y -> y, skip(x))) |> Iter.to_list(
 T    |                                                ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@0e3cf56c
+C iter_sensitive_call_030@0e3cf56c
 A check main.nomi
 E 1
 N 0
@@ -1745,7 +1745,7 @@ T 54 |     _ = Iter.filter([1], fn x -> big?(x)) |> Iter.to_list()
 T    |                                  ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `big?` and write `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@3cd548d3
+C iter_sensitive_call_031@3cd548d3
 A check main.nomi
 E 1
 N 0
@@ -1822,7 +1822,7 @@ T 54 |     _ = Iter.map([1], fn x -> keep(0, x)) |> Iter.to_list()
 T    |                               ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `keep` and write `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@759cc57b
+C iter_sensitive_call_032@759cc57b
 A check main.nomi
 E 1
 N 0
@@ -1899,7 +1899,7 @@ T 54 |     _ = Iter.reduce([1], 0, fn t, x -> t + skip(x))
 T    |                                            ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@86529721
+C iter_sensitive_call_033@86529721
 A check main.nomi
 E 1
 N 0
@@ -1976,7 +1976,7 @@ T 54 |     _ = Iter.map([1], fn x -> three(x, 1, 2)) |> Iter.to_list()
 T    |                               ^^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `three` and write `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@8f8d4d29
+C iter_sensitive_call_034@8f8d4d29
 A check main.nomi
 E 1
 N 0
@@ -2053,7 +2053,7 @@ T 54 |     _ = Iter.filter([1], fn x -> skip(x) > 0) |> Iter.to_list()
 T    |                                  ^^^^
 T    = help: to decide in this callback instead, return an `Option` or an enum from `skip` and write `break` and `continue` here
 T
-C TestIterSensitiveCall_SuggestsAShapeThatFits@eb740160
+C iter_sensitive_call_035@eb740160
 A check main.nomi
 E 1
 N 0

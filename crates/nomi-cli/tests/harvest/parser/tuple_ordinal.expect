@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 8
 declared-cases 0
 failing 0
-C TestTupleOrdinal_NumberIsAnErrorThatRecovers@9202b7f0
+C tuple_ordinal_001@9202b7f0
 A check main.nomi
 E 1
 N 0
@@ -23,7 +23,7 @@ T 1 | x = t.1.0
 T   |       ^^^
 T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@1b2f0de3
+C tuple_ordinal_002@1b2f0de3
 A check main.nomi
 E 1
 N 0
@@ -38,7 +38,7 @@ T   |
 T 1 | t.1.5d
 T   |  ^
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@58023618
+C tuple_ordinal_003@58023618
 A check main.nomi
 E 1
 N 0
@@ -53,7 +53,7 @@ T   |
 T 1 | t.0x1
 T   |   ^^^
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@9a8cb7ca
+C tuple_ordinal_004@9a8cb7ca
 A check main.nomi
 E 1
 N 0
@@ -68,7 +68,7 @@ T   |
 T 1 | t.01
 T   |  ^
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@a19b35ad
+C tuple_ordinal_005@a19b35ad
 A check main.nomi
 E 1
 N 0
@@ -83,7 +83,7 @@ T   |
 T 1 | t.00
 T   |  ^
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@a23e4bdd
+C tuple_ordinal_006@a23e4bdd
 A check main.nomi
 E 1
 N 0
@@ -98,7 +98,7 @@ T   |
 T 1 | t.1e3
 T   |   ^^^
 T
-C TestTupleOrdinal_OtherNumbersAreFieldNameErrors@b4818eb1
+C tuple_ordinal_007@b4818eb1
 A check main.nomi
 E 1
 N 0
@@ -113,7 +113,7 @@ T   |
 T 1 | t.1_0
 T   |   ^^^
 T
-C TestTupleOrdinal_PastTheLastIsAnError@0d7587c4
+C tuple_ordinal_008@0d7587c4
 A check main.nomi
 E 1
 N 0

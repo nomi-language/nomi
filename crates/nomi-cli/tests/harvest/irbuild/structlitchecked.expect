@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 13
 declared-cases 0
 failing 0
-C TestStructLitRules_AreTheCheckersNow@2cf955d7
+C structlitchecked_001@2cf955d7
 A check main.nomi
 E 1
 N 0
@@ -29,7 +29,7 @@ T 6 |   p.m
 T   |     ^
 T   = help: did you mean 'n'?
 T
-C TestStructLitRules_AreTheCheckersNow@34607013
+C structlitchecked_002@34607013
 A check main.nomi
 E 1
 N 0
@@ -51,7 +51,7 @@ T   |
 T 6 |   P{n: "s"}
 T   |        ^^^
 T
-C TestStructLitRules_AreTheCheckersNow@38d51f0d
+C structlitchecked_003@38d51f0d
 A check main.nomi
 E 1
 N 0
@@ -73,7 +73,7 @@ T   |
 T 6 |   E.V{}
 T   |     ^
 T
-C TestStructLitRules_AreTheCheckersNow@64069e85
+C structlitchecked_004@64069e85
 A check main.nomi
 E 1
 N 0
@@ -95,7 +95,7 @@ T   |
 T 6 |   P({n: 1, z: 2})
 T   |            ^
 T
-C TestStructLitRules_AreTheCheckersNow@6a6ead6f
+C structlitchecked_005@6a6ead6f
 A check main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 7 |     E.V{m:} -> m
 T   |     ^
 T   = help: did you mean 'n'?
 T
-C TestStructLitRules_AreTheCheckersNow@6d35781b
+C structlitchecked_006@6d35781b
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T   |
 T 7 |   P({n: 1})
 T   |     ^
 T
-C TestStructLitRules_AreTheCheckersNow@93d2919b
+C structlitchecked_007@93d2919b
 A check main.nomi
 E 1
 N 0
@@ -162,7 +162,7 @@ T   |
 T 3 |   r.b
 T   |     ^
 T
-C TestStructLitRules_AreTheCheckersNow@b7f4a224
+C structlitchecked_008@b7f4a224
 A check main.nomi
 E 1
 N 0
@@ -187,7 +187,7 @@ T 7 |     P{m:} -> m
 T   |     ^
 T   = help: did you mean 'n'?
 T
-C TestStructLitRules_AreTheCheckersNow@bf35cc38
+C structlitchecked_009@bf35cc38
 A check main.nomi
 E 1
 N 0
@@ -208,7 +208,7 @@ T 3 |   {b:} = r
 T   |   ^
 T   = help: did you mean 'a'?
 T
-C TestStructLitRules_AreTheCheckersNow@bf9b400e
+C structlitchecked_010@bf9b400e
 A check main.nomi
 E 1
 N 0
@@ -230,7 +230,7 @@ T   |
 T 6 |   P{}
 T   |   ^
 T
-C TestStructLitRules_AreTheCheckersNow@dec632c1
+C structlitchecked_011@dec632c1
 A check main.nomi
 E 1
 N 0
@@ -252,7 +252,7 @@ T   |
 T 6 |   P{}
 T   |   ^
 T
-C TestStructLitRules_AreTheCheckersNow@f9e25f54
+C structlitchecked_012@f9e25f54
 A check main.nomi
 E 1
 N 0
@@ -274,7 +274,7 @@ T   |
 T 6 |   P{n: 1, m: 2}
 T   |           ^
 T
-C TestStructLitRules_AreTheCheckersNow@fc2caa57
+C structlitchecked_013@fc2caa57
 A check main.nomi
 E 1
 N 0

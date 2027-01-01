@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestCheckedLiteral_BothHandlersIsRefused@34aafaab
+C checked_literal_001@34aafaab
 A check main.nomi
 E 1
 N 0
@@ -41,7 +41,7 @@ T 5 | impl CheckedLiteral<Int, String> for Shout
 T   | ^^^^
 T   = help: keep `CheckedLiteral`, whose literal is checked when the program is checked, and parse text the program reads at run time with the type's own function
 T
-C TestCheckedLiteral_IsBuildsResult@11fb5065
+C checked_literal_002@11fb5065
 A check main.nomi
 E 1
 N 0
@@ -75,7 +75,7 @@ T 15 | fn f(n: Int) -> String
 T    |      ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-C TestCheckedLiteral_IsBuildsResult@37f8dec8
+C checked_literal_003@37f8dec8
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestCheckedLiteral_IsBuildsResult@579609a0
+C checked_literal_004@579609a0
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T    |
 T 16 |     i: Int = Shout`plain`
 T    |                   ^^^^^^^
 T
-C TestCheckedLiteral_IsBuildsResult@6cf46be1
+C checked_literal_005@6cf46be1
 A check main.nomi
 E 1
 N 0
@@ -176,7 +176,7 @@ T    |
 T 16 |     i: Int = Shout"a ${n} b"
 T    |                   ^^^^^^^^^^
 T
-C TestCheckedLiteral_IsBuildsResult@889c2c4b
+C checked_literal_006@889c2c4b
 A check main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T    |
 T 16 |     i: Int = Shout"plain"
 T    |                   ^^^^^^^
 T
-C TestCheckedLiteral_IsBuildsResult@e3355f83
+C checked_literal_007@e3355f83
 A check main.nomi
 E 1
 N 0

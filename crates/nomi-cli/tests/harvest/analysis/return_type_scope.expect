@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestReturnTypeScope_BoundErrStaysOpen@d7f27e32
+C return_type_scope_001@d7f27e32
 A check main.nomi
 E 1
 N 0
@@ -32,7 +32,7 @@ T   |
 T 2 |   e = Err("bad")
 T   |   ^
 T
-C TestReturnTypeScope_DotVariantInBoundArmStillNeedsAType@5060e25e
+C return_type_scope_002@5060e25e
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T   |
 T 7 |     "a" -> .Red
 T   |            ^
 T
-C TestReturnTypeScope_ErrInBoundCaseArm@3f4b5488
+C return_type_scope_003@3f4b5488
 A check main.nomi
 E 1
 N 0
@@ -86,7 +86,7 @@ T 9 |   r = case s
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_ErrInBoundCaseArmBlock@150d8c15
+C return_type_scope_004@150d8c15
 A check main.nomi
 E 1
 N 0
@@ -115,7 +115,7 @@ T 9 |   r = case s
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_ErrInBoundIfElse@71176d98
+C return_type_scope_005@71176d98
 A check main.nomi
 E 1
 N 0
@@ -141,7 +141,7 @@ T 9 |   r = if s == "a" then f() else Err("bad")
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_ErrInNonResultFunction@e8cfd10e
+C return_type_scope_006@e8cfd10e
 A check main.nomi
 E 1
 N 0
@@ -170,7 +170,7 @@ T 9 |   r = case s
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_Lambda@999831c1
+C return_type_scope_007@999831c1
 A check main.nomi
 E 1
 N 0
@@ -200,7 +200,7 @@ T 13 |   r = h("a")
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_OkInBoundCaseArm@fd492cbf
+C return_type_scope_008@fd492cbf
 A check main.nomi
 E 1
 N 0
@@ -229,7 +229,7 @@ T 9 |   r = case s
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_OkInBoundIfElse@ef720c18
+C return_type_scope_009@ef720c18
 A check main.nomi
 E 1
 N 0
@@ -255,7 +255,7 @@ T 9 |   r = if s == "a" then f() else Ok(2)
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_ResultPositionsStillPropagate@d5034f03
+C return_type_scope_010@d5034f03
 A check main.nomi
 E 0
 N 0
@@ -311,7 +311,7 @@ S end
 S
 T ok main.nomi
 T
-C TestReturnTypeScope_SomeAndNoneInBoundArms@1bdde419
+C return_type_scope_011@1bdde419
 A check main.nomi
 E 1
 N 0
@@ -337,7 +337,7 @@ T 9 |   r = if s == "a" then mi() else None
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-C TestReturnTypeScope_SomeAndNoneInBoundArms@5c581a67
+C return_type_scope_012@5c581a67
 A check main.nomi
 E 1
 N 0

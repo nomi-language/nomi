@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 7
 declared-cases 0
 failing 0
-C TestIRSignalCall_AGenericFunction@098070d5
+C irsignalcall_001@098070d5
 A run main.nomi
 E 0
 N 0
@@ -30,7 +30,7 @@ S
 T [1, 2]
 T ["a", "b"]
 T
-C TestIRSignalCall_ASeededCallWithFrom@6b1ed596
+C irsignalcall_002@6b1ed596
 A run main.nomi
 E 0
 N 0
@@ -95,7 +95,7 @@ T 3
 T 13
 T 50
 T
-C TestIRSignalCall_AnotherFilesFunction@c5877c60
+C irsignalcall_003@c5877c60
 A run main.nomi
 E 0
 N 0
@@ -139,7 +139,7 @@ T 3
 T 300
 T 300
 T
-C TestIRSignalCall_DefersRunAsTheFunctionLeaves@c96039ab
+C irsignalcall_004@c96039ab
 A run main.nomi
 E 0
 N 0
@@ -178,7 +178,7 @@ T step 2
 T step 3
 T 30
 T
-C TestIRSignalCall_FromWithAnyCallback@b8bd159a
+C irsignalcall_005@b8bd159a
 A run main.nomi
 E 0
 N 0
@@ -223,7 +223,7 @@ T 4
 T 4
 T 7
 T
-C TestIRSignalCall_PatternSeedFrom@f951af6a
+C irsignalcall_006@f951af6a
 A run main.nomi
 E 0
 N 0
@@ -261,7 +261,7 @@ T (4, [1, 3])
 T Acc{total: 4, items: [1, 3]}
 T (6, [1, 2, 3])
 T
-C TestIRSignalCall_TheCallbackItself@87f048de
+C irsignalcall_007@87f048de
 A run main.nomi
 E 0
 N 0

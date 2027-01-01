@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestRun_AValuePastAStdRangeIsTheProgramsFault@08634dd4
+C range_faults_001@08634dd4
 A run main.nomi
 E 1
 N 0
@@ -25,7 +25,7 @@ S
 T --- stderr ---
 T line 7: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T
-C TestRun_AValuePastAStdRangeIsTheProgramsFault@f02644c4
+C range_faults_002@f02644c4
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestGenericFuncRef_ATypeParameterFunctionValueRecordsItsSignature@20a2c6a4
+C generic_func_ref_001@20a2c6a4
 A check main.nomi
 E 0
 N 0
@@ -24,7 +24,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_AnInterfaceValueNothingFixesIsRefused@0bdfd85f
+C generic_func_ref_002@0bdfd85f
 A check main.nomi
 E 1
 N 0
@@ -64,7 +64,7 @@ T    |
 T 23 |     f = Has.count_of
 T    |            ^
 T
-C TestGenericFuncRef_BoundCheckedAtInstantiation@7b6372f3
+C generic_func_ref_003@7b6372f3
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T 9 |   [Opaque{n: 1}] |> Iter.map(show) |> Iter.each(io.print)
 T   |                              ^^^^
 T   = help: add `derive Display` to `Opaque` or write an `impl Display for Opaque` block with `fn to_string(value: Opaque) -> String`
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@17e4aac7
+C generic_func_ref_004@17e4aac7
 A check main.nomi
 E 0
 N 0
@@ -108,7 +108,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@93283c48
+C generic_func_ref_005@93283c48
 A check main.nomi
 E 0
 N 0
@@ -131,7 +131,7 @@ T 2 | fn show<T>(x: T) -> String where T: Display
 T   |         ^
 T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@a9fd602a
+C generic_func_ref_006@a9fd602a
 A check main.nomi
 E 0
 N 0
@@ -148,7 +148,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@c82ce5a2
+C generic_func_ref_007@c82ce5a2
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@cc44ef0c
+C generic_func_ref_008@cc44ef0c
 A check main.nomi
 E 0
 N 0
@@ -177,7 +177,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InstantiatedAgainstExpectedType@ef71646a
+C generic_func_ref_009@ef71646a
 A check main.nomi
 E 0
 N 0
@@ -196,7 +196,7 @@ S end
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InterfaceFunctionValueRecordsTheInstance@cae8e4c5
+C generic_func_ref_010@cae8e4c5
 A check main.nomi
 E 0
 N 0
@@ -210,7 +210,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InterfaceValueRecordsItsInterfaceInstance@73bbe623
+C generic_func_ref_011@73bbe623
 A check main.nomi
 E 0
 N 0
@@ -249,7 +249,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InterfaceValueRecordsItsInterfaceInstance@8313229e
+C generic_func_ref_012@8313229e
 A check main.nomi
 E 0
 N 0
@@ -287,7 +287,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_InterfaceValueRecordsItsInterfaceInstance@97826a36
+C generic_func_ref_013@97826a36
 A check main.nomi
 E 0
 N 0
@@ -326,7 +326,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericFuncRef_NothingConstrainsTheTypeParameter@29d26145
+C generic_func_ref_014@29d26145
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T   |
 T 8 |   run(make)
 T   |       ^^^^
 T
-C TestGenericFuncRef_NothingConstrainsTheTypeParameter@e108f541
+C generic_func_ref_015@e108f541
 A check main.nomi
 E 1
 N 0
@@ -370,7 +370,7 @@ T   |
 T 5 |   f = ident
 T   |       ^^^^^
 T
-C TestGenericFuncRef_NothingConstrainsTheTypeParameter@e6518912
+C generic_func_ref_016@e6518912
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T   |
 T 2 |   f = Display.to_string
 T   |              ^
 T
-C TestGenericFuncRef_WrongShapeIsAMismatch@e9201dc0
+C generic_func_ref_017@e9201dc0
 A check main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestTapStage_DbgTail@c5870eb7
+C tap_stage_001@c5870eb7
 A run main.nomi
 E 0
 N 0
@@ -23,7 +23,7 @@ S
 T dbg line 4: v * 2 = 8
 T n 4
 T
-C TestTapStage_GenericAndInLambda@dcc87b62
+C tap_stage_002@dcc87b62
 A run main.nomi
 E 0
 N 0
@@ -49,7 +49,7 @@ T in 1
 T in 2
 T 5 s [1, 2]
 T
-C TestTapStage_InsideACapture@647d3484
+C tap_stage_003@647d3484
 A run main.nomi
 E 0
 N 0
@@ -74,7 +74,7 @@ T output [start
 T saw 7
 T ]
 T
-C TestTapStage_RunsInOrderAndPassesTheValueOn@321d3b15
+C tap_stage_004@321d3b15
 A run main.nomi
 E 0
 N 0

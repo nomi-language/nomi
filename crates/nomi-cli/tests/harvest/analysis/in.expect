@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 43
 declared-cases 0
 failing 0
-C TestIn_AConjunctionElementIsAccepted@0d943345
+C in_001@0d943345
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AConjunctionElementIsAccepted@98fa5dd0
+C in_002@98fa5dd0
 A check main.nomi
 E 0
 N 0
@@ -48,7 +48,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AConjunctionElementIsAccepted@ff2f142b
+C in_003@ff2f142b
 A check main.nomi
 E 0
 N 0
@@ -69,7 +69,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@634b69e8
+C in_004@634b69e8
 A check main.nomi
 E 0
 N 0
@@ -86,7 +86,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@94b55d1a
+C in_005@94b55d1a
 A check main.nomi
 E 0
 N 0
@@ -103,7 +103,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@b46a5b79
+C in_006@b46a5b79
 A check main.nomi
 E 0
 N 0
@@ -120,7 +120,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@ce2d3e6e
+C in_007@ce2d3e6e
 A check main.nomi
 E 0
 N 0
@@ -137,7 +137,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@f48defb9
+C in_008@f48defb9
 A check main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted@43daa447
+C in_009@43daa447
 A check main.nomi
 E 0
 N 0
@@ -171,7 +171,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted@a6f8e88d
+C in_010@a6f8e88d
 A check main.nomi
 E 0
 N 0
@@ -188,7 +188,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@151452a3
+C in_011@151452a3
 A check main.nomi
 E 0
 N 0
@@ -201,7 +201,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@1f428907
+C in_012@1f428907
 A check main.nomi
 E 0
 N 0
@@ -214,7 +214,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@210ce777
+C in_013@210ce777
 A check main.nomi
 E 0
 N 0
@@ -227,7 +227,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@21f7b242
+C in_014@21f7b242
 A check main.nomi
 E 0
 N 0
@@ -240,7 +240,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@3e9d9de7
+C in_015@3e9d9de7
 A check main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@4dea3d91
+C in_016@4dea3d91
 A check main.nomi
 E 0
 N 0
@@ -276,7 +276,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@587b1315
+C in_017@587b1315
 A check main.nomi
 E 0
 N 0
@@ -289,7 +289,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@5e23d20b
+C in_018@5e23d20b
 A check main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@629edd80
+C in_019@629edd80
 A check main.nomi
 E 0
 N 0
@@ -315,7 +315,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@b0788e5a
+C in_020@b0788e5a
 A check main.nomi
 E 0
 N 0
@@ -328,7 +328,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@b6e32d4b
+C in_021@b6e32d4b
 A check main.nomi
 E 0
 N 0
@@ -341,7 +341,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@bef9dc0c
+C in_022@bef9dc0c
 A check main.nomi
 E 0
 N 0
@@ -354,7 +354,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@e7eed582
+C in_023@e7eed582
 A check main.nomi
 E 0
 N 0
@@ -367,7 +367,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@f39683ef
+C in_024@f39683ef
 A check main.nomi
 E 0
 N 0
@@ -380,7 +380,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_Accepted@f9701a16
+C in_025@f9701a16
 A check main.nomi
 E 0
 N 0
@@ -393,7 +393,7 @@ S
 S
 T ok main.nomi
 T
-C TestIn_AnElementMissingTheImplsBoundIsOneError@7be99a2c
+C in_026@7be99a2c
 A check main.nomi
 E 1
 N 0
@@ -417,7 +417,7 @@ T   |               ^
 T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
 T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestIn_AnElementMissingTheImplsBoundIsOneError@b0e97cb7
+C in_027@b0e97cb7
 A check main.nomi
 E 1
 N 0
@@ -441,7 +441,7 @@ T   |          ^^^^^^
 T   = help: `Vector<T>`'s `Contains` impl requires `T: Equatable`
 T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestIn_AnElementMissingTheImplsBoundIsOneError@d0ea457a
+C in_028@d0ea457a
 A check main.nomi
 E 1
 N 0
@@ -465,7 +465,7 @@ T   |                       ^
 T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
 T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestIn_AnElementMissingTheImplsBoundIsOneError@d2e7ae0a
+C in_029@d2e7ae0a
 A check main.nomi
 E 1
 N 0
@@ -489,7 +489,7 @@ T   |          ^
 T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
 T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
 T
-C TestIn_AnElementMissingTheImplsBoundIsOneError@ed71572b
+C in_030@ed71572b
 A check main.nomi
 E 1
 N 0
@@ -523,7 +523,7 @@ T    |          ^
 T    = help: `Bag<T>`'s `Contains` impl requires `T: Comparable`
 T    = help: add `derive Comparable` to `P` or write an `impl Comparable for P` block
 T
-C TestIn_AnElementWithNoEqualityIsOneError@404e2593
+C in_031@404e2593
 A check main.nomi
 E 1
 N 0
@@ -542,7 +542,7 @@ T 2 |     x in xs
 T   |          ^^
 T   = help: an Iter has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@440cf857
+C in_032@440cf857
 A check main.nomi
 E 1
 N 0
@@ -565,7 +565,7 @@ T 6 |     inc in Vector[inc]
 T   |            ^^^^^^
 T   = help: a function value has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@775a8607
+C in_033@775a8607
 A check main.nomi
 E 1
 N 0
@@ -588,7 +588,7 @@ T 6 |     [inc] in [[inc]]
 T   |              ^
 T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@7bba753f
+C in_034@7bba753f
 A check main.nomi
 E 1
 N 0
@@ -611,7 +611,7 @@ T 6 |     inc in [inc]
 T   |            ^
 T   = help: a function value has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@7c5b0d16
+C in_035@7c5b0d16
 A check main.nomi
 E 1
 N 0
@@ -634,7 +634,7 @@ T 6 |     Some(inc) in [Some(inc)]
 T   |                  ^
 T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@b6e2dd14
+C in_036@b6e2dd14
 A check main.nomi
 E 1
 N 0
@@ -655,7 +655,7 @@ T 4 |     c in [c]
 T   |          ^
 T   = help: a handle to running state has no equality
 T
-C TestIn_AnElementWithNoEqualityIsOneError@e9fbd553
+C in_037@e9fbd553
 A check main.nomi
 E 1
 N 0
@@ -678,7 +678,7 @@ T 6 |     (1, inc) in [(1, inc)]
 T   |                 ^
 T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
 T
-C TestIn_Errors@1197c080
+C in_038@1197c080
 A check main.nomi
 E 1
 N 0
@@ -696,7 +696,7 @@ T   |
 T 2 |     1 in s
 T   |       ^^
 T
-C TestIn_Errors@1290d7e8
+C in_039@1290d7e8
 A check main.nomi
 E 1
 N 0
@@ -714,7 +714,7 @@ T   |
 T 2 |     1 in {"a" => 1}
 T   |     ^
 T
-C TestIn_Errors@7e66299a
+C in_040@7e66299a
 A check main.nomi
 E 1
 N 0
@@ -733,7 +733,7 @@ T 2 |     x in [1]
 T   |     ^^^^^^^^
 T   = note: the return type is declared here: main.nomi:1:17
 T
-C TestIn_Errors@9c92673b
+C in_041@9c92673b
 A check main.nomi
 E 1
 N 0
@@ -751,7 +751,7 @@ T   |
 T 2 |     s in [1, 2]
 T   |     ^
 T
-C TestIn_Errors@a7987113
+C in_042@a7987113
 A check main.nomi
 E 1
 N 0
@@ -770,7 +770,7 @@ T 2 |     x in 5
 T   |          ^
 T   = help: only std can implement `Contains` for `Int`; wrap it in a type of your own that implements `Contains`
 T
-C TestIn_Errors@d640ca25
+C in_043@d640ca25
 A check main.nomi
 E 1
 N 0

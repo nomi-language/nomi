@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 39
 declared-cases 0
 failing 0
-C TestVariantCtor_AcceptedForms@0fb5b68f
+C variant_construction_001@0fb5b68f
 A check main.nomi
 E 0
 N 0
@@ -43,7 +43,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@25e570ba
+C variant_construction_002@25e570ba
 A check main.nomi
 E 0
 N 0
@@ -80,7 +80,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@4487cc40
+C variant_construction_003@4487cc40
 A check main.nomi
 E 0
 N 0
@@ -117,7 +117,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@4c260150
+C variant_construction_004@4c260150
 A check main.nomi
 E 0
 N 0
@@ -154,7 +154,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@4edad0c0
+C variant_construction_005@4edad0c0
 A check main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@6e546441
+C variant_construction_006@6e546441
 A check main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@9edafdac
+C variant_construction_007@9edafdac
 A check main.nomi
 E 0
 N 0
@@ -265,7 +265,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@a04ad9fc
+C variant_construction_008@a04ad9fc
 A check main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@ac934a06
+C variant_construction_009@ac934a06
 A check main.nomi
 E 0
 N 0
@@ -339,7 +339,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@ae234dcb
+C variant_construction_010@ae234dcb
 A check main.nomi
 E 0
 N 0
@@ -376,7 +376,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@ae656098
+C variant_construction_011@ae656098
 A check main.nomi
 E 0
 N 0
@@ -413,7 +413,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@b5778d8a
+C variant_construction_012@b5778d8a
 A check main.nomi
 E 0
 N 0
@@ -450,7 +450,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@bd0f0eca
+C variant_construction_013@bd0f0eca
 A check main.nomi
 E 0
 N 0
@@ -487,7 +487,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@d12a4d4d
+C variant_construction_014@d12a4d4d
 A check main.nomi
 E 0
 N 0
@@ -524,7 +524,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@e7dbc9b0
+C variant_construction_015@e7dbc9b0
 A check main.nomi
 E 0
 N 0
@@ -561,7 +561,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@e85b9921
+C variant_construction_016@e85b9921
 A check main.nomi
 E 0
 N 0
@@ -598,7 +598,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_AcceptedForms@edb5759a
+C variant_construction_017@edb5759a
 A check main.nomi
 E 0
 N 0
@@ -635,7 +635,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@46bab2eb
+C variant_construction_018@46bab2eb
 A check main.nomi
 E 0
 N 0
@@ -665,7 +665,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@4bb7d795
+C variant_construction_019@4bb7d795
 A check main.nomi
 E 0
 N 0
@@ -695,7 +695,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@5f10bf9c
+C variant_construction_020@5f10bf9c
 A check main.nomi
 E 0
 N 0
@@ -725,7 +725,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@6cfd03db
+C variant_construction_021@6cfd03db
 A check main.nomi
 E 0
 N 0
@@ -755,7 +755,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@8f70fbcd
+C variant_construction_022@8f70fbcd
 A check main.nomi
 E 1
 N 0
@@ -799,7 +799,7 @@ T 21 |   s
 T    |   ^
 T    = note: the return type is declared here: main.nomi:18:14
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@9bfe2cc1
+C variant_construction_023@9bfe2cc1
 A check main.nomi
 E 0
 N 0
@@ -829,7 +829,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@abc28bc1
+C variant_construction_024@abc28bc1
 A check main.nomi
 E 0
 N 0
@@ -859,7 +859,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_GenericEnumConstructionSolvesItsParameter@b1784510
+C variant_construction_025@b1784510
 A check main.nomi
 E 0
 N 0
@@ -889,7 +889,7 @@ S
 S
 T ok main.nomi
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@00f70e89
+C variant_construction_026@00f70e89
 A check main.nomi
 E 1
 N 0
@@ -931,7 +931,7 @@ T    |
 T 26 |   Shape.Circle(5)
 T    |                ^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@017b4c7b
+C variant_construction_027@017b4c7b
 A check main.nomi
 E 1
 N 0
@@ -973,7 +973,7 @@ T    |
 T 26 |   Shape.Id(Id(5))
 T    |            ^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@0543f8b5
+C variant_construction_028@0543f8b5
 A check main.nomi
 E 1
 N 0
@@ -1015,7 +1015,7 @@ T    |
 T 26 |   Shape.Rectangle(4.0)
 T    |                   ^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@11fbe6fe
+C variant_construction_029@11fbe6fe
 A check main.nomi
 E 1
 N 0
@@ -1057,7 +1057,7 @@ T    |
 T 26 |   Shape.Rectangle(4.0, 5.0)
 T    |         ^^^^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@2c7d8608
+C variant_construction_030@2c7d8608
 A check main.nomi
 E 1
 N 0
@@ -1099,7 +1099,7 @@ T    |
 T 26 |   Id(5) |> Shape.Id()
 T    |   ^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@5cd9de69
+C variant_construction_031@5cd9de69
 A check main.nomi
 E 1
 N 0
@@ -1141,7 +1141,7 @@ T    |
 T 26 |   Shape.Expired()
 T    |         ^^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@6610445f
+C variant_construction_032@6610445f
 A check main.nomi
 E 1
 N 0
@@ -1183,7 +1183,7 @@ T    |
 T 26 |   Shape.Rectangle({height: "x"})
 T    |                    ^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@90b53fe8
+C variant_construction_033@90b53fe8
 A check main.nomi
 E 1
 N 0
@@ -1225,7 +1225,7 @@ T    |
 T 26 |   Shape.Id("x")
 T    |            ^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11
+C variant_construction_034@93503e11
 A check main.nomi
 E 1
 N 0
@@ -1267,7 +1267,7 @@ T    |
 T 26 |   Shape.Circle({radius: "x"})
 T    |                         ^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@acc3a74d
+C variant_construction_035@acc3a74d
 A check main.nomi
 E 1
 N 0
@@ -1309,7 +1309,7 @@ T    |
 T 26 |   "x" |> Shape.Id()
 T    |   ^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@cd20c5f5
+C variant_construction_036@cd20c5f5
 A check main.nomi
 E 1
 N 0
@@ -1351,7 +1351,7 @@ T    |
 T 26 |   Shape.Circle(Circle{radius: 1.0})
 T    |                ^^^^^^^^^^^^^^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@d703b4a8
+C variant_construction_037@d703b4a8
 A check main.nomi
 E 1
 N 0
@@ -1393,7 +1393,7 @@ T    |
 T 26 |   Circle{radius: 1.0} |> Shape.Circle()
 T    |   ^^^^^^^^^^^^^^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@de7f3a61
+C variant_construction_038@de7f3a61
 A check main.nomi
 E 1
 N 0
@@ -1435,7 +1435,7 @@ T    |
 T 26 |   {height: "x"} |> Shape.Rectangle()
 T    |   ^^^^^^^^^^^^^
 T
-C TestVariantCtor_RejectedFormsNameTheWorkingOnes@e2eff119
+C variant_construction_039@e2eff119
 A check main.nomi
 E 1
 N 0

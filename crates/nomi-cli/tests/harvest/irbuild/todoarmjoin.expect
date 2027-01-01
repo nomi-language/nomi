@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestIRAnnotatedTodoBinding_Traps@10ec3e95
+C todoarmjoin_001@10ec3e95
 A run entry.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T before
 T --- stderr ---
 T todo reached at entry.nomi:5
 T
-C TestIRAnnotatedTodoBinding_Traps@414e3efc
+C todoarmjoin_002@414e3efc
 A run entry.nomi
 E 1
 N 0
@@ -43,7 +43,7 @@ T before
 T --- stderr ---
 T todo reached at entry.nomi:5
 T
-C TestIRAnnotatedTodoBinding_Traps@43843907
+C todoarmjoin_003@43843907
 A run entry.nomi
 E 1
 N 0
@@ -62,7 +62,7 @@ T before
 T --- stderr ---
 T todo reached at entry.nomi:5: x
 T
-C TestIRAnnotatedTodoBinding_Traps@e953ed79
+C todoarmjoin_004@e953ed79
 A run entry.nomi
 E 1
 N 0
@@ -80,7 +80,7 @@ T before
 T --- stderr ---
 T todo reached at entry.nomi:5: x
 T
-C TestIRAnnotatedTodoBinding_Traps@eb33c712
+C todoarmjoin_005@eb33c712
 A run entry.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ S
 S
 T ran
 T
-C TestIRTodoArmBesideAnyArm_Runs@e9eed9e4
+C todoarmjoin_006@e9eed9e4
 A run entry.nomi
 E 0
 N 0

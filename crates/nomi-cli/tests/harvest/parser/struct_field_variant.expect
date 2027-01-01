@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 0
 failing 0
-C TestStructPatternField_MalformedValueIsRejected@16a0cdfb
+C struct_field_variant_001@16a0cdfb
 A check main.nomi
 E 1
 N 0
@@ -26,7 +26,7 @@ T   |
 T 3 |         {err: sql.(x)} -> 0
 T   |                  ^
 T
-C TestStructPatternField_MalformedValueIsRejected@c4d26837
+C struct_field_variant_002@c4d26837
 A check main.nomi
 E 1
 N 0

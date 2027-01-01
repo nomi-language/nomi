@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestGenericIfaceDefault_DeclaredInAnotherFile@37a6840c
+C genericdefaultfiles_001@37a6840c
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ T big
 T 1
 T 2
 T
-C TestGenericIfaceDefault_DeclaredInAnotherFile@f0baf324
+C genericdefaultfiles_002@f0baf324
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ T big
 T 1
 T 2
 T
-C TestGenericIfaceDefault_FrontEndAccepts@e9ab4313
+C genericdefaultfiles_003@e9ab4313
 A run main.nomi
 E 0
 N 0

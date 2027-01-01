@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestOnceCancellation_RunsOnTheVM@066f9b7a
+C oncecancel_001@066f9b7a
 A run main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T dbg line 19: outcome = Canceled
 T
-C TestOnceCancellation_RunsOnTheVM@c24de662
+C oncecancel_002@c24de662
 A run main.nomi
 E 0
 N 0
@@ -96,7 +96,7 @@ T forcing
 T dbg line 42: slow = 1
 T dbg line 43: slow = 1
 T
-C TestOnceCancellation_RunsOnTheVM@d76c74da
+C oncecancel_003@d76c74da
 A run main.nomi
 E 0
 N 0
@@ -116,7 +116,7 @@ S
 S
 T dbg line 8: p.x = 1
 T
-C TestOnceCancellation_RunsOnTheVM@f42a4b39
+C oncecancel_004@f42a4b39
 A run main.nomi
 E 0
 N 0

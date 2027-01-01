@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 2
 failing 0
-C TestBlockLocalDebug_InTestBodies@ecc0f494
+C blocklocaldebug_001@ecc0f494
 A test --all --timeout 0 block_local_debug_tests.nomi
 E 0
 N 2
@@ -34,7 +34,7 @@ T ok block_local_debug_tests.nomi :: a distinct declared in a test renders throu
 T ok block_local_debug_tests.nomi :: a struct declared in a test renders through Debug
 T test result: ok. 2 passed, 0 failed
 T
-C TestBlockLocalDebug_RendersAsAModuleLevelDeclaration@9f849f52
+C blocklocaldebug_002@9f849f52
 A run block_local_debug.nomi
 E 0
 N 0

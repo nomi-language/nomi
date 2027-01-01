@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 23
 declared-cases 0
 failing 0
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@09f77327
+C piped_call_form_001@09f77327
 A run main.nomi
 E 1
 N 0
@@ -63,7 +63,7 @@ T 40 |     150 |> Held.Percent() |> dbg
 T    |     ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Percent.option_from(...)`, an `Option<Percent>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@15248ed9
+C piped_call_form_002@15248ed9
 A run main.nomi
 E 1
 N 0
@@ -120,7 +120,7 @@ T 40 |     [1] |> Pair() |> dbg
 T    |     ^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Pair.option_from(...)`, an `Option<Pair>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@4d258212
+C piped_call_form_003@4d258212
 A run main.nomi
 E 1
 N 0
@@ -178,7 +178,7 @@ T 41 |     xs |> Few() |> dbg
 T    |     ^^
 T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@5d0b2d36
+C piped_call_form_004@5d0b2d36
 A run main.nomi
 E 0
 N 0
@@ -253,7 +253,7 @@ T dbg line 49: 50 |> Held.Percent() = Percent(50)
 T dbg line 51: h = Few([3])
 T dbg line 53: p = Some([4, 5])
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@5fe83e87
+C piped_call_form_005@5fe83e87
 A run main.nomi
 E 1
 N 0
@@ -312,7 +312,7 @@ T    |     ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@96cdb6e3
+C piped_call_form_006@96cdb6e3
 A run main.nomi
 E 1
 N 0
@@ -369,7 +369,7 @@ T 40 |     [1, 2, 3] |> Few() |> dbg
 T    |     ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@b8efbbd3
+C piped_call_form_007@b8efbbd3
 A run main.nomi
 E 1
 N 0
@@ -426,7 +426,7 @@ T 40 |     (2, 1) |> Asc() |> dbg
 T    |     ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@c542bb0d
+C piped_call_form_008@c542bb0d
 A run main.nomi
 E 1
 N 0
@@ -483,7 +483,7 @@ T 40 |     ["a", "b", "c", "d"] |> Tiny() |> dbg
 T    |     ^^^^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tiny.option_from(...)`, an `Option<Tiny<String>>`
 T
-C TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns@fe639c71
+C piped_call_form_009@fe639c71
 A run main.nomi
 E 1
 N 0
@@ -540,7 +540,7 @@ T 40 |     [1, 2, 3] |> Held.Few() |> dbg
 T    |     ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Few.option_from(...)`, an `Option<Few>`
 T
-C TestPipe_ARecordPipedIntoAStructRunsAsThePrefixCall@e8c4fe92
+C piped_call_form_010@e8c4fe92
 A run main.nomi
 E 0
 N 0
@@ -577,7 +577,7 @@ T dbg line 19: h.run(1) = 2
 T dbg line 21: b = Box{v: []}
 T dbg line 22: {v: 1} |> Box<Int>() = Box{v: 1}
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@13fc8f58
+C piped_call_form_011@13fc8f58
 A run main.nomi
 E 1
 N 0
@@ -607,7 +607,7 @@ T 13 |     dbg Amount.Span({low: 3, high: 1})
 T    |                     ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@283cb188
+C piped_call_form_012@283cb188
 A run main.nomi
 E 1
 N 0
@@ -637,7 +637,7 @@ T 13 |     {low: 3, high: 1} |> Amount.Span() |> dbg
 T    |     ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@317a3cd2
+C piped_call_form_013@317a3cd2
 A run main.nomi
 E 1
 N 0
@@ -667,7 +667,7 @@ T 13 |     {low: 3, high: 1} |> Span() |> dbg
 T    |     ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@3f0dd002
+C piped_call_form_014@3f0dd002
 A run main.nomi
 E 1
 N 0
@@ -696,7 +696,7 @@ T    |
 T 13 |     5 |> Span() |> dbg
 T    |     ^
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@693113b3
+C piped_call_form_015@693113b3
 A run main.nomi
 E 1
 N 0
@@ -727,7 +727,7 @@ T 14 |     r |> Amount.Span() |> dbg
 T    |     ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@7861876b
+C piped_call_form_016@7861876b
 A run main.nomi
 E 1
 N 0
@@ -758,7 +758,7 @@ T 14 |     r |> Span() |> dbg
 T    |     ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@8af0b00f
+C piped_call_form_017@8af0b00f
 A run main.nomi
 E 1
 N 0
@@ -787,7 +787,7 @@ T    |
 T 13 |     dbg Span(5)
 T    |              ^
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@a4efd0d8
+C piped_call_form_018@a4efd0d8
 A run main.nomi
 E 0
 N 0
@@ -816,7 +816,7 @@ T dbg line 13: {low: 1, high: 3} |> Span() = Span{low: 1, high: 3}
 T dbg line 14: {low: 2, high: 2} |> Amount.Span() = Span{low: 2, high: 2}
 T dbg line 16: a = Span{low: 1, high: 4}
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@a8cb6bce
+C piped_call_form_019@a8cb6bce
 A run main.nomi
 E 1
 N 0
@@ -847,7 +847,7 @@ T 14 |     dbg Amount.Span(r)
 T    |                     ^
 T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@aeeda4f2
+C piped_call_form_020@aeeda4f2
 A run main.nomi
 E 1
 N 0
@@ -877,7 +877,7 @@ T 13 |     dbg Span({low: 3, high: 1})
 T    |              ^^^^^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Span.option_from(...)`, an `Option<Span>`
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@cab8df7c
+C piped_call_form_021@cab8df7c
 A run main.nomi
 E 1
 N 0
@@ -906,7 +906,7 @@ T    |
 T 13 |     5 |> Amount.Span() |> dbg
 T    |     ^
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@d012d674
+C piped_call_form_022@d012d674
 A run main.nomi
 E 1
 N 0
@@ -935,7 +935,7 @@ T    |
 T 13 |     dbg Amount.Span(5)
 T    |                     ^
 T
-C TestPipe_ARecordPipedIntoAValidatedStructIsChecked@f54668d7
+C piped_call_form_023@f54668d7
 A run main.nomi
 E 1
 N 0

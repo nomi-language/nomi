@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 3
 declared-cases 0
 failing 0
-C TestDeferRequiresCall@936230f6
+C checker_defer_001@936230f6
 A check main.nomi
 E 1
 N 0
@@ -24,7 +24,7 @@ T   |
 T 2 |   defer 1
 T   |   ^^^^^
 T
-C TestDeferRequiresUnitReturn@f6c5abdd
+C checker_defer_002@f6c5abdd
 A check main.nomi
 E 1
 N 0
@@ -46,7 +46,7 @@ T   |
 T 6 |   defer close()
 T   |   ^^^^^
 T
-C TestDeferWithUnitCall@c0fb8394
+C checker_defer_003@c0fb8394
 A check main.nomi
 E 0
 N 0

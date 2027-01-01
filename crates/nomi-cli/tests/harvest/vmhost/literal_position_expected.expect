@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 4
 declared-cases 0
 failing 0
-C TestBraceLiteral_ANestedLiteralIsTypedByItsOwnPosition@10ecb31e
+C literal_position_expected_001@10ecb31e
 A run main.nomi
 E 0
 N 0
@@ -57,7 +57,7 @@ T dbg line 29: y = Box{item: 2, n: 1}
 T dbg line 33: z = Box{item: 3, n: 1}
 T dbg line 37: w = Box{item: 3, n: 1}
 T
-C TestBraceLiteral_ANestedLiteralIsTypedByItsOwnPosition@707fb320
+C literal_position_expected_002@707fb320
 A run main.nomi
 E 1
 N 0
@@ -84,7 +84,7 @@ T 7 |     w: Box<Int> = case (Box{item: fn s -> String.length(s), n: 1}, "abc")
 T   |                                      ^
 T   = help: annotate the parameter with its type, as in `fn s: T -> ...`; a later use of the lambda does not give it one
 T
-C TestTypedLiteral_ANestedLiteralIsTypedByItsOwnPosition@0ed46a9c
+C literal_position_expected_003@0ed46a9c
 A run main.nomi
 E 0
 N 0
@@ -126,7 +126,7 @@ T dbg line 19: link(f()) = "/d/7"
 T dbg line 26: link(t.first) = "/e/7"
 T dbg line 28: link(y) = "/g/7"
 T
-C TestTypedLiteral_ANestedLiteralIsTypedByItsOwnPosition@51d3c1f4
+C literal_position_expected_004@51d3c1f4
 A run main.nomi
 E 1
 N 0

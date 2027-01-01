@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 9
 declared-cases 0
 failing 0
-C TestSynthesizeAutoDebug_ExternIsBareName@7c95eee3
+C derive_universal_debug_001@7c95eee3
 A check main.nomi
 E 1
 N 0
@@ -21,7 +21,7 @@ T   |
 T 1 | pub host type True end
 T   |               ^^^^
 T
-C TestSynthesizeAutoDebug_OpaqueIsNameOnly@b11374c8
+C derive_universal_debug_002@b11374c8
 A check main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S opaque type Baz Int end
 S
 T ok main.nomi
 T
-C TestSynthesizeUniversalDebug_CoversDeclaredTypes@4c97691a
+C derive_universal_debug_003@4c97691a
 A check main.nomi
 E 0
 N 0
@@ -62,7 +62,7 @@ S
 S
 T ok main.nomi
 T
-C TestSynthesizeUniversalDebug_CoversExternTypes@b8f87424
+C derive_universal_debug_004@b8f87424
 A check main.nomi
 E 1
 N 0
@@ -89,7 +89,7 @@ T   |
 T 2 | pub host type True end
 T   |               ^^^^
 T
-C TestSynthesizeUniversalDebug_ExplicitDeriveSuppressesAuto@815a6ce7
+C derive_universal_debug_005@815a6ce7
 A check main.nomi
 E 0
 N 0
@@ -102,7 +102,7 @@ S
 S
 T ok main.nomi
 T
-C TestSynthesizeUniversalDebug_ExplicitImplSuppressesAuto@40564db0
+C derive_universal_debug_006@40564db0
 A check main.nomi
 E 0
 N 0
@@ -122,7 +122,7 @@ S
 S
 T ok main.nomi
 T
-C TestSynthesizeUniversalDebug_Idempotent@163bba6e
+C derive_universal_debug_007@163bba6e
 A check main.nomi
 E 0
 N 0
@@ -142,7 +142,7 @@ S
 S
 T ok main.nomi
 T
-C TestUniversalDebug_ImportIndependent_BareBuild@2df38505
+C derive_universal_debug_008@2df38505
 A check main.nomi
 E 0
 N 0
@@ -164,7 +164,7 @@ S opaque type Token Int end
 S
 T ok main.nomi
 T
-C TestUniversalDebug_ImportIndependent_BareBuild@41f2218e
+C derive_universal_debug_009@41f2218e
 A check main.nomi
 E 0
 N 0

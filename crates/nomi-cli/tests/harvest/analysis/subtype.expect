@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 37
 declared-cases 0
 failing 0
-C TestSubtypeDecl_Accepted@103c075c
+C subtype_001@103c075c
 A check main.nomi
 E 0
 N 0
@@ -37,7 +37,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@107c0dfa
+C subtype_002@107c0dfa
 A check main.nomi
 E 0
 N 0
@@ -68,7 +68,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@1f6268e7
+C subtype_003@1f6268e7
 A check main.nomi
 E 0
 N 0
@@ -100,7 +100,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@321ff9ac
+C subtype_004@321ff9ac
 A check main.nomi
 E 0
 N 0
@@ -135,7 +135,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@355c8c10
+C subtype_005@355c8c10
 A check main.nomi
 E 0
 N 0
@@ -166,7 +166,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@45a4a365
+C subtype_006@45a4a365
 A check main.nomi
 E 0
 N 0
@@ -197,7 +197,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@548fcd62
+C subtype_007@548fcd62
 A check main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@6797199e
+C subtype_008@6797199e
 A check main.nomi
 E 0
 N 0
@@ -259,7 +259,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@82a71a54
+C subtype_009@82a71a54
 A check main.nomi
 E 0
 N 0
@@ -290,7 +290,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@83ea4f73
+C subtype_010@83ea4f73
 A check main.nomi
 E 0
 N 0
@@ -321,7 +321,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@914f0123
+C subtype_011@914f0123
 A check main.nomi
 E 0
 N 0
@@ -352,7 +352,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@adc94eac
+C subtype_012@adc94eac
 A check main.nomi
 E 0
 N 0
@@ -383,7 +383,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@b17193bf
+C subtype_013@b17193bf
 A check main.nomi
 E 0
 N 0
@@ -414,7 +414,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@b713863e
+C subtype_014@b713863e
 A check main.nomi
 E 0
 N 0
@@ -445,7 +445,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@bc20a2bd
+C subtype_015@bc20a2bd
 A check main.nomi
 E 0
 N 0
@@ -476,7 +476,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@bd37a313
+C subtype_016@bd37a313
 A check main.nomi
 E 0
 N 0
@@ -507,7 +507,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@dbe4db8f
+C subtype_017@dbe4db8f
 A check main.nomi
 E 0
 N 0
@@ -542,7 +542,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@f7e2e478
+C subtype_018@f7e2e478
 A check main.nomi
 E 0
 N 0
@@ -575,7 +575,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Accepted@fbe1f51a
+C subtype_019@fbe1f51a
 A check main.nomi
 E 0
 N 0
@@ -610,7 +610,7 @@ S
 S
 T ok main.nomi
 T
-C TestSubtypeDecl_Rejected@095bb359
+C subtype_020@095bb359
 A check main.nomi
 E 1
 N 0
@@ -647,7 +647,7 @@ T 20 |     UserId(n)
 T    |            ^
 T    = help: check the value with `UserId.option_from(n)`, an `Option<UserId>`
 T
-C TestSubtypeDecl_Rejected@1d20be31
+C subtype_021@1d20be31
 A check main.nomi
 E 1
 N 0
@@ -690,7 +690,7 @@ T 27 | subtype Item Priced and Costed end
 T    |         ^^^^
 T    = help: name it with `typealias Item Priced and Costed`, declare a new type with `type Item Priced and Costed end`, or give the subtype a rule with `when`
 T
-C TestSubtypeDecl_Rejected@40f6ac53
+C subtype_022@40f6ac53
 A check main.nomi
 E 1
 N 0
@@ -726,7 +726,7 @@ T    |
 T 20 |     Plain.option_from(n)
 T    |           ^^^^^^^^^^^
 T
-C TestSubtypeDecl_Rejected@4ca2cd5c
+C subtype_023@4ca2cd5c
 A check main.nomi
 E 1
 N 0
@@ -764,7 +764,7 @@ T    |     ^
 T    = help: Strict is a subtype of NonNegativeInt and NonZeroInt; check the value with `Strict.option_from(...)`, which is `Some` when it is each of NonNegativeInt and NonZeroInt, and `None` when not
 T    = note: the return type is declared here: main.nomi:19:28
 T
-C TestSubtypeDecl_Rejected@503b8626
+C subtype_024@503b8626
 A check main.nomi
 E 1
 N 0
@@ -802,7 +802,7 @@ T    |     ^
 T    = help: Email is a new type, which nothing converts to; build one with `Email(...)` from a literal, or check a value with `Email.option_from(...)`
 T    = note: the return type is declared here: main.nomi:19:20
 T
-C TestSubtypeDecl_Rejected@52a6d437
+C subtype_025@52a6d437
 A check main.nomi
 E 1
 N 0
@@ -838,7 +838,7 @@ T    |
 T 19 | fn f(n: NonNegativeInt and Int) -> Int
 T    |                            ^^^
 T
-C TestSubtypeDecl_Rejected@5ddefde0
+C subtype_026@5ddefde0
 A check main.nomi
 E 1
 N 0
@@ -873,7 +873,7 @@ T 19 | subtype Small Digit end
 T    |         ^^^^^
 T    = help: name it with `typealias Small Digit`, declare a new type with `type Small Digit end`, or give the subtype a rule with `when`
 T
-C TestSubtypeDecl_Rejected@630ab662
+C subtype_027@630ab662
 A check main.nomi
 E 1
 N 0
@@ -911,7 +911,7 @@ T    |     ^^^^^^^^^^^^^^^^^^
 T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
 T    = note: the return type is declared here: main.nomi:19:52
 T
-C TestSubtypeDecl_Rejected@913cfeba
+C subtype_028@913cfeba
 A check main.nomi
 E 1
 N 0
@@ -948,7 +948,7 @@ T 20 |     e
 T    |     ^
 T    = note: the return type is declared here: main.nomi:19:19
 T
-C TestSubtypeDecl_Rejected@97601cee
+C subtype_029@97601cee
 A check main.nomi
 E 1
 N 0
@@ -983,7 +983,7 @@ T 19 | subtype Sortable<T> NonEmptyList<T> where T: Comparable end
 T    |         ^^^^^^^^
 T    = help: name it with `typealias Sortable<T> NonEmptyList<T> where T: Comparable`, declare a new type with `type Sortable<T> NonEmptyList<T> end`, or give the subtype a rule with `when`
 T
-C TestSubtypeDecl_Rejected@9ba9e415
+C subtype_030@9ba9e415
 A check main.nomi
 E 1
 N 0
@@ -1018,7 +1018,7 @@ T 19 | subtype Sortable<T> List<T> where T: Comparable end
 T    |         ^^^^^^^^
 T    = help: name it with `typealias Sortable<T> List<T> where T: Comparable`, declare a new type with `type Sortable<T> List<T> end`, or give the subtype a rule with `when`
 T
-C TestSubtypeDecl_Rejected@a2201c0d
+C subtype_031@a2201c0d
 A check main.nomi
 E 1
 N 0
@@ -1055,7 +1055,7 @@ T 20 |     Iter.map(xs, Email) |> Iter.to_list()
 T    |                  ^^^^^
 T    = help: to check values when the program runs, pass `Email.option_from`, a `(String) -> Option<Email>`
 T
-C TestSubtypeDecl_Rejected@b7649182
+C subtype_032@b7649182
 A check main.nomi
 E 1
 N 0
@@ -1095,7 +1095,7 @@ T    |
 T 23 | fn f(n: NonNegativeInt and Named) -> Int
 T    |                            ^^^^^
 T
-C TestSubtypeDecl_Rejected@c2ba5ada
+C subtype_033@c2ba5ada
 A check main.nomi
 E 1
 N 0
@@ -1132,7 +1132,7 @@ T 20 |     u
 T    |     ^
 T    = note: the return type is declared here: main.nomi:19:20
 T
-C TestSubtypeDecl_Rejected@c68ba6c2
+C subtype_034@c68ba6c2
 A check main.nomi
 E 1
 N 0
@@ -1167,7 +1167,7 @@ T 19 | subtype Celsius Float end
 T    |         ^^^^^^^
 T    = help: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float end`, or give the subtype a rule with `when`
 T
-C TestSubtypeDecl_Rejected@dae7bec1
+C subtype_035@dae7bec1
 A check main.nomi
 E 1
 N 0
@@ -1208,7 +1208,7 @@ T 24 |     half(n)
 T    |          ^
 T    = help: a value is NonNegativeInt and NonZeroInt when it is each of them, and a NonNegativeInt need not be a NonZeroInt: test it with a pattern for each it is not yet, as in `if value is NonZeroInt(_)`, which narrows it, or pass a subtype below all of them
 T
-C TestSubtypeDecl_Rejected@e8dc96dc
+C subtype_036@e8dc96dc
 A check main.nomi
 E 1
 N 0
@@ -1251,7 +1251,7 @@ T    |
 T 19 | fn f(n: NonNegativeInt and NonEmptyString) -> Int
 T    |                            ^^^^^^^^^^^^^^
 T
-C TestSubtypeDecl_Rejected@f8f289ad
+C subtype_037@f8f289ad
 A check main.nomi
 E 1
 N 0

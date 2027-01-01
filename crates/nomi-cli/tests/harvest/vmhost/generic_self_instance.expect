@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 17
 declared-cases 0
 failing 0
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@10e34219
+C generic_self_instance_001@10e34219
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 S
 T Node([Leaf(1), Node([])])
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@16cb0759
+C generic_self_instance_002@16cb0759
 A run main.nomi
 E 0
 N 0
@@ -46,7 +46,7 @@ S
 S
 T Rose{value: 1, kids: [Rose{value: 2, kids: []}]}
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@3fbaf56e
+C generic_self_instance_003@3fbaf56e
 A run main.nomi
 E 0
 N 0
@@ -66,7 +66,7 @@ S
 S
 T Node(Leaf(1), Leaf(2))
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@449e7a30
+C generic_self_instance_004@449e7a30
 A run main.nomi
 E 0
 N 0
@@ -90,7 +90,7 @@ S
 S
 T E([O(Zero(1))])
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@44d15c0e
+C generic_self_instance_005@44d15c0e
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T Node({"a" => Leaf(1)})
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@472bd24f
+C generic_self_instance_006@472bd24f
 A run main.nomi
 E 0
 N 0
@@ -130,7 +130,7 @@ S
 S
 T Node{kids: [Leaf(1)], label: "x"}
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@63c661d1
+C generic_self_instance_007@63c661d1
 A run main.nomi
 E 0
 N 0
@@ -150,7 +150,7 @@ S
 S
 T Link{value: 1, next: Some(Link{value: 2, next: None})}
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@6c32f343
+C generic_self_instance_008@6c32f343
 A run main.nomi
 E 0
 N 0
@@ -170,7 +170,7 @@ S
 S
 T Node(Set[Leaf(1)])
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@7c82f5a0
+C generic_self_instance_009@7c82f5a0
 A run main.nomi
 E 0
 N 0
@@ -190,7 +190,7 @@ S
 S
 T Node(Some(Leaf(1)))
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@83a1eec3
+C generic_self_instance_010@83a1eec3
 A run main.nomi
 E 0
 N 0
@@ -217,7 +217,7 @@ S
 S
 T 2
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@8bcc2305
+C generic_self_instance_011@8bcc2305
 A run main.nomi
 E 0
 N 0
@@ -237,7 +237,7 @@ S
 S
 T Node(Set[Leaf(1)])
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@9529855a
+C generic_self_instance_012@9529855a
 A run main.nomi
 E 0
 N 0
@@ -257,7 +257,7 @@ S
 S
 T Node(Some(Leaf(1)))
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@b3f87e41
+C generic_self_instance_013@b3f87e41
 A run main.nomi
 E 0
 N 0
@@ -277,7 +277,7 @@ S
 S
 T Node{next: Some(Leaf(1))}
 T
-C TestCheck_GenericTypeHoldingItsOwnInstanceLowers@b754f265
+C generic_self_instance_014@b754f265
 A run main.nomi
 E 0
 N 0
@@ -302,7 +302,7 @@ S
 S
 T N(Node{value: 1, kids: [Leaf]})
 T
-C TestRun_GenericSelfInstanceForms@61d32712
+C generic_self_instance_015@61d32712
 A run main.nomi
 E 0
 N 0
@@ -571,7 +571,7 @@ T (Next(Some(Next(Some(End(1))))), Next(Some(Next(Some(End(1))))))
 T (Both(One("a"), Both(One("b"), One("c"))), Both(One("a"), Both(One("b"), One("c"))))
 T (Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]}, Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]})
 T
-C TestRun_GenericTreeOfItsOwnInstances@9481d0b3
+C generic_self_instance_016@9481d0b3
 A run main.nomi
 E 0
 N 0
@@ -716,7 +716,7 @@ T generic True True False
 T [Leaf(Point{x: 1, y: 2})]
 T Node([Node([Leaf(Point{x: 3, y: 4})])])
 T
-C TestRun_WideningAGenericEnumThatHoldsItselfInACollection@375de12a
+C generic_self_instance_017@375de12a
 A run main.nomi
 E 0
 N 0

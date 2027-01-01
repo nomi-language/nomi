@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 15
 declared-cases 0
 failing 0
-C TestNamedArgThroughFunctionValue_DeclaredCalleesKeepNames@9dcaabcb
+C named_arg_function_value_001@9dcaabcb
 A check main.nomi
 E 0
 N 0
@@ -36,7 +36,7 @@ S
 S
 T ok main.nomi
 T
-C TestNamedArgThroughFunctionValue_IsAnError@0900ac15
+C named_arg_function_value_002@0900ac15
 A check main.nomi
 E 1
 N 0
@@ -77,7 +77,7 @@ T 14 |   fn x -> g(port: 1, host: x)
 T    |                      ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@302a5dc3
+C named_arg_function_value_003@302a5dc3
 A check main.nomi
 E 1
 N 0
@@ -117,7 +117,7 @@ T 15 |   x = g(port: 1, host: "h")
 T    |                  ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@3043436b
+C named_arg_function_value_004@3043436b
 A check main.nomi
 E 1
 N 0
@@ -151,7 +151,7 @@ T 14 |   g(value: v)
 T    |     ^^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@3fca9513
+C named_arg_function_value_005@3fca9513
 A check main.nomi
 E 1
 N 0
@@ -191,7 +191,7 @@ T 15 |   x = holder.f(port: 1, host: "h")
 T    |                         ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@42c51f56
+C named_arg_function_value_006@42c51f56
 A check main.nomi
 E 1
 N 0
@@ -233,7 +233,7 @@ T 15 |     [g] -> g(port: 1, host: "h")
 T    |                       ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@473d2f8e
+C named_arg_function_value_007@473d2f8e
 A check main.nomi
 E 1
 N 0
@@ -266,7 +266,7 @@ T 15 |   x = "h" |> holder.f(port: 1)
 T    |                       ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@7b658111
+C named_arg_function_value_008@7b658111
 A check main.nomi
 E 1
 N 0
@@ -307,7 +307,7 @@ T 14 |   g(port: 1, host: "h")
 T    |              ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@8b171f8e
+C named_arg_function_value_009@8b171f8e
 A check main.nomi
 E 1
 N 0
@@ -349,7 +349,7 @@ T 15 |     Some(g) -> g(port: 1, host: "h")
 T    |                           ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@9166b615
+C named_arg_function_value_010@9166b615
 A check main.nomi
 E 1
 N 0
@@ -388,7 +388,7 @@ T 14 |   x = make()(port: 1, host: "h")
 T    |                       ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@9f53f14e
+C named_arg_function_value_011@9f53f14e
 A check main.nomi
 E 1
 N 0
@@ -428,7 +428,7 @@ T 15 |   x = g(port: 1, host: "h")
 T    |                  ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@a1720d34
+C named_arg_function_value_012@a1720d34
 A check main.nomi
 E 1
 N 0
@@ -468,7 +468,7 @@ T 15 |   x = fn p: Int -> holder.f(port: p, host: "h")
 T    |                                      ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@a83c093f
+C named_arg_function_value_013@a83c093f
 A check main.nomi
 E 1
 N 0
@@ -509,7 +509,7 @@ T 16 |   x = g(port: 1, host: "h")
 T    |                  ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@dd9f287a
+C named_arg_function_value_014@dd9f287a
 A check main.nomi
 E 1
 N 0
@@ -543,7 +543,7 @@ T 14 |   g(port:)
 T    |     ^^^^
 T    = help: a function type's parameters have no names; pass the arguments by position
 T
-C TestNamedArgThroughFunctionValue_IsAnError@fc23dbdd
+C named_arg_function_value_015@fc23dbdd
 A check main.nomi
 E 1
 N 0

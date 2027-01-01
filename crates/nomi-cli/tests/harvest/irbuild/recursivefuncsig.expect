@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 0
 failing 0
-C TestRecursiveFuncSignature_RunsOnTheVM@60717747
+C recursivefuncsig_001@60717747
 A run main.nomi
 E 0
 N 0
@@ -41,7 +41,7 @@ S
 T dbg line 22: ask(Msg.Ask(Back{give: Some(score)})) = 2
 T dbg line 23: ask(Msg.Stop) = 0
 T
-C TestRecursiveFuncSignature_RunsOnTheVM@6610f481
+C recursivefuncsig_002@6610f481
 A run main.nomi
 E 0
 N 0
@@ -76,7 +76,7 @@ S
 T dbg line 22: run(Msg.Ask(Make{make: stop}), 0) = "Some(Stop)"
 T dbg line 23: run(Msg.Ask(Make{make: stop}), 1) = "None"
 T
-C TestRecursiveFuncSignature_RunsOnTheVM@7594009b
+C recursivefuncsig_003@7594009b
 A run main.nomi
 E 0
 N 0
@@ -110,7 +110,7 @@ S
 S
 T dbg line 23: ask(Msg.Ask(Back{give: score})) = 4
 T
-C TestRecursiveFuncSignature_RunsOnTheVM@89a2f2bf
+C recursivefuncsig_004@89a2f2bf
 A run main.nomi
 E 0
 N 0
@@ -143,7 +143,7 @@ S
 S
 T dbg line 22: ask(Msg.Ask(Back{give: score})) = 3
 T
-C TestRecursiveFuncSignature_RunsOnTheVM@a382b979
+C recursivefuncsig_005@a382b979
 A run main.nomi
 E 0
 N 0
@@ -191,7 +191,7 @@ T       .Done      -> 0
 T   end
 T   = 13
 T
-C TestRecursiveFuncSignature_RunsOnTheVM@a4a2e533
+C recursivefuncsig_006@a4a2e533
 A run main.nomi
 E 0
 N 0

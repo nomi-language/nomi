@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 12
 declared-cases 0
 failing 0
-C TestOpaqueFieldAccess_FromAnotherFileNamesTheTypesFile@674c1bd3
+C opaque_struct_update_001@674c1bd3
 A check main.nomi
 E 1
 N 0
@@ -67,7 +67,7 @@ T   |
 T 4 |   c.value
 T   |     ^^^^^
 T
-C TestOpaqueUpdate_BareStructLiteralUnderAModuleImportIsRefused@f33194f7
+C opaque_struct_update_002@f33194f7
 A check main.nomi
 E 1
 N 0
@@ -123,7 +123,7 @@ T 4 |   counter.value(Counter{value: -999, increments: 1})
 T   |                 ^^^^^^^
 T   = help: did you mean "counter.Counter"? That is one name, not "Counter" inside "counter"
 T
-C TestOpaqueUpdate_DirectPatchFromOutsideIsRefused@e4d4a3c4
+C opaque_struct_update_003@e4d4a3c4
 A check main.nomi
 E 1
 N 0
@@ -184,7 +184,7 @@ T   |
 T 4 |   Struct.update(c, {value: -999})
 T   |                    ^
 T
-C TestOpaqueUpdate_NestedThroughATransparentWrapperIsRefused@03070f3a
+C opaque_struct_update_004@03070f3a
 A check main.nomi
 E 1
 N 0
@@ -244,7 +244,7 @@ T   |
 T 9 |   Struct.update(b, {inner: {.., value: -999}})
 T   |                                 ^^^^^
 T
-C TestOpaqueUpdate_NonOpaqueStructFromAnotherFileStillWorks@94c1a24e
+C opaque_struct_update_005@94c1a24e
 A check main.nomi
 E 0
 N 0
@@ -294,7 +294,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_OpaqueStructFromInsideItsOwnFileStillWorks@66ea3ca3
+C opaque_struct_update_006@66ea3ca3
 A check main.nomi
 E 0
 N 0
@@ -344,7 +344,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_OpaqueStructStillSatisfiesStructAtABoundAndAnExistential@4a458aef
+C opaque_struct_update_007@4a458aef
 A check main.nomi
 E 0
 N 0
@@ -402,7 +402,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_PatchingATransparentFieldBesideAnOpaqueOneStillWorks@7bc4916e
+C opaque_struct_update_008@7bc4916e
 A check main.nomi
 E 0
 N 0
@@ -457,7 +457,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_PipedPatchFromOutsideIsRefused@415571ff
+C opaque_struct_update_009@415571ff
 A check main.nomi
 E 1
 N 0
@@ -518,7 +518,7 @@ T   |
 T 4 |   c |> Struct.update({value: -999})
 T   |                      ^
 T
-C TestOpaqueUpdate_ReplacingAnOpaqueFieldWholesaleStillWorks@ec9dad91
+C opaque_struct_update_010@ec9dad91
 A check main.nomi
 E 0
 N 0
@@ -573,7 +573,7 @@ S
 S
 T ok main.nomi
 T
-C TestOpaqueUpdate_ThroughAUserPartialParameterIsRefused@ccd884c7
+C opaque_struct_update_011@ccd884c7
 A check main.nomi
 E 1
 N 0
@@ -640,7 +640,7 @@ T   |
 T 5 |   patcher.apply(c, {value: -999})
 T   |                    ^
 T
-C TestOpaqueUpdate_WholeValueReplacementOnAnOpaqueReceiverStillWorks@8847ed4a
+C opaque_struct_update_012@8847ed4a
 A check main.nomi
 E 0
 N 0

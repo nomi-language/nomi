@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 2
 declared-cases 5
 failing 2
-C TestElide_ADiffedLiteralIsCollapsedInTheEcho@3f6d5468
+C elide_001@3f6d5468
 A test --all --timeout 0 elide_test.nomi
 E 1
 N 3
@@ -77,7 +77,7 @@ T         + │ b
 T         + │ c
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestElide_ALiteralWithNoDiffKeepsItsEcho@3b5e1277
+C elide_002@3b5e1277
 A test --all --timeout 0 elide_test.nomi
 E 1
 N 2

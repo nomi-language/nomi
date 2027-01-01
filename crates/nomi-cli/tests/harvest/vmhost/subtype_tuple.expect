@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 36
 declared-cases 0
 failing 0
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@06ddf395
+C subtype_tuple_001@06ddf395
 A run main.nomi
 E 1
 N 0
@@ -59,7 +59,7 @@ T    |                  ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@089381cf
+C subtype_tuple_002@089381cf
 A run main.nomi
 E 1
 N 0
@@ -111,7 +111,7 @@ T    |                        ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@15cb57c6
+C subtype_tuple_003@15cb57c6
 A run main.nomi
 E 1
 N 0
@@ -163,7 +163,7 @@ T    |                  ^
 T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`
 T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@43850e52
+C subtype_tuple_004@43850e52
 A run main.nomi
 E 1
 N 0
@@ -216,7 +216,7 @@ T    |     ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@592e8651
+C subtype_tuple_005@592e8651
 A run main.nomi
 E 1
 N 0
@@ -267,7 +267,7 @@ T 34 |     dbg Ordered((2, n))
 T    |                     ^
 T    = help: check the value with `Ordered.option_from((2, n))`, an `Option<Ordered>`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@6d285309
+C subtype_tuple_006@6d285309
 A run main.nomi
 E 1
 N 0
@@ -319,7 +319,7 @@ T    |                   ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@91ce4d65
+C subtype_tuple_007@91ce4d65
 A run main.nomi
 E 1
 N 0
@@ -372,7 +372,7 @@ T 35 |     a: Asc = t
 T    |              ^
 T    = help: Asc is a subtype of (Int, Int); check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@9255fc8a
+C subtype_tuple_008@9255fc8a
 A run main.nomi
 E 1
 N 0
@@ -425,7 +425,7 @@ T    |             ^
 T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
 T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@b41b3815
+C subtype_tuple_009@b41b3815
 A run main.nomi
 E 1
 N 0
@@ -477,7 +477,7 @@ T    |                 ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@d20549e1
+C subtype_tuple_010@d20549e1
 A run main.nomi
 E 1
 N 0
@@ -529,7 +529,7 @@ T 35 |     dbg Ordered(t)
 T    |                 ^
 T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@e5f222ca
+C subtype_tuple_011@e5f222ca
 A run main.nomi
 E 1
 N 0
@@ -581,7 +581,7 @@ T    |                    ^
 T    = help: build a Sorted2 from values known only when the program runs with `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Sorted2(name)`: in a `case` arm, as `if Sorted2(name) = value`, or as `value is Sorted2(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f2858413
+C subtype_tuple_012@f2858413
 A run main.nomi
 E 1
 N 0
@@ -633,7 +633,7 @@ T    |                ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f534dca7
+C subtype_tuple_013@f534dca7
 A run main.nomi
 E 1
 N 0
@@ -684,7 +684,7 @@ T 34 |     dbg Ordered(2, n)
 T    |                    ^
 T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
 T
-C TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile@f90c6ff3
+C subtype_tuple_014@f90c6ff3
 A run main.nomi
 E 1
 N 0
@@ -737,7 +737,7 @@ T    |                          ^
 T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
 T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
 T
-C TestSubtype_ATupleSubtypesLiteralsRun@90b6d484
+C subtype_tuple_015@90b6d484
 A run main.nomi
 E 0
 N 0
@@ -835,7 +835,7 @@ T ((1, 2), (3, 4))
 T None
 T Some((1, 1))
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@0398e2b1
+C subtype_tuple_016@0398e2b1
 A run main.nomi
 E 1
 N 0
@@ -886,7 +886,7 @@ T 33 |     a: Asc = (2, 1)
 T    |              ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@09edf4e6
+C subtype_tuple_017@09edf4e6
 A run main.nomi
 E 1
 N 0
@@ -937,7 +937,7 @@ T 33 |     m: Map<String, Asc> = {"k" => (2, 1)}
 T    |                                   ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@1b82e692
+C subtype_tuple_018@1b82e692
 A run main.nomi
 E 1
 N 0
@@ -987,7 +987,7 @@ T 33 |     dbg Held((2, 1))
 T    |              ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@255e3029
+C subtype_tuple_019@255e3029
 A run main.nomi
 E 1
 N 0
@@ -1037,7 +1037,7 @@ T 33 |     dbg Tight(1, 9)
 T    |         ^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@2c477835
+C subtype_tuple_020@2c477835
 A run main.nomi
 E 1
 N 0
@@ -1087,7 +1087,7 @@ T 33 |     dbg Tight((1, 9))
 T    |               ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@33e9c556
+C subtype_tuple_021@33e9c556
 A run main.nomi
 E 1
 N 0
@@ -1141,7 +1141,7 @@ T 33 |     (2, 1)
 T    |     ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@5f52754e
+C subtype_tuple_022@5f52754e
 A run main.nomi
 E 1
 N 0
@@ -1191,7 +1191,7 @@ T 33 |     dbg Sorted2(("b", "a"))
 T    |                 ^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted2.option_from(...)`, an `Option<Sorted2<String>>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@7183dacc
+C subtype_tuple_023@7183dacc
 A run main.nomi
 E 1
 N 0
@@ -1241,7 +1241,7 @@ T 33 |     dbg Asc(2, 1)
 T    |         ^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@75945e99
+C subtype_tuple_024@75945e99
 A run main.nomi
 E 1
 N 0
@@ -1291,7 +1291,7 @@ T 33 |     dbg width((2, 1))
 T    |               ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@77ab0bf6
+C subtype_tuple_025@77ab0bf6
 A run main.nomi
 E 1
 N 0
@@ -1342,7 +1342,7 @@ T 33 |     xs: List<Asc> = [(1, 2), (2, 1)]
 T    |                              ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@794af3d2
+C subtype_tuple_026@794af3d2
 A run main.nomi
 E 1
 N 0
@@ -1393,7 +1393,7 @@ T 33 |     t: Tight = (2, 1)
 T    |                ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@7a28768b
+C subtype_tuple_027@7a28768b
 A run main.nomi
 E 1
 N 0
@@ -1443,7 +1443,7 @@ T 33 |     dbg Ordered((2, 1))
 T    |                 ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@9750cf74
+C subtype_tuple_028@9750cf74
 A run main.nomi
 E 1
 N 0
@@ -1493,7 +1493,7 @@ T 33 |     dbg Sorted2(2, 1)
 T    |         ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@b5ec8c51
+C subtype_tuple_029@b5ec8c51
 A run main.nomi
 E 1
 N 0
@@ -1544,7 +1544,7 @@ T 33 |     o: Option<Asc> = Some((2, 1))
 T    |                           ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@b7625520
+C subtype_tuple_030@b7625520
 A run main.nomi
 E 1
 N 0
@@ -1594,7 +1594,7 @@ T 33 |     dbg Asc((2, 1))
 T    |             ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@c784e492
+C subtype_tuple_031@c784e492
 A run main.nomi
 E 1
 N 0
@@ -1644,7 +1644,7 @@ T 33 |     dbg Span{ends: (2, 1), label: "s"}
 T    |                    ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@cae904ea
+C subtype_tuple_032@cae904ea
 A run main.nomi
 E 1
 N 0
@@ -1695,7 +1695,7 @@ T 34 |     dbg {..s, ends: (2, 1)}
 T    |                     ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@dbab08a3
+C subtype_tuple_033@dbab08a3
 A run main.nomi
 E 1
 N 0
@@ -1746,7 +1746,7 @@ T 33 |     n: (Asc, Asc) = ((1, 2), (2, 1))
 T    |                              ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@e5396bd7
+C subtype_tuple_034@e5396bd7
 A run main.nomi
 E 1
 N 0
@@ -1796,7 +1796,7 @@ T 33 |     dbg Ordered(2, 1)
 T    |         ^^^^^^^^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@e81acef8
+C subtype_tuple_035@e81acef8
 A run main.nomi
 E 1
 N 0
@@ -1847,7 +1847,7 @@ T 34 |     dbg Struct.update(s, {ends: (2, 1)})
 T    |                                 ^^^^^^
 T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
 T
-C TestSubtype_NoRouteBuildsATupleThatBreaksItsRule@f075e630
+C subtype_tuple_036@f075e630
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 27
 declared-cases 0
 failing 0
-C TestTaskLifetime_ATaskOnTheProgramsScopeNeedsNoSettling_OK@30e1148a
+C task_lifetime_settle_001@30e1148a
 A check main.nomi
 E 1
 N 0
@@ -57,7 +57,7 @@ T    |
 T 27 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_ATaskOnTheStartupsScopeNeedsNoSettling_OK@34cfa44e
+C task_lifetime_settle_002@34cfa44e
 A check main.nomi
 E 1
 N 0
@@ -105,7 +105,7 @@ T    |
 T 19 |     own = Task.spawn(copy, fn -> Unit)
 T    |     ^^^
 T
-C TestTaskLifetime_OtherUses_Errors@123eecb8
+C task_lifetime_settle_003@123eecb8
 A check main.nomi
 E 1
 N 0
@@ -143,7 +143,7 @@ T    |
 T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
 T    |     ^^
 T
-C TestTaskLifetime_OtherUses_Errors@64fc3e74
+C task_lifetime_settle_004@64fc3e74
 A check main.nomi
 E 1
 N 0
@@ -187,7 +187,7 @@ T    |
 T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
 T    |     ^^
 T
-C TestTaskLifetime_OtherUses_Errors@67f503dd
+C task_lifetime_settle_005@67f503dd
 A check main.nomi
 E 1
 N 0
@@ -225,7 +225,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@6dee33f2
+C task_lifetime_settle_006@6dee33f2
 A check main.nomi
 E 1
 N 0
@@ -263,7 +263,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@7303bb6e
+C task_lifetime_settle_007@7303bb6e
 A check main.nomi
 E 1
 N 0
@@ -301,7 +301,7 @@ T    |
 T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
 T    |     ^^
 T
-C TestTaskLifetime_OtherUses_Errors@aa2ce306
+C task_lifetime_settle_008@aa2ce306
 A check main.nomi
 E 1
 N 0
@@ -339,7 +339,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@ad2e6d85
+C task_lifetime_settle_009@ad2e6d85
 A check main.nomi
 E 1
 N 0
@@ -377,7 +377,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@bffb2485
+C task_lifetime_settle_010@bffb2485
 A check main.nomi
 E 1
 N 0
@@ -415,7 +415,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@cc87c607
+C task_lifetime_settle_011@cc87c607
 A check main.nomi
 E 1
 N 0
@@ -453,7 +453,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_OtherUses_Errors@f5859d36
+C task_lifetime_settle_012@f5859d36
 A check main.nomi
 E 1
 N 0
@@ -491,7 +491,7 @@ T    |
 T 18 |     t = Task.spawn(scope, fn -> 42)
 T    |     ^
 T
-C TestTaskLifetime_SettlingPositions_OK@296a0055
+C task_lifetime_settle_013@296a0055
 A check main.nomi
 E 0
 N 0
@@ -524,7 +524,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@79fbed5e
+C task_lifetime_settle_014@79fbed5e
 A check main.nomi
 E 0
 N 0
@@ -557,7 +557,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@8607de73
+C task_lifetime_settle_015@8607de73
 A check main.nomi
 E 0
 N 0
@@ -590,7 +590,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@87ee6814
+C task_lifetime_settle_016@87ee6814
 A check main.nomi
 E 0
 N 0
@@ -623,7 +623,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@8f218bfe
+C task_lifetime_settle_017@8f218bfe
 A check main.nomi
 E 0
 N 0
@@ -656,7 +656,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@91d7be57
+C task_lifetime_settle_018@91d7be57
 A check main.nomi
 E 0
 N 0
@@ -691,7 +691,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@973a286f
+C task_lifetime_settle_019@973a286f
 A check main.nomi
 E 1
 N 0
@@ -748,7 +748,7 @@ T    |
 T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
 T    |     ^^
 T
-C TestTaskLifetime_SettlingPositions_OK@c5db25ed
+C task_lifetime_settle_020@c5db25ed
 A check main.nomi
 E 0
 N 0
@@ -781,7 +781,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@cdd7f8dd
+C task_lifetime_settle_021@cdd7f8dd
 A check main.nomi
 E 0
 N 0
@@ -814,7 +814,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@d5b68227
+C task_lifetime_settle_022@d5b68227
 A check main.nomi
 E 0
 N 0
@@ -847,7 +847,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskLifetime_SettlingPositions_OK@e9db6a6e
+C task_lifetime_settle_023@e9db6a6e
 A check main.nomi
 E 0
 N 0
@@ -880,7 +880,7 @@ S end
 S
 T ok main.nomi
 T
-C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@4a656f22
+C task_lifetime_settle_024@4a656f22
 A check main.nomi
 E 1
 N 0
@@ -919,7 +919,7 @@ T    |
 T 23 |   s = Task.spawn(App.work, fn -> Err<Unit, Int>(1))
 T    |   ^
 T
-C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@926c1551
+C task_lifetime_settle_025@926c1551
 A check main.nomi
 E 1
 N 0
@@ -958,7 +958,7 @@ T    |
 T 23 |   s = Task.spawn(scope, fn -> Unit)
 T    |   ^
 T
-C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@f3c33999
+C task_lifetime_settle_026@f3c33999
 A check main.nomi
 E 1
 N 0
@@ -997,7 +997,7 @@ T    |
 T 23 |   s = Task.spawn(Actor.as_scope(App.count), fn -> Unit)
 T    |   ^
 T
-C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@f50d6e5e
+C task_lifetime_settle_027@f50d6e5e
 A check main.nomi
 E 1
 N 0

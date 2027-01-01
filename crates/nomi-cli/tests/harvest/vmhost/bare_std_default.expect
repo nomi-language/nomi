@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 5
 declared-cases 1
 failing 0
-C TestBareStdCall_FillsALiteralDefault@b766b60f
+C bare_std_default_001@b766b60f
 A run main.nomi
 E 0
 N 0
@@ -26,7 +26,7 @@ S
 T aGk=
 T aA==
 T
-C TestBareStdCall_NamedArgumentsInAnAssertion@17f0fa63
+C bare_std_default_002@17f0fa63
 A test --all --timeout 0 bare_named_assert_test.nomi
 E 0
 N 1
@@ -49,7 +49,7 @@ S
 T ok bare_named_assert_test.nomi :: bare named calls in assertions
 T test result: ok. 1 passed, 0 failed
 T
-C TestBareStdCall_NamedArgumentsWithOtherDefaults@954864a3
+C bare_std_default_003@954864a3
 A run main.nomi
 E 0
 N 0
@@ -77,7 +77,7 @@ T 01234
 T 3.0
 T 3.0
 T
-C TestBareStdCall_NamedIterationCallback@7f748050
+C bare_std_default_004@7f748050
 A run main.nomi
 E 0
 N 0
@@ -114,7 +114,7 @@ T Some(5)
 T [2, 4]
 T 14
 T
-C TestBareStdCall_PlacesANamedArgument@042c9e30
+C bare_std_default_005@042c9e30
 A run main.nomi
 E 0
 N 0

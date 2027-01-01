@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 6
 declared-cases 2
 failing 1
-C TestCallDepth_AFaultInATaskIsItsFailure@143eac1c
+C calldepth_001@143eac1c
 A run main.nomi
 E 0
 N 0
@@ -35,7 +35,7 @@ S
 T Trapped("line 5: stack overflow: more than 100000 nested calls")
 T after
 T
-C TestCallDepth_ATestCaseFailsAndTheNextRuns@bec4c99e
+C calldepth_002@bec4c99e
 A test --all --timeout 0 main.nomi
 E 1
 N 2
@@ -59,7 +59,7 @@ T   line 2: stack overflow: more than 100000 nested calls
 T ok main.nomi :: adds
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestCallDepth_InfiniteRecursionFaultsAtTheCall@fa967337
+C calldepth_003@fa967337
 A run main.nomi
 E 1
 N 0
@@ -100081,7 +100081,7 @@ T x
 T --- stderr ---
 T line 5: stack overflow: more than 100000 nested calls
 T
-C TestCallDepth_RecursionThroughACallbackFaults@36263e6a
+C calldepth_004@36263e6a
 A run main.nomi
 E 1
 N 0
@@ -100101,7 +100101,7 @@ S
 T --- stderr ---
 T line 4: stack overflow: more than 100000 nested calls
 T
-C TestCallDepth_RecursionUpToTheLimitRuns@97d2a795
+C calldepth_005@97d2a795
 A run main.nomi
 E 0
 N 0
@@ -100124,7 +100124,7 @@ S
 S
 T 4999850001
 T
-C TestCallDepth_RecursionUpToTheLimitRuns@f06c7bb3
+C calldepth_006@f06c7bb3
 A run main.nomi
 E 1
 N 0

@@ -1,12 +1,12 @@
 # Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # crates/nomi-cli/tests/expect checks and writes this file.
 #
-# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
 # S <a line of the program's files> / T <a line of what it prints>
 records 10
 declared-cases 0
 failing 0
-C TestGenericAlias_Accepted@57f90825
+C generic_alias_001@57f90825
 A check main.nomi
 E 0
 N 0
@@ -79,7 +79,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericAlias_Accepted@b26ddc8b
+C generic_alias_002@b26ddc8b
 A check main.nomi
 E 0
 N 0
@@ -153,7 +153,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericAlias_Accepted@cc82f82b
+C generic_alias_003@cc82f82b
 A check main.nomi
 E 0
 N 0
@@ -226,7 +226,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericAlias_Accepted@d87d093e
+C generic_alias_004@d87d093e
 A check main.nomi
 E 0
 N 0
@@ -295,7 +295,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericAlias_Accepted@f8105c54
+C generic_alias_005@f8105c54
 A check main.nomi
 E 0
 N 0
@@ -368,7 +368,7 @@ S
 S
 T ok main.nomi
 T
-C TestGenericAlias_Rejected@0ed3e5ba
+C generic_alias_006@0ed3e5ba
 A check main.nomi
 E 1
 N 0
@@ -446,7 +446,7 @@ T    |
 T 57 | typealias Bad Int and String
 T    |                       ^^^^^^
 T
-C TestGenericAlias_Rejected@39a39eac
+C generic_alias_007@39a39eac
 A check main.nomi
 E 1
 N 0
@@ -521,7 +521,7 @@ T 58 |     p
 T    |     ^
 T    = note: the return type is declared here: main.nomi:57:23
 T
-C TestGenericAlias_Rejected@baaa514a
+C generic_alias_008@baaa514a
 A check main.nomi
 E 1
 N 0
@@ -596,7 +596,7 @@ T 57 | fn f(xs: Sortable<Circle>) -> Int
 T    |                   ^^^^^^
 T    = help: add `derive Comparable` to `Circle` or write an `impl Comparable for Circle` block with `fn compare(a: Circle, b: Circle) -> Ordering`
 T
-C TestGenericAlias_Rejected@d34186cf
+C generic_alias_009@d34186cf
 A check main.nomi
 E 1
 N 0
@@ -677,7 +677,7 @@ T    |
 T 57 | fn f(x: Int and String) -> Int
 T    |         ^^^
 T
-C TestGenericAlias_Rejected@fe68f6aa
+C generic_alias_010@fe68f6aa
 A check main.nomi
 E 1
 N 0
