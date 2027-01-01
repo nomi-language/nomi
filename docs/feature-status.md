@@ -39,7 +39,7 @@ match each item above.
 - **A host outside ASCII stops the program that asks it.** `Client` sends no request to `http://münchen.example/`, and keeps no cookies for it: the program ends with `unsupported: a request to a host outside ASCII`. A server whose redirect names such a host ends the client's program so too. Its name in Punycode works.
 - **A response body that fails looks whole.** When the function of a `Body.Produce` returns an `Err`, the server ends the response as if the function had finished, so the client takes what came for all of it.
 - **Equal Decimals can be different keys.** `100d` and `Decimal.round(100.4d, -2, .HalfEven)` are equal, but a Map or a Set holds both.
-- **A function written inside a `concurrent` block makes no tail call.** The same holds inside an `assert`, the value of a `break` and a slot of a typed literal. One that calls itself there more than 100,000 times traps with a stack overflow.
+- **Some functions make no tail call.** One written in an interface's default body, in the default value of a parameter or a field, or in a test in a doc comment keeps a frame for each call, and so does the default body itself. One that calls itself there more than 100,000 times traps with a stack overflow.
 - **An error after a redirect names the first address.** `Error.Connect` holds the address the program asked for, beside the reason the one it was sent to failed.
 - **`String.ends_with?` traps on a regex that leaves a `\Q` open** (``Regex`\Qab` ``).
 - **Decoders.** `Json.decode("1 ]")` and `Json.decode("1 }")` are `Ok(1)`. `Toml.decode` puts a table that only a dotted key makes after the other keys, where its doc comment promises the order written.

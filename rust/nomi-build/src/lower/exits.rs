@@ -190,11 +190,6 @@ pub fn last_calls(body: &Body, answers: bool) -> HashSet<*const Call> {
     found.0
 }
 
-/// Whether `e` is the condition of the arm `a`.
-fn is_test(a: &Arm, e: &Expr) -> bool {
-    matches!(&a.test, Test::Holds(test) if std::ptr::eq(test, e))
-}
-
 struct Last(HashSet<*const Call>);
 
 impl Last {
@@ -205,8 +200,6 @@ impl Last {
             match &s.kind {
                 StmtKind::Expr(e) => self.of(e, end && i + 1 == block.stmts.len(), waits),
                 StmtKind::Func(_, l) => self.block(&l.block, true, false),
-                // A call in what is asserted is no last call.
-                StmtKind::AssertMatch(_) => {}
                 _ => values_of(s)
                     .into_iter()
                     .for_each(|e| self.of(e, false, waits)),
@@ -232,23 +225,14 @@ impl Last {
             ExprKind::Return(value) => {
                 return value.iter().for_each(|v| self.of(v, true, waits));
             }
-            // None of these is looked in, so a function written in one has no
-            // last call.
-            ExprKind::Concurrent(..)
-            | ExprKind::Assert(_)
-            | ExprKind::Break(_)
-            | ExprKind::Tagged(_)
-            | ExprKind::Literal(_) => return,
+            // Its end is a deferred call.
+            ExprKind::Concurrent(_, b) => return self.block(b, end, true),
             ExprKind::Call(c) if end && !waits && c.through != Through::Unnamed => {
                 self.0.insert(std::ptr::from_ref(c));
             }
             _ => {}
         }
         for part in parts(e) {
-            // The condition of an arm is not looked in.
-            if matches!(&e.kind, ExprKind::Case(c) if c.arms.iter().any(|a| is_test(a, part))) {
-                continue;
-            }
             let ends = ends(e).into_iter().any(|x| std::ptr::eq(part, x));
             self.of(part, end && ends, waits);
         }
