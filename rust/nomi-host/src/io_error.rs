@@ -296,7 +296,8 @@ const WASI: bool = cfg!(target_os = "wasi");
 const LINUX: bool = cfg!(target_os = "linux");
 const WINDOWS: bool = cfg!(windows);
 
-fn code_name(error: &Error) -> String {
+/// What Unix calls the failure.
+pub(crate) fn code_name(error: &Error) -> String {
     let Some(code) = error.raw_os_error() else {
         return "unknown".to_owned();
     };

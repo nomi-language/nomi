@@ -80,7 +80,9 @@
 //!
 //! What failed in the system is sorted in one place, `io_error` for a file or a
 //! stream and `connection::parts` for the network, so one reason is one variant
-//! of `io.Error` or of `net.Error` wherever it comes up.
+//! of `io.Error` or of `net.Error` wherever it comes up. Windows has one code for
+//! what Unix has several for, so its disk first looks at what is at the path
+//! (`windows_codes`).
 //!
 //! `csv` and `xml` have one reader each, for a text that the program holds and
 //! for one that comes over a `Reader`. The first is read in one call and is

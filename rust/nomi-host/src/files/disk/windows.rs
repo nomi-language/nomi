@@ -25,6 +25,7 @@ use nomi_num::Int;
 use nomi_rt::Shared;
 use winapi_util::file;
 
+use super::windows_codes::{self as codes, Act, Look};
 use super::{windows_paths as paths, How, Named};
 use crate::files::beneath::{Fault, Stop};
 use crate::files::{Info, Kind, Lock};
@@ -40,9 +41,6 @@ const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 const SHARE_READ_AND_WRITE: u32 = 0x3;
 const WRITE_ATTRIBUTES: u32 = 0x100;
 
-/// What `symlink` fails with for a user who may make none.
-const PRIVILEGE_NOT_HELD: i32 = 1314;
-const PATH_NOT_FOUND: i32 = 3;
 const NOT_LOCKED: i32 = 158;
 
 /// An error of Windows, by its number. One that is no `io.Error` of its own has
@@ -51,13 +49,13 @@ const NOT_LOCKED: i32 = 158;
 pub(in crate::files) struct Errno(i32);
 
 impl Errno {
-    pub(in crate::files) const ACCESS: Errno = Errno(5);
-    pub(in crate::files) const INVAL: Errno = Errno(87);
-    pub(in crate::files) const EXIST: Errno = Errno(183);
-    pub(in crate::files) const NAMETOOLONG: Errno = Errno(206);
-    pub(in crate::files) const NOENT: Errno = Errno(2);
-    pub(in crate::files) const NOTDIR: Errno = Errno(267);
-    pub(in crate::files) const ISDIR: Errno = Errno(336);
+    pub(in crate::files) const INVAL: Errno = Errno(codes::INVAL);
+    pub(in crate::files) const EXIST: Errno = Errno(codes::EXIST);
+    pub(in crate::files) const NAMETOOLONG: Errno = Errno(codes::NAMETOOLONG);
+    pub(in crate::files) const NOENT: Errno = Errno(codes::NOENT);
+    pub(in crate::files) const NOTDIR: Errno = Errno(codes::NOTDIR);
+    #[cfg(test)]
+    pub(in crate::files) const ISDIR: Errno = Errno(codes::ISDIR);
     pub(in crate::files) const LOOP: Errno = Errno(1921);
 }
 
@@ -111,17 +109,25 @@ fn moment(ticks: u64) -> Option<Int> {
     (ticks != 0).then(|| &since_1970() * &Int::from(100_i64))
 }
 
-/// What `error` of `path` says: Windows answers that the path is missing when a
-/// name above it is a file.
-fn why(path: &Path, error: Error) -> Error {
-    if error.raw_os_error() != Some(PATH_NOT_FOUND) {
-        return error;
+impl Look for &Path {
+    fn is_below_a_file(&self) -> bool {
+        let mut above = self.ancestors().skip(1);
+        let above = above.find_map(|above| fs::metadata(above).ok());
+        above.is_some_and(|info| !info.is_dir())
     }
-    let mut above = path.ancestors().skip(1);
-    match above.find_map(|above| fs::metadata(above).ok()) {
-        Some(info) if !info.is_dir() => Errno::NOTDIR.into(),
-        _ => error,
+
+    fn is_there(&self) -> bool {
+        fs::symlink_metadata(self).is_ok()
     }
+
+    fn is_directory(&self) -> bool {
+        self.is_dir()
+    }
+}
+
+/// The failure of `act` at `path`, as Unix says it.
+fn why(path: &Path, act: Act, error: Error) -> Error {
+    codes::said(error, &path.to_string_lossy(), act, &path)
 }
 
 /// What is at a path, or what a link there leads to when it `follows` one.
@@ -136,14 +142,15 @@ fn looked(path: &Path, follows: bool) -> Io<Stat> {
             let known = file::information(&file).ok();
             Ok(described(path, &file.metadata()?, known.as_ref()))
         }
-        Err(error) if error.kind() == ErrorKind::NotFound => Err(why(path, error)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Err(why(path, Act::Reach, error)),
         // The directory it is in says less of one that may not be opened.
         Err(_) => {
             let info = match follows {
                 true => fs::metadata(path),
                 false => fs::symlink_metadata(path),
             };
-            Ok(described(path, &info?, None))
+            let info = info.map_err(|error| why(path, Act::Reach, error))?;
+            Ok(described(path, &info, None))
         }
     }
 }
@@ -317,16 +324,22 @@ impl<'a> Place<'a> {
         };
         options.custom_flags(self.flags() | directory);
         let path = self.path();
+        let act = match how {
+            How::Read => Act::Reach,
+            How::ReadWrite | How::Create | How::Replace | How::Append => Act::Write,
+            How::New | How::Temporary => Act::Make,
+        };
         let file = match options.open(&path) {
-            // What Windows says of a directory to be written.
-            Err(error) if error.kind() == ErrorKind::PermissionDenied => {
-                return Err(match self.stat(true) {
-                    Ok(info) if info.kind == Kind::Directory => Errno::ISDIR.into(),
-                    Err(link @ Stop::Link(_)) => link,
-                    _ => error.into(),
-                });
+            // What Windows says of a link to a directory, to be written.
+            Err(error)
+                if self.dir.is_some()
+                    && act != Act::Make
+                    && error.kind() == ErrorKind::PermissionDenied
+                    && path.is_symlink() =>
+            {
+                return Err(self.link());
             }
-            opened => opened.map_err(|error| why(&path, error))?,
+            opened => opened.map_err(|error| why(&path, act, error))?,
         };
         if self.dir.is_some() && file.metadata()?.is_symlink() {
             return Err(self.link());
@@ -346,7 +359,8 @@ impl<'a> Place<'a> {
             .read(true)
             .share_mode(SHARE_READ_AND_WRITE)
             .custom_flags(BACKUP_SEMANTICS | OPEN_REPARSE_POINT);
-        let file = options.open(&path).map_err(|error| why(&path, error))?;
+        let file = options.open(&path);
+        let file = file.map_err(|error| why(&path, Act::Reach, error))?;
         match kind_of(file.metadata()?.file_type()) {
             Kind::Directory => {}
             Kind::Symlink => return Err(self.link()),
@@ -370,7 +384,7 @@ impl<'a> Place<'a> {
             Some(_) => self.path(),
             None => {
                 let path = self.path();
-                fs::canonicalize(&path).map_err(|error| why(&path, error))?
+                fs::canonicalize(&path).map_err(|error| why(&path, Act::Reach, error))?
             }
         };
         let entered = self.hold(path)?.ok_or_else(Fault::no_directory)?;
@@ -397,7 +411,8 @@ impl<'a> Place<'a> {
             .map_or_else(|| self.path(), |x| x.path.clone());
         let mut found = Vec::new();
         // What it looks for is a name below the path.
-        let listed = fs::read_dir(&path).map_err(|error| why(&path.join("*"), error))?;
+        let listed = fs::read_dir(&path);
+        let listed = listed.map_err(|error| why(&path.join("*"), Act::Reach, error))?;
         for entry in listed {
             let read = entry.and_then(|entry| {
                 let kind = kind_of(entry.file_type()?);
@@ -410,7 +425,7 @@ impl<'a> Place<'a> {
 
     pub(in crate::files) fn make_dir(&self) -> Io<()> {
         let path = self.path();
-        fs::create_dir(&path).map_err(|error| why(&path, error))
+        fs::create_dir(&path).map_err(|error| why(&path, Act::Make, error))
     }
 
     pub(in crate::files) fn rename_to(&self, to: &Place) -> Result<(), Stop> {
@@ -431,7 +446,7 @@ impl<'a> Place<'a> {
             }
         }
         let renamed = though_read_only(&to, || fs::rename(&from, &to));
-        Ok(renamed.map_err(|error| why(&to, error))?)
+        Ok(renamed.map_err(|error| why(&to, Act::Reach, error))?)
     }
 
     /// Makes a link here. Windows keeps with it whether it leads to a
@@ -447,21 +462,19 @@ impl<'a> Place<'a> {
             true => symlink_dir(target, &path),
             false => symlink_file(target, &path),
         };
-        made.map_err(|error| match error.raw_os_error() {
-            Some(PRIVILEGE_NOT_HELD) => Errno::ACCESS.into(),
-            _ => why(&path, error).into(),
-        })
+        Ok(made.map_err(|error| why(&path, Act::Make, error))?)
     }
 
     pub(in crate::files) fn read_link(&self) -> Result<Vec<u8>, Stop> {
         let path = self.path();
-        Ok(link_target(&path).map_err(|error| why(&path, error))?)
+        Ok(link_target(&path).map_err(|error| why(&path, Act::Reach, error))?)
     }
 
     /// Makes `to` another name of the file here.
     pub(in crate::files) fn link_at(&self, to: &Place) -> Result<(), Stop> {
         let to = to.path();
-        Ok(fs::hard_link(self.path(), &to).map_err(|error| why(&to, error))?)
+        let made = fs::hard_link(self.path(), &to);
+        Ok(made.map_err(|error| why(&to, Act::Make, error))?)
     }
 
     /// A time that is not given stays what it is.
@@ -491,7 +504,8 @@ impl<'a> Place<'a> {
             return Err(Errno::INVAL.into());
         }
         let path = self.path();
-        let info = fs::symlink_metadata(&path).map_err(|error| why(&path, error))?;
+        let info = fs::symlink_metadata(&path);
+        let info = info.map_err(|error| why(&path, Act::Reach, error))?;
         let file = info.file_type();
         Ok(though_read_only(&path, || {
             match file.is_dir() || file.is_symlink_dir() {
@@ -626,15 +640,7 @@ pub(in crate::files) fn current_dir() -> Io<Vec<u8>> {
 /// Makes a directory of the whole disk with those above it, but for the ones
 /// that are there.
 pub(super) fn make_dirs(path: &str) -> Io<()> {
-    let made = fs::create_dir_all(path);
-    // One above it is a file, which the standard library tried to make.
-    let is_below = |error: &Error| {
-        error.kind() == ErrorKind::AlreadyExists && fs::symlink_metadata(path).is_err()
-    };
-    made.map_err(|error| match is_below(&error) {
-        true => Errno::NOTDIR.into(),
-        false => error,
-    })
+    fs::create_dir_all(path).map_err(|error| why(Path::new(path), Act::Make, error))
 }
 
 /// The directory for temporary files is this user's alone already.
@@ -749,6 +755,46 @@ mod tests {
             }
             let _ = disk.remove_all("none");
             tree.1.create_dir("d", true).unwrap();
+        }
+    }
+
+    /// Nothing is made where something is, a directory and a link included.
+    #[test]
+    fn a_name_that_is_taken_says_so() {
+        let tree = Tree::new("taken");
+        let disk = &tree.1;
+        disk.symlink("up", "..").unwrap();
+        disk.symlink("nowhere", "missing").unwrap();
+        let dir = disk.within(".").unwrap();
+        for path in ["a", "d", "up", "nowhere"] {
+            let failures = [
+                disk.create(path, WriteMode::New).err(),
+                disk.create_dir(path, false).err(),
+                disk.symlink(path, "a").err(),
+                disk.symlink(path, "d").err(),
+                disk.link(path, "a").err(),
+                dir.create(path, WriteMode::New).err(),
+                dir.create_dir(path, false).err(),
+                dir.symlink(path, "a").err(),
+                dir.link(path, "a").err(),
+            ];
+            for (n, failure) in failures.into_iter().enumerate() {
+                let failure = failure.unwrap();
+                assert!(failure.is(At::AlreadyExists), "{path}, {n}: {failure:?}");
+            }
+        }
+        let long = "n".repeat(300);
+        for failure in [
+            disk.open(&long).err(),
+            disk.create(&long, WriteMode::New).err(),
+            disk.info(&long, false).err(),
+            disk.rename("d", &long).err(),
+            disk.create_dir(&long, true).err(),
+        ] {
+            let failure = failure.unwrap();
+            let is_long =
+                matches!(&failure, IoError::Other { code, .. } if &**code == "ENAMETOOLONG");
+            assert!(is_long, "{failure:?}");
         }
     }
 
