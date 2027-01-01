@@ -4,9 +4,14 @@
 //! A region runs in a frame of its own, above the operation that calls it, as
 //! any function does. So a debugger, a profile and a fault see it as one. Its
 //! cells are the cells of the function that it is in. What the lambda captures
-//! it reads there, and only its arguments are written.
+//! it reads there, and only its arguments are written. So its function value
+//! holds nothing and is a constant ([`crate::function::region`]).
+//!
+//! The operation mostly calls a region of the same function again when one
+//! ends. The frame of the one that ended is then the next one's
+//! (`Machine::yields`), and no frame is made for an element.
 
-use nomi_image::{BlockId, Func, FuncId, Region, Temp};
+use nomi_image::{BlockId, Func, Region, Temp};
 
 use nomi_rt::{Halt, Value};
 
@@ -15,8 +20,6 @@ use crate::link::{Code, Operand};
 
 /// One region.
 pub(crate) struct Inlined {
-    /// The function of the lambda.
-    pub(crate) func: FuncId,
     pub(crate) first: BlockId,
     count: u32,
     /// The cells that its arguments go to, or `Temp::NONE` for one of a type
@@ -39,7 +42,6 @@ impl Inlined {
             }
         });
         Inlined {
-            func: region.func,
             first: region.first,
             count: region.count,
             params: params.collect(),
@@ -48,23 +50,26 @@ impl Inlined {
         }
     }
 
-    /// Puts the arguments of a call of it on the cells of its function.
+    /// Puts the arguments of a call of it on the cells of its function. They
+    /// come from the last to the first, and `given` says how many there are.
     #[inline(always)]
     pub(crate) fn give(
         &self,
         cells: &mut [Option<Value>],
-        arguments: impl ExactSizeIterator<Item = Value>,
+        given: usize,
+        mut last: impl FnMut() -> Option<Value>,
     ) -> Result<(), Halt> {
-        let (given, taken) = (arguments.len(), self.params.len());
-        if given != taken {
+        if given != self.params.len() {
             return Err(Halt::malformed(format!(
-                "{given} arguments for a function of {taken} parameters"
+                "{given} arguments for a function of {} parameters",
+                self.params.len()
             )));
         }
-        for (argument, &param) in arguments.zip(&self.params) {
+        for &param in self.params.iter().rev() {
+            let argument = last();
             if param != Temp::NONE {
                 let cell = cells.get_mut(param.0 as usize);
-                put(cell.ok_or_else(unwritten)?, argument);
+                put(cell.ok_or_else(unwritten)?, argument.ok_or_else(unwritten)?);
             }
         }
         Ok(())

@@ -775,12 +775,12 @@ impl Stack {
         &mut self,
         next: usize,
         region: &Inlined,
-        arguments: impl ExactSizeIterator<Item = Value>,
+        arguments: &mut Vec<Value>,
     ) -> Result<(), Halt> {
         let Some((at, cells, _)) = self.running() else {
             return Err(Halt::malformed("a region that nothing calls"));
         };
-        region.give(cells, arguments)?;
+        region.give(cells, arguments.len(), || arguments.pop())?;
         at.region = Some(next);
         at.block = region.first.0;
         at.index = 0;
@@ -891,8 +891,8 @@ impl Segment {
     #[inline(always)]
     fn hand(&mut self, base: usize, own: usize, region: &Inlined) -> Result<(), Halt> {
         let (cells, arguments) = self.cells[own..self.used].split_at_mut(base + 1 - own);
-        let arguments = arguments.iter_mut();
-        region.give(cells, arguments.map(|x| x.take().unwrap_or_default()))?;
+        let mut left = arguments.iter_mut();
+        region.give(cells, left.len(), || left.next_back()?.take())?;
         self.used = base;
         Ok(())
     }

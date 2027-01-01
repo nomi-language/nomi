@@ -279,7 +279,7 @@ fn a_region_frees_what_it_made_before_the_next_element() {
 
 /// The compiler makes no such image.
 #[test]
-fn a_region_is_not_called_outside_its_function() {
+fn a_region_has_no_value_outside_its_function() {
     let mut b = Build::new();
     let other = b.symbol("other");
     let write = over(
@@ -301,10 +301,7 @@ fn a_region_is_not_called_outside_its_function() {
     match stepped(&b.program(), other, Vec::new(), |_| {}) {
         Err(halt) => {
             let said = format!("{halt:?}");
-            assert!(
-                said.contains("a region is called outside its function"),
-                "{said}"
-            );
+            assert!(said.contains("value outside its function"), "{said}");
         }
         Ok(answer) => panic!("want a refusal, got {answer:?}"),
     }

@@ -15,7 +15,6 @@ use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
 use crate::profile::Standing;
 use crate::program::Program;
-use crate::region::Inlined;
 use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope};
 use crate::served::ConcurrentScope;
@@ -342,18 +341,14 @@ impl<'a> Machine<'a> {
             shielded,
         } = callee;
         let scope = scope.as_ref();
-        let region = match &runs {
-            Runs::Value(f) => self.region(f)?,
-            _ => None,
-        };
+        let mut region = None;
         let (function, walk, test) = match runs {
             Runs::Func(func) => (Function::of(func), None, false),
             Runs::Test(func) => (Function::of(func), None, true),
-            // It reads its captures where they are.
-            Runs::Value(f) if region.is_some() => {
-                let kept = self.kept(&f, scope);
-                let func = self.stack.served().ok_or_else(nothing)?.func;
-                (Function { func, kept }, None, false)
+            Runs::Region(func, at) => {
+                let (home, own) = self.home_of(func, at)?;
+                region = Some((at as usize, own));
+                (Function::of(home), None, false)
             }
             Runs::Value(f) => match self.reach(&f, base, scope)? {
                 Reached::Function(function) => (function, None, false),
@@ -439,6 +434,7 @@ impl<'a> Machine<'a> {
                     None => Given::Answer(Value::Bool(false)),
                 }));
             }
+            Body::Region { .. } => return Err(outside()),
         };
         let kept = self.kept(f, scope);
         let itself = f.recursive.then(|| Value::Function(f.clone()));
@@ -458,24 +454,16 @@ impl<'a> Machine<'a> {
         kept.cloned()
     }
 
-    /// The region that a function value runs, when its body is one, and where
-    /// the cells start that it reads and writes. What calls it is an operation
-    /// of the function that the region is in, or of another of its regions.
-    fn region(&self, f: &nomi_rt::Function) -> Result<Option<(usize, usize)>, Halt> {
-        let Body::Func(func) = f.body else {
-            return Ok(None);
-        };
-        let image = &self.cx.program.image;
-        if !image[FuncId(func)].blocks.is_empty() {
-            return Ok(None);
+    /// The function that has `func` as its region `at`, and where the cells
+    /// start of the call of it that an operation on top of the stack serves.
+    #[inline(always)]
+    fn home_of(&self, func: FuncId, at: u32) -> Result<(FuncId, usize), Halt> {
+        let home = self.stack.served().ok_or_else(outside)?;
+        let regions = &self.cx.program.image[home.func].regions;
+        match regions.get(at as usize) {
+            Some(region) if region.func == func => Ok((home.func, home.as_caller().base)),
+            _ => Err(outside()),
         }
-        let place = self.stack.served().and_then(|at| {
-            let mut regions = image[at.func].regions.iter();
-            let region = regions.position(|region| region.func == FuncId(func))?;
-            Some((region, at.as_caller().base))
-        });
-        let outside = || Halt::malformed("a region is called outside its function");
-        place.map(Some).ok_or_else(outside)
     }
 
     /// Starts a function, and answers its code. It has the app fields that
@@ -747,50 +735,38 @@ impl<'a> Machine<'a> {
 
     /// Gives the answer of a region, whose frame is the innermost, to the
     /// operation that called it. That mostly calls a region of the same
-    /// function again, which then has the frame that is there.
+    /// function again, whose code this is. Such a region has the frame that is
+    /// there, and nothing is answered.
     #[inline(always)]
-    fn yields(&mut self, answer: Value) -> Progress {
+    fn yields(&mut self, code: &Code, answer: Value) -> Result<Option<Entered>, Halt> {
         let Some(op) = self.stack.caller_of_region() else {
             self.stack.end();
-            return self.settle(Entered::Gives(Given::Answer(answer)));
+            return Ok(Some(Entered::Gives(Given::Answer(answer))));
         };
-        let mut next = op.resume(&mut self.cx, Some(answer));
-        if let Ok(Step::Call(callee, args)) = &mut next {
-            if let Some((at, region)) = self.next_region(callee) {
+        let next = op.resume(&mut self.cx, Some(answer));
+        let region = match &next {
+            Ok(Step::Call(callee, _)) => callee.region(),
+            _ => None,
+        };
+        match (next, region) {
+            (Ok(Step::Call(callee, mut args)), Some(at)) => {
+                // It holds nothing. Rust would call a function to find that
+                // out.
+                std::mem::forget(callee);
                 if let Err(halt) = self.safe_point() {
                     self.stack.end();
                     return Err(halt);
                 }
-                self.stack.start_region(at, region, args.drain(..))?;
-                self.cx.spares(std::mem::take(args));
-                return Ok(Came::On);
+                let region = code.regions.get(at).ok_or_else(outside)?;
+                self.stack.start_region(at, region, &mut args)?;
+                self.cx.spares(args);
+                Ok(None)
+            }
+            (next, _) => {
+                self.stack.end();
+                self.follow(next?).map(Some)
             }
         }
-        self.stack.end();
-        self.go_on(next?)
-    }
-
-    /// The region that `callee` is, when the frame of the region that ends can
-    /// be its own: it is in the same function and has the same app fields.
-    #[inline(always)]
-    fn next_region(&mut self, callee: &Callee) -> Option<(usize, &'a Inlined)> {
-        let Callee {
-            runs: Runs::Value(f),
-            scope: None,
-            shielded: false,
-        } = callee
-        else {
-            return None;
-        };
-        let Body::Func(func) = f.body else {
-            return None;
-        };
-        if self.kept(f, None).is_some() {
-            return None;
-        }
-        let code = self.cx.program.code(self.stack.nomi()?.func).ok()?;
-        let mut regions = code.regions.iter().enumerate();
-        regions.find(|(_, region)| region.func.0 == func)
     }
 
     /// Ends the innermost call, after what it deferred.
@@ -1106,7 +1082,8 @@ impl<'a> Machine<'a> {
                                 false => *no,
                             }
                         }
-                        Exit::Return(value, ctl, frees) => {
+                        exit @ (Exit::Return(value, ctl, frees)
+                        | Exit::Yields(value, ctl, frees)) => {
                             let value = match value {
                                 Some(value) => temps.take(*value)?,
                                 None => Value::Unit,
@@ -1116,22 +1093,19 @@ impl<'a> Machine<'a> {
                                 goes_on!(self.end(End::Return(value)));
                             }
                             let base = at.as_caller().base;
-                            stack.leave(base, frees);
-                            *answer = Some(value);
-                            continue 'innermost;
-                        }
-                        Exit::Yields(value, ctl, frees) => {
-                            let value = match value {
-                                Some(value) => temps.take(*value)?,
-                                None => Value::Unit,
-                            };
-                            let value = control::answer(*ctl, value)?;
-                            if at.defers() {
-                                goes_on!(self.end(End::Return(value)));
+                            if let Exit::Return(..) = exit {
+                                stack.leave(base, frees);
+                                *answer = Some(value);
+                                continue 'innermost;
                             }
-                            let base = at.as_caller().base;
                             clear_at(stack.cells(base), frees);
-                            goes_on!(self.yields(value));
+                            match self.yields(code, value)? {
+                                None => {
+                                    started = Some(code);
+                                    continue 'innermost;
+                                }
+                                Some(entered) => goes_on!(self.settle(entered)),
+                            }
                         }
                         Exit::Missing => return Err(Halt::malformed("a block with no end")),
                     };
@@ -1385,6 +1359,11 @@ fn too_deep() -> Halt {
 /// The frame that something must stand on is not there.
 fn nothing() -> Halt {
     Halt::malformed("a step with no call in progress")
+}
+
+/// A region is called that its own function has no operation call.
+fn outside() -> Halt {
+    Halt::malformed("a region is called outside its function")
 }
 
 /// Adds how a deferred call failed to how its caller ends. A fault that only

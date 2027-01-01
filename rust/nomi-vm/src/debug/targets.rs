@@ -182,7 +182,7 @@ impl Looking<'_> {
         let is_made = self.defined.before(func, self.point, temp);
         match read(self.program, self.at.func, self.cells, temp).filter(|_| is_made)? {
             Value::Function(f) => match f.body {
-                Body::Func(body) => Some(FuncId(body)),
+                Body::Func(body) | Body::Region { func: body, .. } => Some(FuncId(body)),
                 Body::Yield(_) => None,
             },
             _ => None,

@@ -874,7 +874,19 @@ fn link(
             Plan::Itself(operand) => Link::Move(operand),
             plan => Link::Make(Box::new(plan)),
         },
-        Instr::FuncValue(function) => Link::Function(Box::new(function.clone())),
+        Instr::FuncValue(function) => {
+            let mut regions = func.regions.iter();
+            match regions.position(|region| region.func == function.body) {
+                Some(at) => {
+                    let arity = func.regions[at].params.len();
+                    Link::Value(function::region(function.body, at, arity))
+                }
+                None if program.image[function.body].blocks.is_empty() => {
+                    return Err(Halt::malformed("a region's value outside its function"))
+                }
+                None => Link::Function(Box::new(function.clone())),
+            }
+        }
         Instr::Call(call) => Link::Call(Box::new(Calling {
             target: target(program, call)?,
             call: call.clone(),

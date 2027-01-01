@@ -990,7 +990,9 @@ impl Debug {
             }
             (Who::Spawned { .. }, _) => "task".to_owned(),
             (_, Due::Start(Ready::Nomi(callee, _))) => match &callee.runs {
-                Runs::Func(func) | Runs::Test(func) => shown_name(program, *func),
+                Runs::Func(func) | Runs::Region(func, _) | Runs::Test(func) => {
+                    shown_name(program, *func)
+                }
                 _ => String::new(),
             },
             _ => String::new(),

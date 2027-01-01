@@ -176,6 +176,9 @@ pub(crate) enum Runs {
     Func(FuncId),
     /// A function value. The call gives it what it captured.
     Value(Shared<Function>),
+    /// This function, as the region of the function that the operation that
+    /// calls it serves.
+    Region(FuncId, u32),
     /// A test's body: a failed assertion in it goes to what started it, in
     /// `Cx::verdict`.
     Test(FuncId),
@@ -189,6 +192,21 @@ pub(crate) enum Runs {
     Failed(Box<(Paused, Halt)>),
     /// No function: the machine itself answers.
     Ask(Box<Request>),
+}
+
+impl Callee {
+    /// The region that it is, when it is nothing but that.
+    #[inline(always)]
+    pub(crate) fn region(&self) -> Option<usize> {
+        match self {
+            Callee {
+                runs: Runs::Region(_, at),
+                scope: None,
+                shielded: false,
+            } => Some(*at as usize),
+            _ => None,
+        }
+    }
 }
 
 impl From<Runs> for Callee {
