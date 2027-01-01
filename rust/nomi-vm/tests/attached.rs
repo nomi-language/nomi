@@ -34,13 +34,13 @@ fn it_runs_its_program_whatever_its_name_and_arguments_are() {
     let dir = std::env::temp_dir().join(format!("nomi-attached-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let exe = built(&dir);
-    let mut paths = vec![exe.clone()];
+    let linked = dir.join("linked");
     #[cfg(unix)]
-    {
-        paths.push(dir.join("linked"));
-        std::os::unix::fs::symlink(&exe, &paths[1]).unwrap();
-    }
-    for path in &paths {
+    std::os::unix::fs::symlink(&exe, &linked).unwrap();
+    // Not every account of Windows may make a symlink.
+    #[cfg(not(unix))]
+    std::fs::hard_link(&exe, &linked).unwrap();
+    for path in [&exe, &linked] {
         for args in [&[][..], &["run", "missing.bin"], &["test", "missing"]] {
             let (status, said) = said(path, args, "0");
             assert_eq!(status, Some(2));

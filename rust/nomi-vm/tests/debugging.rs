@@ -6,6 +6,11 @@
 //! `cases/scripts.txt` has each program (`source`), its script and what a
 //! client is to see (`seen`), in the form of nomi-syntax's `tests/sources`.
 //! `NOMI_CASES_WRITE=1` writes what it sees there.
+//!
+//! Only on Unix, where `nomi-engine debug` has descriptors to speak over.
+//! nomi-dap's conversations hold the debugger on every system.
+
+#![cfg(unix)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
