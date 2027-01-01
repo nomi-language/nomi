@@ -5884,10 +5884,16 @@ write a `BigInt` argument as its digits, so `9007199254740993` arrives as
 
 Expressions, patterns and types nest at most 256 levels deep. Blocks,
 parentheses, list, vector, set, map, tuple and struct literals, lambdas, `if`
-bodies, unary operators, interpolations and type arguments each add a level. A
-chain of binary operators, `|>` stages or `else if` arms does not. Deeper
-nesting is a parse error at the first token past the limit: `nesting deeper
-than 256 levels; move the inner part into a binding or a function`.
+bodies, unary operators, interpolations and type arguments each add a level.
+Deeper nesting is a parse error: `nesting deeper than 256 levels; move the
+inner part into a binding or a function`.
+
+The tree of a declaration is at most 1,000 levels deep, and a chain counts as
+it is parsed: `a + b + c` is `(a + b) + c`, so each binary operator, `|>` stage
+and `else if` arm of a chain is a level. `once total: Int = 1 + 1 + ...` takes
+1,000 terms, and one of 1,001 is a parse error: `code deeper than 1000 levels;
+move a part of it into a binding or a function`. A declaration past either
+limit has one error.
 
 ### Evaluation order
 

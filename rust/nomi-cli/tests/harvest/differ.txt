@@ -145,6 +145,4 @@ parser/parser/TestInterfaceMethodWhereClause@7c43934e :: Go is wrong: the value 
 parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: Go is wrong: the value of a default is refused at the name of its function
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
-analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: a chain of operators this long is deeper than the 1000 levels that the parser takes, a limit the spec does not state
-analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: a chain of operators this long is deeper than the 1000 levels that the parser takes, a limit the spec does not state
 parser/parser/TestParseBareControlFollowedByComment@101a4eca :: Go is wrong: a `continue` outside a loop, last in its function, is an internal compiler error
