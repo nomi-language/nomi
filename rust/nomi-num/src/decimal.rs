@@ -127,9 +127,6 @@ impl Decimal {
 
     /// `Decimal.normalize`: the same value without its trailing zeros after
     /// the point. A whole number keeps its zeros, and zero gets scale 0.
-    ///
-    /// Two equal Decimals normalize to one mantissa and scale unless either
-    /// scale is negative, and a hash reads this form.
     pub fn normalize(&self) -> Decimal {
         let mut out = self.clone();
         if self.is_zero() {
@@ -144,6 +141,24 @@ impl Decimal {
             out.scale -= 1;
         }
         out
+    }
+
+    /// The mantissa without its trailing zeros, and the scale that goes with
+    /// it, which may be below any that a Decimal has. Two Decimals have the
+    /// same when they are equal, and only then, so a hash reads this.
+    pub fn reduced(&self) -> (Int, i64) {
+        if self.is_zero() {
+            return (Int::ZERO, 0);
+        }
+        let ten = Int::from(TEN);
+        let (mut mantissa, mut scale) = (self.mantissa.clone(), i64::from(self.scale));
+        while let Ok((q, r)) = mantissa.quo_rem(&ten) {
+            if !r.is_zero() {
+                break;
+            }
+            (mantissa, scale) = (q, scale - 1);
+        }
+        (mantissa, scale)
     }
 
     /// The two mantissas at the larger of the two scales, and that scale.

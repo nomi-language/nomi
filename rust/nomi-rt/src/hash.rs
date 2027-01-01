@@ -22,7 +22,7 @@ pub fn hash_key() -> &'static HashKey {
 
 /// A Decimal's hash under `key`, alike for equal Decimals of any scale.
 pub fn hash_decimal(key: &HashKey, d: &Decimal) -> u64 {
-    let d = d.normalize();
-    let mantissa = key.string(d.mantissa().to_string().as_bytes());
-    key.mix(mantissa, u64::from(d.scale() as u32))
+    let (mantissa, scale) = d.reduced();
+    let mantissa = key.string(mantissa.to_string().as_bytes());
+    key.mix(mantissa, scale as u64)
 }

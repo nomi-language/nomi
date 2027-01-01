@@ -585,9 +585,9 @@ impl Equatable for Decimal
 end
 
 impl Hashable for Decimal
-    // The normalized value is hashed, so `==`-equal decimals hash
-    // equally regardless of scale (`1.50d` and `1.5d` agree). Keeps Map/Set keys
-    // coherent.
+    // The value without any trailing zero is hashed, so `==`-equal decimals
+    // hash equally regardless of scale (`1.50d` and `1.5d` agree). Keeps Map/Set
+    // keys coherent.
     host fn hash(d: Decimal) -> Int
 end
 

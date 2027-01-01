@@ -38,7 +38,6 @@ match each item above.
 - **Some names that are not UTF-8 stop a program.** An environment variable, the working directory, the directory for temporary files, the program's own path, and the name of the user or the machine are Strings, and the program that reads one that is not UTF-8 ends with an error.
 - **A host outside ASCII stops the program that asks it.** `Client` sends no request to `http://münchen.example/`, and keeps no cookies for it: the program ends with `unsupported: a request to a host outside ASCII`. A server whose redirect names such a host ends the client's program so too. Its name in Punycode works.
 - **A response body that fails looks whole.** When the function of a `Body.Produce` returns an `Err`, the server ends the response as if the function had finished, so the client takes what came for all of it.
-- **Equal Decimals can be different keys.** `100d` and `Decimal.round(100.4d, -2, .HalfEven)` are equal, but a Map or a Set holds both.
 - **A cancel does not end a wait for a `once`** that another task is computing. The canceled task goes on when the value is there.
 - **A call to an actor can go unanswered.** When the function that the actor runs for a call awaits a canceled task, the actor goes on and the caller waits forever.
 - **A function written inside a `concurrent` block makes no tail call.** The same holds inside an `assert`, the value of a `break` and a slot of a typed literal. One that calls itself there more than 100,000 times traps with a stack overflow.
