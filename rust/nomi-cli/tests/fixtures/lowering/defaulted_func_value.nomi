@@ -3,7 +3,7 @@ import std::io
 // A function with a defaulted parameter is used as a one-parameter function
 // through a lambda, or named bare where a one-parameter function is
 // expected; both leave the default to the call. Named bare anywhere else,
-// it has both parameters (analysis/func_value_defaults.go).
+// it has both parameters.
 fn parse(s: String, strict: Bool = False) -> Option<Int>
     if strict and String.starts_with?(s, "+") then
         None

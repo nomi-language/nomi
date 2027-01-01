@@ -1,33 +1,18 @@
 import std::io
 
-// `Iter.reduce` whose callback carries a control signal — the ONE place in the
-// push protocol where a Nomi `break` really has to become a value, because the
-// callback is driven by the source's own `each_while?` and there is no enclosing
-// loop for a `break` to target. The encoding is a second return value,
-// `(acc, keepGoing)`; see rt/seqctl.go.
+// `Iter.reduce` whose callback has a `break`, a `continue` or a `return`.
 //
-// The four shapes are lifted from tests/13-iterators-and-pipes/
-// control_flow_test.nomi, which is where the corpus exercises them, and each
-// answer distinguishes a specific wrong lowering:
+// Four of them are those of tests/13-iterators-and-pipes/control_flow_test.nomi:
 //
-//   - bare `break` leaves the accumulator ALONE and stops: 60, not 100. A
-//     lowering that folded the current element in first would answer 100.
-//   - `break v` makes v the answer: 100. A lowering that dropped the value and
-//     kept the accumulator would answer 60 — the same number the line above
-//     produces, which is why both are here.
-//   - `continue` skips the element and the SOURCE still advances: 9. This is
-//     the terminating half of the quirk. A lowering that set the accumulator
-//     to the callback's value would answer something else; a lowering that
-//     retried the same element (`Iter.loop`'s rule, wrongly applied here)
-//     would not terminate at all.
-//   - `continue` and `break` in one callback: 8. The negatives skip, the 0
-//     stops, and 5 + 3 is the answer — so the accumulator carried across a
-//     skipped element rather than being reset.
+//   - a bare `break` leaves the accumulator as it is and stops: 60.
+//   - `break v` makes v the answer: 100.
+//   - `continue` skips the element, keeps the accumulator, and the source
+//     carries on: 9.
+//   - `continue` and `break` in one callback: 8. The negatives are skipped, and
+//     the 0 stops.
 //
-// Then two shapes the corpus does not have and the encoding still owes an
-// answer for: `return v` inside the callback (the same program as the tail,
-// because a callback's `return v` and its tail are the same value), and a
-// seeded fold whose `break` hands back the accumulator before the element.
+// Two are only here: `return v` in the callback, which is the callback's result,
+// and a seeded fold whose `break` answers the accumulator before the element.
 fn main()
     partial_sum =
         [10, 20, 30, 40, 50]
@@ -85,8 +70,5 @@ fn main()
 
     io.print("break before the element keeps the fold so far: ${seeded}")
 
-    // A `break` in a NESTED lambda is a different program (its value is local
-    // and its termination is not), so the builder refuses it rather than
-    // encoding it, and this file deliberately contains none.
     io.print("done")
 end

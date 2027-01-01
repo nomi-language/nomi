@@ -153,7 +153,9 @@ pub(crate) fn run(
             _ => Err(malformed()),
         };
     }
-    pipeline(seq)?;
+    // The run has the one reference to it, which it lets go when it starts.
+    let seq = std::mem::take(seq);
+    pipeline(&seq)?;
     let terminal = match does {
         Does::Asks => None,
         _ => Some(Terminal::new(n.op, n.sig, operands)?),
@@ -167,8 +169,7 @@ pub(crate) fn run(
     cx.start(Drive {
         op: n.op,
         named_by: n.pos.stdlib.then_some(caller),
-        seq: seq.clone(),
-        run: Pipeline::new(seq.clone()),
+        run: Pipeline::new(seq),
         terminal,
         phase,
     })
@@ -181,7 +182,6 @@ pub(crate) fn drive(cx: &mut Cx<'_>, seq: &Value, terminal: Terminal) -> Result<
     cx.start(Drive {
         op: IterOp::Each,
         named_by: None,
-        seq: seq.clone(),
         run: Pipeline::new(seq.clone()),
         terminal: Some(terminal),
         phase: Phase::Running,
@@ -208,7 +208,6 @@ struct Drive {
     op: IterOp,
     /// The standard library's function that runs it, which names it.
     named_by: Option<FuncId>,
-    seq: Value,
     run: Pipeline,
     /// `None` for one that only asks.
     terminal: Option<Terminal>,
@@ -309,7 +308,7 @@ impl Drive {
             ))));
         }
         if self.op == IterOp::Count {
-            self.phase = Phase::Counting(Known::count(self.seq.clone()));
+            self.phase = Phase::Counting(Known::count(self.run.sequence()?.clone()));
             return self.resume(cx, None);
         }
         self.start(cx)

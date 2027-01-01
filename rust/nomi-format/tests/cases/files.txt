@@ -172,8 +172,8 @@ c8dc59bb4a10442a - - - - docs/spec.md#51
 919109a30d329457 - - - - docs/spec.md#54
 454ab449902eb220 - - - - docs/spec.md#55
 9911ee903a89ceb9 - - - - docs/spec.md#56
-2692ed4740e29d89 - - - - docs/spec.md#57
-8c5115e52a5d17d8 - - - - docs/spec.md#58
+7d52c44109850099 - - - - docs/spec.md#57
+89ba7660591ee288 - - - - docs/spec.md#58
 ae51fccdce8e52fa - - - - docs/spec.md#59
 06fe21608a1e47d8 - - - - docs/spec.md#6
 9fb62c4a33160e81 - - - - docs/spec.md#60
@@ -219,7 +219,7 @@ b6da0d8cf5f6c1c5 - - - - docs/spec.md#96
 38a4251f2e054001 - - - - docs/spec.md#97
 ae7857d3f65c65fd - - - - docs/spec.md#98
 5c7f0723a5ffa9bb - - - - docs/spec.md#99
-84a6ad2da9681e49 0e51c029f7179f07 - - - rust/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi
+3fc6456bcbf4d6db b97478e88fbb5ee9 - - - rust/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi
 40051f9f2b08ecd5 74350fb94685f683 - - - rust/nomi-cli/tests/fixtures/lowering/normalize.nomi
 14355e8dd53ea2e3 - - - - tour/src/content/docs/app-fields.md#1
 ba497d103c8180bf - - - - tour/src/content/docs/app-fields.md#10

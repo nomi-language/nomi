@@ -1,24 +1,24 @@
-// `Debug.inspect` on a receiver whose concrete type is chosen at RUN TIME: a
-// bare type parameter and an existential. The four Debug/Display renderings
-// `debug_display_surfaces.nomi` pins apart at a CONCRETE receiver, asked again
-// through the erased route — because getting Debug wrong is a wrong ANSWER and
-// not a build error, so only the rendered text can see it.
+// `Debug.inspect` on a receiver whose type is known only at run time: a bare
+// type parameter and an interface type. `debug_display_surfaces.nomi` has the
+// four renderings of Debug and Display for a known type. Here they are asked
+// again through the other routes.
 //
-// Every type here is deliberately hostile to the nearest wrong renderer:
+// The second test fails on purpose: only a failing assertion prints a
+// `values:` row.
 //
-//   - `Rev{zeta, alpha}` is NON-ALPHABETICAL, so declaration order and sorted
-//     order are two different strings. `Debug.inspect` must answer declaration
-//     order; the assertion `values:` row must answer sorted order.
-//   - `Custom` carries a HAND-WRITTEN `impl Debug`, so a structural renderer
-//     reached through the table is visible as `Custom{...}` instead of
-//     `CUSTOM-DEBUG`.
-//   - `Meters` is OPAQUE, so Debug must show LESS than the structural walk.
-//   - `Int` and `String` are SCALARS, whose `impl Debug` is std's own.
+// Each type here tells two renderers apart:
 //
-// THE NEGATIVE CONTROL is the concrete column. Every value is inspected twice —
-// once directly and once through the erased route — and the two must agree. A
-// fixture holding only the erased case cannot see the direct case regress, and
-// the direct case is what `stdiface.go` declined a Debug table to protect.
+//   - `Rev{zeta, alpha}` is not in the order of the alphabet, so the order of
+//     declaration and the order by name are two texts. `Debug.inspect` answers
+//     the first, and the assertion's `values:` row the second.
+//   - `Custom` has a hand-written `impl Debug`, so a walk over its structure
+//     would show as `Custom{...}` instead of `CUSTOM-DEBUG`.
+//   - `Meters` is opaque, so Debug shows less than a walk over its structure.
+//   - `Int` and `String` have an `impl Debug` of std.
+//
+// Every value is inspected twice, directly and through the other route, and
+// the two agree. A comment here keeps its number of lines, since the records
+// have the line of each assertion.
 import std::io
 
 struct Rev
@@ -58,15 +58,15 @@ impl Tagged for Custom
     end
 end
 
-// The BARE type parameter: no bound written, which is the whole point. A
-// developer inspecting a value writes no ceremony, and the bound is sound to
-// infer only because every type satisfies Debug.
+// The bare type parameter: no bound is written.
+// Code that inspects a value needs none, because every type satisfies
+// Debug.
 fn erased_param<T>(value: T) -> String
     Debug.inspect(value)
 end
 
-// The EXISTENTIAL: the concrete type is chosen by the caller and erased at the
-// boundary.
+// The interface type: the caller chooses the type, and the function does not
+// know it.
 fn erased_iface(value: Tagged) -> String
     Debug.inspect(value)
 end
@@ -80,33 +80,33 @@ test "the four renderings of one value survive erasure"
     c = Custom{zeta: 3, alpha: 4}
     m = Meters(7)
 
-    // Surface 3 through a BARE TYPE PARAMETER. Declaration order for a
-    // synthesized body, the hand-written impl where there is one, name-only for
-    // the opaque type, and std's own rendering for a scalar.
+    // Through a bare type parameter. The order of declaration for an automatic
+    // impl, the hand-written impl where there is one, the name alone for the
+    // opaque type, and std's own rendering for an Int and a String.
     io.print("1 param  Rev    = " + erased_param(r))
     io.print("2 param  Custom = " + erased_param(c))
     io.print("3 param  Meters = " + erased_param(m))
     io.print("4 param  Int    = " + erased_param(42))
     io.print("5 param  String = " + erased_param("hi"))
 
-    // Surface 3 through an EXISTENTIAL. Only the two Tagged implementors reach
-    // here, and `Custom` is the one that proves the table honors a hand-written
-    // impl rather than re-deriving a structural string.
+    // Through an interface type.
+    // Only the two implementors of Tagged reach here, and `Custom` shows that
+    // a hand-written impl is called.
     io.print("6 iface  Rev    = " + erased_iface(r))
     io.print("7 iface  Custom = " + erased_iface(c))
 
-    // THE NEGATIVE CONTROL: the direct route, which must not change. Same values,
-    // same strings.
+    // The direct route, with no type parameter and no interface type: the same
+    // values and the same texts.
     io.print("8 direct Rev    = " + Debug.inspect(r))
     io.print("9 direct Custom = " + Debug.inspect(c))
     io.print("10 direct Meters = " + Debug.inspect(m))
     io.print("11 direct Int    = " + Debug.inspect(42))
     io.print("12 direct String = " + Debug.inspect("hi"))
 
-    // The single most load-bearing string, asserted rather than only printed:
-    // DECLARATION order through the erased route. Sorted order is
-    // `Rev{alpha: 2, zeta: 1}` and is what the `values:` row below answers, so
-    // this one comparison separates the two renderers on its own.
+    // Asserted and not only printed: the order of declaration, through a type
+    // parameter. The order by name is `Rev{alpha: 2, zeta: 1}`, which the
+    // `values:` row below answers, so this comparison tells the two renderers
+    // apart.
     assert erased_param(r) == "Rev{zeta: 1, alpha: 2}"
 end
 

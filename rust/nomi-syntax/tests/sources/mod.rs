@@ -4,12 +4,16 @@
 //! `tests/cases/texts.txt` of a crate holds whole texts, each with its
 //! answers. `tests/cases/files.txt` holds only digests, for texts that the
 //! repository has already: its Nomi files and the blocks of its Markdown
-//! pages. An entry of it that has the digest of no text there now is of one
-//! that was edited since, and is no input.
+//! pages. A line of it has the digest of a text, that of each answer or `-`
+//! where there is none, and the text's name. The digest says which text the
+//! answers are of, so a text that is another now, or is gone, fails the test
+//! until the cases are written again ([`refuse`]). A text that no line names is
+//! no input. A line for a new one may have `0` and `-` for its digests, which
+//! writing the cases fills in.
 //!
 //! Other crates have whole texts of this form for other cases ([`texts`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::json;
@@ -96,22 +100,36 @@ pub fn cases(name: &str) -> Vec<Input> {
 pub fn inputs(answers: &[&str]) -> Vec<Input> {
     let mut inputs = cases("texts.txt");
     let whole = inputs.len();
-    let table = read("files.txt");
-    let repository = Repository::new(&table);
-    let mut edited = 0;
+    let listed = listed(&read("files.txt"), answers);
+    inputs.extend(listed.unwrap_or_else(|edited| refuse("files.txt", &edited)));
+    println!(
+        "{whole} texts, and {} of the repository's",
+        inputs.len() - whole
+    );
+    assert!(inputs.len() > whole, "files.txt has no text");
+    inputs
+}
+
+/// The inputs of a table that has the form of `files.txt`, or the files that it
+/// has a text of whose digest is another now.
+pub fn listed(table: &str, answers: &[&str]) -> Result<Vec<Input>, BTreeSet<String>> {
+    let repository = repository(table);
+    let (mut inputs, mut edited) = (Vec::new(), BTreeSet::new());
     for line in table.lines() {
         let mut words = line.splitn(answers.len() + 2, ' ');
         let mut word = || words.next().expect("a digest");
         let source = number(word());
         let digests: Vec<_> = answers.iter().map(|x| (x.to_string(), word())).collect();
-        let Some(text) = repository.texts.get(&source) else {
-            edited += 1;
+        let name = word();
+        let text = repository.get(name);
+        let Some(text) = text.filter(|text| digest(text) == source) else {
+            edited.insert(file_of(name).to_string());
             continue;
         };
         let answers = digests.into_iter().filter(|(_, digest)| *digest != "-");
         inputs.push(Input {
             population: "repository".to_string(),
-            name: word().to_string(),
+            name: name.to_string(),
             source: text.clone(),
             answers: answers
                 .map(|(name, digest)| (name, Answer::Digest(number(digest))))
@@ -119,48 +137,55 @@ pub fn inputs(answers: &[&str]) -> Vec<Input> {
             number: inputs.len(),
         });
     }
-    println!(
-        "{whole} texts, and {} of the repository's; {edited} were edited since",
-        inputs.len() - whole
-    );
-    assert!(
-        inputs.len() > whole,
-        "files.txt has the digest of no text here"
-    );
-    inputs
+    if edited.is_empty() {
+        Ok(inputs)
+    } else {
+        Err(edited)
+    }
+}
+
+/// Fails for `edited`, the files whose answers in the crate's file `name` are
+/// those of another text.
+pub fn refuse(name: &str, edited: &BTreeSet<String>) -> ! {
+    let files: Vec<&str> = edited.iter().map(String::as_str).collect();
+    let own = env!("CARGO_PKG_NAME");
+    panic!(
+        "{} edited or gone since rust/{own}/tests/cases/{name} was written: {}\n\
+         Write its digests and answers again, and read the diff:\n\
+         NOMI_CASES_WRITE=1 cargo test --release --manifest-path rust/Cargo.toml -p {own}",
+        files.len(),
+        files.join(", ")
+    )
 }
 
 fn number(digest: &str) -> u64 {
     u64::from_str_radix(digest, 16).unwrap_or_else(|e| panic!("{digest:?}: {e}"))
 }
 
-/// The texts of the files and the pages that a table of digests names.
-struct Repository {
-    texts: BTreeMap<u64, Vec<u8>>,
+/// The file of a text's name. The name of a page's block is the page's, a `#`
+/// and which of its blocks it is, from 1.
+fn file_of(name: &str) -> &str {
+    name.split_once('#').map_or(name, |(page, _)| page)
 }
 
-impl Repository {
-    fn new(table: &str) -> Self {
-        let mut texts = BTreeMap::new();
-        let names = table.lines().filter_map(|line| line.rsplit(' ').next());
-        // The name of a block is its page's, a `#` and which of its blocks it
-        // was. A block may have moved since.
-        let files: std::collections::BTreeSet<&str> = names
-            .map(|name| name.split_once('#').map_or(name, |(page, _)| page))
-            .collect();
-        for file in files {
-            let Ok(text) = std::fs::read(root().join(file)) else {
-                continue;
-            };
-            if file.ends_with(".md") {
-                let page = String::from_utf8_lossy(&text);
-                texts.extend(blocks(&page).map(|x| (digest(x.as_bytes()), x.into_bytes())));
-            } else {
-                texts.insert(digest(&text), text);
-            }
+/// The texts of the files and the pages that a table of digests names, by their
+/// names.
+fn repository(table: &str) -> BTreeMap<String, Vec<u8>> {
+    let mut texts = BTreeMap::new();
+    let names = table.lines().filter_map(|line| line.rsplit(' ').next());
+    for file in names.map(file_of).collect::<BTreeSet<&str>>() {
+        let Ok(text) = std::fs::read(root().join(file)) else {
+            continue;
+        };
+        if file.ends_with(".md") {
+            let page = String::from_utf8_lossy(&text);
+            let blocks = blocks(&page).zip(1..);
+            texts.extend(blocks.map(|(x, n)| (format!("{file}#{n}"), x.into_bytes())));
+        } else {
+            texts.insert(file.to_string(), text);
         }
-        Repository { texts }
     }
+    texts
 }
 
 /// The text of each fence of a page whose language is `nomi` or `nomi-run`.
@@ -233,8 +258,8 @@ pub fn written(inputs: &[Input], answers: &[&str]) -> String {
 
 /// Writes the crate's own files of cases again, where that is asked for: each
 /// input's `answers` are those that `answer` gives its text. Answers whether it
-/// did. An entry of `files.txt` that has the digest of no text here stays as it
-/// is.
+/// did. A line of `files.txt` gets the digest of the text that its name has now,
+/// and one whose text is gone is left out.
 #[allow(dead_code)]
 pub fn write(answers: &[&str], answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8>>) -> bool {
     if !json::is_writing() {
@@ -246,14 +271,12 @@ pub fn write(answers: &[&str], answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8
         input.answers = answers.map(|(name, x)| (name, Answer::Text(x))).collect();
     }
     let table = read("files.txt");
-    let repository = Repository::new(&table);
+    let repository = repository(&table);
     let mut lines = String::new();
     for line in table.lines() {
-        let mut words = line.splitn(answers.len() + 2, ' ');
-        let source = words.next().expect("a digest");
+        let words = line.splitn(answers.len() + 2, ' ');
         let name = words.last().expect("a name");
-        let Some(text) = repository.texts.get(&number(source)) else {
-            lines += &format!("{line}\n");
+        let Some(text) = repository.get(name) else {
             continue;
         };
         let given = answer(text);
@@ -262,7 +285,7 @@ pub fn write(answers: &[&str], answer: impl Fn(&[u8]) -> BTreeMap<String, Vec<u8
             None => "-".to_string(),
         });
         let digests = digests.collect::<Vec<_>>().join(" ");
-        lines += &format!("{source} {digests} {name}\n");
+        lines += &format!("{:016x} {digests} {name}\n", digest(text));
     }
     std::fs::write(json::committed("texts.txt"), written(&inputs, answers)).expect("texts.txt");
     std::fs::write(json::committed("files.txt"), lines).expect("files.txt");
@@ -311,8 +334,10 @@ pub fn correct(name: &str, mut answers: Corrections) -> bool {
 /// a line cannot show.
 fn put(out: &mut String, name: &str, text: &[u8]) {
     let shown = std::str::from_utf8(text).ok().filter(|text| {
-        // After another character, one that combines with it is not escaped.
-        let is_shown = |c: char| format!("a{c}").escape_debug().count() == 2;
+        // `escape_debug` escapes a mark, which a line shows on the character
+        // before it. These are the accents, and the marks of Thai.
+        let is_mark = |c: char| matches!(c, '\u{300}'..='\u{36f}' | '\u{e31}'..='\u{e4e}');
+        let is_shown = |c: char| is_mark(c) || c.escape_debug().count() == 1;
         text.contains('\n') && text.chars().all(|c| "\n\t\"'\\".contains(c) || is_shown(c))
     });
     match shown {

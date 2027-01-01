@@ -338,15 +338,16 @@ impl<'a> Machine<'a> {
             scope,
             shielded,
         } = callee;
+        let scope = scope.as_ref();
         let (function, walk, test) = match runs {
             Runs::Func(func) => (Function::of(func), None, false),
             Runs::Test(func) => (Function::of(func), None, true),
-            Runs::Value(f) => match self.reach(&f, base)? {
+            Runs::Value(f) => match self.reach(&f, base, scope)? {
                 Reached::Function(function) => (function, None, false),
                 Reached::Walk(given) => return Ok(Entered::Gives(given)),
             },
-            Runs::Row(f) => (self.reach(&f, base)?.function()?, None, true),
-            Runs::Walk(f, walk) => (self.reach(&f, base)?.function()?, Some(walk), false),
+            Runs::Row(f) => (self.reach(&f, base, scope)?.function()?, None, true),
+            Runs::Walk(f, walk) => (self.reach(&f, base, scope)?.function()?, Some(walk), false),
             Runs::Paused(paused) => {
                 let more = self.stack.argument(base);
                 self.stack.resume(match more {
@@ -394,15 +395,21 @@ impl<'a> Machine<'a> {
             self.stack.walk(walk, base);
             entry.base = 0;
         }
-        self.activate(entry, scope.as_ref(), function.kept)?;
+        self.activate(entry, scope, function.kept)?;
         Ok(Entered::Runs)
     }
 
     /// What a function value runs. The captures go after its arguments, which
     /// stand on the cells from `base` on. A call of a walk's `yield` is over
-    /// at once.
+    /// at once. Without app fields that it kept the call has those of `scope`,
+    /// or its caller's.
     #[inline(always)]
-    fn reach(&mut self, f: &Shared<nomi_rt::Function>, base: usize) -> Result<Reached, Halt> {
+    fn reach(
+        &mut self,
+        f: &Shared<nomi_rt::Function>,
+        base: usize,
+        scope: Option<&Scope>,
+    ) -> Result<Reached, Halt> {
         let given = self.stack.arguments(base).len();
         if given != f.arity {
             let takes = f.arity;
@@ -419,13 +426,15 @@ impl<'a> Machine<'a> {
                 }));
             }
         };
+        let kept = f.app.as_ref().filter(|app| {
+            let scope = scope.or_else(|| self.stack.scope());
+            !scope.is_some_and(|scope| scope.has(app))
+        });
+        let kept = kept.cloned();
         let itself = f.recursive.then(|| Value::Function(f.clone()));
         self.stack.give(itself);
         self.stack.give(f.captures.iter().cloned());
-        Ok(Reached::Function(Function {
-            func,
-            kept: f.app.clone(),
-        }))
+        Ok(Reached::Function(Function { func, kept }))
     }
 
     /// Starts a function, and answers its code. It has the app fields that
@@ -468,7 +477,7 @@ impl<'a> Machine<'a> {
         let (called, base) = self.read(calling, code, from.base)?;
         let function = match called {
             Called::Func(func) => Function::of(func),
-            Called::Value(f) => match self.reach(&f, base)? {
+            Called::Value(f) => match self.reach(&f, base, None)? {
                 Reached::Function(function) => function,
                 Reached::Walk(given) => return self.given(given).map(Made::Came),
             },

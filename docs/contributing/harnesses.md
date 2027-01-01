@@ -160,8 +160,11 @@ answers. The lexer, the parser and the formatter have such cases in `texts.txt`,
 and so have the commands, the sessions of the REPL, the generated pages, the
 debugger's scripts and the language server. `files.txt` beside a `texts.txt`
 holds digests of the repository's own Nomi files and Markdown blocks and of their
-answers. A text that was edited since has another digest, and is counted and left
-out, so what holds a crate for good is `texts.txt`.
+answers. Its answers are those of the text with that digest, so when a listed file
+or block is edited, moved or deleted, the test fails and names the file. Then write
+the cases again. A text that no line of `files.txt` names is no input. To add one,
+add a line with `0` for its digest, `-` for each answer and its name, and write the
+cases again.
 
 Where a change to the standard library, to its data or to a rule is meant to
 change answers, write the crate's cases again and read the diff:
@@ -171,12 +174,15 @@ NOMI_CASES_WRITE=1 cargo test --release --manifest-path rust/Cargo.toml -p <crat
 ```
 
 It rewrites each answer that differs with the crate's own and leaves every other
-line as it is. A changed answer needs a named reason in the commit, as a changed
-record does.
+line as it is. In `files.txt` it writes the digest that each text has now too, and
+leaves out a text that is gone. A changed answer needs a named reason in the
+commit, as a changed record does. When the digest of an
+answer moves and that of its text does not, the crate's behavior has changed.
 
 - For `nomi-image` it compiles each program again. The walks of `nomi-effects`
   are of those images, so that crate comes after it.
-- `nomi-docgen` takes the modules of std that were edited since as they are now.
+- `nomi-docgen` has the digest of each module of std in its cases, and fails for an
+  edited one as `files.txt` does.
 - What `nomi-lsp`'s `not_yet.txt` has, and a `defect` of `nomi-cli`'s
   `commands.txt`, are what the crate does not answer, and are written by hand.
 - The answers over locale data come from CLDR, those over time zones from their

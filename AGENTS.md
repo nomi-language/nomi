@@ -173,6 +173,9 @@ What holds the implementation, each in
   spec's programs, and the checks of the site's module when one is built.
 - **Committed cases.** `tests/cases` of a crate holds inputs with their
   answers. `NOMI_CASES_WRITE=1` with the crate's tests writes the answers again.
+  The cases of `nomi-syntax` and `nomi-format` have most `.nomi` files and the
+  blocks of the spec and the tour by their digests, and fail after one is edited
+  until they are written again.
 - **Fuzz targets.** Each is a rule, the inputs that once broke it, and new ones.
 - **The packages below `lib`**, in `rust/nomi-cli/tests/lib_packages.rs`.
 - **The repository itself**, in `rust/nomi-repo`.

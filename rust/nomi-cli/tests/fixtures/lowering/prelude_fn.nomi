@@ -1,40 +1,16 @@
-// `impl Option<T>` and `impl Result<T, E>` reached through the QUALIFIED CALL
-// spelling, at concrete instantiations, beside the operator spelling of the
-// same operation.
+// The functions of `Option<T>` and `Result<T, E>` called by the type's name, beside
+// the operators for the same operations.
 //
-// A TEST file rather than a program because half of what has to agree is that
-// the method and the operator answer the SAME thing, and `assert` is the only
-// place a Bool is judged.
+// `derive Equatable` makes the function `equal?`, and `==` calls it. So every
+// `equal?` below is written both ways.
 //
-// # Why the pairs matter more than the individual answers
+//   - NaN is equal to itself in Nomi, so `Option.equal?(Some(nan), Some(nan))` is
+//     True.
+//   - A payload that is a list, `Option<List<Int>>`, is compared by its values.
+//   - `ok?` and `some?` read the variant.
 //
-// std/lists.nomi defines `List.equal?` AS `a == b`, and the builder shares one
-// lowering for both spellings for that reason. The
-// prelude enums are the same situation: `derive Equatable for Option<T>` is the
-// method, and the `==` operator on a prelude instance already lowers through
-// g.valueEqual. So every `equal?` case below is written twice, once each way,
-// and a lowering that gave the method its own comparator would have to agree
-// with the operator by luck rather than by construction.
-//
-// # The cases that are a WRONG ANSWER rather than a missing one
-//
-//   - NaN. Nomi's Float equality is REFLEXIVE on NaN and IEEE's is not, so
-//     `Option.equal?(Some(nan), Some(nan))` is True in Nomi and false under an
-//     IEEE `==` on the payload. A lowering that compared with IEEE equality
-//     would type-check and answer wrongly, silently.
-//   - A NON-SCALAR payload. `Option<List<Int>>` compares its payload
-//     structurally; comparing cons-cell POINTERS would answer False for two
-//     equal lists built separately.
-//   - Variant order. `Some` is tag 1 and `None` is tag 2, `Ok` 1 and `Err` 2.
-//     `ok?` reading the wrong tag is a total inversion that no arity or type
-//     check can see.
-//
-// # Deliberately absent, each covered elsewhere
-//
-// Every None comparison here is written against a typed `None`-valued binding;
-// untyped_equality.nomi covers `x == None`. `Option.map` / `flat_map` /
-// `Result.map` / `map_err` are prelude_hof.nomi's subject, and `Option.hash` is
-// prelude_hash.nomi's.
+// untyped_equality.nomi has `x == None`, prelude_hof.nomi has `map`, `flat_map` and
+// `map_err`, and prelude_hash.nomi has `Option.hash`.
 fn none_string() -> Option<String>
     None
 end
@@ -119,18 +95,8 @@ test "Option.equal reached as a pipe stage"
     refute a |> Option.equal?(Some("Grace"))
 end
 
-// A bare `None` has no type argument of its own, and these two shapes are the
-// two the corpus writes. Both are answerable and neither needs a `T`:
-// `equal?(None, None)` compares two tags with no payload behind either, and
-// `with_default`'s `T` is bound by BOTH its parameters so the default supplies
-// it. Written last so the count above stays stable if they are ever split out.
-//
-// `Result.equal?(Err("bad"), Err("bad"))` is NOT here and the omission is a
-// measurement: it refuses as `non-scalar type argument (Result<?, String>)`,
-// because a bare `Err` leaves `T` unsolved and nothing in the call can bind it.
-// That is the prelude CONSTRUCTOR's gap at a different key, not this one — the
-// same refusal `option_result_equatable_test.nomi` carries four times — and
-// writing it here would have made this fixture fail for somebody else's reason.
+// A bare `None` has no type of its own. In `equal?(None, None)` nothing needs one,
+// and in `with_default` the default gives it.
 test "a bare None is answerable on both sides of equal"
     assert Option.equal?(None, None)
     refute Option.equal?(Some(4), None)

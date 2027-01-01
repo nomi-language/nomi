@@ -1,36 +1,14 @@
-// std/calendar's two civil types: `Date` (no time, no zone) and `Time` (no
-// date, no zone), reached through the `Date"…"` / `Time"…"` typed literals.
+// The two civil types of std/calendar: `Date` (no time, no zone) and `Time` (no
+// date, no zone), written as the typed literals `Date"…"` and `Time"…"`.
 //
-// # Where each rule is checked
+// `Time` wraps around midnight and `NaiveDateTime` rolls over to the next day,
+// from the same operator with the same operand. The type of the receiver decides:
+// a time of day has no day to carry, and a wall reading does.
+// calendar_civil_rungs.nomi has the difference between civil and physical
+// arithmetic across a change of clocks.
 //
-// rt owns the calendar semantics, so the parse, the clamp, the day count, the
-// midnight wrap and both renderings are rt code. For those the `want` string
-// in calendar_date_time_test.go is the assertion.
-//
-// The rest are Nomi bodies: the four `Date.Subtract<Unit, Date>`
-// rungs, `Add<Weeks, Date>`, `Subtract<Duration, Time>`, `impl Literal` for both
-// types, every `DateParts`/`TimeParts` accessor, `Time.new`, `Time.between`,
-// `NaiveDateTime.of` and `at_midnight`, and the three derived
-// `Equatable`/`Comparable` impls. A `- Days(3)` that reached the wrong
-// `+ Days(-3)`, or an accessor that read the wrong field, prints a wrong
-// value here.
-//
-// # The pair this fixture lets contradict itself
-//
-// `Time` WRAPS around midnight and `NaiveDateTime` ROLLS OVER to the next day,
-// from the same operator with the same operand and the same elapsed
-// nanoseconds. Both answers are correct and they are decided entirely by the
-// receiver's type: a time-of-day has no day to carry, a wall reading does. That
-// is the `Date`/`Time` rung of the civil-versus-physical divergence
-// calendar_civil_rungs.nomi makes across a DST transition, and it is the reason
-// the wrap is a RULE: a `Time` that saturated at 23:59:59.999999999, or one that
-// silently became a NaiveDateTime, would each pass an "advance by two hours"
-// check that looked at only one type.
-//
-// The second contradictable pair is the ROUND TRIP. `Date"2026-05-04"` is parsed
-// by `Date.parse` and rendered by `Display.to_string`, which are different
-// functions in different places, so a fraction-suppression or zero-padding bug
-// shows up as text rather than as a failure.
+// `Date"2026-05-04"` is read by `Date.parse` and written by `Display.to_string`,
+// so a round trip holds both.
 import
     std::calendar.{Date, Days, Error, Months, NaiveDateTime, Time, Weeks, Years}
     std::duration.Duration
@@ -40,10 +18,8 @@ end
 fn run() -> Result<Unit, Error>
     // --- THE TYPED LITERAL AND ITS ACCESSORS ---------------------------------
     //
-    // `Date"…"` desugars to `Literal.from_fragments` over a `List<Fragment<String>>`
-    // and lands in `Date.parse`. The accessors are `impl DateParts for Date`,
-    // ordinary Nomi bodies reading the three fields — so a lowering that permuted
-    // the struct layout prints 5 for the year rather than failing to compile.
+    // `Date"…"` is `Literal.from_fragments` over a `List<Fragment<String>>`,
+    // which goes to `Date.parse`. The accessors are `impl DateParts for Date`.
     d = Date"2026-05-04"
     io.print("year = " + Int.to_string(Date.year(d)))
     io.print("month = " + Int.to_string(Date.month(d)))
@@ -56,28 +32,22 @@ fn run() -> Result<Unit, Error>
     io.print("second = " + Int.to_string(Time.second(t)))
     io.print("time_text = " + Time.to_string(t))
 
-    // Interpolation, so the fragment list has a Dynamic member and not only
-    // Static ones. A lowering that dropped the dynamic arm parses "2026--04".
+    // With an interpolation, so the list has a Dynamic fragment too.
     mm = "07"
     july = try Date"2026-${mm}-04"
     io.print("interpolated = " + Date.to_string(july))
 
-    // --- RENDERING ROUND TRIPS ------------------------------------------------
+    // --- ROUND TRIPS ----------------------------------------------------------
     //
-    // Sub-second precision renders only when NONZERO, so these two rows exercise
-    // both arms of `ISOTimeText`. A renderer that always emitted `.000` agrees
-    // with the second row and fails the first.
+    // A fraction of a second is written only when it is not zero.
     io.print("time_whole = " + Time.to_string(Time"09:30:00"))
     io.print("time_frac = " + Time.to_string(Time"23:45:12.5"))
     io.print("time_max_frac = " + Time.to_string(Time"23:59:59.999999999"))
     io.print("date_padded = " + Date.to_string(Date"0001-01-01"))
 
-    // --- THE THREE PARSE FAULT SHAPES ----------------------------------------
+    // --- THE THREE ERRORS OF A PARSE ------------------------------------------
     //
-    // These messages live in rt/calendar_civil.go with the types. They are
-    // user-visible, so printing them makes a drift a wrong answer rather than
-    // an invisible one. Shape, non-numeric and value are three
-    // different arms and only the third comes from the validator.
+    // The shape, a part that is no number, and a value out of range.
     io.print("shape = " + fault_text(Date.parse("05/04/2026")))
     io.print("nonnumeric = " + fault_text(Date.parse("2026-ab-04")))
     io.print("bad_day = " + fault_text(Date.parse("2026-02-29")))
@@ -87,10 +57,8 @@ fn run() -> Result<Unit, Error>
 
     // --- CIVIL ARITHMETIC ON A DATE ------------------------------------------
     //
-    // `Add<Yearsfn Months -> Days>` are `host fn`s bound to rt; `Add<Weeks>` and all
-    // four `Subtract` rungs are Nomi bodies over them, which is where the real
-    // disagreement can live. The 2011/2012 January-31 pair is the discriminator
-    // for the clamp: a clamp to a constant 28 prints the same date for both.
+    // January 31st plus a month is the last day of February, in a common year
+    // and in a leap year.
     io.print("clamp_common = " + Date.to_string(Date"2011-01-31" + Months(1)))
     io.print("clamp_leap = " + Date.to_string(Date"2012-01-31" + Months(1)))
     io.print("clamp_thirty = " + Date.to_string(Date"2026-03-31" + Months(1)))
@@ -105,9 +73,7 @@ fn run() -> Result<Unit, Error>
 
     // --- THE SIGNED DAY COUNT ------------------------------------------------
     //
-    // Both signs, because std promises a signed count and the truncation
-    // direction is what a reimplementation gets wrong. The leap row is the one
-    // that a count ignoring February 29 would fail while agreeing everywhere else.
+    // Both signs, and a count across February 29th.
     io.print("fwd = " + Int.to_string(Date.days_between(d, Date"2026-05-07")))
     io.print("back = " + Int.to_string(Date.days_between(Date"2026-05-07", d)))
 
@@ -117,12 +83,11 @@ fn run() -> Result<Unit, Error>
 
     io.print("leap_year = " + Int.to_string(Date.days_between(Date"2024-01-01", Date"2025-01-01")))
 
-    // --- THE DIVERGENCE, AND BOTH ANSWERS ARE RIGHT --------------------------
+    // --- WRAPPING AND ROLLING OVER -------------------------------------------
     //
-    // Same operator, same `Duration`, same elapsed nanoseconds. `Time` wraps
-    // because a time-of-day has no day to carry; `NaiveDateTime` rolls the date
-    // over because a wall reading does. `wrapped_tod` is the negative control:
-    // the two agree on the CLOCK, so the divergence is shown to be the DATE.
+    // Same operator, same `Duration`. `Time` wraps, since a time of day has no
+    // day to carry, and `NaiveDateTime` rolls the date over. `wrapped_tod` shows
+    // that the two agree on the clock.
     late_tod = Time"23:30:00"
     late_wall = NaiveDateTime"2026-05-04T23:30:00"
     io.print("tod_wraps = " + Time.to_string(late_tod + Duration.hours(2)))
@@ -132,24 +97,19 @@ fn run() -> Result<Unit, Error>
         "wrapped_tod = " + Time.to_string(NaiveDateTime.to_time(late_wall + Duration.hours(2)))
     )
 
-    // A full day is the identity on a time-of-day and a date change on a wall
-    // reading — the same claim at the boundary, where an off-by-one in the
-    // modular reduction would surface.
+    // A full day leaves a time of day as it is and changes the date of a wall
+    // reading.
     io.print("tod_full_day = " + Time.to_string(late_tod + Duration.hours(24)))
     io.print("wall_full_day = " + NaiveDateTime.to_string(late_wall + Duration.hours(24)))
 
-    // Backward across midnight. Go's `%` keeps the sign of the DIVIDEND, so
-    // without the explicit correction in `rt.TimePlusDuration` this prints a
-    // negative hour. Every forward row above passes under that mutant.
+    // Backward across midnight.
     io.print("tod_wraps_back = " + Time.to_string(Time"00:30:00" + Duration.hours(-1)))
     io.print("tod_sub = " + Time.to_string(Time"09:30:00" - Duration.minutes(45)))
 
     // --- COMBINING AND SPLITTING ---------------------------------------------
     //
-    // `NaiveDateTime.of` / `at_midnight` are Nomi bodies that read all seven
-    // components through the accessors, and `to_date` / `to_time` are the rt
-    // projections back. A round trip through both is what catches a projection
-    // that dropped or duplicated a field.
+    // `NaiveDateTime.of` and `at_midnight` combine, and `to_date` and `to_time`
+    // split. A round trip through both holds every field.
     combined = NaiveDateTime.of(d, t)
     io.print("combined = " + NaiveDateTime.to_string(combined))
     io.print("split_date = " + Date.to_string(NaiveDateTime.to_date(combined)))
@@ -158,10 +118,8 @@ fn run() -> Result<Unit, Error>
 
     // --- EQUALITY AND ORDERING, BOTH DERIVED --------------------------------
     //
-    // `derive Equatable`/`Comparable` generate over the fields that EXIST, which
-    // is the whole reason `Date` and `Time` are two structs. The cross-type rows
-    // are absent because the checker makes them impossible — that is the point:
-    // a shared representation would have made them expressible and equal.
+    // A `Date` and a `Time` are two types, and comparing one with the other is
+    // an error.
     io.print("date_eq = " + Bool.to_string(d == Date"2026-05-04"))
     io.print("date_ne = " + Bool.to_string(d == Date"2026-05-05"))
     io.print("time_eq = " + Bool.to_string(t == Time"09:30:00"))
@@ -169,23 +127,19 @@ fn run() -> Result<Unit, Error>
     io.print("date_lt = " + Bool.to_string(d < Date"2026-05-05"))
     io.print("time_lt = " + Bool.to_string(t < Time"10:00:00"))
 
-    // `Time.new` is a Nomi body with `second: Int = 0, nanosecond: Int = 0`, so
-    // the short call goes through the stdlib's arity-reduced wrapper. The
-    // rejection row exercises its validation rather than rt's parser.
+    // `Time.new` has `second: Int = 0, nanosecond: Int = 0`. The last row is a
+    // time that it does not accept.
     io.print("built = " + Time.to_string(try Time.new(8, 30)))
     io.print("built_full = " + Time.to_string(try Time.new(8, 30, 15, 250000000)))
     io.print("rejected = " + time_fault_text(Time.new(25, 0, 0)))
 
-    // `Time.between` is a Nomi body over the module-private `day_nanos`, so this
-    // row checks a lowered body rather than an rt function.
+    // `Time.between` counts from the first to the second.
     io.print("between = " + Duration.to_string(Time.between(Time"08:30:00", Time"08:33:00")))
 
     Ok(Unit)
 end
 
-// fault_text renders the error side of a `Result<Date, Error>` so the parse
-// messages are OBSERVABLE. Without this they would be compared but never
-// printed, and a fixture that cannot print a value cannot pin it.
+// Renders a `Result<Date, Error>`, so the messages of a parse are printed.
 fn fault_text(r: Result<Date, Error>) -> String
     case r
         Ok(d)  -> "unexpectedly parsed: " + Date.to_string(d)

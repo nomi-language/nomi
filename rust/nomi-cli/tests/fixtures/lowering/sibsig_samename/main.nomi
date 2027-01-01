@@ -1,13 +1,8 @@
-// Two same-named sibling types mirrored into ONE package, exactly one of which
-// declares an `impl Equatable`, and both compared.
+// Two types of one name from two files, of which one has an `impl Equatable`, and
+// both compared.
 //
-// alpha's impl compares `x` only and beta's `==` is structural, so the answer
-// is `alpha = True` and `beta  = False`. Both mirrors carry the Nomi name
-// `Point`, so a lookup that resolved the owner by NAME would give both types
-// the same answer. Only the declaration NODE separates them, and the mirror
-// carries the owner's node verbatim (foreign.go's importDef).
-//
-// TestSiblingFile_SameNamedTypesKeepTheirOwnEquality runs it.
+// alpha's impl compares `x` alone, and beta's `==` compares every field, so the
+// answers are `alpha = True` and `beta  = False`.
 import
     std::io
     alpha.{self, Point}

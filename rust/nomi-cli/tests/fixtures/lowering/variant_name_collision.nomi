@@ -1,32 +1,11 @@
-//# TWO ENUMS EACH DECLARING A STRUCT-SHAPED VARIANT OF THE SAME NAME, with
-//# DIFFERENT field defaults and a DIFFERENT required-field set.
+//# Two enums that each declare a variant `Go`, with different defaults for the
+//# field `n` and another set of required fields.
 //#
-//# Two enums share a variant name, so a struct-shaped variant's declaration
-//# must be keyed by enum and variant, not by the variant name alone. A
-//# variant-name key gives `Signal.Go` and `Gear.Go` one registration, and the
-//# later declaration wins: `n` matched out of `Signal.Go{}` is 7 where 3 is
-//# correct.
-//# dot_variant.nomi keeps disjoint names because it tests resolution, not
-//# defaults.
+//#   - `Signal.Go{}` has 3 and `Gear.Go{…}` has 7.
+//#   - `Signal.Go{n: 5}`: a value that is given comes before the default.
+//#   - `Gear.Go{label: "x"}` has a field that `Signal.Go` does not have.
 //#
-//#
-//#
-//# WHAT EACH LINE DISCRIMINATES, because a fixture that only printed defaults
-//# would pass against a registration keyed either way once the counts differ:
-//#   - `Signal.Go{}` and `Gear.Go{}` take DIFFERENT defaults for the SAME field
-//#     name. A shared registration answers one number twice.
-//#   - `Signal.Go{n: 5}` proves an explicit value still wins, so the fix did not
-//#     turn the default path into an override.
-//#   - `Gear.Go{label: "x"}` has a field `Signal.Go` does not, and `Signal.Go`
-//#     requires nothing extra — so a shared registration would raise a spurious
-//#     `missing field` error for one of the two, which is the half of this
-//#     defect that fails LOUDLY rather than silently.
-//#   - The `Halt`/`Park` bare variants keep both enums multi-variant, so the
-//#     expected type is never recoverable from the variant name alone.
-//#
-//# ORDER MATTERS: `Gear` is declared SECOND, so under a variant-name key it
-//# would win and every reading would come back 7. A fixture declaring the
-//# wanted answer second would pass against that defect.
+//# dot_variant.nomi has enums with no variant name in common.
 
 import std::io
 
