@@ -1,4 +1,4 @@
-//! HTTP/2, for `client.rs` and `server.rs` (Go's net/http/internal/http2).
+//! HTTP/2, for `client.rs` and `server.rs`.
 //!
 //! The `h2` crate keeps the protocol: its frames, the headers they compress,
 //! how much of a body may be on its way, and what a peer may not do. It is
@@ -15,23 +15,22 @@
 //! written to it. It is listed before that, since another may move the
 //! connection along at any time.
 //!
-//! # Where it differs from Go
+//! # Its limits
 //!
 //! - `on_error_count` is told nothing, and `max_encoder_header_table_size`
 //!   changes nothing. `h2` has neither.
 //! - An error that comes of a GOAWAY names its code, without the last stream
 //!   and the text that came with it.
 //! - A client sends a head that is over what the server says it takes, and has
-//!   the server's answer: status 431 from this one, and the end of the
-//!   connection from Go's. Go's client refuses to send it.
+//!   the server's answer: status 431 from this one.
 //! - The head of a response that is over the client's limit is an error of its
 //!   stream, with the code PROTOCOL_ERROR.
 //! - A request with a header about the connection, which HTTP/2 has none of,
-//!   has its stream reset. Go answers it with status 400.
+//!   has its stream reset.
 //! - A connection of a client that no request is on is not read, so a server
 //!   that pings it may take it for gone. The next request opens another.
 //! - The headers after the body of a request are sent when the body is empty
-//!   too. Go drops them, and leaves the server waiting for the body.
+//!   too.
 //! - An answer with status 204 says no length.
 
 use std::io::{Error, ErrorKind};
@@ -59,8 +58,7 @@ mod server;
 pub(crate) use client::{Asks, Flight, Session};
 pub(crate) use server::{Hosting, Stream};
 
-/// What a program asks of HTTP/2, where 0 or what HTTP/2 cannot use is Go's
-/// own.
+/// What a program asks of HTTP/2. 0, or what HTTP/2 cannot use, is the default.
 #[derive(Clone)]
 pub(crate) struct Limits {
     /// How many requests a client may have going at once.
@@ -295,7 +293,7 @@ impl Pulse {
     }
 }
 
-/// Go's name for an error of HTTP/2.
+/// The name of an error of HTTP/2.
 fn code(reason: Reason) -> String {
     const NAMES: [&str; 14] = [
         "NO_ERROR",

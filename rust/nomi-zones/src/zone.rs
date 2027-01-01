@@ -1,6 +1,4 @@
-//! A time zone's rules: the database, and what a zone's clock is at a moment,
-//! as Go's `time` package answers them (time/zoneinfo.go,
-//! time/zoneinfo_read.go).
+//! A time zone's rules: the database, and what a zone's clock is at a moment.
 
 use crate::civil::{Date, Naive};
 use nomi_num::Int;
@@ -86,11 +84,10 @@ const KIND: usize = 6;
 
 impl Zone {
     /// The zone of this name, which is of the letters' case the database has.
-    /// Go reads the empty name as UTC and `Local` as the machine's zone. To
-    /// Nomi neither is a zone.
+    /// Neither the empty name nor `Local` is one.
     pub fn load(name: &str) -> Option<Zone> {
         if name == "UTC" {
-            // Go has this one apart from the database.
+            // The database does not have this one.
             return Some(Zone {
                 times: &[],
                 indices: &[],
@@ -117,7 +114,7 @@ impl Zone {
     fn read(rules: &'static [u8]) -> Option<Zone> {
         let count = |at: usize| Some(be32(rules, at * 4)? as usize);
         let (times, kinds, letters) = (count(3)?, count(4)?, count(5)?);
-        // The counts of the parts Go does not look at: which times are of UTC
+        // The counts of the parts that are not read: which times are of UTC
         // or of standard time, and the leap seconds.
         let skipped = count(0)? + count(1)? + count(2)? * 12;
         let rest = rules.get(24..)?;
@@ -174,10 +171,10 @@ impl Zone {
         })
     }
 
-    /// The kind before the first time (Go's `lookupFirstZone`): the first
-    /// when no time begins it. Otherwise, when daylight saving time begins at
-    /// the first time, the nearest kind before that one which is not, or else
-    /// the first of all which is not.
+    /// The kind before the first time: the first when no time begins it.
+    /// Otherwise, when daylight saving time begins at the first time, the
+    /// nearest kind before that one which is not, or else the first of all
+    /// which is not.
     fn first_kind(&self) -> usize {
         if !self.indices.contains(&0) {
             return 0;
@@ -208,7 +205,7 @@ fn be64(from: &[u8], at: usize) -> Option<i64> {
 // The rule after the last change.
 
 /// What a clock of the POSIX rule `text` is at `second`, or `None` when it is
-/// no rule (Go's `tzset`).
+/// no rule.
 fn rule(text: &str, second: i64) -> Option<Local<'_>> {
     let local = |abbreviation, offset, dst| Local {
         abbreviation,
@@ -242,7 +239,7 @@ fn rule(text: &str, second: i64) -> Option<Local<'_>> {
 
     let day = Naive::from_nanos(&(&Int::from(second) * &Int::from(1_000_000_000i64))).date;
     let year = Year(day.year.saturated());
-    // Go's remainder, which is below 0 before 1970.
+    // The remainder is below 0 before 1970.
     let within = (day.day_of_year() - 1) * DAY + second % DAY;
     let start = year.seconds_until(&start) - standard.offset;
     let end = year.seconds_until(&end) - daylight.offset;
@@ -401,7 +398,7 @@ mod tests {
     }
 
     #[test]
-    fn a_rule_reads_as_go_reads_it() {
+    fn a_rule_of_posix_is_read() {
         // January 1 and July 1 of 2026.
         let (winter, summer) = (1_767_225_600, 1_782_864_000);
         let at = |text, second| rule(text, second).map(|local| (local.offset, local.dst));

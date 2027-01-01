@@ -74,6 +74,8 @@ impl Language {
         }
     }
 
+    /// Gives the language server the text of the file that a tool names. It is
+    /// told of a change to another file only once a tool names that one.
     fn sync(&mut self, uri: &str, text: &str) {
         let before = self.open.insert(uri.to_string(), text.to_string());
         match before {

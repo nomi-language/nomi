@@ -1,5 +1,5 @@
 //! `std::http`'s client: the octets of its requests, what it makes of answers,
-//! and its connections. The expected answers are those of Go's `net/http`.
+//! and its connections.
 
 use std::sync::mpsc::channel;
 use std::sync::Mutex;

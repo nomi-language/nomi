@@ -645,7 +645,8 @@ fn entries_to(root: &Path, changes: &[Change], session: &Session) -> Vec<String>
 }
 
 /// The repositories of the build that have a later release, by name. It writes
-/// nothing but the cache, and asks each host anew.
+/// nothing but the cache, and asks each host anew. The compiler's own
+/// repository is one of them.
 pub fn outdated(root: &Path, session: &Session) -> Result<Vec<Behind>, Problem> {
     let mut fetcher = Fetcher::new(root, false, session)?;
     let graph = fetcher.graph(true)?.unwrap_or_default();

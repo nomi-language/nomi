@@ -25,7 +25,7 @@ use crate::path;
 use crate::value::{Answer, Tried};
 use crate::{Acting, Pure, Reply};
 
-/// The operating system, as Go names it.
+/// The operating system: `darwin`, `linux` or `windows`.
 pub fn os() -> &'static str {
     match std::env::consts::OS {
         _ if cfg!(target_family = "wasm") => platform()
@@ -36,7 +36,7 @@ pub fn os() -> &'static str {
     }
 }
 
-/// The processor, as Go names it.
+/// The processor: `arm64` or `amd64`.
 pub fn arch() -> &'static str {
     match std::env::consts::ARCH {
         "aarch64" => "arm64",
@@ -49,9 +49,8 @@ pub fn arch() -> &'static str {
     }
 }
 
-/// What a module in WebAssembly runs on, as Go names it, or `None` for a
-/// program of an operating system. What only such a system has is `Unsupported`
-/// there.
+/// What a module in WebAssembly runs on, or `None` for a program of an
+/// operating system. What only such a system has is `Unsupported` there.
 pub(crate) fn platform() -> Option<&'static str> {
     match cfg!(target_family = "wasm") {
         true if nomi_wasm::is_on_page() => Some("js/wasm"),
@@ -251,7 +250,7 @@ fn executable() -> Place {
         .map_err(|_| Halt::unsupported("a path that is not UTF-8"))
 }
 
-/// An error of the operating system in Go's words: the system's with a small
+/// An error of the operating system in words: the system's with a small
 /// letter first, and no number.
 pub fn words(error: &std::io::Error) -> String {
     let text = error.to_string();
@@ -386,7 +385,7 @@ fn no_signals() -> Option<String> {
 }
 
 /// The number of this process. A WebAssembly program is given none, and asking
-/// the standard library for it traps. Go has 3 there (`os.Getpid`), and 1 on a
+/// the standard library for it traps. It is 3 on a WASI host, and 1 on a
 /// page.
 pub(crate) fn process_id() -> u32 {
     match cfg!(target_family = "wasm") {

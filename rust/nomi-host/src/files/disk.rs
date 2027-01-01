@@ -11,7 +11,7 @@
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
 //! Linux and `ofd` on macOS. On Windows the standard library makes one on the
 //! whole of a file. A program on a WASI host keeps its own, and another system
-//! has none, as with Go.
+//! has none.
 
 use std::io::{ErrorKind, Write};
 
@@ -154,7 +154,7 @@ impl Disk {
         self.at(native, Slash::Directory, |place| system::chmod(place, mode))
     }
 
-    /// Go does not rename over a directory, even an empty one.
+    /// No rename goes over a directory, even an empty one.
     fn rename_at(&self, from: &str, to: &str) -> Result<(), Fault> {
         self.at(from, Slash::Directory, |from| {
             let renamed = self.at(to, Slash::DirectoryToBe, |to| {
@@ -495,7 +495,7 @@ impl Backend for Disk {
             "" => native,
             name => name,
         };
-        // Go looks for the dot before it takes a slash off here, and after it
+        // The dot is looked for before a slash is taken off here, and after it
         // under a directory.
         let last = match self {
             Disk::Whole(_) => native,

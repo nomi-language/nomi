@@ -250,8 +250,8 @@ fn wire_request(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
             let written = match op == 4 || body.is_empty() {
                 true => write_request(&url, &host, &mut out, false, extra, body)?,
                 false => {
-                    // Go sends one of the length the request says in its place,
-                    // which is none where the request says none.
+                    // The head says the length that the request says, which is
+                    // none where the request says none.
                     let looks = out.length == 0 && out.encoding == Encoding::None;
                     let method = out.method;
                     out.frame(!(looks && (method.is_empty() || rarely_has_body(method))));

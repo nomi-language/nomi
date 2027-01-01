@@ -26,9 +26,9 @@ pub fn format_float(x: f64) -> String {
     format!("{text}{point}{power}")
 }
 
-/// Go's `strconv.FormatFloat(x, 'g', -1, 64)`, which JSON's numbers are
-/// written with: an exponent of at least two digits below 1e-4 and from 1e6
-/// up, and no decimal point in a whole number.
+/// The shortest text that reads back as `x`, as JSON's numbers are written: an
+/// exponent of at least two digits below 1e-4 and from 1e6 up, and no decimal
+/// point in a whole number.
 pub fn format_general(x: f64) -> String {
     match digits(x) {
         Ok((mantissa, exponent)) if (-4..6).contains(&exponent) => positional(&mantissa, exponent),
@@ -113,9 +113,9 @@ fn all_digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// A decimal exponent as Go's strconv reads one: it takes no digit after the
-/// value reaches 10000, so 100000 reads as 10000. Only a number written with
-/// thousands of digits can show it.
+/// A decimal exponent. It takes no digit after the value reaches 10000, so
+/// 100000 reads as 10000. Only a number written with thousands of digits can
+/// show it.
 fn read_exponent(s: &str) -> Option<i32> {
     let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
     if !all_digits(digits) {

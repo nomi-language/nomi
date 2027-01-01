@@ -1,6 +1,5 @@
-//! What `net/http` answers for the content of a file: the whole of it, the
-//! ranges a request asks for, or that the client has it already (`ServeContent`
-//! in net/http's fs.go).
+//! What a request for the content of a file is answered with: the whole of it,
+//! the ranges it asks for, or that the client has it already.
 
 use nomi_num::Int;
 use nomi_rt::Halt;
@@ -150,7 +149,7 @@ impl Asked<'_> {
 
     /// Whether the file is no newer than a header says.
     fn is_no_newer(&self, name: &str) -> Holds {
-        // The start of 1970 is no time to Go here.
+        // The start of 1970 stands for no time here.
         let modified = self.modified.filter(|&at| at != 0)?;
         Some(modified / SECOND <= seconds(self.get(name))?)
     }
@@ -251,8 +250,8 @@ fn read_ranges(header: &str, size: usize) -> Result<Vec<Range>, &'static str> {
 }
 
 /// The octets of several ranges, each with a head of its own, and the line
-/// between them. Go makes that up at random; here it comes from what is asked,
-/// so the same request has the same answer.
+/// between them. That is made from what is asked, so the same request has the
+/// same answer.
 fn parts(data: &[u8], ranges: &[Range], kind: &str) -> (String, Vec<u8>) {
     let boundary =
         hex_encode(&nomi_crypto::sha256(format!("{ranges:?}").as_bytes()))[..60].to_owned();

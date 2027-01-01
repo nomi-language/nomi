@@ -1,5 +1,6 @@
-//! A moment read by one of the layouts of Go's `time` package that `http` and
-//! `toml` read, with Go's error text (time/format.go).
+//! A moment read by a layout, for `http` and `toml`, with the text of what is
+//! wrong with one. A layout is the second 2006-01-02 15:04:05 as such a text
+//! writes it.
 
 use nomi_num::Int;
 use nomi_zones::civil::{Date, Naive, Time, SECOND};
@@ -8,7 +9,7 @@ use nomi_zones::civil::{Date, Naive, Time, SECOND};
 pub(crate) const HTTP: &str = "Mon, 02 Jan 2006 15:04:05 GMT";
 pub(crate) const RFC_850: &str = "Monday, 02-Jan-06 15:04:05 MST";
 pub(crate) const ANSI_C: &str = "Mon Jan _2 15:04:05 2006";
-/// The two forms Go reads a cookie's date in.
+/// The two forms that a cookie's date is read in.
 pub(crate) const RFC_1123: &str = "Mon, 02 Jan 2006 15:04:05 MST";
 pub(crate) const COOKIE: &str = "Mon, 02-Jan-2006 15:04:05 MST";
 
@@ -86,7 +87,7 @@ pub(crate) fn read_any(layouts: &[&str], text: &str) -> Result<Naive, String> {
 }
 
 /// The moment so many nanoseconds from the start of 1970, or the nearest one
-/// Go's clock reaches, 2^62 seconds from there.
+/// within 2^62 seconds of there.
 pub(crate) fn instant(nanos: &Int) -> Naive {
     let furthest = &Int::from(1i64 << 62) * &Int::from(1_000_000_000i64);
     let past = nanos.abs() > furthest;
@@ -97,7 +98,7 @@ pub(crate) fn instant(nanos: &Int) -> Naive {
     }
 }
 
-/// Whether a moment is the start of year 1, which is Go's for no time.
+/// Whether a moment is the start of year 1, which stands for no time.
 pub(crate) fn is_zero(at: &Naive) -> bool {
     at.nanos() == &Int::from(-62_135_596_800i64) * &Int::from(1_000_000_000i64)
 }
@@ -120,11 +121,11 @@ struct Parts {
     second: i64,
     nanosecond: i64,
     offset: Option<i64>,
-    /// The hours after `GMT` in a zone's name, which Go adds to the clock.
+    /// The hours after `GMT` in a zone's name, which are added to the clock.
     ahead: i64,
 }
 
-/// Reads `text` by `layout`, or says why it cannot, as Go's `time.Parse` does.
+/// Reads `text` by `layout`, or says why it cannot.
 pub(crate) fn read(layout: &str, text: &str) -> Result<Read, String> {
     let mut parts = Parts {
         month: 1,
@@ -317,8 +318,7 @@ impl Parts {
             Ok(_) => part([m1, m0]),
             Err(_) => Ok(0),
         };
-        // A part out of range is told of before one that is no number, as Go
-        // does it.
+        // A part out of range is told of before one that is no number.
         let most = |n: &Result<i64, Bad>| n.as_ref().map_or(0, |&n| n);
         if most(&minutes) > 60 {
             return Err(Bad::Range("time zone offset minute"));
@@ -417,8 +417,8 @@ fn signed_hours(text: &[u8]) -> usize {
     1 + count
 }
 
-/// Go's `time` quotes its own way: what is not printable ASCII is `\x` and
-/// two digits for each octet.
+/// A text in quotes, where what is not printable ASCII is `\x` and two digits
+/// for each octet.
 fn quote(text: &[u8]) -> String {
     let mut out = String::from("\"");
     for &b in text {

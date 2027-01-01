@@ -186,7 +186,7 @@ fn a_run_copies_its_input_in_and_its_output_out() {
 }
 
 #[test]
-fn numbers_cross_and_memory_ends_where_go_says() {
+fn numbers_cross_and_memory_has_its_limit() {
     assert_eq!(limit_of(&Int::from(-1i64)), 65536 * PAGE);
     assert_eq!(limit_of(&Int::from(2 * PAGE as u64 - 1)), PAGE);
     assert_eq!(outward(I32, u64::from(u32::MAX)), [I32, -1]);

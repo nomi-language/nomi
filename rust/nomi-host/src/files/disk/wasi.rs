@@ -41,7 +41,7 @@ pub(super) fn times(info: &Stat) -> [Int; 3] {
     [info.st_mtim, info.st_atim, info.st_ctim].map(|x| moment(x.tv_sec, x.tv_nsec.into()))
 }
 
-/// No file has permissions, and Go says these.
+/// No file has permissions. These stand for them.
 pub(super) fn mode(info: &Stat) -> i64 {
     match kind(info) {
         Kind::Directory => 0o700,
@@ -53,7 +53,7 @@ pub(super) fn owner(_: &Stat) -> Option<(u64, u64)> {
     None
 }
 
-/// It changes nothing of a file that is there, as Go's does.
+/// It changes nothing of a file that is there.
 pub(super) fn chmod(place: &Place, _: u32) -> Result<(), Stop> {
     place.stat(true).map(drop)
 }

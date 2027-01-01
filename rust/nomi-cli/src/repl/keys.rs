@@ -1,5 +1,4 @@
-//! What is typed at a terminal in raw mode, as keys (terminal.go in
-//! github.com/chzyer/readline).
+//! What is typed at a terminal in raw mode, as keys.
 
 use std::io::{ErrorKind, Read};
 

@@ -1,5 +1,5 @@
-//! UTF-8 decoding as Go's `unicode/utf8` does it: a byte that begins no valid
-//! sequence is U+FFFD of width 1.
+//! UTF-8 decoding in which a byte that begins no valid sequence is U+FFFD of
+//! width 1.
 
 const INVALID: (char, usize) = (char::REPLACEMENT_CHARACTER, 1);
 

@@ -275,8 +275,8 @@ impl<'a> Checker<'_, 'a> {
                 self.unlike_asked(of, (pos, decl), &member, how);
             }
         }
-        // A return type that nothing declares is read as Unit
-        // (rust/go-defects.md).
+        // A return type that nothing declares is read as Unit, so that error
+        // is beside the unknown type's.
         let have = match self.is_refused(has.ret) {
             true => self.unit(),
             false => has.ret,

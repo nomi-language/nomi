@@ -1,5 +1,5 @@
 //! `http/host`'s server: connections, the requests that come over them, and the
-//! answers a program gives (Go's net/http/server.go).
+//! answers a program gives.
 //!
 //! No thread serves a connection. Each has a [`Bell`], which is woken when
 //! what the connection waits for may be there: something of its socket, or its
@@ -65,7 +65,7 @@ const NEW: Duration = Duration::from_secs(5);
 /// How long a server that cannot take a connection rests.
 const REST: Duration = Duration::from_millis(5);
 
-/// What Go calls the states of a connection.
+/// The states of a connection, as a program is told of them.
 #[derive(Clone, Copy)]
 enum Turns {
     New,
@@ -371,7 +371,7 @@ impl Server {
                 self.call(&self.hooks.on_error, || vec![line.answer()]);
                 continue;
             }
-            // Go's logger writes the process's own.
+            // Without a function for it, a line goes to standard error.
             let Naive { date, time } = local_time().wall();
             let day = format!("{}/{:02}/{:02}", date.year, date.month, date.day);
             let clock = format!("{:02}:{:02}:{:02}", time.hour, time.minute, time.second);
@@ -1392,7 +1392,7 @@ impl Operation for Respond {
             let answering = locked(&self.incoming.answering);
             let mut response = locked(&answering.response);
             let mut unfit = None;
-            // Past what Go reads first, it sends what there is room for.
+            // Past what is read first, it sends what there is room for.
             let room = response
                 .room()
                 .map(|room| usize::try_from(room).unwrap_or(0));
@@ -1762,8 +1762,8 @@ mod tests {
         assert_eq!(bodies[2], "/b");
     }
 
-    /// As Go's `http.body` and `http.NoBody`: a body that was read to its end
-    /// is closed like any other, and one that never was has nothing to close.
+    /// A body that was read to its end is closed like any other, and one that
+    /// never was has nothing to close.
     #[test]
     fn a_body_is_closed_once_its_request_is_answered() {
         let mut caller = Caller::default();

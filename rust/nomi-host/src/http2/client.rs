@@ -1,5 +1,5 @@
 //! The client's side: a connection that many requests share, and one of them
-//! on its way (Go's `ClientConn` and `clientStream`).
+//! on its way.
 
 use std::future::Future;
 use std::io::{Error, ErrorKind};
@@ -163,7 +163,7 @@ impl Session {
         }
         let most = match &*locked(&self.runs) {
             Runs::Open(_, connection, _) => connection.max_concurrent_send_streams(),
-            // What Go takes a server to allow that has said nothing.
+            // What a server is taken to allow that has said nothing.
             _ => 100,
         };
         self.open.load(Ordering::Relaxed) < most

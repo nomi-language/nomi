@@ -436,8 +436,7 @@ impl<'a> Checker<'_, 'a> {
             return true;
         };
         if !own_rule && !subtype && fits && !arg.piped && !of_parts(node) {
-            // What a test proves of a number does not count here
-            // (rust/go-defects.md).
+            // What a test proves of a number does not count here.
             let own = self.peek(node, None);
             if let Some(have) = own.filter(|&x| !self.fits(param, x)) {
                 let what = Unproven::Computed {

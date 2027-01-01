@@ -1,6 +1,5 @@
-//! std's `http/host.Mux`: Go's `net/http.ServeMux`, which patterns it takes,
-//! which of them a request matches, and what it answers for one that none
-//! does (net/http's pattern.go, routing_tree.go and server.go).
+//! std's `http/host.Mux`: which patterns it takes, which of them a request
+//! matches, and what it answers for one that none does.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +12,7 @@ use crate::url::{unescaped_segment, Url};
 use crate::value::Tried;
 use crate::{class, path, text_tables};
 
-/// What `net/http` answers itself.
+/// What the router answers itself.
 pub(crate) struct Answered {
     pub(crate) status: i64,
     /// By their canonical names.
@@ -136,7 +135,7 @@ impl Segment {
         }
     }
 
-    /// What Go keeps of it: a literal, or a wildcard's name.
+    /// What is kept of it: a literal, or a wildcard's name.
     fn word(&self) -> &[u8] {
         match self {
             Segment::Literal(literal) => literal,
@@ -342,7 +341,7 @@ fn clean_path(path: &str) -> String {
     }
 }
 
-/// Why Go's router refuses `pattern`, or nothing.
+/// Why `pattern` is refused, or nothing.
 pub(crate) fn check_pattern(pattern: &str) -> String {
     read(pattern).err().unwrap_or_default()
 }
@@ -490,8 +489,8 @@ impl Mux {
         Ok(())
     }
 
-    /// The patterns that may conflict with one, in the order Go looks at them,
-    /// since it names the first that does: those that end in a wildcard for
+    /// The patterns that may conflict with one, in the order they are looked at,
+    /// since the first that does is named: those that end in a wildcard for
     /// the rest, and then those that agree with it, or have a wildcard, at the
     /// literal part where the fewest do.
     fn beside(&self, pattern: &Pattern) -> Vec<&Pattern> {
@@ -596,7 +595,7 @@ impl Mux {
             Ok((name, _)) if !connects && host.contains(':') => name,
             _ => host,
         };
-        // Go looks at the URL's host for all but the match of a CONNECT.
+        // All but the match of a CONNECT is by the URL's host.
         let asked = if connects { &placed } else { named };
         let slashed = self.wants_slash(asked, method, &path);
         if slashed || path != escaped {
@@ -611,6 +610,8 @@ impl Mux {
                 Segment::Wild(name) | Segment::Multi(name) => Some(name),
                 Segment::Literal(_) => None,
             });
+            // An empty part of a CONNECT's path matches and has no value, so there
+            // can be fewer values than names.
             for (name, value) in names.filter(|name| !name.is_empty()).zip(values) {
                 out.extend([name.clone(), utf8(value)?]);
             }

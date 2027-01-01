@@ -1,6 +1,5 @@
 //! `http/host`'s `Jar`: the cookies a client was given, and which of them a
-//! request takes along, as Go's `net/http/cookiejar` has them without a list of
-//! public suffixes.
+//! request takes along. It has no list of public suffixes.
 
 use std::net::IpAddr;
 use std::sync::Mutex;
@@ -194,7 +193,7 @@ impl Jar {
             };
             let until = match (cookie.max_age, &cookie.expires) {
                 (0, at) => at.as_ref().map(|at| at.nanos()),
-                // Go's nanoseconds wrap around past 292 years.
+                // The nanoseconds wrap around past 292 years.
                 (age, _) => Some(&now + &age.wrapping_mul(1_000_000_000).into()),
             };
             let is_over = cookie.max_age < 0

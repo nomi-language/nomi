@@ -1,6 +1,6 @@
-//! TOML as tokens, as BurntSushi/toml's lexer reads it (its lex.go), with its
-//! error text. A mistake is met when the reader asks for the token it is in,
-//! so what is wrong with the tokens before it is told of first.
+//! TOML as tokens, with the text of a mistake. A mistake is met when the reader
+//! asks for the token it is in, so what is wrong with the tokens before it is
+//! told of first.
 
 use nomi_rt::Halt;
 use nomi_text::quote::{quote, quote_char};

@@ -4,7 +4,7 @@
 //!
 //! The file `cases/commands.txt` has the lines, each with what it `does`, under
 //! one name for those of a command or of a subject. A line whose `defect` is
-//! there instead is not run (`rust/go-defects.md`).
+//! there instead is not run: it says what `nomi` does wrong.
 //!
 //! `NOMI_BUILD_ONLY` keeps the lines that hold it.
 //!

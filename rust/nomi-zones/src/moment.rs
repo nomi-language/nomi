@@ -15,7 +15,7 @@ const SECONDS_PER_DAY: i64 = 24 * 3600;
 /// A `DateTime`: a moment, in nanoseconds from 1970, and its zone's name.
 ///
 /// Each constructor answers one whose zone is in the database. One made by hand
-/// may name another, and then answers what Go's `time` does for it.
+/// may name another, and then its offset is 0 and its clock reads nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DateTime<'a> {
     pub instant: Int,

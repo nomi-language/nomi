@@ -87,7 +87,7 @@ pub(crate) struct Body {
     /// by what the connection serves next.
     closed: bool,
     /// Whether the message has none. Such a body stays at its end when it is
-    /// closed (Go's `http.NoBody`).
+    /// closed.
     absent: bool,
     /// What the other end waits for before it sends the body.
     invites: Option<Put>,

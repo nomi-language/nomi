@@ -1,5 +1,4 @@
-//! std's `html/host`: text escaped for a page and read back from one (Go's
-//! `html`).
+//! std's `html/host`: text escaped for a page and read back from one.
 
 use crate::text_tables::ENTITIES;
 
@@ -82,11 +81,11 @@ fn numeric_reference(text: &str) -> Option<(char, usize)> {
     let digits = &digits[..end.unwrap_or(digits.len())];
     let length = prefix + digits.len();
     let length = length + usize::from(text[length..].starts_with(';'));
-    // Go reads `&#1` as a number only with its semicolon.
+    // `&#1` is a number only with its semicolon.
     if digits.is_empty() || length < 2 {
         return None;
     }
-    // Go counts in an int32 that wraps.
+    // The code wraps at 32 bits.
     let code = digits.chars().filter_map(|c| c.to_digit(radix));
     let code = code.fold(0, |code: u32, digit| {
         code.wrapping_mul(radix).wrapping_add(digit)

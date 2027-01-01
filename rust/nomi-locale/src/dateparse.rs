@@ -12,7 +12,7 @@ use nomi_zones::civil::{Date, Invalid, Time};
 
 use crate::calendar::{width, Calendar, ALONE, IN_FORMAT};
 use crate::data::Data;
-use crate::read::{alike, go_trim, is_mark, is_space, items, trim, Item};
+use crate::read::{alike, is_mark, is_space, items, trim, trim_white, Item};
 use crate::skeleton::{is_word, Piece};
 
 /// The numbers a text gives, before they are checked to make a value.
@@ -56,7 +56,7 @@ fn is_filler(item: &Item) -> bool {
     is_space(item.text) || is_mark_of_text(item.text)
 }
 
-/// Go's `strings.EqualFold`.
+/// Whether the two are equal but for the case of their letters.
 fn same_letters(a: &str, b: &str) -> bool {
     a.chars().map(folded).eq(b.chars().map(folded))
 }
@@ -128,7 +128,7 @@ impl<'a> Reader<'a> {
         while let (Some(due), Some(found)) = (next, self.items.get(self.at)) {
             let same = same_letters(due.text, found.text) || alike(due.text, found.text);
             if !same && !is_filler(due) && !is_filler(found) {
-                return Err(self.expected(&format!("`{}`", go_trim(text)), start));
+                return Err(self.expected(&format!("`{}`", trim_white(text)), start));
             }
             if same || is_filler(due) {
                 next = want.next();

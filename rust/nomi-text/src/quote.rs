@@ -1,5 +1,5 @@
-//! Text in quotes as Go's `%q` writes it, which the host functions' error
-//! texts have (`strconv.Quote` and `strconv.QuoteRune`).
+//! Text in quotes, with an escape for what is not printed, which the host
+//! functions' error texts have.
 
 use crate::codepoint::is_print;
 use crate::utf8;
@@ -53,7 +53,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn quotes_as_go_does() {
+    fn quotes_with_escapes() {
         let cases: [(&[u8], &str); 6] = [
             (b"", r#""""#),
             (b"a\"b\\'", r#""a\"b\\'""#),

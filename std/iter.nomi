@@ -1580,9 +1580,9 @@ end
 // walked through `impl Iter for Seq`'s `each_while?`, which the builder
 // instantiates with that body.
 // ---------------------------------------------------------------------------
-/// A source that is nothing but its own push loop: `run` takes the consumer's
-/// `yield` and returns whether the source ran to exhaustion. Go spells this
-/// `iter.Seq`.
+/// A source that is nothing but its own push loop. `run` takes the consumer's
+/// `yield`, which answers whether to go on, and returns whether the source ran
+/// to exhaustion.
 opaque struct Seq<T>
     run: ((T) -> Bool) -> Bool
 end

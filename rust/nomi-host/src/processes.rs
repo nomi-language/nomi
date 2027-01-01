@@ -443,7 +443,7 @@ fn look_up(program: &str, dir: Option<&str>) -> Did<std::path::PathBuf> {
     let file = files.find(|file| system::runs(file)).ok_or_else(missing)?;
     match file.is_absolute() {
         true => Ok(file),
-        // Go runs nothing that it finds in the current directory.
+        // Nothing that is found in the current directory is run.
         false => Err(IoError::other("process.start", program, "unknown")),
     }
 }

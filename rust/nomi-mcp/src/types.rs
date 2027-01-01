@@ -434,7 +434,7 @@ mod tests {
             ("List<A> -> Iter<A>", &["Iter<T>"], "List<T>", Some(2)),
             ("Port -> Int", &["Int"], "Int", Some(2)),
             ("Int -> Int", &["Int"], "Port", Some(2)),
-            // That is so though an Int is no Port (`rust/go-defects.md`).
+            // The base type's answer is found too, though an Int is no Port.
             ("Int -> Port", &["Int"], "Int", Some(2)),
             ("Int -> Int", &["Int", "Bool?"], "Int", Some(0)),
             ("Int -> Int", &["Int", "Bool"], "Int", None),

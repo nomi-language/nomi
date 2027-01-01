@@ -1,10 +1,10 @@
-//! DEFLATE decoding (RFC 1951), as Go's `compress/flate` decodes it.
+//! DEFLATE decoding (RFC 1951).
 //!
 //! What a program sees of a decoder beyond its output is how many bytes it
 //! read, the byte a corrupt stream is refused at, and the size of each piece a
 //! stream answers. Those follow from reading a byte only when a code needs
-//! one, and from giving the window out when it is full, so this is Go's
-//! algorithm rather than a crate's.
+//! one, and from giving the window out when it is full, which no crate
+//! promises.
 //!
 //! It reads from an [`Input`] that may not hold the whole stream yet. Each
 //! thing read (a block's header, a literal, a length with its distance) is
@@ -111,9 +111,9 @@ const CHUNKS: usize = 1 << CHUNK_BITS;
 const COUNT_MASK: u32 = 15;
 const VALUE_SHIFT: u32 = 4;
 
-/// A Huffman code as Go keeps it. A code is looked up by its first nine bits,
-/// and by its rest in a table of `links` when it is longer. An entry holds a
-/// value above its code's length, and 0 is no code.
+/// A Huffman code. A code is looked up by its first nine bits, and by its rest
+/// in a table of `links` when it is longer. An entry holds a value above its
+/// code's length, and 0 is no code.
 struct Huffman {
     min: u32,
     chunks: [u32; CHUNKS],

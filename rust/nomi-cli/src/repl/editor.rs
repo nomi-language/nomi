@@ -198,8 +198,7 @@ impl Editor {
                 self.kill(self.at..to);
             }
             Key::KillWordBack if self.at > 0 => match self.word_before() {
-                // At the first word this takes the whole line
-                // (rust/go-defects.md).
+                // At the first word this takes the whole line.
                 0 => {
                     self.text.clear();
                     self.at = 0;

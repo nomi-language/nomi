@@ -1,5 +1,5 @@
 //! The server's side: a connection, the requests that come over it, and the
-//! answer to each (Go's `serverConn`, `requestBody` and `responseWriter`).
+//! answer to each.
 
 use std::future::Future;
 use std::io::{Error, ErrorKind};
@@ -632,7 +632,7 @@ impl Answers for Stream {
         Ok(self.held.len() > HELD)
     }
 
-    /// Go sends none of what is too much.
+    /// None of what is too much is sent.
     fn room(&self) -> Option<i64> {
         None
     }

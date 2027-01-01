@@ -24,7 +24,7 @@ use crate::std::locale_data;
 /// The directories that no test, and no program to check, is looked for in.
 const NO_TESTS: &[&str] = &[".git", "node_modules", "dist", ".astro"];
 
-/// Why the system did not do `what` to `path`, in Go's words.
+/// Why the system did not do `what` to `path`.
 pub fn refusal(what: &str, path: &Path, why: &io::Error) -> String {
     let (path, said) = (slashed(path), words(why));
     match why.kind() {
@@ -183,8 +183,8 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
     Ok(out)
 }
 
-/// Puts `files` in Go's order, which is that of the whole paths' texts:
-/// `a-b/x.nomi` comes before `a/x.nomi`. A `PathBuf` compares name by name.
+/// Puts `files` in the order of the whole paths' texts: `a-b/x.nomi` comes
+/// before `a/x.nomi`. A `PathBuf` compares name by name.
 pub fn in_order(files: &mut [PathBuf]) {
     files.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
 }

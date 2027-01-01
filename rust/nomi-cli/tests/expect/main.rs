@@ -84,7 +84,7 @@ pub enum Source {
     /// A file that a command is given.
     File(PathBuf),
     /// A module of std, which a command is given. Its record is without what it
-    /// prints to its standard error (rust/go-defects.md, "Test reports").
+    /// prints to its standard error.
     Module(PathBuf),
     /// A block of a page.
     Block(String),

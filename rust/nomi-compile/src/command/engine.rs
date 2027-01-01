@@ -46,7 +46,7 @@ const DIRECTORY: &str = "NOMI_ENGINE_DIR";
 /// The directory beside the command that has the same.
 const BESIDE: &str = "engines";
 
-/// The target of every module, as Go names it.
+/// The target of every module.
 pub(super) const WASM: &str = "wasip1/wasm";
 
 /// The systems that a build writes an executable for. A release has an engine
@@ -59,7 +59,7 @@ pub(super) const SYSTEMS: [&str; 5] = [
     "windows/amd64",
 ];
 
-/// This machine, in Go's names.
+/// This machine, as a target.
 pub(super) fn host() -> String {
     format!("{}/{}", nomi_host::os(), nomi_host::arch())
 }

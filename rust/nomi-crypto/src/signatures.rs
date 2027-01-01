@@ -1,11 +1,10 @@
 //! `std::signatures::host`: Ed25519, ECDSA and RSA keys and signatures, and
 //! RSA-OAEP.
 //!
-//! A key is DER here as it is in Go: a private key as PKCS #8 and a public
-//! one as PKIX. The functions that take a key are given DER that
-//! [`private_from_der`] or [`public_from_der`] answered, which
-//! `std::signatures`'s opaque key types guarantee. An `Err` from one of them
-//! is a trap in Go, with this text.
+//! A key is DER: a private key as PKCS #8 and a public one as PKIX. The
+//! functions that take a key are given DER that [`private_from_der`] or
+//! [`public_from_der`] answered, which `std::signatures`'s opaque key types
+//! guarantee. An `Err` from one of them is a fault's text.
 //!
 //! The generators, ECDSA and PSS signing and `encrypt` are random and held by
 //! round trip. The rest are exact, Ed25519 and PKCS #1 v1.5 signing
@@ -472,7 +471,7 @@ pub fn is_valid(
 
 /// Checks a signature of a form its key makes. A PSS one has a salt of the
 /// hash's size when `exact`, and of any size otherwise. The refusal is what
-/// Go's `crypto/x509` says of a certificate's signature.
+/// said of a certificate's signature.
 pub(crate) fn verify(
     key: &PublicKey,
     form: Form,
@@ -584,7 +583,7 @@ pub fn decrypt(
 
 const RSA_DECRYPTION: &str = "crypto/rsa: decryption error";
 
-/// Go refuses to use a key under 1024 bits, though it reads one.
+/// A key under 1024 bits is read, and no use of it is taken.
 fn check_size(n: &BigUint) -> Result<(), String> {
     if n.bits() < 1024 {
         return Err(format!(
@@ -624,8 +623,8 @@ fn private_rsa(key: &RsaKey) -> Result<rsa::PrivateKey, String> {
     } else {
         numbers(rsa::PrivateKey::from_components_with_wide_primes)
     }
-    // Go reads a key of many primes without checking that they make the
-    // modulus, and finds out when it uses the key.
+    // A key of many primes is read without checking that they make the
+    // modulus, so this is where it is found out.
     .map_err(|_| RSA_DECRYPTION.into())
 }
 

@@ -1,8 +1,8 @@
 //! `std::cipher::host`: the authenticated ciphers and AES-CTR.
 //!
 //! Every function here is exact: the nonce is an argument, so the same
-//! operands give Go's bytes. std checks each length before it calls, so a
-//! wrong one is a broken invariant, and its `Err` is the text Go panics with.
+//! operands give the same bytes. std checks each length before it calls, so a
+//! wrong one is a broken invariant, and its `Err` is a fault's text.
 
 use aes::{Aes128, Aes192, Aes256};
 use aes_gcm::aead::consts::U12;
