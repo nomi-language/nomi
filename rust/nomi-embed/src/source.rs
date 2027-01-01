@@ -1,18 +1,19 @@
 //! From a program's source to the bytes that a load takes.
 
 use std::collections::BTreeMap;
-use std::path::{Path, MAIN_SEPARATOR};
+use std::path::Path;
 
 use nomi_compile::command::build::compiled_of;
 use nomi_compile::command::on_its_own_stack;
 use nomi_compile::command::program::{read, Unmade};
-use nomi_compile::load::{held, Held, Loaded};
+use nomi_compile::load::{held, slashed, Held, Loaded};
 
 use crate::Error;
 
 /// The directory that texts are in. There is none of that name, so nothing of
-/// the disk is beside them.
-const NOWHERE: &str = "/<texts>";
+/// the disk is beside them. Every system allows the name: one that Windows
+/// refuses is an error to read below, and not a file that is not there.
+const NOWHERE: &str = "/(nomi texts)";
 
 /// Compiles the program that starts in the file at `entry`, with the files that
 /// it imports and the packages that its `nomi.toml` names, to the bytes of a
@@ -63,7 +64,7 @@ pub fn compile_texts(files: &[(&str, &str)]) -> Result<Vec<u8>, Error> {
     let read = || Ok(held(nomi_compile::std::shared(), of())?);
     compiled(Path::new(first), read).map_err(|why| {
         let root = std::path::absolute(NOWHERE).unwrap_or_else(|_| NOWHERE.into());
-        let above = format!("{}{MAIN_SEPARATOR}", root.display());
+        let above = format!("{}/", slashed(&root));
         Error::Compile(why.replace(&above, ""))
     })
 }
