@@ -15,6 +15,7 @@ use nomi_compile::command::on_its_own_stack;
 use nomi_compile::command::program::Unmade;
 use nomi_docgen::markdown::{fences, Fence};
 use nomi_host::Display;
+use nomi_project::files::real;
 use nomi_report::Reporter;
 use nomi_vm::{run_on, run_unit, Clock, Host, Outcome, Unit};
 use nomi_web::run::{Made, Ready};
@@ -64,7 +65,7 @@ pub fn in_a_directory<T: Send>(
     let i = DIRECTORIES.fetch_add(1, Ordering::Relaxed);
     let name = format!("nomi-expect-{}-block-{i}", std::process::id());
     let root = std::env::temp_dir().join(name);
-    let made = fs::create_dir_all(&root).and_then(|()| root.canonicalize());
+    let made = fs::create_dir_all(&root).and_then(|()| real(&root));
     let root = made.map_err(|why| why.to_string())?;
     let answer = on_its_own_stack(|| of(&root));
     let _ = fs::remove_dir_all(&root);

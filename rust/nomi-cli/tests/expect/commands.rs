@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use nomi_compile::cases::declares;
 use nomi_compile::command::files::parse;
+use nomi_project::files::{real, slashed};
 
 use crate::records::{Program, Record};
 use crate::{Source, Sources};
@@ -85,7 +86,7 @@ pub fn below(dir: &Path) -> Result<Vec<PathBuf>, String> {
 
 pub fn name_of(root: &Path, path: &Path) -> Option<String> {
     let name = path.strip_prefix(root).ok()?;
-    Some(name.to_str()?.to_string())
+    Some(slashed(name))
 }
 
 /// Whether the file at `path` reads and declares tests.
@@ -113,7 +114,7 @@ impl Commands {
         let i = MADE.fetch_add(1, Ordering::Relaxed);
         let name = format!("nomi-expect-{}-{i}", std::process::id());
         let dir = std::env::temp_dir().join(name);
-        let made = fs::create_dir_all(dir.join("home")).and_then(|()| dir.canonicalize());
+        let made = fs::create_dir_all(dir.join("home")).and_then(|()| real(&dir));
         let dir = made.map_err(|why| format!("{}: {why}", dir.display()))?;
         if dir.starts_with(repository) {
             // What it prints would name the files of it another way.
@@ -152,7 +153,7 @@ impl Commands {
     pub fn program(&self, program: &Program) -> Result<Record, String> {
         let i = self.count.fetch_add(1, Ordering::Relaxed);
         let dir = self.dir.join(format!("program-{i}"));
-        let place = dir.display().to_string();
+        let place = slashed(&dir);
         let mut stdin = None;
         fs::create_dir_all(&dir).map_err(|why| why.to_string())?;
         for (name, text) in program.files()? {
@@ -253,7 +254,7 @@ impl Commands {
 /// How many cases the report of the tests of `path` counts, or 0 when the file
 /// does not load, of which the report is one failure.
 fn cases(report: &str, path: &Path) -> usize {
-    if report.starts_with(&format!("FAIL {}: ", path.display())) {
+    if report.starts_with(&format!("FAIL {}: ", slashed(path))) {
         return 0;
     }
     let last = report.lines().rev();

@@ -523,11 +523,15 @@ tests of the grammar, the VS Code smoke test and the build of a whole release ar
 not in it.
 
 No job runs on Windows ([feature status](../feature-status.md#platforms)). A test
-that cannot hold there is left out with `cfg(unix)`, and a line of
+that cannot hold there is left out with `cfg(unix)`, a line of
 `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
-`rust/nomi-cli/tests/commands/main.rs` lists. That file's `PLACES` has where each
-system keeps a user's files. A file URI goes through `nomi-lsp`'s `uri` module,
-never `"file://" + path`.
+`rust/nomi-cli/tests/commands/main.rs` lists, and a package below `lib` by
+`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what macOS
+answers, and `PLACES` of `commands/main.rs` has what another system says in its
+place: where it keeps a user's files, and its words for an error. A test gets the
+real path of a directory from `nomi_project::files::real` and never from
+`canonicalize`, which starts a path with `\\?\` on Windows. A file URI goes
+through `nomi-lsp`'s `uri` module, never `"file://" + path`.
 
 A test binary that hangs is stopped by `scripts/check-full.sh` after
 `TEST_TIMEOUT`, on a system with Perl, and by the job's limit in CI.

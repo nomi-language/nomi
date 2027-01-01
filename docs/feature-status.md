@@ -232,9 +232,9 @@ Not yet implemented:
 
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
 - [ ] Windows (amd64): no release has a build for it, and no CI job runs there. `nomi build --target windows/amd64` needs an engine that you built. What is missing:
-  - The code of `nomi` and its tests is accepted by the Rust compiler for Windows, and neither has been run there.
+  - The tests of `nomi` were run there by hand, on a debug build. The tests that need what this list says is missing are left out there.
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
-  - std::fs was written for it and has not been run there. `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
+  - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
   - The engine starts no program, reads no key at a time from a console and does not know its size, and answers no `system.user`, `system.hostname` or `system.memory`. A program that reaches one stops as not supported yet.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
   - The editor extensions, the grammar and the site are not checked there.

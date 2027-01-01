@@ -12,6 +12,8 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
+use nomi_host::words;
+use nomi_project::files::{real, slashed};
 use serde_json::{json, Value};
 
 #[allow(dead_code)]
@@ -96,16 +98,19 @@ fn written(answer: &Value, project: &Path) -> String {
         answer.as_object_mut().unwrap().remove("result");
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let root = root.canonicalize().unwrap();
+    let root = real(&root).unwrap();
     let out = format!("{answer}{below}");
-    out.replace(&*project.to_string_lossy(), "<project>")
-        .replace(&*root.to_string_lossy(), "<repository>")
+    // Each system has its own words for a file that is not there.
+    let absent = words(&std::io::Error::from_raw_os_error(2));
+    out.replace(&slashed(project), "<project>")
+        .replace(&slashed(&root), "<repository>")
+        .replace(&absent, "no such file or directory")
 }
 
 #[test]
 fn a_conversation_has_its_answers() {
     let cases = sources::cases("mcp.txt");
-    let temp = std::env::temp_dir().canonicalize().unwrap();
+    let temp = real(&std::env::temp_dir()).unwrap();
     let dir = temp.join(format!("nomi-mcp-{}", std::process::id()));
     _ = std::fs::remove_dir_all(&dir);
     let project = dir.join("project");
@@ -115,7 +120,7 @@ fn a_conversation_has_its_answers() {
         match &*x.population {
             "write" => Step::Write(x.name.clone(), text),
             "send" => {
-                let line = text.replace("<project>", &project.to_string_lossy());
+                let line = text.replace("<project>", &slashed(&project));
                 Step::Send(line, x.answers.contains_key("answer"))
             }
             other => panic!("no step is a {other}"),

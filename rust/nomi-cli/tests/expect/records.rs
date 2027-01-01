@@ -23,6 +23,8 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
+use nomi_project::files::slashed;
+
 /// What is between a transcript's standard output and its standard error, when
 /// there is any.
 const STDERR: &str = "--- stderr ---\n";
@@ -123,8 +125,7 @@ impl Record {
 
     /// Writes `name` for the directory `dir`.
     pub fn mask(&mut self, dir: &Path, name: &str) {
-        let dir = dir.display().to_string();
-        self.transcript = self.transcript.replace(&dir, name);
+        self.transcript = self.transcript.replace(&slashed(dir), name);
     }
 
     pub fn leave_out_stderr(&mut self) {
