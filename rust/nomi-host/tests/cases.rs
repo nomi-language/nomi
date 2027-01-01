@@ -9,8 +9,9 @@
 //! which are written in the same way, each on a disk's directory or a sandbox
 //! of its own. Their answers are those of macOS, and [`on`] has the ones that
 //! Linux and Windows give otherwise, or says that Windows has no such answer.
-//! A third asks a sandbox for what each script of the disk does, and takes the
-//! disk's answers.
+//! Two more ask a sandbox, and a directory that `fs.within` confines, for what
+//! each script of the disk does, and take the disk's answers. Another asks each
+//! for many operations on many paths, one at a time.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -335,54 +336,305 @@ fn answer_of(name: &str, program: &mut Program, args: &[Value]) -> Result<Value,
 /// of the disk but for what [`of_sandbox`] says.
 #[test]
 fn the_sandbox_answers_what_the_disk_does() {
+    let names = vec![(hex("/TMP"), hex("/tmp"))];
+    plays_as_the_disk(Stand {
+        name: "the sandbox",
+        start: &mut |program, _| {
+            let now = program.now();
+            program.files = Some(FileSystem::memory("/ROOT", now, &[]));
+            names.clone()
+        },
+        here: Ok,
+        why_not: why_not_of_sandbox,
+        // A writer of the disk holds octets back, which a read after it misses.
+        goes_on: false,
+        want: |case| case.want.clone(),
+        text: |case, text, has_read| match case.name.ends_with("metadata") {
+            true => of_sandbox(text, has_read),
+            false => text.to_owned(),
+        },
+    });
+}
+
+/// Plays each script of the whole disk under a `Dir` too. A path has one answer
+/// in both, but for what [`why_not_of_directory`] says and for what an error calls
+/// its operation.
+#[cfg(unix)]
+#[test]
+fn a_directory_answers_what_the_whole_disk_does() {
+    let base = std::env::temp_dir().join(format!("nomi-under-{}", std::process::id()));
+    std::fs::create_dir_all(&base).expect("a directory for the scripts");
+    let base = base.canonicalize().expect("that directory");
+    plays_as_the_disk(Stand {
+        name: "a directory",
+        start: &mut |program, number| {
+            let root = base.join(number.to_string());
+            std::fs::create_dir_all(&root).expect("the script's directory");
+            let root = root.to_str().expect("a path that is text").to_owned();
+            let names = vec![(hex("/ROOT"), hex(&root))];
+            program.files = Some(FileSystem::disk(Some(root)));
+            names
+        },
+        here: |here| {
+            let args = [here, Value::string(".".to_owned())];
+            let dir = answer_of("fs/host.within", &mut Program::default(), &args)?;
+            Ok(handle_of(&dir))
+        },
+        why_not: why_not_of_directory,
+        goes_on: true,
+        want: |case| on(std::env::consts::OS, case, false).expect("an answer of Unix"),
+        text: |case, text, has_read| {
+            let text = match case.name.ends_with("metadata") {
+                true => of_any_disk(&steady_metadata(text), has_read),
+                false => text.to_owned(),
+            };
+            without_operation(&text)
+        },
+    });
+    remove(&base);
+}
+
+/// Each operation on each path, in a new tree of each of four file systems: the
+/// whole disk, a `Dir` of it, a sandbox and a `Dir` of that. They answer the same,
+/// and leave the same tree. Linux is not asked, whose kernel says something else
+/// of some paths that a slash ends.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_path_has_one_answer() {
+    // `a` and `d/b` are files, and `new` is not there. Of the links `la` leads to
+    // `a`, `ld` to `d`, `le` to `e`, `lm` to nothing and `lo` to itself.
+    const NAMES: [&str; 30] = [
+        "a",
+        "d",
+        "e",
+        "la",
+        "ld",
+        "le",
+        "lm",
+        "lo",
+        "new",
+        "d/b",
+        "d/c",
+        "a/x",
+        "d/new",
+        "new/x",
+        "la/x",
+        "ld/b",
+        "ld/new",
+        "lm/x",
+        "lo/x",
+        "new/x/y",
+        "a/../a",
+        "d/../a",
+        "d/../new",
+        "la/../a",
+        "ld/../a",
+        "d/c/..",
+        "./d",
+        "/ROOT/a",
+        "/ROOT/d/../a",
+        "/ROOT/new/../d",
+    ];
+    // `@` is the path, and the numbers are those of a mode of writing or of access.
+    const OPERATIONS: [&str; 24] = [
+        "create_dir @ false",
+        "create_dir @ true",
+        "remove @",
+        "remove_all @",
+        "rename a @",
+        "rename d @",
+        "rename ld @",
+        "rename @ moved",
+        "rename @ e",
+        "write @ 0",
+        "write @ 1",
+        "write @ 2",
+        "write @ 3",
+        "open_file @ 0",
+        "open_file @ 2",
+        "list @",
+        "link_metadata @",
+        "read @",
+        "read_link @",
+        "create_symlink @ a",
+        "create_link @ a",
+        "create_link new @",
+        "within @",
+        "touch @",
+    ];
+    let base = std::env::temp_dir().join(format!("nomi-answers-{}", std::process::id()));
+    std::fs::create_dir_all(&base).expect("a directory for the trees");
+    let base = base.canonicalize().expect("that directory");
+    let (mut number, mut total, mut differ) = (0, 0, 0);
+    for operation in OPERATIONS {
+        for path in NAMES
+            .iter()
+            .flat_map(|x| ["", "/", "/."].map(|end| format!("{x}{end}")))
+        {
+            let answers = ["the disk", "a `Dir`", "a sandbox", "a `Dir` of it"].map(|on| {
+                number += 1;
+                let mut program = Program::default();
+                let root = match on.contains("sandbox") || on.contains("it") {
+                    false => {
+                        let root = base.join(number.to_string());
+                        std::fs::create_dir(&root).expect("a tree");
+                        let root = root.to_str().expect("a path that is text").to_owned();
+                        program.files = Some(FileSystem::disk(Some(root.clone())));
+                        root
+                    }
+                    true => {
+                        let now = program.now();
+                        program.files = Some(FileSystem::memory("/work", now, &[]));
+                        "/work".to_owned()
+                    }
+                };
+                let here = answer_of("fs/host.here", &mut program, &[]).expect("the files");
+                let mut call = |files: &Value, line: &str| {
+                    let (name, args) = line.split_once(' ').expect("an operation");
+                    let args = args.split(' ').map(|arg| match arg {
+                        "false" | "true" => Value::Bool(arg == "true"),
+                        "0" | "1" | "2" | "3" => Value::Int(arg.parse::<i64>().unwrap().into()),
+                        arg => Value::string(arg.replace("/ROOT", &root)),
+                    });
+                    let mut args: Vec<Value> = [files.clone()].into_iter().chain(args).collect();
+                    if name == "write" {
+                        args.insert(2, Value::Bytes(b"new"[..].into()));
+                    }
+                    answer_of(&format!("fs/host.{name}"), &mut program, &args).expect("an answer")
+                };
+                for line in [
+                    "touch a",
+                    "create_dir d false",
+                    "create_dir e false",
+                    "create_dir d/c false",
+                    "touch d/b",
+                    "create_symlink la a",
+                    "create_symlink ld d",
+                    "create_symlink le e",
+                    "create_symlink lm missing",
+                    "create_symlink lo lo",
+                ] {
+                    let made = text(&call(&here, line));
+                    assert_eq!(made, "rresults.Result#Ok(u)", "{line}");
+                }
+                let files = match on.contains("Dir") {
+                    true => handle_of(&call(&here, "within .")),
+                    false => here.clone(),
+                };
+                let got = call(&files, &operation.replace('@', &path));
+                let got = match got.as_variant().and_then(|got| got.payload()) {
+                    Some(Value::Handle(_)) => "a handle".to_owned(),
+                    _ => without_operation(&of_sandbox(&text(&got), true)),
+                };
+                let mut tree = String::new();
+                let dirs = [
+                    ".", "a", "d", "e", "d/c", "moved", "moved/c", "new", "new/x", "d/new",
+                    "missing",
+                ];
+                for dir in dirs {
+                    tree += &readable(&text(&call(&here, &format!("list {dir}"))));
+                }
+                let got = readable(&got).replace(&root, "/ROOT");
+                (on, got, tree)
+            });
+            total += 1;
+            let [(_, want, left), others @ ..] = &answers;
+            for (on, got, tree) in others {
+                if got != want || tree != left {
+                    differ += 1;
+                    println!("{operation} of {path}: {on} answers {got}, the disk {want}");
+                    println!("  and leaves {tree}, the disk {left}");
+                }
+            }
+        }
+    }
+    println!("{total} operations, {differ} answers of which differ");
+    remove(&base);
+    assert_eq!(differ, 0);
+}
+
+/// The names that a script has for its directories, and what they are.
+type Named = Vec<(String, String)>;
+
+/// A file system that the scripts of the disk are played in.
+struct Stand<'a> {
+    name: &'a str,
+    /// Gives the program an empty one for the script of a number, and answers the
+    /// names that the script has for its directories, and what they are there.
+    start: &'a mut dyn FnMut(&mut Program, usize) -> Named,
+    /// What a script works on, from what `fs/host.here` answers.
+    here: fn(Value) -> Result<Value, Halt>,
+    /// Why its answer is not compared with that of the disk.
+    why_not: fn(&Case, &Result<String, String>) -> Option<&'static str>,
+    /// Whether a script goes on after that, when neither changed anything.
+    goes_on: bool,
+    /// What the disk answers.
+    want: fn(&Case) -> Result<String, String>,
+    /// An answer's text with what is the same in both. Something was read since a
+    /// file's times were set, or nothing was.
+    text: fn(&Case, &str, bool) -> String,
+}
+
+/// Holds the answers of each script of the disk in `stand` to those of the disk.
+fn plays_as_the_disk(stand: Stand) {
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let mut program = Program::default();
-    let (mut total, mut differ) = (0, 0);
+    let (mut total, mut differ, mut scripts) = (0, 0, 0);
     let mut unasked: BTreeMap<&str, usize> = BTreeMap::new();
     let mut kept: Vec<Value> = Vec::new();
+    let mut names = Vec::new();
     let (mut skipping, mut has_read) = (true, false);
     for (number, line) in json::cases("files.txt").lines().enumerate() {
         if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
             (skipping, has_read) = (!kind.starts_with("disk"), false);
             kept.clear();
-            let now = program.now();
-            program.files = Some(FileSystem::memory("/ROOT", now, &[]));
+            scripts += 1;
+            if !skipping {
+                names = (stand.start)(&mut program, scripts);
+            }
             continue;
         }
         if skipping {
             continue;
         }
-        let line = in_digits(line).replace(&hex("/TMP"), &hex("/tmp"));
+        let line = names.iter().fold(in_digits(line), |line, (theirs, ours)| {
+            line.replace(theirs, ours)
+        });
         let case = Case::read(&line).unwrap_or_else(|| panic!("line {}", number + 1));
         has_read |= ["read", "list", "copy"]
             .iter()
             .any(|x| case.name.contains(x));
         has_read &= !case.name.ends_with("set_times");
-        let of_both = |answer: &Result<String, String>| match answer {
-            Ok(text) if case.name.ends_with("metadata") => Ok(of_sandbox(text, has_read)),
-            answer => answer.clone(),
+        let of_both = |answer: Result<String, String>| {
+            answer.map(|text| (stand.text)(&case, &text, has_read))
         };
-        if let Some(why) = why_not_of_sandbox(&case) {
-            *unasked.entry(why).or_default() += 1;
-            // The sandbox did what the disk refused, or has no such answer.
-            skipping = true;
-            continue;
-        }
         let args: Vec<Value> = case.args.iter().map(|text| value_of(text, &kept)).collect();
-        let got = match answer_of(&case.name, &mut program, &args) {
+        let mut answer = answer_of(&case.name, &mut program, &args);
+        if case.name == "fs/host.here" {
+            answer = answer.and_then(stand.here);
+        }
+        let got = match answer {
             Ok(value) => Ok(kept_or_text(&case.name, &value, &mut kept)),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
         };
+        if let Some(why) = (stand.why_not)(&case, &got) {
+            *unasked.entry(why).or_default() += 1;
+            let has_changed = |r: &Result<String, String>| r.as_ref().is_ok_and(|x| is_change(x));
+            // One of the two has changed what the other has not.
+            skipping = !stand.goes_on || has_changed(&case.want) || has_changed(&got);
+            continue;
+        }
         total += 1;
-        let (got, want) = (of_both(&got), of_both(&case.want));
+        let (got, want) = (of_both(got), of_both((stand.want)(&case)));
         if got != want {
             differ += 1;
             println!(
-                "line {}: {}({}): the sandbox answers {}, the disk {}",
+                "line {}: {}({}): {} answers {}, the disk {}",
                 number + 1,
                 case.name,
                 readable(&case.args.join(", ")),
+                stand.name,
                 readable(&format!("{got:?}")),
                 readable(&format!("{want:?}")),
             );
@@ -394,9 +646,41 @@ fn the_sandbox_answers_what_the_disk_does() {
     assert_eq!(differ, 0);
 }
 
-/// Why the sandbox is not asked what the disk was, or `None` when it is. It has
-/// no users, and it refuses nothing for a permission or for a name's length.
-fn why_not_of_sandbox(case: &Case) -> Option<&'static str> {
+/// The handle that an operation answered.
+#[cfg(unix)]
+fn handle_of(answer: &Value) -> Value {
+    let handle = answer.as_variant().and_then(|answer| answer.payload());
+    handle.expect("a handle").clone()
+}
+
+/// Why what a `Dir` answers is not compared with what the whole disk does, or
+/// `None` when it is. It has no directory for temporary ones, and looks up no
+/// user.
+#[cfg(unix)]
+fn why_not_of_directory(case: &Case, got: &Result<String, String>) -> Option<&'static str> {
+    let has = |what: &str| got.as_ref().is_ok_and(|text| text.contains(what));
+    match () {
+        () if case.name.ends_with("owner_name") => Some("users"),
+        () if case.name.ends_with("temp_dir") => Some("temporary directories"),
+        () if has(&hex("the path leads outside")) => Some("paths that lead out"),
+        () => None,
+    }
+}
+
+/// An error's text without the operation that it names.
+#[cfg(unix)]
+fn without_operation(text: &str) -> String {
+    let start = "rresults.Result#Err(rio.Error#Other(";
+    match text.strip_prefix(start).and_then(|x| x.split_once(',')) {
+        Some((_, rest)) => format!("{start}{rest}"),
+        None => text.to_owned(),
+    }
+}
+
+/// Why what the sandbox answers is not compared with what the disk does, or `None`
+/// when it is. It has no users, and it refuses nothing for a permission or for a
+/// name's length.
+fn why_not_of_sandbox(case: &Case, _: &Result<String, String>) -> Option<&'static str> {
     let has = |kind: &str| case.want.as_ref().is_ok_and(|text| text.contains(kind));
     let is_long = |arg: &String| arg.len() > 2 * 255;
     match () {
@@ -463,19 +747,10 @@ fn on(system: &str, case: &Case, has_read: bool) -> Option<Result<String, String
 }
 
 /// std::fs reads no time of creation on Linux, a symlink has every permission
-/// there, the group with the number 0 has another name, and what may not be
-/// moved (`.`) is busy.
+/// there, and the group with the number 0 has another name.
 fn on_linux(case: &Case, text: &str) -> String {
     if case.name.ends_with("owner_name") {
         return text.replace(&hex("wheel"), &hex("root"));
-    }
-    if case.name.ends_with("rename") {
-        // A sandbox's own path is its `.`.
-        let itself = [".", "/ROOT/site"].map(|path| format!("s{}", hex(path)));
-        return match itself.contains(&case.args[1]) {
-            true => text.replace(&hex("EINVAL"), &hex("EBUSY")),
-            false => text.to_owned(),
-        };
     }
     if !case.name.ends_with("metadata") {
         return text.to_owned();
@@ -822,14 +1097,6 @@ fn what_each_system_answers_is_known_from_what_macos_does() {
     let group = |name: &str| some(&format!("s'{name}'"));
     let named = answer("owner_name", r#""@0","i0","ttrue""#, &group("wheel"));
     assert_eq!(named, json::in_hexadecimal(&group("root")));
-
-    let failed =
-        |code: &str| format!("rresults.Result#Err(rio.Error#Other(s'rename',s'd/b',s'{code}'))");
-    for (from, code) in [(".", "EBUSY"), ("/ROOT/site", "EBUSY"), ("d", "EINVAL")] {
-        let args = format!(r#""@0","s'{from}'","s'd/b'""#);
-        let moved = answer("rename", &args, &failed("EINVAL"));
-        assert_eq!(moved, json::in_hexadecimal(&failed(code)), "{from}");
-    }
 
     let windows = |name: &str, args: &str, want: &str| of_system("windows", name, args, want);
     let owned = |fields: [&str; 6], mode, changed, owner| {

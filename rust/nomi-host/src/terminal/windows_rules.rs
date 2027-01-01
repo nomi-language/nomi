@@ -112,6 +112,7 @@ mod tests {
     fn raw(signals: bool) -> Mode {
         Mode::Raw {
             signals,
+            lines: false,
             output: false,
         }
     }

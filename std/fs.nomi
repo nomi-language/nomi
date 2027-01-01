@@ -808,8 +808,8 @@ end
 /// absolute, and `fs.make_temp_dir` is `Unsupported{operation:
 /// "fs.make_temp_dir", target: "fs.within"}`, since its directory is
 /// elsewhere. A `within` inside another confines the call further. A `dir`
-/// that is missing is `NotFound`, and one that is not a directory is an
-/// error too (`NotADirectory` in memory).
+/// that is missing is `NotFound`, and one that is not a directory is
+/// `NotADirectory`.
 ///
 /// It is how code that takes paths handles paths it was given (an
 /// archive's entries, a request's file name) without reaching files it did
@@ -1204,9 +1204,9 @@ pub fn remove_all_quietly(path: String) -> Unit
     Dir.remove_all_quietly(Dir{files: host.here()}, path)
 end
 
-/// Moves `from` to `to`, replacing a file at `to`. A symlink at `from` is
-/// moved, rather than what it points to. Windows moves no directory while
-/// a file in it is open, which is `PermissionDenied`.
+/// Moves `from` to `to`, replacing a file at `to`. A directory at `to` is
+/// `AlreadyExists`. A symlink is moved, not what it points to. Windows
+/// moves no directory with an open file in it (`PermissionDenied`).
 ///
 /// ```nomi
 /// try fs.rename("draft.txt", "final.txt")
@@ -1746,9 +1746,9 @@ end
 /// effects list names `std::fs`; a call through the `Dir` is named by
 /// none. Defer `Dir.close` on the next line, or keep the `Dir` in the app
 /// struct for the program's life. A `path` that is missing is `NotFound`,
-/// and one that is not a directory is an error too (`NotADirectory` in
-/// memory). Inside `fs.within` or another `Dir`'s confinement, `path` is
-/// under that directory too.
+/// and one that is not a directory is `NotADirectory`. Inside
+/// `fs.within` or another `Dir`'s confinement, `path` is under that
+/// directory too.
 ///
 /// ```nomi
 /// fn boot(startup: Startup) -> Result<App, io.Error>

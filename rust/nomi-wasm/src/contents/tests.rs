@@ -29,9 +29,8 @@ fn a_modules_functions_are_read_with_their_types() {
     assert!(ask.signature == int && contents.exports["go"] == int);
     assert_eq!(contents.exports["dies"], Signature::default());
     assert_eq!(contents.exports.len(), 6);
-    assert_eq!(contents.functions.len(), 7);
     assert_eq!(contents.memory, Some(1));
-    assert!(contents.other.is_none() && contents.start.is_none());
+    assert!(contents.other.is_none() && !contents.starts);
 }
 
 #[test]

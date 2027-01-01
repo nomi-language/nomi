@@ -200,8 +200,9 @@ What differs from crate to crate:
   `files.txt` has scripts of file operations, each on the disk, on a sandbox of
   `std::fs::testing` or on a directory that `fs.within` confines it to, and ends
   with all that its file system holds. A script of the disk is played on a sandbox
-  too, which must answer as the disk did. The functions with an effect are held by
-  recorded programs and by unit tests.
+  and on a confined directory too, which must answer as the disk did, and
+  `a_path_has_one_answer` asks each of them for many operations on many paths. The
+  functions with an effect are held by recorded programs and by unit tests.
 - `nomi-crypto`: a key, a signature, a ciphertext or a stored hash that is made at
   random has no answer to compare. The crate must read what is recorded and what
   it makes itself. Its crate doc says which functions are exact.

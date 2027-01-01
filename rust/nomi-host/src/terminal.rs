@@ -44,6 +44,10 @@ enum Mode {
     #[cfg_attr(target_family = "wasm", allow(dead_code))] // None is put in it there.
     Raw {
         signals: bool,
+        /// Enter ends a line, as it does out of this mode. It is a carriage
+        /// return otherwise.
+        #[cfg_attr(windows, allow(dead_code))] // A console keeps keys, not octets.
+        lines: bool,
         /// It makes what is written lines, which a console of Windows does in
         /// every mode.
         #[cfg_attr(windows, allow(dead_code))]
@@ -113,6 +117,8 @@ pub struct Held(i64);
 pub fn raw_mode() -> Option<Held> {
     let mode = Mode::Raw {
         signals: false,
+        // What is typed ahead may be for a program to read.
+        lines: true,
         output: true,
     };
     enter(mode, "raw_mode").ok()?.ok().map(Held)
@@ -125,10 +131,66 @@ pub fn columns() -> usize {
     [1, 2].into_iter().map(of).find(|&x| x > 0).unwrap_or(0)
 }
 
+/// What is known of this process's standard input before it is read.
+struct Known {
+    /// What was read and is there again ([`unread`]).
+    back: Vec<u8>,
+    /// Whether it has said that it is at its end.
+    is_over: bool,
+}
+
+static KNOWN: Mutex<Known> = Mutex::new(Known {
+    back: Vec::new(),
+    is_over: false,
+});
+
+struct KnownInput<'a, R> {
+    from: R,
+    known: &'a Mutex<Known>,
+}
+
+impl<R: Read> Read for KnownInput<'_, R> {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        let mut known = locked(self.known);
+        if !known.back.is_empty() {
+            let count = known.back.len().min(into.len());
+            into[..count].copy_from_slice(&known.back[..count]);
+            known.back.drain(..count);
+            return Ok(count);
+        }
+        if known.is_over {
+            return Ok(0);
+        }
+        // The read may wait, and another asks whether there is something.
+        drop(known);
+        let count = self.from.read(into)?;
+        if count == 0 && !into.is_empty() {
+            locked(self.known).is_over = true;
+        }
+        Ok(count)
+    }
+}
+
 /// This process's standard input, for a program or a command that may have the
-/// terminal give each key.
+/// terminal give each key. None of it is read ahead. Its end is for good, unless
+/// [`reopen`] says that there is more.
 pub fn standard_input() -> Box<dyn Read + Send> {
-    Box::new(machine::input())
+    Box::new(KnownInput {
+        from: machine::input(),
+        known: &KNOWN,
+    })
+}
+
+/// Puts back what was read last of this process's standard input, for the next
+/// read of it.
+pub fn unread(octets: &[u8]) {
+    locked(&KNOWN).back.splice(..0, octets.iter().copied());
+}
+
+/// Has a read of this process's standard input ask for more after its end. At a
+/// terminal Ctrl-D ends it for the program that runs and for no other.
+pub fn reopen() {
+    locked(&KNOWN).is_over = false;
 }
 
 /// Stops this process as Ctrl-Z does, until its shell has it go on.
@@ -144,10 +206,8 @@ impl Drop for Held {
 
 #[cfg(unix)]
 mod machine {
-    use std::io::{stdin, Error};
+    use std::io::{stdin, Error, Read};
     use std::time::Duration;
-
-    pub(super) use std::io::stdin as input;
 
     use nomi_rt::Halt;
     use rustix::event::{poll, PollFd, PollFlags, Timespec};
@@ -177,7 +237,12 @@ mod machine {
 
     fn of(mode: Mode, mut set: Settings) -> Settings {
         let local = &mut set.local_modes;
-        let Mode::Raw { signals, output } = mode else {
+        let Mode::Raw {
+            signals,
+            lines,
+            output,
+        } = mode
+        else {
             local.remove(LocalModes::ECHO);
             local.insert(LocalModes::ICANON | LocalModes::ISIG);
             set.input_modes.insert(InputModes::ICRNL);
@@ -192,6 +257,7 @@ mod machine {
         if !output {
             set.output_modes.remove(OutputModes::OPOST);
         }
+        set.input_modes.set(InputModes::ICRNL, lines);
         set.input_modes.remove(
             InputModes::IGNBRK
                 | InputModes::BRKINT
@@ -199,7 +265,6 @@ mod machine {
                 | InputModes::ISTRIP
                 | InputModes::INLCR
                 | InputModes::IGNCR
-                | InputModes::ICRNL
                 | InputModes::IXON,
         );
         set.control_modes
@@ -227,6 +292,19 @@ mod machine {
 
     pub(super) fn suspend() {
         let _ = kill_process(getpid(), Signal::TSTP);
+    }
+
+    /// Standard input with nothing read ahead, which [`is_ready`] would not see.
+    pub(super) struct Input;
+
+    pub(super) fn input() -> Input {
+        Input
+    }
+
+    impl Read for Input {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            Ok(rustix::io::read(stdin(), into)?)
+        }
     }
 
     /// Whether a read of standard input would answer at once, or does within
@@ -285,7 +363,11 @@ mod machine {
 /// Whether a read of this process's standard input would answer at once, or
 /// does within this time.
 pub fn input_is_ready(within: Duration) -> bool {
-    machine::is_ready(within)
+    let is_known = {
+        let known = locked(&KNOWN);
+        known.is_over || !known.back.is_empty()
+    };
+    is_known || machine::is_ready(within)
 }
 
 /// Whether what this process writes to `on` is colored: as its environment says,
@@ -407,7 +489,12 @@ fn enter_raw(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         return reply(Err::<(), _>(no_terminal("raw_mode")));
     }
     let (signals, output) = (argument(a, 0)?, argument(a, 1)?);
-    reply(enter(Mode::Raw { signals, output }, "raw_mode")?)
+    let mode = Mode::Raw {
+        signals,
+        lines: false,
+        output,
+    };
+    reply(enter(mode, "raw_mode")?)
 }
 
 fn no_terminal(operation: &'static str) -> IoError {
@@ -459,8 +546,40 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Read;
+
+    use super::{Known, KnownInput, Mutex};
     use crate::testing::{shown, Caller};
     use crate::value::Answer;
+
+    /// What a terminal gives, one of these for each read.
+    struct Given(Vec<&'static str>);
+
+    impl Read for Given {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            self.0.remove(0).as_bytes().read(into)
+        }
+    }
+
+    #[test]
+    fn an_input_ends_for_good_until_it_is_open_again() {
+        let known = Mutex::new(Known {
+            back: b"back".to_vec(),
+            is_over: false,
+        });
+        let mut input = KnownInput {
+            from: Given(vec!["a", "", "b"]),
+            known: &known,
+        };
+        let mut read = || {
+            let mut into = [0; 3];
+            let count = input.read(&mut into).unwrap();
+            String::from_utf8(into[..count].to_vec()).unwrap()
+        };
+        assert_eq!([(); 5].map(|()| read()), ["bac", "k", "a", "", ""]);
+        known.lock().unwrap().is_over = false;
+        assert_eq!(read(), "b");
+    }
 
     /// The tests' streams are no files of the process's, as a capture's are
     /// not. The modes themselves are the terminal's that runs the tests.

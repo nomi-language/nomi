@@ -6,7 +6,7 @@
 records 341
 declared-cases 1582
 failing 15
-C TestDeclarationOrderDoesNotChangeLowering@0163dacc
+C declaration_order_001_main@0163dacc
 A check main.nomi
 E 0
 N 0
@@ -27,7 +27,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@0182572f
+C declaration_order_002_main@0182572f
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -173,7 +173,7 @@ T ok main.nomi :: a Vector tree compares and hashes by value
 T ok main.nomi :: an enum holds itself through a Vector
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@023ed39d
+C declaration_order_003_generic_debug_test@023ed39d
 A test --all --timeout 0 generic_debug_test.nomi
 E 1
 N 5
@@ -314,7 +314,7 @@ T       )
 T         = Ok("Box{value: 42}\nBox{value: 42}\nboxed: Box{value: hi}\nNode{left: Leaf, value: 5, right: Leaf}\ndbg line 22: box = Box{value: 42}\n")
 T test result: FAILED. 4 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@03041348
+C declaration_order_004_react_test@03041348
 A test --all --timeout 0 react_test.nomi
 E 0
 N 17
@@ -715,7 +715,7 @@ T ok react_test.nomi :: a cell's name is used once
 T ok react_test.nomi :: react (14 cases)
 T test result: ok. 17 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0305eb63
+C declaration_order_005_main@0305eb63
 A check main.nomi
 E 0
 N 0
@@ -831,7 +831,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@03ca12c2
+C declaration_order_006_option_from_test@03ca12c2
 A test --all --timeout 0 option_from_test.nomi
 E 0
 N 4
@@ -962,7 +962,7 @@ T ok option_from_test.nomi :: an impl for a foreign target converts
 T ok option_from_test.nomi :: a `?` converts the error through the declared type's impl
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0445f936
+C declaration_order_007_block_import_alias_types_test@0445f936
 A test --all --timeout 0 block_import_alias_types_test.nomi
 E 0
 N 5
@@ -1067,7 +1067,7 @@ T ok block_import_alias_types_test.nomi :: a struct literal and an annotation th
 T ok block_import_alias_types_test.nomi :: a variant through a rebound alias uses the block module's Display
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@05cbe6d7
+C declaration_order_008_cross_file_impls_test@05cbe6d7
 A test --all --timeout 0 cross_file_impls_test.nomi
 E 0
 N 7
@@ -1286,7 +1286,7 @@ T ok cross_file_impls_test.nomi :: a type-qualified call reaches each file's imp
 T ok cross_file_impls_test.nomi :: an interface-qualified call reaches each file's impl
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@07fb9768
+C declaration_order_009_perfect_numbers_test@07fb9768
 A test --all --timeout 0 perfect_numbers_test.nomi
 E 0
 N 14
@@ -1392,7 +1392,7 @@ T ok perfect_numbers_test.nomi :: Abundant numbers (4 cases)
 T ok perfect_numbers_test.nomi :: Perfect numbers (3 cases)
 T test result: ok. 14 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@08720ef9
+C declaration_order_010_paasio_test@08720ef9
 A test --all --timeout 0 paasio_test.nomi
 E 0
 N 7
@@ -1553,7 +1553,7 @@ T ok paasio_test.nomi :: reads count their bytes and themselves
 T ok paasio_test.nomi :: a new meter has counted nothing
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@09361cbe
+C declaration_order_011_main@09361cbe
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -1828,7 +1828,7 @@ T ok main.nomi :: variant payloads can be pattern matched by shape
 T ok main.nomi :: variant payloads support every payload shape
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0afd7820
+C declaration_order_012_main@0afd7820
 A test --all --timeout 0 main.nomi
 E 1
 N 2
@@ -1879,7 +1879,7 @@ T       Effect.applied(.Heal(2), seal).hearts
 T         = 2
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0b699f76
+C declaration_order_013_aliases@0b699f76
 A check domain/aliases.nomi
 E 0
 N 0
@@ -1918,7 +1918,7 @@ S
 S
 T ok domain/aliases.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@0ba13e83
+C declaration_order_014_log@0ba13e83
 A check log.nomi
 E 0
 N 0
@@ -2163,7 +2163,7 @@ S
 S
 T ok log.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@0d8507a5
+C declaration_order_015_import_app@0d8507a5
 A run import_app.nomi
 E 0
 N 0
@@ -2223,7 +2223,7 @@ S
 S
 T epoch=1234
 T
-C TestDeclarationOrderDoesNotChangeLowering@0e346cbf
+C declaration_order_016_trapped_claim_test@0e346cbf
 A test --all --timeout 0 trapped_claim_test.nomi
 E 0
 N 2
@@ -2529,7 +2529,7 @@ T --- stderr ---
 T nomi: background task trapped: line 69: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 T nomi: background task trapped: line 69: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 T
-C TestDeclarationOrderDoesNotChangeLowering@0e9e3db2
+C declaration_order_017_type_parameter_dispatch_test@0e9e3db2
 A test --all --timeout 0 type_parameter_dispatch_test.nomi
 E 0
 N 6
@@ -2734,7 +2734,7 @@ T ok type_parameter_dispatch_test.nomi :: impl block where clauses constrain gen
 T ok type_parameter_dispatch_test.nomi :: type-parameter-qualified dispatch resolves through bounds
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0f9e213e
+C declaration_order_018_main@0f9e213e
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -4789,7 +4789,7 @@ T ok main.nomi :: risen //! test lines 127-129
 T ok main.nomi :: fresh //! test line 255
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@0fd3b047
+C declaration_order_019_main@0fd3b047
 A run main.nomi
 E 1
 N 0
@@ -4816,7 +4816,7 @@ T    |
 T 12 |   dbg Person{name: "Ada", address: {city: "NYC"}}
 T    |                                    ^
 T
-C TestDeclarationOrderDoesNotChangeLowering@136a371a
+C declaration_order_020_qualified_distinct_patterns_test@136a371a
 A test --all --timeout 0 qualified_distinct_patterns_test.nomi
 E 0
 N 4
@@ -4919,7 +4919,7 @@ T ok qualified_distinct_patterns_test.nomi :: a map pattern names its distinct t
 T ok qualified_distinct_patterns_test.nomi :: a list pattern names its distinct through the module
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1423a928
+C declaration_order_021_main@1423a928
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -6504,7 +6504,7 @@ T ok main.nomi :: risen //! test lines 117-119
 T ok main.nomi :: fresh //! test line 213
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@145f1b17
+C declaration_order_022_main@145f1b17
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -6550,7 +6550,7 @@ S
 T ok main.nomi :: a todo is created from its JSON
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@14602c68
+C declaration_order_023_robot_name_test@14602c68
 A test --all --timeout 0 robot_name_test.nomi
 E 0
 N 6
@@ -6701,7 +6701,7 @@ T ok robot_name_test.nomi :: robot name / a thousand robots all have different n
 T ok robot_name_test.nomi :: robot name / the same seed names the same robots
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@14aec2ba
+C declaration_order_024_main@14aec2ba
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -6794,7 +6794,7 @@ T ok main.nomi :: Debug of a tuple holding an interface value or a marker
 T ok main.nomi :: Iter.contains compares with the program's Equatable
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@179b4aa1
+C declaration_order_025_protein_translation_test@179b4aa1
 A test --all --timeout 0 protein_translation_test.nomi
 E 0
 N 30
@@ -6943,7 +6943,7 @@ T ok protein_translation_test.nomi :: invalid codons (2 cases)
 T ok protein_translation_test.nomi :: proteins (28 cases)
 T test result: ok. 30 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1834a70f
+C declaration_order_026_main@1834a70f
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -7048,7 +7048,7 @@ T ok main.nomi :: a type over a subtype checks the subtype's rules
 T ok main.nomi :: a validated type is built from a checked literal or option_from
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1b6b16b3
+C declaration_order_027_main@1b6b16b3
 A check main.nomi
 E 0
 N 0
@@ -7091,7 +7091,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@1b9832a7
+C declaration_order_028_split_second_stopwatch_test@1b9832a7
 A test --all --timeout 0 split_second_stopwatch_test.nomi
 E 0
 N 29
@@ -7448,7 +7448,7 @@ S
 T ok split_second_stopwatch_test.nomi :: split second stopwatch (29 cases)
 T test result: ok. 29 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1c1f8783
+C declaration_order_029_main@1c1f8783
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -7528,7 +7528,7 @@ T ok main.nomi :: one inherent impl serves every instance
 T ok main.nomi :: a generic struct with an inherent impl builds from a literal
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1d35397b
+C declaration_order_030_main@1d35397b
 A check main.nomi
 E 0
 N 0
@@ -7609,7 +7609,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@1d73d414
+C declaration_order_031_main@1d73d414
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -8284,7 +8284,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1db050df
+C declaration_order_032_main@1db050df
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -8385,7 +8385,7 @@ T ok main.nomi :: a derived enum's FromJson names what it could not read
 T ok main.nomi :: a derived enum's FromJson reads what its ToJson writes
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1e64e13c
+C declaration_order_033_once_bindings_test@1e64e13c
 A test --all --timeout 0 once_bindings_test.nomi
 E 0
 N 7
@@ -8552,7 +8552,7 @@ T ok once_bindings_test.nomi :: once bindings can hold declared values
 T ok once_bindings_test.nomi :: once bindings are available across the file
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1ef41b9e
+C declaration_order_034_main@1ef41b9e
 A check main.nomi
 E 0
 N 0
@@ -8580,7 +8580,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@1f6b37ce
+C declaration_order_035_main@1f6b37ce
 A check main.nomi
 E 0
 N 0
@@ -8659,7 +8659,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@1f94084e
+C declaration_order_036_main@1f94084e
 A test --all --timeout 0 main.nomi
 E 0
 N 18
@@ -8866,7 +8866,7 @@ T ok main.nomi :: a vector literal's parts run as written
 T ok main.nomi :: a list literal's parts run as written
 T test result: ok. 18 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@1f97436a
+C declaration_order_037_main@1f97436a
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -8931,7 +8931,7 @@ T ok main.nomi :: with no target, the narwhal does not fire
 T ok main.nomi :: with none in flight, the narwhal fires at its target
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@20028c23
+C declaration_order_038_main@20028c23
 A check main.nomi
 E 0
 N 0
@@ -8979,7 +8979,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@201012fc
+C declaration_order_039_console@201012fc
 A check console.nomi
 E 0
 N 0
@@ -9224,7 +9224,7 @@ S
 S
 T ok console.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@20802a93
+C declaration_order_040_main@20802a93
 A check main.nomi
 E 0
 N 0
@@ -9300,7 +9300,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@20c77201
+C declaration_order_041_main@20c77201
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -9442,7 +9442,7 @@ T ok main.nomi :: type aliases can name function shapes
 T ok main.nomi :: distinct types construct unwrap destructure and compare
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@2208546e
+C declaration_order_042_same_owner_calls_test@2208546e
 A test --all --timeout 0 same_owner_calls_test.nomi
 E 0
 N 3
@@ -9592,7 +9592,7 @@ T ok same_owner_calls_test.nomi :: self is not an expression qualifier
 T ok same_owner_calls_test.nomi :: same-owner calls are bare inside impl blocks
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@22468fbc
+C declaration_order_043_main@22468fbc
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -9770,7 +9770,7 @@ T ok main.nomi :: a guard applies to the arm whichever alternative matched
 T ok main.nomi :: alternatives at the top of an arm share one body
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@22f9d053
+C declaration_order_044_main@22f9d053
 A run main.nomi
 E 0
 N 0
@@ -9816,7 +9816,7 @@ T dbg line 31: second.place.x = 3.0
 T dbg line 32: third.place.x = 6.0
 T dbg line 33: first.place.x = 0.0
 T
-C TestDeclarationOrderDoesNotChangeLowering@241dcfeb
+C declaration_order_045_main@241dcfeb
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -9904,7 +9904,7 @@ T ok main.nomi :: the operator and the by-name call agree
 T ok main.nomi :: a hand-written Equatable on an enum answers ==
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@243da47f
+C declaration_order_046_main@243da47f
 A check main.nomi
 E 0
 N 0
@@ -9925,7 +9925,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@248260af
+C declaration_order_047_type_argument_inference_test@248260af
 A test --all --timeout 0 type_argument_inference_test.nomi
 E 0
 N 2
@@ -10027,7 +10027,7 @@ T ok type_argument_inference_test.nomi :: generic interface type arguments proje
 T ok type_argument_inference_test.nomi :: generic interface type arguments infer from concrete implementing types
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@253cf30d
+C declaration_order_048_main@253cf30d
 A run main.nomi
 E 0
 N 0
@@ -10054,7 +10054,7 @@ S
 T dbg line 3: {..ada, name: String.trim(old), visits: old + 1} = Person{name: "Ada", visits: 4, address: Address{street: "1 Main", city: "Bath"}}
 T dbg line 4: {..ada, address: {.., city: old + "!"}} = Person{name: " Ada ", visits: 3, address: Address{street: "1 Main", city: "Bath!"}}
 T
-C TestDeclarationOrderDoesNotChangeLowering@26e15cba
+C declaration_order_049_existential_equality_test@26e15cba
 A test --all --timeout 0 existential_equality_test.nomi
 E 0
 N 12
@@ -10392,7 +10392,7 @@ T ok existential_equality_test.nomi :: values of two concrete types are unequal
 T ok existential_equality_test.nomi :: two values of one struct type compare by its fields
 T test result: ok. 12 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@27c1cff0
+C declaration_order_050_main@27c1cff0
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -10488,7 +10488,7 @@ T ok main.nomi :: a bare struct reaching an embeds enum / a destructure of the b
 T ok main.nomi :: a bare struct reaching an embeds enum / the other variant still selects its own arm
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@28b7c3d9
+C declaration_order_051_prism@28b7c3d9
 A test --all --timeout 0 prism.nomi
 E 0
 N 1
@@ -10805,7 +10805,7 @@ S
 T ok prism.nomi :: find_sequence //! test lines 39-40
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@28f85f61
+C declaration_order_052_main@28f85f61
 A check main.nomi
 E 0
 N 0
@@ -10967,7 +10967,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@291ce15f
+C declaration_order_053_main@291ce15f
 A run main.nomi
 E 0
 N 0
@@ -10992,7 +10992,7 @@ S
 S
 T dbg line 4: moved.address = Address{street: "1 Main", city: "York"}
 T
-C TestDeclarationOrderDoesNotChangeLowering@29a04468
+C declaration_order_054_main@29a04468
 A check main.nomi
 E 0
 N 0
@@ -11037,7 +11037,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@29abaf75
+C declaration_order_055_main@29abaf75
 A check main.nomi
 E 0
 N 0
@@ -11106,7 +11106,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@2a835246
+C declaration_order_056_main@2a835246
 A check main.nomi
 E 0
 N 0
@@ -11181,7 +11181,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@2aed471e
+C declaration_order_057_palindrome_products_test@2aed471e
 A test --all --timeout 0 palindrome_products_test.nomi
 E 0
 N 13
@@ -11385,7 +11385,7 @@ T ok palindrome_products_test.nomi :: largest (6 cases)
 T ok palindrome_products_test.nomi :: smallest (7 cases)
 T test result: ok. 13 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@2b07ca0e
+C declaration_order_058_main@2b07ca0e
 A test --all --timeout 0 main.nomi
 E 0
 N 15
@@ -11598,7 +11598,7 @@ T ok main.nomi :: a struct field takes any source
 T ok main.nomi :: an Iter is a struct field
 T test result: ok. 15 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@2b9c5339
+C declaration_order_059_main@2b9c5339
 A run main.nomi
 E 1
 N 0
@@ -11633,7 +11633,7 @@ T    |
 T 14 |   n = try low()
 T    |       ^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@2c64c4cd
+C declaration_order_060_zipper_test@2c64c4cd
 A test --all --timeout 0 zipper_test.nomi
 E 0
 N 14
@@ -11861,7 +11861,7 @@ T ok zipper_test.nomi :: the value at the focus (3 cases)
 T ok zipper_test.nomi :: the tree after the operations (8 cases)
 T test result: ok. 14 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@2c87793e
+C declaration_order_061_struct_spread_test@2c87793e
 A test --all --timeout 0 struct_spread_test.nomi
 E 0
 N 23
@@ -12415,7 +12415,7 @@ T ok struct_spread_test.nomi :: an anonymous head gives an anonymous result
 T ok struct_spread_test.nomi :: a nominal head gives a nominal result
 T test result: ok. 23 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@2d12f6c7
+C declaration_order_062_main@2d12f6c7
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -12475,7 +12475,7 @@ T ok main.nomi :: too early
 T ok main.nomi :: for sale
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@301bb010
+C declaration_order_063_main@301bb010
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -12821,7 +12821,7 @@ S
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@30ed5ecc
+C declaration_order_064_main@30ed5ecc
 A test --all --timeout 0 main.nomi
 E 0
 N 7
@@ -12994,7 +12994,7 @@ T ok main.nomi :: an if's branches
 T ok main.nomi :: the lambda's whole body
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@31cb5459
+C declaration_order_065_main@31cb5459
 A check main.nomi
 E 0
 N 0
@@ -13039,7 +13039,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@342d2c0c
+C declaration_order_066_main@342d2c0c
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -13245,7 +13245,7 @@ T ok main.nomi :: map literals support composite expression keys
 T ok main.nomi :: maps can use structurally keyable values
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@344bef54
+C declaration_order_067_main@344bef54
 A check main.nomi
 E 0
 N 0
@@ -13283,7 +13283,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@350a967b
+C declaration_order_068_main@350a967b
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -13828,7 +13828,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@399d0b2f
+C declaration_order_069_main@399d0b2f
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -15798,7 +15798,7 @@ T ok main.nomi :: risen //! test lines 127-129
 T ok main.nomi :: fresh //! test line 255
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@39c6973e
+C declaration_order_070_main@39c6973e
 A run main.nomi
 E 0
 N 0
@@ -15830,7 +15830,7 @@ S end
 S
 S
 T
-C TestDeclarationOrderDoesNotChangeLowering@3abfacf9
+C declaration_order_071_main@3abfacf9
 A check main.nomi
 E 0
 N 0
@@ -16001,7 +16001,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@3ac1e886
+C declaration_order_072_main@3ac1e886
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -16141,7 +16141,7 @@ T ok main.nomi :: std functions bounded by Equatable take it
 T ok main.nomi :: a struct with no impl meets an Equatable bound
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@3b4ecb3b
+C declaration_order_073_main@3b4ecb3b
 A run main.nomi
 E 0
 N 0
@@ -16170,7 +16170,7 @@ T dbg line 2: Point{x: 3, y: 4} = Point{x: 3, y: 4}
 T dbg line 3: Status.Pending(7) = Pending(7)
 T dbg line 4: Email("a@b.com") = Email("a@b.com")
 T
-C TestDeclarationOrderDoesNotChangeLowering@3e88b4bd
+C declaration_order_074_lens_person_test@3e88b4bd
 A test --all --timeout 0 lens_person_test.nomi
 E 0
 N 6
@@ -16308,7 +16308,7 @@ T ok lens_person_test.nomi :: setCurrentStreet
 T ok lens_person_test.nomi :: bornStreet
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@3f5842d0
+C declaration_order_075_main@3f5842d0
 A check main.nomi
 E 0
 N 0
@@ -16355,7 +16355,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@401a3c56
+C declaration_order_076_main@401a3c56
 A test --all --timeout 0 main.nomi
 E 0
 N 7
@@ -16544,7 +16544,7 @@ T ok main.nomi :: a later element that would match is not delivered
 T ok main.nomi :: a source that ignores a stop is cut off where the consumer stopped
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@40d9a3d6
+C declaration_order_077_main@40d9a3d6
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -16906,7 +16906,7 @@ S
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@40e61a77
+C declaration_order_078_go_counting_test@40e61a77
 A test --all --timeout 0 go_counting_test.nomi
 E 0
 N 11
@@ -17115,7 +17115,7 @@ T ok go_counting_test.nomi :: territories (3 cases)
 T ok go_counting_test.nomi :: territory (8 cases)
 T test result: ok. 11 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@419412b1
+C declaration_order_079_main@419412b1
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -17183,7 +17183,7 @@ T         = 1.2
 T ok main.nomi :: a crab is small and quick
 T test result: FAILED. 1 passed, 2 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@4227a23e
+C declaration_order_080_main@4227a23e
 A run main.nomi
 E 0
 N 0
@@ -17211,7 +17211,7 @@ S
 T dbg line 4: b = Account{owner: "Ada", visits: 3, address: Address{street: "Main St", city: "Bath"}}
 T dbg line 5: Struct.update(b, {visits: old * 2}).visits = 6
 T
-C TestDeclarationOrderDoesNotChangeLowering@4322c6af
+C declaration_order_081_main@4322c6af
 A check main.nomi
 E 0
 N 0
@@ -17327,7 +17327,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@43417356
+C declaration_order_082_main@43417356
 A run main.nomi
 E 0
 N 0
@@ -17348,7 +17348,7 @@ S
 T dbg line 4: state = Expired
 T dbg line 5: Online = Online
 T
-C TestDeclarationOrderDoesNotChangeLowering@43819817
+C declaration_order_083_schedules_test@43819817
 A test --all --timeout 0 schedules_test.nomi
 E 0
 N 14
@@ -17901,7 +17901,7 @@ T ok schedules_test.nomi :: with missed: .Skip it enqueues nothing for missed ti
 T ok schedules_test.nomi :: a scheduler down across several ticks enqueues one job, for the latest
 T test result: ok. 14 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@44295da7
+C declaration_order_084_main@44295da7
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -18334,7 +18334,7 @@ S
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@44a01287
+C declaration_order_085_main@44a01287
 A check main.nomi
 E 0
 N 0
@@ -18387,7 +18387,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@44d76110
+C declaration_order_086_main@44d76110
 A run main.nomi
 E 0
 N 0
@@ -18418,7 +18418,7 @@ S   Unit
 S end
 S
 T
-C TestDeclarationOrderDoesNotChangeLowering@44fdd271
+C declaration_order_087_main@44fdd271
 A run main.nomi
 E 1
 N 0
@@ -18448,7 +18448,7 @@ T 10 |   ticker: Ticker = NoTicker{t: 7}
 T    |                    ^^^^^^^^
 T    = help: write an `impl Ticker for NoTicker` block with `fn tick(t: NoTicker) -> Int`
 T
-C TestDeclarationOrderDoesNotChangeLowering@44ff2332
+C declaration_order_088_main@44ff2332
 A run main.nomi
 E 0
 N 0
@@ -18479,7 +18479,7 @@ S
 T dbg line 7: home().zip = "00000"
 T dbg line 8: ada.address.city = "York"
 T
-C TestDeclarationOrderDoesNotChangeLowering@455bd306
+C declaration_order_089_main@455bd306
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -18742,7 +18742,7 @@ T ok main.nomi :: derive Equatable compares structs enums and distinct types str
 T ok main.nomi :: derive Debug renders structs enums and distinct types structurally
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@45cc5567
+C declaration_order_090_main@45cc5567
 A test --all --timeout 0 main.nomi
 E 0
 N 23
@@ -19354,7 +19354,7 @@ T ok main.nomi :: a fake answers each statement with the function it was given
 T ok main.nomi :: the fake records every statement and answers with no rows
 T test result: ok. 23 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@46044135
+C declaration_order_091_main@46044135
 A run main.nomi
 E 1
 N 0
@@ -19390,7 +19390,7 @@ T 13 |   dbg Struct.update(p, {address: {city: "NYC"}})
 T    |                                  ^
 T    = help: a brace without `..` is a whole new Address; to change only the fields written, write `{.., city: "NYC"}`
 T
-C TestDeclarationOrderDoesNotChangeLowering@466affd3
+C declaration_order_092_poker_test@466affd3
 A test --all --timeout 0 poker_test.nomi
 E 0
 N 38
@@ -19705,7 +19705,7 @@ T ok poker_test.nomi :: a hand with a card that is not a card is refused
 T ok poker_test.nomi :: best hands (37 cases)
 T test result: ok. 38 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@469b1d16
+C declaration_order_093_main@469b1d16
 A run main.nomi
 E 1
 N 0
@@ -19740,7 +19740,7 @@ T    |                    ^
 T    = help: `Wrapped<T>`'s `Render` impl requires `T: Display`
 T    = help: add `derive Display` to `Plain` or write an `impl Display for Plain` block
 T
-C TestDeclarationOrderDoesNotChangeLowering@46f8ba92
+C declaration_order_094_main@46f8ba92
 A run main.nomi
 E 0
 N 0
@@ -19787,7 +19787,7 @@ S
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C TestDeclarationOrderDoesNotChangeLowering@496008fb
+C declaration_order_095_main@496008fb
 A test --all --timeout 0 main.nomi
 E 0
 N 7
@@ -21076,7 +21076,7 @@ T ok main.nomi :: a narwhal pointing away does not fire, and turns toward its ta
 T ok main.nomi :: a narwhal pointing at its target fires
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@4979e61b
+C declaration_order_096_main@4979e61b
 A run main.nomi
 E 0
 N 0
@@ -21182,7 +21182,7 @@ S
 T 12
 T True
 T
-C TestDeclarationOrderDoesNotChangeLowering@4d0c7724
+C declaration_order_097_main@4d0c7724
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -21260,7 +21260,7 @@ T ok main.nomi :: a local type does not shadow a stdlib type's members
 T ok main.nomi :: a local type and a stdlib type may share a name
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@4d2d7c5a
+C declaration_order_098_main@4d2d7c5a
 A run main.nomi
 E 1
 N 0
@@ -21317,7 +21317,7 @@ T    |
 T 17 |   bad_imported = Obj{"k" => Json.Null}
 T    |                  ^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@503a191d
+C declaration_order_099_main@503a191d
 A run main.nomi
 E 1
 N 0
@@ -21345,7 +21345,7 @@ T 12 |   _ = DisplayBox.to_string(DisplayBox{value: Plain{tag: "a"}})
 T    |                           ^
 T    = help: add `derive Display` to `Plain` or write an `impl Display for Plain` block
 T
-C TestDeclarationOrderDoesNotChangeLowering@51da3b80
+C declaration_order_100_rest_api_test@51da3b80
 A test --all --timeout 0 rest_api_test.nomi
 E 0
 N 9
@@ -21595,7 +21595,7 @@ T ok rest_api_test.nomi :: user management / add user
 T ok rest_api_test.nomi :: user management / get single user
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@527434d0
+C declaration_order_101_main@527434d0
 A test --all --timeout 0 main.nomi
 E 0
 N 8
@@ -21712,7 +21712,7 @@ T ok main.nomi :: an empty literal takes its element type from the expected type
 T ok main.nomi :: each collection literal builds its named type
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@52d57ea9
+C declaration_order_102_main@52d57ea9
 A run main.nomi
 E 0
 N 0
@@ -21795,7 +21795,7 @@ T imports-app=the-real-root
 T own-local=helpers-own-app
 T own-decls=7:3
 T
-C TestDeclarationOrderDoesNotChangeLowering@539f44d7
+C declaration_order_103_waves@539f44d7
 A test --all --timeout 0 waves.nomi
 E 1
 N 5
@@ -22779,7 +22779,7 @@ T ok waves.nomi :: Wave.gap_at //! test lines 52-54
 T ok waves.nomi :: Wave.sharks_at //! test lines 65-66
 T test result: FAILED. 4 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@53fa1889
+C declaration_order_104_main@53fa1889
 A check main.nomi
 E 0
 N 0
@@ -22877,7 +22877,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@54c78633
+C declaration_order_105_main@54c78633
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -23703,7 +23703,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@54d2fd58
+C declaration_order_106_main@54d2fd58
 A check main.nomi
 E 0
 N 0
@@ -23775,7 +23775,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@5569d76a
+C declaration_order_107_main@5569d76a
 A check main.nomi
 E 0
 N 0
@@ -23807,7 +23807,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@56d6e1bd
+C declaration_order_108_shapes@56d6e1bd
 A check shapes.nomi
 E 0
 N 0
@@ -23878,7 +23878,7 @@ S
 S
 T ok shapes.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@58d425ed
+C declaration_order_109_main@58d425ed
 A check main.nomi
 E 0
 N 0
@@ -23913,7 +23913,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@59ae2154
+C declaration_order_110_main@59ae2154
 A run main.nomi
 E 1
 N 0
@@ -23954,7 +23954,7 @@ T    |
 T 14 |   _c2: Color = .Purple
 T    |                ^
 T
-C TestDeclarationOrderDoesNotChangeLowering@5b12e983
+C declaration_order_111_main@5b12e983
 A run main.nomi
 E 0
 N 0
@@ -24283,7 +24283,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C TestDeclarationOrderDoesNotChangeLowering@5b634586
+C declaration_order_112_main@5b634586
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -24388,7 +24388,7 @@ T       [far, other]
 T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@5b839dc0
+C declaration_order_113_main@5b839dc0
 A check main.nomi
 E 0
 N 0
@@ -24513,7 +24513,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@5baebc1b
+C declaration_order_114_main@5baebc1b
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -24620,7 +24620,7 @@ T ok main.nomi :: one element is both the least and the greatest
 T ok main.nomi :: Iter.min and Iter.max answer None for an empty source
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@5ce9c78a
+C declaration_order_115_tree_building_test@5ce9c78a
 A test --all --timeout 0 tree_building_test.nomi
 E 0
 N 16
@@ -24840,7 +24840,7 @@ T ok tree_building_test.nomi :: invalid records (9 cases)
 T ok tree_building_test.nomi :: build tree (7 cases)
 T test result: ok. 16 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@5cf59afb
+C declaration_order_116_main@5cf59afb
 A check main.nomi
 E 0
 N 0
@@ -24958,7 +24958,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@5d38abeb
+C declaration_order_117_bowling_test@5d38abeb
 A test --all --timeout 0 bowling_test.nomi
 E 0
 N 31
@@ -25226,7 +25226,7 @@ T ok bowling_test.nomi :: roll (10 cases)
 T ok bowling_test.nomi :: score (21 cases)
 T test result: ok. 31 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@5df7764f
+C declaration_order_118_wordy_test@5df7764f
 A test --all --timeout 0 wordy_test.nomi
 E 0
 N 28
@@ -25351,7 +25351,7 @@ T ok wordy_test.nomi :: division by zero
 T ok wordy_test.nomi :: answers word problems (27 cases)
 T test result: ok. 28 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@5ea64693
+C declaration_order_119_things@5ea64693
 A check things.nomi
 E 0
 N 0
@@ -25461,7 +25461,7 @@ S
 S
 T ok things.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@62116c47
+C declaration_order_120_main@62116c47
 A check main.nomi
 E 0
 N 0
@@ -25488,7 +25488,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@62695f9a
+C declaration_order_121_todos_test@62695f9a
 A test --all --timeout 0 todos_test.nomi
 E 0
 N 3
@@ -25572,7 +25572,7 @@ T ok todos_test.nomi :: the derived impls compare a decoded value
 T ok todos_test.nomi :: a test file decodes the type with the impl its file derives
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@63095bae
+C declaration_order_122_main@63095bae
 A check main.nomi
 E 0
 N 0
@@ -25651,7 +25651,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@63255511
+C declaration_order_123_main@63255511
 A check main.nomi
 E 0
 N 0
@@ -25681,7 +25681,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@63d46c8a
+C declaration_order_124_main@63d46c8a
 A run main.nomi
 E 1
 N 0
@@ -25732,7 +25732,7 @@ T closed the log
 T --- stderr ---
 T error: missing setting NOMI_BOOT_FAILURE_FIXTURE_PORT
 T
-C TestDeclarationOrderDoesNotChangeLowering@64d89156
+C declaration_order_125_main@64d89156
 A check main.nomi
 E 0
 N 0
@@ -25867,7 +25867,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@657af332
+C declaration_order_126_file_import_display_test@657af332
 A test --all --timeout 0 file_import_display_test.nomi
 E 0
 N 2
@@ -25961,7 +25961,7 @@ T ok file_import_display_test.nomi :: interpolation and Display reach the declar
 T ok file_import_display_test.nomi :: io.print renders a type another file declares, imported as a file
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@68eb0194
+C declaration_order_127_main@68eb0194
 A check main.nomi
 E 0
 N 0
@@ -26165,7 +26165,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@691ad5c9
+C declaration_order_128_main@691ad5c9
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -26315,7 +26315,7 @@ T ok main.nomi :: a String slot is one quoted value, whatever it holds
 T ok main.nomi :: Toml literal preserves source text
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@69420b1b
+C declaration_order_129_main@69420b1b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -26391,7 +26391,7 @@ S
 T ok main.nomi :: find_sequence //! test lines 39-40
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@69e1acc5
+C declaration_order_130_kindergarten_garden_test@69e1acc5
 A test --all --timeout 0 kindergarten_garden_test.nomi
 E 0
 N 18
@@ -26566,7 +26566,7 @@ T ok kindergarten_garden_test.nomi :: partial garden / plants (3 cases)
 T ok kindergarten_garden_test.nomi :: partial garden / multiple students for the same garden with three students (2 cases)
 T test result: ok. 18 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@6a520740
+C declaration_order_131_main@6a520740
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -26785,7 +26785,7 @@ T ok main.nomi :: Result, from a call's arguments
 T ok main.nomi :: Option and List
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@6a6d4067
+C declaration_order_132_main@6a6d4067
 A run main.nomi
 E 0
 N 0
@@ -26809,7 +26809,7 @@ S
 S
 T dbg line 3: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 T
-C TestDeclarationOrderDoesNotChangeLowering@6df19efb
+C declaration_order_133_main@6df19efb
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -27305,7 +27305,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@6f0f6101
+C declaration_order_134_main@6f0f6101
 A test --all --timeout 0 main.nomi
 E 0
 N 8
@@ -27432,7 +27432,7 @@ T ok main.nomi :: a tuple holding a Result renders the variant
 T ok main.nomi :: a tuple holding an Option renders the variant
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@6f1648b1
+C declaration_order_135_main@6f1648b1
 A run main.nomi
 E 0
 N 0
@@ -27465,7 +27465,7 @@ T dbg line 2: Direction.North = North
 T dbg line 5: c = Circle(3.0)
 T dbg line 8: r = Rectangle{width: 4.0, height: 5.0}
 T
-C TestDeclarationOrderDoesNotChangeLowering@6f7b7312
+C declaration_order_136_aliases@6f7b7312
 A check domain/aliases.nomi
 E 0
 N 0
@@ -27504,7 +27504,7 @@ S
 S
 T ok domain/aliases.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@70063986
+C declaration_order_137_main@70063986
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -27594,7 +27594,7 @@ T ok main.nomi :: a derived FromJson decodes a present field over its default
 T ok main.nomi :: a derived FromJson fills a missing field from its default
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@70b055ab
+C declaration_order_138_main@70b055ab
 A check main.nomi
 E 0
 N 0
@@ -27738,7 +27738,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@7151eddb
+C declaration_order_139_universal_debug_test@7151eddb
 A test --all --timeout 0 universal_debug_test.nomi
 E 0
 N 2
@@ -27816,7 +27816,7 @@ T ok universal_debug_test.nomi :: universal Debug works for opaque values generi
 T ok universal_debug_test.nomi :: universal Debug renders declared types structurally
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7161cdcf
+C declaration_order_140_main@7161cdcf
 A run main.nomi
 E 0
 N 0
@@ -28049,7 +28049,7 @@ S
 S
 T hello, Ada
 T
-C TestDeclarationOrderDoesNotChangeLowering@7183df96
+C declaration_order_141_main@7183df96
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -28171,7 +28171,7 @@ T ok main.nomi :: a struct holds itself through an Option
 T ok main.nomi :: a struct holds itself through a List
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@71fba394
+C declaration_order_142_main@71fba394
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -29065,7 +29065,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@74a6eacf
+C declaration_order_143_main@74a6eacf
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -29288,7 +29288,7 @@ T ok main.nomi :: one program instantiates the function at several types
 T ok main.nomi :: a required function dispatches at the call's type argument
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@74fc6f5d
+C declaration_order_144_main@74fc6f5d
 A check main.nomi
 E 0
 N 0
@@ -29400,7 +29400,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@75260f9a
+C declaration_order_145_main@75260f9a
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -29530,7 +29530,7 @@ S
 T ok main.nomi :: comments are accepted around declarations and expressions
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@766aa4c7
+C declaration_order_146_main@766aa4c7
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -29594,7 +29594,7 @@ T       count_left(crabs)
 T         = 3
 T test result: FAILED. 1 passed, 2 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@76a68e46
+C declaration_order_147_main@76a68e46
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -29668,7 +29668,7 @@ T ok main.nomi :: a tie returns the first argument
 T ok main.nomi :: a derived Comparable has min, max and clamp
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@783cb044
+C declaration_order_148_main@783cb044
 A check main.nomi
 E 0
 N 0
@@ -29701,7 +29701,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@797e13a9
+C declaration_order_149_main@797e13a9
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -29787,7 +29787,7 @@ T ok main.nomi :: JSON derives encode and decode structs with options
 T ok main.nomi :: JSON interface decodes primitive values through explicit targets
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7a63073c
+C declaration_order_150_main@7a63073c
 A check main.nomi
 E 0
 N 0
@@ -29810,7 +29810,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@7aa7f6b7
+C declaration_order_151_main@7aa7f6b7
 A run main.nomi
 E 0
 N 0
@@ -29848,7 +29848,7 @@ S
 T inner
 T base
 T
-C TestDeclarationOrderDoesNotChangeLowering@7b64b8b5
+C declaration_order_152_main@7b64b8b5
 A run main.nomi
 E 1
 N 0
@@ -29894,7 +29894,7 @@ T 30 |   _ = Chooser.choose(ChoiceBox{item: "ignored"}, Plain{tag: "a"}, Plain{t
 T    |       ^^^^^^^
 T    = help: add `derive Comparable` to `Plain` or write an `impl Comparable for Plain` block with `fn compare(a: Plain, b: Plain) -> Ordering`
 T
-C TestDeclarationOrderDoesNotChangeLowering@7beb3295
+C declaration_order_153_main@7beb3295
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -30902,7 +30902,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7ca30fb6
+C declaration_order_154_piecing_it_together@7ca30fb6
 A test --all --timeout 0 piecing_it_together.nomi
 E 0
 N 1
@@ -31185,7 +31185,7 @@ S
 T ok piecing_it_together.nomi :: jigsaw_data //! test lines 123-124
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7cff7510
+C declaration_order_155_main@7cff7510
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -31275,7 +31275,7 @@ T ok main.nomi :: an annotated scrutinee agrees with an inferred one
 T ok main.nomi :: a nested instantiation keeps its own type argument through an inferred scrutinee
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7db93c4f
+C declaration_order_156_main@7db93c4f
 A check main.nomi
 E 0
 N 0
@@ -31302,7 +31302,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@7e2401f8
+C declaration_order_157_target_typed_test@7e2401f8
 A test --all --timeout 0 target_typed_test.nomi
 E 0
 N 7
@@ -31431,7 +31431,7 @@ T ok target_typed_test.nomi :: a brace literal builds a struct field, an argumen
 T ok target_typed_test.nomi :: a brace literal builds the annotated struct
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@7ec41687
+C declaration_order_158_main@7ec41687
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -31568,7 +31568,7 @@ T ok main.nomi :: distinct sub-patterns in variants
 T ok main.nomi :: tuple distinct sub-patterns
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8022e1f5
+C declaration_order_159_tournament_test@8022e1f5
 A test --all --timeout 0 tournament_test.nomi
 E 0
 N 13
@@ -31880,7 +31880,7 @@ T ok tournament_test.nomi :: a win is three points, a loss is zero points
 T ok tournament_test.nomi :: just the header if no input
 T test result: ok. 13 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@812e5248
+C declaration_order_160_swift_scheduling_test@812e5248
 A test --all --timeout 0 swift_scheduling_test.nomi
 E 0
 N 23
@@ -32168,7 +32168,7 @@ T ok swift_scheduling_test.nomi :: descriptions that name no delivery date (6 ca
 T ok swift_scheduling_test.nomi :: delivery date (17 cases)
 T test result: ok. 23 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@81bbd8d4
+C declaration_order_161_fundraising@81bbd8d4
 A check domain/fundraising.nomi
 E 0
 N 0
@@ -32218,7 +32218,7 @@ S
 S
 T ok domain/fundraising.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@823fa3b6
+C declaration_order_162_main@823fa3b6
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -32410,7 +32410,7 @@ T ok main.nomi :: a vector pattern's rest is the elements between its heads and 
 T ok main.nomi :: a vector pattern takes a vector apart from either end
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@85136c2d
+C declaration_order_163_zebra_puzzle_test@85136c2d
 A test --all --timeout 0 zebra_puzzle_test.nomi
 E 0
 N 2
@@ -32574,7 +32574,7 @@ T ok zebra_puzzle_test.nomi :: resident who owns zebra
 T ok zebra_puzzle_test.nomi :: resident who drinks water
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@85a01061
+C declaration_order_164_main@85a01061
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -32783,7 +32783,7 @@ T ok main.nomi :: existential interface values dispatch by runtime type
 T ok main.nomi :: interface-qualified dispatch works for structs distinct functions and enums
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@85f28557
+C declaration_order_165_boxed_existentials_test@85f28557
 A test --all --timeout 0 boxed_existentials_test.nomi
 E 0
 N 5
@@ -33002,7 +33002,7 @@ T ok boxed_existentials_test.nomi :: a parameter, a result, a list element, a fi
 T ok boxed_existentials_test.nomi :: each container held as the interface dispatches to its instance's impl
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@86974a17
+C declaration_order_166_main@86974a17
 A test --all --timeout 0 main.nomi
 E 0
 N 8
@@ -33131,7 +33131,7 @@ T ok main.nomi :: an update patch admits a concrete implementer at an interface 
 T ok main.nomi :: a struct literal admits a concrete implementer at an interface field
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8697b41c
+C declaration_order_167_main@8697b41c
 A run main.nomi
 E 0
 N 0
@@ -33156,7 +33156,7 @@ S
 S
 T dbg line 2: Day(3) + Days(4) = Day(7)
 T
-C TestDeclarationOrderDoesNotChangeLowering@877498c3
+C declaration_order_168_main@877498c3
 A check main.nomi
 E 0
 N 0
@@ -33209,7 +33209,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@89331dab
+C declaration_order_169_main@89331dab
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -33403,7 +33403,7 @@ S
 T ok main.nomi :: jigsaw_data //! test lines 123-124
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8b11c1b2
+C declaration_order_170_main@8b11c1b2
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -33534,7 +33534,7 @@ T ok main.nomi :: Result.collect returns the first Err
 T ok main.nomi :: Result.collect keeps every Ok value in order
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8b7ad1b2
+C declaration_order_171_constrained_sort_test@8b7ad1b2
 A test --all --timeout 0 constrained_sort_test.nomi
 E 0
 N 2
@@ -33632,7 +33632,7 @@ T ok constrained_sort_test.nomi :: sort_by records Comparable demands for import
 T ok constrained_sort_test.nomi :: sort records Comparable demands for imported element impls
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8b9e56a4
+C declaration_order_172_main@8b9e56a4
 A run main.nomi
 E 1
 N 0
@@ -33683,7 +33683,7 @@ T    |
 T 30 |   n = try low()
 T    |       ^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@8dbba6cc
+C declaration_order_173_main@8dbba6cc
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -33752,7 +33752,7 @@ T ok main.nomi :: interface-bound aliases name reusable bound conjunctions
 T ok main.nomi :: interface bounds constrain generic functions
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8e0ad9e0
+C declaration_order_174_main@8e0ad9e0
 A test --all --timeout 0 main.nomi
 E 0
 N 9
@@ -33885,7 +33885,7 @@ T ok main.nomi :: a list pattern over lists of any element
 T ok main.nomi :: Unit in a Vector, an Iter and a zip
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8e0cb35b
+C declaration_order_175_main@8e0cb35b
 A check main.nomi
 E 0
 N 0
@@ -34007,7 +34007,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@8e542411
+C declaration_order_176_reexport_order_test@8e542411
 A test --all --timeout 0 reexport_order_test.nomi
 E 0
 N 2
@@ -34070,7 +34070,7 @@ T ok reexport_order_test.nomi :: a re-export of a re-export is the same enum
 T ok reexport_order_test.nomi :: a struct field typed with a re-exported enum
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8ee4c272
+C declaration_order_177_main@8ee4c272
 A run main.nomi
 E 0
 N 0
@@ -34111,7 +34111,7 @@ S
 T Rex says woof
 T Whiskers says meow
 T
-C TestDeclarationOrderDoesNotChangeLowering@8f37b437
+C declaration_order_178_inline_annotations_test@8f37b437
 A test --all --timeout 0 inline_annotations_test.nomi
 E 0
 N 7
@@ -34228,7 +34228,7 @@ T ok inline_annotations_test.nomi :: annotations drive otherwise-unconstrained g
 T ok inline_annotations_test.nomi :: concrete annotations assert the inferred type
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@8f7f8641
+C declaration_order_179_main@8f7f8641
 A check main.nomi
 E 0
 N 0
@@ -34324,7 +34324,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@916166ea
+C declaration_order_180_main@916166ea
 A run main.nomi
 E 1
 N 0
@@ -34351,7 +34351,7 @@ T   |
 T 7 |     dbg days_value(Civil.Days(3)) // 3
 T   |                          ^^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@91b324ec
+C declaration_order_181_main@91b324ec
 A run main.nomi
 E 0
 N 0
@@ -34385,7 +34385,7 @@ T dbg line 8: Path[3, 1, 4] = Path(Vector[3, 1, 4])
 T dbg line 9: Scores{"ada" => 3} = Scores({"ada" => 3})
 T dbg line 12: home = Path(Vector[0, 0])
 T
-C TestDeclarationOrderDoesNotChangeLowering@92e1551c
+C declaration_order_182_main@92e1551c
 A check main.nomi
 E 0
 N 0
@@ -34544,7 +34544,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@936ed3fb
+C declaration_order_183_std_interface_boxes_test@936ed3fb
 A test --all --timeout 0 std_interface_boxes_test.nomi
 E 0
 N 4
@@ -34731,7 +34731,7 @@ T ok std_interface_boxes_test.nomi :: a container held as Display renders and co
 T ok std_interface_boxes_test.nomi :: empty lists of different element types held as Display are unequal
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@941799c6
+C declaration_order_184_main@941799c6
 A check main.nomi
 E 0
 N 0
@@ -34758,7 +34758,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@94bb768c
+C declaration_order_185_word_search_test@94bb768c
 A test --all --timeout 0 word_search_test.nomi
 E 0
 N 24
@@ -35095,7 +35095,7 @@ S
 T ok word_search_test.nomi :: search (24 cases)
 T test result: ok. 24 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@955ee8e2
+C declaration_order_186_main@955ee8e2
 A run main.nomi
 E 0
 N 0
@@ -35125,7 +35125,7 @@ T dbg line 7: id = Id(42)
 T dbg line 11: n = 42
 T dbg line 13: raw(id) = 42
 T
-C TestDeclarationOrderDoesNotChangeLowering@95bd91c3
+C declaration_order_187_structs_test@95bd91c3
 A test --all --timeout 0 structs_test.nomi
 E 0
 N 8
@@ -35293,7 +35293,7 @@ T ok structs_test.nomi :: struct update preserves omitted fields
 T ok structs_test.nomi :: struct literals expose named fields
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@962abe89
+C declaration_order_188_existential_bounds_test@962abe89
 A test --all --timeout 0 existential_bounds_test.nomi
 E 0
 N 5
@@ -35554,7 +35554,7 @@ T ok existential_bounds_test.nomi :: a generic function bounded by Equatable tak
 T ok existential_bounds_test.nomi :: List.contains and Iter.contains find a value by its own equality
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9668cd5c
+C declaration_order_189_server_test@9668cd5c
 A test --all --timeout 0 server_test.nomi
 E 0
 N 5
@@ -35717,7 +35717,7 @@ T   closed the files store
 T ok server_test.nomi :: a boot that fails returns its Err
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9691ab8d
+C declaration_order_190_main@9691ab8d
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -35812,7 +35812,7 @@ T ok main.nomi :: enum tuple payloads match and bind their contents
 T ok main.nomi :: enum variants construct and compare by value
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@970ef209
+C declaration_order_191_main@970ef209
 A check main.nomi
 E 0
 N 0
@@ -35834,7 +35834,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@9739fb5e
+C declaration_order_192_main@9739fb5e
 A check main.nomi
 E 0
 N 0
@@ -35918,7 +35918,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@97667516
+C declaration_order_193_cross_file_derives_test@97667516
 A test --all --timeout 0 cross_file_derives_test.nomi
 E 0
 N 6
@@ -36162,7 +36162,7 @@ T ok cross_file_derives_test.nomi :: a derived Hashable hashes another file's ty
 T ok cross_file_derives_test.nomi :: a derived Equatable compares another file's types
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9975894e
+C declaration_order_194_save_the_cow_test@9975894e
 A test --all --timeout 0 save_the_cow_test.nomi
 E 0
 N 10
@@ -36336,7 +36336,7 @@ T ok save_the_cow_test.nomi :: guessing after the game is over (2 cases)
 T ok save_the_cow_test.nomi :: guess (8 cases)
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9aa43fc4
+C declaration_order_195_main@9aa43fc4
 A check main.nomi
 E 0
 N 0
@@ -36367,7 +36367,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@9b49e141
+C declaration_order_196_main@9b49e141
 A test --all --timeout 0 main.nomi
 E 1
 N 23
@@ -36852,7 +36852,7 @@ T ok main.nomi :: a brace without `..` replaces the field whole
 T ok main.nomi :: a `..` literal at a struct field changes only the fields it writes
 T test result: FAILED. 22 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9c56112d
+C declaration_order_197_main@9c56112d
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -36910,7 +36910,7 @@ T ok main.nomi :: a tuple holding a Range compares the Range by its bounds
 T ok main.nomi :: a tuple holding a marker compares by its other parts
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9c9a377b
+C declaration_order_198_cross_file_enum_cycle_test@9c9a377b
 A test --all --timeout 0 cross_file_enum_cycle_test.nomi
 E 0
 N 2
@@ -36971,7 +36971,7 @@ T ok cross_file_enum_cycle_test.nomi :: a variant holding a struct that holds th
 T ok cross_file_enum_cycle_test.nomi :: a payload-free variant
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9db249d5
+C declaration_order_199_satellite_test@9db249d5
 A test --all --timeout 0 satellite_test.nomi
 E 0
 N 9
@@ -37141,7 +37141,7 @@ T ok satellite_test.nomi :: rejects traversals of no tree (3 cases)
 T ok satellite_test.nomi :: rebuilds the tree (6 cases)
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9ddf2bf2
+C declaration_order_200_main@9ddf2bf2
 A run main.nomi
 E 0
 N 0
@@ -37181,7 +37181,7 @@ T dbg line 5: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{p
 T dbg line 6: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
 T dbg line 7: Bonus.applied(.Star, start).points = 10
 T
-C TestDeclarationOrderDoesNotChangeLowering@9eabddf2
+C declaration_order_201_matrix_test@9eabddf2
 A test --all --timeout 0 matrix_test.nomi
 E 0
 N 10
@@ -37304,7 +37304,7 @@ T ok matrix_test.nomi :: columns (4 cases)
 T ok matrix_test.nomi :: rows (4 cases)
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9f27eceb
+C declaration_order_202_opaque_types_test@9f27eceb
 A test --all --timeout 0 opaque_types_test.nomi
 E 0
 N 3
@@ -37538,7 +37538,7 @@ T ok opaque_types_test.nomi :: opaque structs expose exported constructors updat
 T ok opaque_types_test.nomi :: opaque distinct types expose smart constructors and accessors
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@9f7d952e
+C declaration_order_203_main@9f7d952e
 A check main.nomi
 E 0
 N 0
@@ -37569,7 +37569,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@9fc41753
+C declaration_order_204_default_type_arguments_test@9fc41753
 A test --all --timeout 0 default_type_arguments_test.nomi
 E 0
 N 4
@@ -37676,7 +37676,7 @@ T ok default_type_arguments_test.nomi :: a bare Route is a Route<Unit>
 T ok default_type_arguments_test.nomi :: a left-out type argument takes its default
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a1b599d5
+C declaration_order_205_main@a1b599d5
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -37786,7 +37786,7 @@ T         = -1.5
 T ok main.nomi :: at the right wall it turns back
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a2537173
+C declaration_order_206_main@a2537173
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -37846,7 +37846,7 @@ S
 T ok main.nomi :: types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a34f03b2
+C declaration_order_207_simple_linked_list_test@a34f03b2
 A test --all --timeout 0 simple_linked_list_test.nomi
 E 0
 N 24
@@ -38062,7 +38062,7 @@ T ok simple_linked_list_test.nomi :: pop (5 cases)
 T ok simple_linked_list_test.nomi :: count (3 cases)
 T test result: ok. 24 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a3ceb992
+C declaration_order_208_main@a3ceb992
 A run main.nomi
 E 0
 N 0
@@ -38096,7 +38096,7 @@ T dbg line 18: Email.option_from("nope") = None
 T dbg line 19: UserId(5) = UserId(5)
 T dbg line 20: UserId.option_from(0) = None
 T
-C TestDeclarationOrderDoesNotChangeLowering@a3f20585
+C declaration_order_209_main@a3f20585
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -38205,7 +38205,7 @@ T ok main.nomi :: a big value that comes back into range is an ordinary Int agai
 T ok main.nomi :: int arithmetic is exact past 64 bits
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a4ab0ea3
+C declaration_order_210_main@a4ab0ea3
 A check main.nomi
 E 0
 N 0
@@ -38285,7 +38285,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@a4ce1a67
+C declaration_order_211_main@a4ce1a67
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -38346,7 +38346,7 @@ T         = Err(NoSuchSetting("anchor"))
 T ok main.nomi :: a line changes its price
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a4d9ede8
+C declaration_order_212_forth_test@a4d9ede8
 A test --all --timeout 0 forth_test.nomi
 E 0
 N 55
@@ -38685,7 +38685,7 @@ T ok forth_test.nomi :: addition (4 cases)
 T ok forth_test.nomi :: parsing and numbers (2 cases)
 T test result: ok. 55 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a51e6b6e
+C declaration_order_213_debug_error@a51e6b6e
 A run debug_error.nomi
 E 1
 N 0
@@ -38757,7 +38757,7 @@ T boot cleanup
 T --- stderr ---
 T error: TooLong(3)
 T
-C TestDeclarationOrderDoesNotChangeLowering@a58def42
+C declaration_order_214_main@a58def42
 A check main.nomi
 E 0
 N 0
@@ -38849,7 +38849,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@a7746ec5
+C declaration_order_215_impls@a7746ec5
 A check impls.nomi
 E 0
 N 0
@@ -38889,7 +38889,7 @@ S
 S
 T ok impls.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@a806b786
+C declaration_order_216_typed_literals_test@a806b786
 A test --all --timeout 0 typed_literals_test.nomi
 E 0
 N 7
@@ -39169,7 +39169,7 @@ T ok typed_literals_test.nomi :: compiler checks plain source strings
 T ok typed_literals_test.nomi :: Fragment variants can be constructed and matched directly
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a80ad1cc
+C declaration_order_217_main@a80ad1cc
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -39940,7 +39940,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a9830576
+C declaration_order_218_main@a9830576
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -42018,7 +42018,7 @@ T ok main.nomi :: risen //! test lines 127-129
 T ok main.nomi :: fresh //! test line 255
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@a9b9f40b
+C declaration_order_219_main@a9b9f40b
 A run main.nomi
 E 0
 N 0
@@ -42053,7 +42053,7 @@ S
 S
 T dbg line 15: Iter.map(shapes, total) |> Iter.to_list() = [3.0, 0.0]
 T
-C TestDeclarationOrderDoesNotChangeLowering@a9c5c391
+C declaration_order_220_imported_typealias_test@a9c5c391
 A test --all --timeout 0 imported_typealias_test.nomi
 E 0
 N 2
@@ -42125,7 +42125,7 @@ T ok imported_typealias_test.nomi :: an enum payload typed with an imported type
 T ok imported_typealias_test.nomi :: a struct field typed with an imported typealias takes a bare variant
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@aa1c1865
+C declaration_order_221_main@aa1c1865
 A run main.nomi
 E 1
 N 0
@@ -42184,7 +42184,7 @@ T    |
 T 30 |   _x = Box.holds?(Box{n: 1}, .Red)
 T    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@ac4c0316
+C declaration_order_222_resistor_color_tolerance_test@ac4c0316
 A test --all --timeout 0 resistor_color_tolerance_test.nomi
 E 0
 N 22
@@ -42427,7 +42427,7 @@ T ok resistor_color_tolerance_test.nomi :: labels read as the description writes
 T ok resistor_color_tolerance_test.nomi :: label decoder (12 cases)
 T test result: ok. 22 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ac8a7ae8
+C declaration_order_223_main@ac8a7ae8
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -42505,7 +42505,7 @@ T ok main.nomi :: a generic distinct over a list, a map and a function
 T ok main.nomi :: a generic distinct takes its type argument from what it wraps
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ac9df96b
+C declaration_order_224_zkinds@ac9df96b
 A check domain/zkinds.nomi
 E 0
 N 0
@@ -42544,7 +42544,7 @@ S
 S
 T ok domain/zkinds.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@acb18753
+C declaration_order_225_main@acb18753
 A check main.nomi
 E 0
 N 0
@@ -42636,7 +42636,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@ace0944e
+C declaration_order_226_interface_defaults_test@ace0944e
 A test --all --timeout 0 interface_defaults_test.nomi
 E 0
 N 13
@@ -43076,7 +43076,7 @@ T ok interface_defaults_test.nomi :: type-qualified dispatch reaches inherited d
 T ok interface_defaults_test.nomi :: interface default functions can have default parameters
 T test result: ok. 13 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ad9d9cda
+C declaration_order_227_main@ad9d9cda
 A test --all --timeout 0 main.nomi
 E 0
 N 11
@@ -43264,7 +43264,7 @@ T ok main.nomi :: an or pattern goes in parentheses
 T ok main.nomi :: is tests a variant and its payload
 T test result: ok. 11 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@adf027f3
+C declaration_order_228_effects@adf027f3
 A check effects.nomi
 E 0
 N 0
@@ -43509,7 +43509,7 @@ S
 S
 T ok effects.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@ae4a7a1d
+C declaration_order_229_main@ae4a7a1d
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -43884,7 +43884,7 @@ S
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@b0a98011
+C declaration_order_230_main@b0a98011
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -43973,7 +43973,7 @@ T ok main.nomi :: predicate-named functions and bindings stay callable
 T ok main.nomi :: field-access chains resolve through structs and generics
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@b0fb0e4c
+C declaration_order_231_main@b0fb0e4c
 A run main.nomi
 E 0
 N 0
@@ -44046,7 +44046,7 @@ T on error
 T plain
 T Err("failed")
 T
-C TestDeclarationOrderDoesNotChangeLowering@b352f4ca
+C declaration_order_232_main@b352f4ca
 A run main.nomi
 E 0
 N 0
@@ -44098,7 +44098,7 @@ S
 T 250 g
 T hidden
 T
-C TestDeclarationOrderDoesNotChangeLowering@b65c5485
+C declaration_order_233_main@b65c5485
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -44349,7 +44349,7 @@ S
 T ok main.nomi :: file store pattern saves reloads and deletes tasks
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@b85082dd
+C declaration_order_234_main@b85082dd
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -44395,7 +44395,7 @@ T ok main.nomi :: a Set of structs inspects each member through its Debug
 T ok main.nomi :: a Set of enum values inspects each member through its Debug
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@bb98624f
+C declaration_order_235_linked_list_test@bb98624f
 A test --all --timeout 0 linked_list_test.nomi
 E 0
 N 20
@@ -44636,7 +44636,7 @@ T ok linked_list_test.nomi :: pop and shift on an empty list find nothing
 T ok linked_list_test.nomi :: linked list (19 cases)
 T test result: ok. 20 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@bc0c7cfb
+C declaration_order_236_main@bc0c7cfb
 A test --all --timeout 0 main.nomi
 E 0
 N 8
@@ -44812,7 +44812,7 @@ T ok main.nomi :: a struct field and an alias hold a conjunction
 T ok main.nomi :: a list holds values of two types through both interfaces
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@bc8eb760
+C declaration_order_237_protocols@bc8eb760
 A check protocols.nomi
 E 0
 N 0
@@ -44922,7 +44922,7 @@ S
 S
 T ok protocols.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@bcc0d8d1
+C declaration_order_238_fundraising@bcc0d8d1
 A check domain/fundraising.nomi
 E 0
 N 0
@@ -44961,7 +44961,7 @@ S
 S
 T ok domain/fundraising.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@bcf59f98
+C declaration_order_239_main@bcf59f98
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -45067,7 +45067,7 @@ T ok main.nomi :: the operator and the by-name call agree on a distinct
 T ok main.nomi :: a hand-written Equatable on a distinct answers ==
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@bd527524
+C declaration_order_240_variant_resolution_test@bd527524
 A test --all --timeout 0 variant_resolution_test.nomi
 E 0
 N 5
@@ -45436,7 +45436,7 @@ T ok variant_resolution_test.nomi :: dot-leading variants resolve from contextua
 T ok variant_resolution_test.nomi :: bare variants resolve in pattern position and owner selector imports
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@bd97b16c
+C declaration_order_241_zkinds@bd97b16c
 A check domain/zkinds.nomi
 E 0
 N 0
@@ -45475,7 +45475,7 @@ S
 S
 T ok domain/zkinds.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@be079a19
+C declaration_order_242_main@be079a19
 A run main.nomi
 E 0
 N 0
@@ -45556,7 +45556,7 @@ S
 T dbg line 51: read("door") = Some(Device{name: "Back door", readings: 1})
 T dbg line 54: read("lamp") = None
 T
-C TestDeclarationOrderDoesNotChangeLowering@be11e8ee
+C declaration_order_243_variants_test@be11e8ee
 A test --all --timeout 0 variants_test.nomi
 E 0
 N 5
@@ -45633,7 +45633,7 @@ T ok variants_test.nomi :: an enum declared in another file lists its variants
 T ok variants_test.nomi :: variants lists every variant in declaration order
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@beee0f2a
+C declaration_order_244_main@beee0f2a
 A check main.nomi
 E 0
 N 0
@@ -45774,7 +45774,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@bfbbb4fb
+C declaration_order_245_field_types_from_defaults_test@bfbbb4fb
 A test --all --timeout 0 field_types_from_defaults_test.nomi
 E 0
 N 4
@@ -45885,7 +45885,7 @@ T ok field_types_from_defaults_test.nomi :: a record variant's field takes its d
 T ok field_types_from_defaults_test.nomi :: a field takes its default's type
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@c0349894
+C declaration_order_246_ast@c0349894
 A check ast.nomi
 E 0
 N 0
@@ -45918,7 +45918,7 @@ S
 S
 T ok ast.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@c16093ac
+C declaration_order_247_main@c16093ac
 A check main.nomi
 E 0
 N 0
@@ -45977,7 +45977,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@c16b1d91
+C declaration_order_248_main@c16b1d91
 A run main.nomi
 E 0
 N 0
@@ -46010,7 +46010,7 @@ S
 S
 T dbg line 13: describe(Circle{radius: 1.0}) = 3.14
 T
-C TestDeclarationOrderDoesNotChangeLowering@c290b3fe
+C declaration_order_249_main@c290b3fe
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -47877,7 +47877,7 @@ T ok main.nomi :: risen //! test lines 125-127
 T ok main.nomi :: fresh //! test line 253
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@c356c18f
+C declaration_order_250_main@c356c18f
 A run main.nomi
 E 0
 N 0
@@ -47928,7 +47928,7 @@ T dbg line 6: Kelvin.option_from(Celsius(20.0)) = Some(Kelvin(293.15))
 T dbg line 7: Kelvin.option_from(-1.0) = None
 T dbg line 9: day = Some(Tuesday)
 T
-C TestDeclarationOrderDoesNotChangeLowering@c8249cd7
+C declaration_order_251_main@c8249cd7
 A check main.nomi
 E 0
 N 0
@@ -47996,7 +47996,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@c8bf4066
+C declaration_order_252_queen_attack_test@c8bf4066
 A test --all --timeout 0 queen_attack_test.nomi
 E 0
 N 13
@@ -48091,7 +48091,7 @@ T ok queen_attack_test.nomi :: Test creation of Queens with valid and invalid po
 T ok queen_attack_test.nomi :: Test creation of Queens with valid and invalid positions / invalid positions (4 cases)
 T test result: ok. 13 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ca0b314b
+C declaration_order_253_main@ca0b314b
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -48161,7 +48161,7 @@ S
 T ok main.nomi :: branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cb5a84c3
+C declaration_order_254_main@cb5a84c3
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -48354,7 +48354,7 @@ T ok main.nomi :: arms over the value that did not match
 T ok main.nomi :: a block that leaves
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cbbdcb8b
+C declaration_order_255_main@cbbdcb8b
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -48618,7 +48618,7 @@ T ok main.nomi :: enum case expressions cover variants and nested payloads
 T ok main.nomi :: case expressions can match conditions values and guards
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cd3b3fbd
+C declaration_order_256_main@cd3b3fbd
 A check main.nomi
 E 0
 N 0
@@ -48725,7 +48725,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@cd7affcf
+C declaration_order_257_camicia_test@cd7affcf
 A test --all --timeout 0 camicia_test.nomi
 E 0
 N 28
@@ -49065,7 +49065,7 @@ S
 T ok camicia_test.nomi :: simulate game (28 cases)
 T test result: ok. 28 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cea7b0be
+C declaration_order_258_main@cea7b0be
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -49198,7 +49198,7 @@ T ok main.nomi :: a tuple held in a variable enters as a literal does
 T ok main.nomi :: a list of tuples mixes plain, Result and lambda handlers
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cf0e94d1
+C declaration_order_259_sgf_parsing_test@cf0e94d1
 A test --all --timeout 0 sgf_parsing_test.nomi
 E 0
 N 28
@@ -49522,7 +49522,7 @@ T ok sgf_parsing_test.nomi :: malformed trees (5 cases)
 T ok sgf_parsing_test.nomi :: parse (23 cases)
 T test result: ok. 28 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@cf9c4886
+C declaration_order_260_main@cf9c4886
 A run main.nomi
 E 1
 N 0
@@ -49550,7 +49550,7 @@ T    |
 T 13 |   dbg {..ada, address: {.., zip: "10001"}}
 T    |                             ^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@d163d78f
+C declaration_order_261_main@d163d78f
 A run main.nomi
 E 0
 N 0
@@ -49619,7 +49619,7 @@ T second: Ok(True)
 T third: Ok(False)
 T after a refill: Ok(True)
 T
-C TestDeclarationOrderDoesNotChangeLowering@d2184e47
+C declaration_order_262_main@d2184e47
 A check main.nomi
 E 0
 N 0
@@ -49753,7 +49753,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@d24dc8c3
+C declaration_order_263_robot_simulator_test@d24dc8c3
 A test --all --timeout 0 robot_simulator_test.nomi
 E 0
 N 18
@@ -49989,7 +49989,7 @@ T ok robot_simulator_test.nomi :: Create robot / at origin facing north
 T ok robot_simulator_test.nomi :: Create robot / at negative position facing south
 T test result: ok. 18 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d29f6f8a
+C declaration_order_264_main@d29f6f8a
 A run main.nomi
 E 0
 N 0
@@ -50014,7 +50014,7 @@ S
 S
 T dbg line 4: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C TestDeclarationOrderDoesNotChangeLowering@d3223a0a
+C declaration_order_265_resistor_color_trio_test@d3223a0a
 A test --all --timeout 0 resistor_color_trio_test.nomi
 E 0
 N 11
@@ -50122,7 +50122,7 @@ T ok resistor_color_trio_test.nomi :: fewer than three bands have no label
 T ok resistor_color_trio_test.nomi :: label (10 cases)
 T test result: ok. 11 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d3e4d46e
+C declaration_order_266_defaults_through_the_type_test@d3e4d46e
 A test --all --timeout 0 defaults_through_the_type_test.nomi
 E 0
 N 3
@@ -50218,7 +50218,7 @@ T ok defaults_through_the_type_test.nomi :: a distinct type reaches a default an
 T ok defaults_through_the_type_test.nomi :: a struct reaches its inherited defaults
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d4a21207
+C declaration_order_267_dispatched_generic_cross_file_test@d4a21207
 A test --all --timeout 0 dispatched_generic_cross_file_test.nomi
 E 0
 N 1
@@ -50286,7 +50286,7 @@ S
 T ok dispatched_generic_cross_file_test.nomi :: a dispatched call reaches each file's instance
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d4d7f83f
+C declaration_order_268_main@d4d7f83f
 A run main.nomi
 E 0
 N 0
@@ -50358,7 +50358,7 @@ T on error
 T plain
 T Err("failed")
 T
-C TestDeclarationOrderDoesNotChangeLowering@d528a3cf
+C declaration_order_269_main@d528a3cf
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -50414,7 +50414,7 @@ T ok main.nomi :: the empty statics sit where the spec puts them
 T ok main.nomi :: fragments alternate, with empty statics kept
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d581d21f
+C declaration_order_270_main@d581d21f
 A run main.nomi
 E 0
 N 0
@@ -50447,7 +50447,7 @@ S
 S
 T dbg line 5: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
-C TestDeclarationOrderDoesNotChangeLowering@d59861f7
+C declaration_order_271_main@d59861f7
 A run main.nomi
 E 1
 N 0
@@ -50475,7 +50475,7 @@ T    |
 T 13 |   dbg {..ada, address: {.., city: 10001}}
 T    |                                   ^^^^^
 T
-C TestDeclarationOrderDoesNotChangeLowering@d6c310f0
+C declaration_order_272_dot_dsl_test@d6c310f0
 A test --all --timeout 0 dot_dsl_test.nomi
 E 0
 N 19
@@ -50911,7 +50911,7 @@ T ok dot_dsl_test.nomi :: parse errors (10 cases)
 T ok dot_dsl_test.nomi :: parse (9 cases)
 T test result: ok. 19 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d6d4ee5f
+C declaration_order_273_main@d6d4ee5f
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -51245,7 +51245,7 @@ S
 T ok main.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d74e9536
+C declaration_order_274_main@d74e9536
 A check main.nomi
 E 0
 N 0
@@ -51313,7 +51313,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@d80d6321
+C declaration_order_275_shared@d80d6321
 A run shared.nomi
 E 0
 N 0
@@ -51486,7 +51486,7 @@ S
 S
 T flushed, total 3
 T
-C TestDeclarationOrderDoesNotChangeLowering@d88ff76f
+C declaration_order_276_main@d88ff76f
 A check main.nomi
 E 1
 N 0
@@ -51513,7 +51513,7 @@ T    |
 T 12 |   _a = {..p, address: {.., ciˇty: "NYC"}}
 T    |                              ^
 T
-C TestDeclarationOrderDoesNotChangeLowering@d943f1cb
+C declaration_order_277_main@d943f1cb
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -51567,7 +51567,7 @@ T ok main.nomi :: collections support hashing through derived containing types
 T ok main.nomi :: collections support structural equality through derived containing types
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@d96159b3
+C declaration_order_278_main@d96159b3
 A check main.nomi
 E 0
 N 0
@@ -51627,7 +51627,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@da1cea7a
+C declaration_order_279_main@da1cea7a
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -51709,7 +51709,7 @@ T ok main.nomi :: an as name in a list pattern binds the element and the list
 T ok main.nomi :: an as name inside a payload binds the payload
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@da8e14b8
+C declaration_order_280_main@da8e14b8
 A run main.nomi
 E 0
 N 0
@@ -51772,7 +51772,7 @@ T dbg line 20: shown(b.item) = "<[1]>"
 T dbg line 21: ints.take(5) = "<5>"
 T dbg line 22: opened(fn -> Ok(Memory{n: 3})) = 3
 T
-C TestDeclarationOrderDoesNotChangeLowering@dc51fdbd
+C declaration_order_281_with_overrides_test@dc51fdbd
 A test --all --timeout 0 with_overrides_test.nomi
 E 0
 N 5
@@ -51886,7 +51886,7 @@ T ok with_overrides_test.nomi :: with / a with in a branch ends with the branch
 T ok with_overrides_test.nomi :: with / a with in an assertion subject's arm ends with the arm
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@dc5e847a
+C declaration_order_282_variant_field_defaults_test@dc5e847a
 A test --all --timeout 0 variant_field_defaults_test.nomi
 E 0
 N 7
@@ -52034,7 +52034,7 @@ T ok variant_field_defaults_test.nomi :: naming no fields at all takes every def
 T ok variant_field_defaults_test.nomi :: an omitted field takes its declared default across a file boundary
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@dca7812c
+C declaration_order_283_todos@dca7812c
 A check todos.nomi
 E 0
 N 0
@@ -52115,7 +52115,7 @@ S
 S
 T ok todos.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@dd0748c5
+C declaration_order_284_app@dd0748c5
 A check app.nomi
 E 0
 N 0
@@ -52360,7 +52360,7 @@ S
 S
 T ok app.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@dd6d5115
+C declaration_order_285_main@dd6d5115
 A run main.nomi
 E 1
 N 0
@@ -52387,7 +52387,7 @@ T 11 |   _a = {..p, address: {.., city: "x"}}
 T    |                        ^^
 T    = help: a bare `..` cannot reach inside an Option, which may hold no value; write a whole value
 T
-C TestDeclarationOrderDoesNotChangeLowering@dede23bb
+C declaration_order_286_main@dede23bb
 A check main.nomi
 E 0
 N 0
@@ -52527,7 +52527,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@deeee3c5
+C declaration_order_287_main@deeee3c5
 A check main.nomi
 E 0
 N 0
@@ -52597,7 +52597,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@e3760fce
+C declaration_order_288_main@e3760fce
 A check main.nomi
 E 0
 N 0
@@ -52647,7 +52647,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@e46cda3e
+C declaration_order_289_main@e46cda3e
 A check main.nomi
 E 0
 N 0
@@ -52798,7 +52798,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@e4780e23
+C declaration_order_290_dotted_type_names_test@e4780e23
 A test --all --timeout 0 dotted_type_names_test.nomi
 E 0
 N 9
@@ -52966,7 +52966,7 @@ T ok dotted_type_names_test.nomi :: a data-carrying variant through the same qua
 T ok dotted_type_names_test.nomi :: a variant reached through its imported dotted enum name
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e4c0fb1f
+C declaration_order_291_main@e4c0fb1f
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -53034,7 +53034,7 @@ T ok main.nomi :: the second card is refused
 T ok main.nomi :: both cards
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e508e1a8
+C declaration_order_292_main@e508e1a8
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -53137,7 +53137,7 @@ T ok main.nomi :: inline visibility keeps private helpers usable within the file
 T ok main.nomi :: import aliases rename modules functions and variant constructors
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e585d2dc
+C declaration_order_293_main@e585d2dc
 A run main.nomi
 E 0
 N 0
@@ -53176,7 +53176,7 @@ S
 T dbg line 11: total(True) = Ok(4)
 T dbg line 12: total(False) = Err(Database(Closed))
 T
-C TestDeclarationOrderDoesNotChangeLowering@e595beb3
+C declaration_order_294_main@e595beb3
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -53243,7 +53243,7 @@ T ok main.nomi :: assert can match literal patterns
 T ok main.nomi :: assert can destructure list tuple struct map type and enum patterns
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e67394d9
+C declaration_order_295_affine_cipher_test@e67394d9
 A test --all --timeout 0 affine_cipher_test.nomi
 E 0
 N 16
@@ -53400,7 +53400,7 @@ T ok affine_cipher_test.nomi :: encode / encodes (8 cases)
 T ok affine_cipher_test.nomi :: encode / encode with a not coprime to m
 T test result: ok. 16 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e6bac4ae
+C declaration_order_296_module_qualified_impl_dispatch_test@e6bac4ae
 A test --all --timeout 0 module_qualified_impl_dispatch_test.nomi
 E 0
 N 4
@@ -53494,7 +53494,7 @@ T ok module_qualified_impl_dispatch_test.nomi :: type-qualified impl methods pip
 T ok module_qualified_impl_dispatch_test.nomi :: type-qualified impl methods dispatch by receiver
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e6f17942
+C declaration_order_297_grade_school_test@e6f17942
 A test --all --timeout 0 grade_school_test.nomi
 E 0
 N 20
@@ -53685,7 +53685,7 @@ T ok grade_school_test.nomi :: the roster (9 cases)
 T ok grade_school_test.nomi :: adding students (5 cases)
 T test result: ok. 20 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@e7ac2061
+C declaration_order_298_piecing_it_together_test@e7ac2061
 A test --all --timeout 0 piecing_it_together_test.nomi
 E 0
 N 7
@@ -53970,7 +53970,7 @@ T ok piecing_it_together_test.nomi :: puzzle with insufficient data
 T ok piecing_it_together_test.nomi :: jigsaw data (5 cases)
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ea252bd3
+C declaration_order_299_main@ea252bd3
 A run main.nomi
 E 0
 N 0
@@ -54007,7 +54007,7 @@ T dbg line 15: diff = 7
 T dbg line 16: sum_point(Point{x: 4, y: 5}) = 9
 T dbg line 17: add_pair((20, 22)) = 42
 T
-C TestDeclarationOrderDoesNotChangeLowering@ea768fc3
+C declaration_order_300_state_of_tic_tac_toe_test@ea768fc3
 A test --all --timeout 0 state_of_tic_tac_toe_test.nomi
 E 0
 N 29
@@ -54180,7 +54180,7 @@ T ok state_of_tic_tac_toe_test.nomi :: drawn games (2 cases)
 T ok state_of_tic_tac_toe_test.nomi :: won games (18 cases)
 T test result: ok. 29 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ec14b17d
+C declaration_order_301_main@ec14b17d
 A run main.nomi
 E 0
 N 0
@@ -54223,7 +54223,7 @@ T dbg line 6: Score(2) + Score(3) = Score(5)
 T dbg line 7: Day(10) + Days(4) = Day(14)
 T dbg line 8: plus(Day(10), Days(4)) = Day(14)
 T
-C TestDeclarationOrderDoesNotChangeLowering@ec1b5554
+C declaration_order_302_main@ec1b5554
 A check main.nomi
 E 0
 N 0
@@ -54286,7 +54286,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@eced4537
+C declaration_order_303_structural_interfaces_test@eced4537
 A test --all --timeout 0 structural_interfaces_test.nomi
 E 0
 N 8
@@ -54475,7 +54475,7 @@ T ok structural_interfaces_test.nomi :: an interface value exposes no fields
 T ok structural_interfaces_test.nomi :: an interface function requirement dispatches through an existential value
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ed9161ef
+C declaration_order_304_main@ed9161ef
 A check main.nomi
 E 0
 N 0
@@ -54499,7 +54499,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@ee156bbd
+C declaration_order_305_main@ee156bbd
 A test --all --timeout 0 main.nomi
 E 0
 N 20
@@ -54954,7 +54954,7 @@ T ok main.nomi :: the empty forms build the empty collection
 T ok main.nomi :: a subtype of a list, vector, set or map takes the named literal
 T test result: ok. 20 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ee426f65
+C declaration_order_306_main@ee426f65
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -57006,7 +57006,7 @@ T ok main.nomi :: risen //! test lines 127-129
 T ok main.nomi :: fresh //! test line 255
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ee42c116
+C declaration_order_307_main@ee42c116
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -57620,7 +57620,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ef28592b
+C declaration_order_308_main@ef28592b
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -57698,7 +57698,7 @@ T       ]
 T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 60.0, y: 20.0}}]
 T test result: FAILED. 1 passed, 2 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ef362b4d
+C declaration_order_309_impl_blocks_test@ef362b4d
 A test --all --timeout 0 impl_blocks_test.nomi
 E 0
 N 7
@@ -57944,7 +57944,7 @@ T ok impl_blocks_test.nomi :: impl blocks and file functions work on enums
 T ok impl_blocks_test.nomi :: impl blocks and file functions work on structs
 T test result: ok. 7 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ef6bf72f
+C declaration_order_310_main@ef6bf72f
 A test --all --timeout 0 main.nomi
 E 0
 N 6
@@ -58081,7 +58081,7 @@ T ok main.nomi :: a None field encodes as null
 T ok main.nomi :: an anonymous struct encodes as an object of its fields
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f01b9801
+C declaration_order_311_main@f01b9801
 A test --all --timeout 0 main.nomi
 E 0
 N 5
@@ -58256,7 +58256,7 @@ T ok main.nomi :: an interface-typed default that does not implement is refused 
 T ok main.nomi :: a scalar default of the wrong type is refused at the declaration
 T test result: ok. 5 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f05a8d37
+C declaration_order_312_same_named_types_test@f05a8d37
 A test --all --timeout 0 same_named_types_test.nomi
 E 0
 N 2
@@ -58311,7 +58311,7 @@ T ok same_named_types_test.nomi :: each same-named type keeps its own Debug rend
 T ok same_named_types_test.nomi :: same-named types in two files are distinct types
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f0c36d8b
+C declaration_order_313_directory_imports_test@f0c36d8b
 A test --all --timeout 0 directory_imports_test.nomi
 E 0
 N 9
@@ -58474,7 +58474,7 @@ T ok directory_imports_test.nomi :: two files of one short name are told apart b
 T ok directory_imports_test.nomi :: a path below a directory import reaches a file in every position
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f1507853
+C declaration_order_314_main@f1507853
 A test --all --timeout 0 main.nomi
 E 0
 N 14
@@ -58710,7 +58710,7 @@ T ok main.nomi :: a List, an Option and a program's own type render in element t
 T ok main.nomi :: element text escapes a String and keeps an Html
 T test result: ok. 14 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f16a3f4b
+C declaration_order_315_main@f16a3f4b
 A test --all --timeout 0 main.nomi
 E 0
 N 4
@@ -58805,7 +58805,7 @@ T ok main.nomi :: a std variant named as a value is its constructor
 T ok main.nomi :: a distinct type named as a value is its constructor
 T test result: ok. 4 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f2a44f09
+C declaration_order_316_main@f2a44f09
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -59310,7 +59310,7 @@ T ok main.nomi :: every crab takes its step each tick
 T ok main.nomi :: a sand dollar in reach is gathered and one out of reach is not
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f360fabd
+C declaration_order_317_clocks@f360fabd
 A check clocks.nomi
 E 0
 N 0
@@ -59555,7 +59555,7 @@ S
 S
 T ok clocks.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@f37cd08e
+C declaration_order_318_cross_file_modules_test@f37cd08e
 A test --all --timeout 0 cross_file_modules_test.nomi
 E 0
 N 2
@@ -59667,7 +59667,7 @@ T ok cross_file_modules_test.nomi :: public visibility chains allow drilled impo
 T ok cross_file_modules_test.nomi :: cross-file modules expose public functions types and interfaces
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f40d0466
+C declaration_order_319_main@f40d0466
 A check main.nomi
 E 0
 N 0
@@ -59806,7 +59806,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@f4c8d8eb
+C declaration_order_320_main@f4c8d8eb
 A run main.nomi
 E 0
 N 0
@@ -59840,7 +59840,7 @@ S
 S
 T dbg line 3: shapes |> Iter.map(Shape.area) |> Iter.to_list() = [40, 1]
 T
-C TestDeclarationOrderDoesNotChangeLowering@f54536df
+C declaration_order_321_main@f54536df
 A test --all --timeout 0 main.nomi
 E 0
 N 3
@@ -59978,7 +59978,7 @@ T ok main.nomi :: embedded distinct types coerce and destructure through enum va
 T ok main.nomi :: embedded structs coerce to their containing enum
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f6373801
+C declaration_order_322_impls@f6373801
 A check impls.nomi
 E 0
 N 0
@@ -60088,7 +60088,7 @@ S
 S
 T ok impls.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@f7e10d6e
+C declaration_order_323_main@f7e10d6e
 A run main.nomi
 E 1
 N 0
@@ -60127,7 +60127,7 @@ T    |                  ^^^^^^
 T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Speaker`
 T    = help: a brace without `..` is a whole new Speaker; to change only the fields written, write `{.., n: 2}`
 T
-C TestDeclarationOrderDoesNotChangeLowering@f7ea4af1
+C declaration_order_324_circular_buffer_test@f7ea4af1
 A test --all --timeout 0 circular_buffer_test.nomi
 E 0
 N 14
@@ -60312,7 +60312,7 @@ S
 T ok circular_buffer_test.nomi :: circular buffer (14 cases)
 T test result: ok. 14 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f8b19520
+C declaration_order_325_type_argument_conversion_test@f8b19520
 A test --all --timeout 0 type_argument_conversion_test.nomi
 E 0
 N 8
@@ -60529,7 +60529,7 @@ T ok type_argument_conversion_test.nomi :: List
 T ok type_argument_conversion_test.nomi :: the route list of an app
 T test result: ok. 8 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f8c272a3
+C declaration_order_326_main@f8c272a3
 A test --all --timeout 0 main.nomi
 E 0
 N 10
@@ -62648,7 +62648,7 @@ T ok main.nomi :: risen //! test lines 127-129
 T ok main.nomi :: fresh //! test line 259
 T test result: ok. 10 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@f9648ea2
+C declaration_order_327_main@f9648ea2
 A run main.nomi
 E 0
 N 0
@@ -62685,7 +62685,7 @@ T boxed: Box{value: hi}
 T Node{left: Leaf, value: 5, right: Leaf}
 T dbg line 11: box = Box{value: 42}
 T
-C TestDeclarationOrderDoesNotChangeLowering@f98113d9
+C declaration_order_328_server@f98113d9
 A run server.nomi
 E 0
 N 0
@@ -62754,7 +62754,7 @@ S
 S
 T serving from memory
 T
-C TestDeclarationOrderDoesNotChangeLowering@f99b0db4
+C declaration_order_329_type_witnesses_test@f99b0db4
 A test --all --timeout 0 type_witnesses_test.nomi
 E 0
 N 3
@@ -62823,7 +62823,7 @@ T ok type_witnesses_test.nomi :: a witness is a value: a field, an element, a ca
 T ok type_witnesses_test.nomi :: a type witness does not replace a zero-sized value
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fa08d791
+C declaration_order_330_parameter_types_from_defaults_test@fa08d791
 A test --all --timeout 0 parameter_types_from_defaults_test.nomi
 E 0
 N 6
@@ -62932,7 +62932,7 @@ T ok parameter_types_from_defaults_test.nomi :: a parameter takes its default's 
 T ok parameter_types_from_defaults_test.nomi :: a generic function's parameter takes its default's type
 T test result: ok. 6 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fa4da0f7
+C declaration_order_331_main@fa4da0f7
 A test --all --timeout 0 main.nomi
 E 1
 N 1
@@ -63136,7 +63136,7 @@ T 25 |     explicit_hours = Add.add(Day(10), Day.Hours(48))
 T    |                                           ^^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fa869d96
+C declaration_order_332_parameter_destructuring_test@fa869d96
 A test --all --timeout 0 parameter_destructuring_test.nomi
 E 0
 N 3
@@ -63241,7 +63241,7 @@ T ok parameter_destructuring_test.nomi :: lambda parameters destructure irrefuta
 T ok parameter_destructuring_test.nomi :: function parameters destructure irrefutable patterns
 T test result: ok. 3 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fb883ac9
+C declaration_order_333_main@fb883ac9
 A test --all --timeout 0 main.nomi
 E 0
 N 2
@@ -63291,7 +63291,7 @@ T ok main.nomi :: a variant carries an actor of its own enum
 T ok main.nomi :: a struct field holds an actor of its own struct
 T test result: ok. 2 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fd4c8282
+C declaration_order_334_bank_account_test@fd4c8282
 A test --all --timeout 0 bank_account_test.nomi
 E 0
 N 18
@@ -63518,7 +63518,7 @@ T ok bank_account_test.nomi :: Can handle concurrent transactions
 T ok bank_account_test.nomi :: bank account (16 cases)
 T test result: ok. 18 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fd80879e
+C declaration_order_335_main@fd80879e
 A check main.nomi
 E 0
 N 0
@@ -63619,7 +63619,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@fdee01cc
+C declaration_order_336_main@fdee01cc
 A check main.nomi
 E 0
 N 0
@@ -63764,7 +63764,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@fe0b191b
+C declaration_order_337_jobs_test@fe0b191b
 A test --all --timeout 0 jobs_test.nomi
 E 0
 N 9
@@ -64158,7 +64158,7 @@ T ok jobs_test.nomi :: a worker over an in-memory store / a job past its timeout
 T ok jobs_test.nomi :: a worker over an in-memory store / two jobs of one kind are an error, and nothing starts
 T test result: ok. 9 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fe7e1c94
+C declaration_order_338_main@fe7e1c94
 A test --all --timeout 0 main.nomi
 E 1
 N 3
@@ -64222,7 +64222,7 @@ T       Effect.applied(.Richer(5), seal).pearls
 T         = 10
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@fed6316e
+C declaration_order_339_main@fed6316e
 A test --all --timeout 0 main.nomi
 E 0
 N 1
@@ -64280,7 +64280,7 @@ S
 T ok main.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
 T
-C TestDeclarationOrderDoesNotChangeLowering@ffb7e3a1
+C declaration_order_340_main@ffb7e3a1
 A check main.nomi
 E 0
 N 0
@@ -64357,7 +64357,7 @@ S
 S
 T ok main.nomi
 T
-C TestDeclarationOrderDoesNotChangeLowering@fff32f26
+C declaration_order_341_module_qualified_literals_test@fff32f26
 A test --all --timeout 0 module_qualified_literals_test.nomi
 E 0
 N 9

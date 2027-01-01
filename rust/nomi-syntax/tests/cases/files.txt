@@ -765,7 +765,7 @@ f95781e4aea4071e eb6c6e6b44e1a0ab cb683b4c54d7a781 std/dynamic.nomi
 d39c867ba3b4bb3a 3df327479856159b dc01c3624fde4f0f std/embed/host.nomi
 dc5958a7864ba03a c1f6de96c9c2d7f9 78b476c90a87a21b std/equatable.nomi
 0cdf5aed11a3acda 3c1019db87a292df b591d030b1c385bc std/float.nomi
-4d4b41833c9eaf49 82b2ce1847c4991b 2f29033ddfa90380 std/fs.nomi
+b7a63b7e426da985 c01ba4ef3f9bd837 40a7e426ed82f3ec std/fs.nomi
 3a5a8be10961285c ff7ccf2618f4d66e 882e4abddec186d3 std/fs/host.nomi
 feb3283e2fd43bb5 08ec7e27c594694d 26709423535119af std/fs/testing.nomi
 f6139d6368df4654 40eaf77ed8b37a02 ad4a9353e5ee2329 std/hash.nomi
@@ -847,7 +847,7 @@ b42eb891c4b342f0 28583632946e9ed5 2684d32dd3aef067 std/type.nomi
 c3b4b52599b644ad de100a6e979612a1 13131304edd73bd7 std/uuid.nomi
 b214717a0bf309b5 948cf7f192bc5fc7 bf9a767c48403498 std/variants.nomi
 6e389fd862f6bcb1 f37e747a11f12da2 4b7b59b043c665fa std/vectors.nomi
-fc68bb601a7b5809 e4096316cacecebd c449959431bb7bb4 std/wasm.nomi
+0ef54561a25c01ba b40af679e7f09fce c815fa95d6c056c3 std/wasm.nomi
 6b2581905381396c d4fb65a2fc50888a 1c80a3f3f5453ba8 std/wasm/host.nomi
 909a7bc4081aa93b 930cb66f9c34bd4b a800a79725bb937a std/xml/host.nomi
 69daa51202664275 e64c46fc0b56df7c 753271125a3d8bba tests/01-foundations/block_scoping/block_scoping_test.nomi

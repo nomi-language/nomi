@@ -6,7 +6,7 @@
 records 5
 declared-cases 0
 failing 0
-C TestBytecode_AHostForwarderRunsAsItsCrossing@87b50fa5
+C a_host_forwarder_runs_as_its_crossing@87b50fa5
 A run main.nomi
 E 0
 N 0
@@ -31,7 +31,7 @@ S
 S
 T True
 T
-C TestBytecode_BenchmarkHotPathsAreTyped@2c150f08
+C benchmark_hot_paths_are_typed@2c150f08
 A run variants.nomi
 E 0
 N 0
@@ -78,7 +78,7 @@ S
 S
 T 31499867
 T
-C TestBytecode_BenchmarkHotPathsAreTyped@73f758dc
+C benchmark_hot_paths_are_typed@73f758dc
 A run fib.nomi
 E 0
 N 0
@@ -106,7 +106,7 @@ S
 S
 T 196418
 T
-C TestBytecode_BenchmarkHotPathsAreTyped@d73b9a6d
+C benchmark_hot_paths_are_typed@d73b9a6d
 A run structs.nomi
 E 0
 N 0
@@ -147,7 +147,7 @@ S
 S
 T 1017
 T
-C TestBytecode_TailCallsCompileToTail@56b097cc
+C tail_calls_compile_to_tail_calls@56b097cc
 A run main.nomi
 E 0
 N 0

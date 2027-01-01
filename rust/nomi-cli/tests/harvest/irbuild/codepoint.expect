@@ -6,7 +6,7 @@
 records 2
 declared-cases 0
 failing 0
-C TestCodepointLiteral_PinnedText@56cdf0e8
+C codepoint_literals@56cdf0e8
 A run codepoint_literal.nomi
 E 0
 N 0
@@ -111,7 +111,7 @@ T abcde
 T [48, 49, 50, 51, 52]
 T abc
 T
-C TestCodepoint_PinnedText@30ed0369
+C codepoints@30ed0369
 A run codepoint.nomi
 E 0
 N 0
