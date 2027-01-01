@@ -103,7 +103,7 @@ pub host fn format(source: String) -> Result<String, String>
 /// `Err(message)` is returned for parse, analysis, or runtime errors. A
 /// runtime error is what `nomi run` reports for the same source, including
 /// `error: <text>` for a `main` that returns `Err`; output printed before it
-/// is not returned.
+/// is not returned. A `main` that returns an `Exit` of code 0 succeeds.
 /// Use `compiler.check` when the diagnostic itself is the behavior under
 /// test; use `compiler.run` when output is the behavior under test.
 //! import std::compiler

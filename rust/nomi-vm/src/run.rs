@@ -205,7 +205,8 @@ pub(crate) struct Ending {
     pub(crate) status: i32,
     /// What its failure prints.
     pub(crate) report: String,
-    /// The failure in short, for a program that ran this one.
+    /// The failure in short, for a program that ran this one. A status of 0 is
+    /// none.
     error: Option<String>,
     /// The report is the program's own, an `Exit`'s or a failed assertion's,
     /// and says nothing of a cleanup that fails.
@@ -411,12 +412,15 @@ async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Resul
         let fields = payload.as_record();
         let field = |name| fields.and_then(|r| r.field_named(name));
         return match (field("code"), field("message")) {
-            (Some(Value::Int(code)), Some(Value::String(message))) => Ok(Ending {
-                status: code.saturated() as i32,
-                report: message.to_string(),
-                error: Some(message.to_string()),
-                own: true,
-            }),
+            (Some(Value::Int(code)), Some(Value::String(message))) => {
+                let status = code.saturated() as i32;
+                Ok(Ending {
+                    status,
+                    report: message.to_string(),
+                    error: (status != 0).then(|| message.to_string()),
+                    own: true,
+                })
+            }
             _ => Err(malformed("an Exit without a code and a message")),
         };
     }

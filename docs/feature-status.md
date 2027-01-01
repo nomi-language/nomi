@@ -43,7 +43,6 @@ match each item above.
 - **Decoders.** `Json.decode("1 ]")` and `Json.decode("1 }")` are `Ok(1)`. `Toml.decode` puts a table that only a dotted key makes after the other keys, where its doc comment promises the order written.
 - **The disk and the sandbox of `std::fs::testing` differ.** `fs.create_dir(path, parents: True)` of a file is `NotADirectory` on the disk and `AlreadyExists` in the sandbox. `fs.rename` to a directory is always `AlreadyExists` on the disk; in the sandbox a file's is `IsADirectory`, and an empty directory is replaced. The sandbox also takes a path through a file (`b.txt/../new`) and then lists `new` twice.
 - **WebAssembly modules.** A trap in an import that a module's start function calls becomes an `Err` of `wasm.instantiate`. A memory of 4 GiB says that its size is 0.
-- **Compiling from a program.** `compiler.run` is an `Err` for a program that ends with status 0 through `Err(Exit{code: 0, ...})`, and its output is lost.
 - **The REPL.** An interface with a default function cannot be typed, since the input ends at the function's `end`. A program run there has no standard input. Ctrl-W after the first word deletes the whole line, the Delete key on an empty line ends the session, and a line found with Ctrl-R is kept in the history as an empty one.
 - **`nomi run --watch`** does not see the repair of an imported file whose only declaration had a syntax error, until another file changes.
 - **`nomi types`** writes a subtype as `unknown`, where its JSON is its base type's.
