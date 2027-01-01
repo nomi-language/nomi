@@ -1,52 +1,12 @@
-// `std/ranges.Range<T>` as an anchored GENERIC stdlib struct: the literal, the
-// five `impl Range<T>` functions, `impl Iter for Range<T> where T: Discrete`,
-// `StepByRange`, and the rendering.
+// `Range<T>`: its literals, its functions, its walk as an `Iter`,
+// `StepByRange`, and how it is written.
 //
-// # What the recorded output can and cannot see here
+// Each group below is one rule: which bound is included, a reversed range that is
+// empty, a zero step that stops, and a count that needs no walk. What is not the
+// same on both sides is there on both: `..` and `..=` at the same ends, `contains?`
+// at each bound, and the order of `steps_between`'s arguments.
 //
-// Almost every line of behavior in this file is std's own Nomi source.
-// `Range.contains?` and `bounded?` are `case r.end` in std/ranges.nomi;
-// `Discrete.next`, `Discrete.steps_between` and `Steppable.step_by` at each
-// element type are ordinary Nomi in std/int.nomi, std/code_points.nomi and
-// std/decimal.nomi and they LOWER, so the VM runs std's own successor
-// predicate rather than a copy of it. What is rt code is
-// rt/range.go: three fields, four walks and a formatter.
-//
-// So the output is strong for the WALKS — a wrong bound polarity, a
-// dropped last element, a lost zero-step guard are all visible — and says nothing
-// about the value's identity or about which element method each walk was handed.
-// That is why ranges_test.go pins the reference bytes.
-//
-// # Every group below is a rule with a WRONG IMPLEMENTATION attached
-//
-// A passing run says nothing about which plausible mistake was avoided, so
-// each group names the plausible mistake it
-// would catch. The tempting wrong implementations for a range are all
-// off-by-one-shaped, and there are five distinct ones:
-//
-//  1. inclusive/exclusive confused at the upper bound;
-//  2. the reversed range walked rather than empty;
-//  3. the SATURATED element dropped instead of yielded;
-//  4. a zero step spinning or emitting once instead of stopping silently;
-//  5. `known_count` walking (or diverging) instead of answering the protocol.
-//
-// # ASYMMETRIES ARE COVERED IN BOTH DIRECTIONS, and one is not coverable
-//
-// Contract: cover both orders of anything asymmetric. Done for the bound polarity
-// (`..` and `..=` at identical endpoints), for the degenerate range (`3..3` is
-// empty, `3..=3` is one element — the one place the two differ at the SAME
-// operands), for reversal (`5..1` and `5..=1`), for `contains?` at the lower bound
-// against the upper (the lower is always inclusive and the upper is not), and for
-// `steps_between`'s argument order.
-//
-// NOT COVERABLE, stated rather than quietly skipped: rt.StepByRangeSeq's `moved`
-// test asks `next < start or next > start`, and only the `>` side is reachable.
-// A step that moves DOWNWARD out of an ascending range makes the bound test pass
-// forever: `Range.step_by(1..=9, -1)` walks 1, 0, -1, … and never terminates,
-// because std's `step_by` has no direction guard. Putting it in a
-// fixture would hang the suite rather than fail it. Same class as an unbounded
-// range through a consuming terminal, and handled the same way: bounded first, or
-// not at all.
+// A negative step over an ascending range never ends, and is not here.
 import std::io
 
 // --- rendering helpers, so every answer is one printed line -----------------
@@ -179,14 +139,7 @@ fn main()
     io.print("${Iter.count(1..=200_000)}")
 
     // --- 6. A LONG WALK IS A LOOP, NOT RECURSION ----------------------------
-    // std recurses per element in tail position and says stack-safety depends on
-    // it; rt.RangeEachWhile is a loop. 20_000 elements through map and reduce is
-    // where a per-element frame accumulates rather than being reused.
-    //
-    // 20_000 rather than the 200_000 `13-iterators-and-pipes/iter_test.nomi`
-    // drives, to keep this fixture fast. The property under test is "the
-    // walk does not consume a frame per element", and 20_000 shows that as
-    // well as 200_000 does; the corpus keeps the larger drive.
+    // A walk over 20,000 elements keeps no frame for each.
     io.print("${1..=20_000 |> Iter.map(fn x -> x) |> Iter.reduce(0, fn acc, x -> acc + x)}")
 
     // --- 7. UNBOUNDED SOURCES, BOUNDED BEFORE CONSUMPTION -------------------

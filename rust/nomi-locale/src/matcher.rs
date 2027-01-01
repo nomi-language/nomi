@@ -1,5 +1,5 @@
 //! Language matching: the supported tag that best serves a reader (x/text's
-//! language, match.go).
+//! language).
 
 use std::cmp::Ordering;
 use std::collections::HashMap;

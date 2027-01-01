@@ -1,42 +1,8 @@
-// A DERIVE-SYNTHESIZED impl function reached type-qualified, and `==` on a
-// struct whose `derive Equatable` lives in another file.
+// A derived `from_json` and `to_json` called through the type's name, and `==`
+// on a struct with a derived `Equatable`. `Local` derives them in this file and
+// `Away` in models.nomi.
 //
-// Two gaps, one program, and the program is here because either one alone leaves
-// the other invisible.
-//
-// GAP ONE. `derive FromJson for T` synthesizes `fn from_json(json: Json):
-// Result<T, Json.ShapeError>`. Every node of that signature carries a position
-// in derive synthesis' fake band (`synthLineBase = 1<<30`), and
-// analysis/builder.go DELIBERATELY keeps that band out of `fa.References` so LSP
-// rename and find-references cannot emit an unnavigable position. `preludeTypeOf`
-// resolved the prelude anchor by reading `fa.References` at the node's position,
-// so `Result<...>` answered kindInvalid, `implItemSig` refused the whole block
-// `generic type`, and `T.from_json(...)` then found no candidate and was reported
-// at the CALL as `type-qualified member | T.from_json: T is a struct`.
-//
-// Both halves are here on purpose: `Local` derives in THIS file and `Away`
-// derives in a SIBLING. The two reach the callee by different routes —
-// `typeQualifiedCall` scans this gen, `siblingImplCall` reads the program-wide
-// index — and a fix that only unblocks the registration would light up one of
-// them while the other kept refusing. `to_json` beside each is the CONTROL: its
-// synthesized signature `(value: self): Json` contains no generic type at all,
-// so it lowered before this change and must still.
-//
-// GAP TWO. `assert away == away_copy` compares two `Away`s, and `Away`'s
-// `derive Equatable` is in models.nomi. `equalCall` reads only the gen being
-// lowered, a mirror carries none of the owner's impl table, and
-// `declaresEquatable` correctly says an impl EXISTS — so the comparison refused
-// `equality on a named type | Away` rather than silently falling back to the
-// structural comparator. `local == local_copy` beside it is the control: same
-// shape, impl in THIS file, worked before.
-//
-// The Err direction uses a missing field and not a non-object. A non-object
-// reaches a different arm of the derived body (`json.shape_error_root`), and
-// no corpus file hands a derived `from_json` a non-object.
-//
-// The rendered strings are absolute: every line below would be wrong if a
-// decode returned the wrong variant, or if `==` answered structurally where an
-// impl should have run.
+// The Err direction reads an object with a field missing.
 import
     std::io
     std::json.{FromJson, Json, ToJson}
@@ -71,18 +37,18 @@ fn main()
     away = models.away("there")
     away_copy = models.away("there")
 
-    // The controls: `to_json` on both routes, and `==` on a LOCAL struct.
+    // `to_json` on both types, and `==` on a struct of this file.
     io.print(Json.encode(Local.to_json(local)))
     io.print(Json.encode(Away.to_json(away)))
     io.print("local eq ${Bool.to_string(local == local_copy)}")
 
-    // Gap one, entry-file route and sibling route.
+    // `from_json`, derived in this file and in models.nomi.
     io.print(render(Local.from_json(Json.Obj{"label" => Json.String("x")})))
     io.print(render(Local.from_json(Json.Obj{"nope" => Json.Int(1)})))
     io.print(render_away(Away.from_json(Json.Obj{"name" => Json.String("y")})))
     io.print(render_away(Away.from_json(Json.Obj{"nope" => Json.Int(2)})))
 
-    // Gap two.
+    // `==` on a struct that derives it in models.nomi.
     io.print("away eq ${Bool.to_string(away == away_copy)}")
     io.print("away ne ${Bool.to_string(away == models.away("other"))}")
 end

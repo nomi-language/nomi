@@ -1,6 +1,6 @@
-// Times from outside the program past the years Go's clock counts, 1677 to
-// 2262, cross as the exact moment, never a wrapped one: a certificate's
-// validity, an HTTP date and a cookie's expiry hold any year.
+// Times from outside the program past the years that nanoseconds in 64 bits
+// count, 1677 to 2262, are the exact moment, never a wrapped one: a
+// certificate's validity, an HTTP date and a cookie's expiry hold any year.
 import
     std::calendar.OffsetDateTime
     std::duration.Duration

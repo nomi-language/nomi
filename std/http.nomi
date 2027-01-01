@@ -1377,7 +1377,7 @@ pub struct Response
     //! assert Headers.get(r.headers, "Location") == Some("/a/c")
     //
     pub fn redirect(request: Request, to: String, status: Status) -> Response
-        from_go(
+        from_parts(
             host.answer_redirect(
                 Method.text(request.method),
                 "${request.url}",
@@ -1429,7 +1429,7 @@ pub struct Response
         data:     Bytes,
         headers:  Headers = Headers[],
     ) -> Response
-        from_go(
+        from_parts(
             host.answer_content(
                 Method.text(request.method),
                 "${request.url}",
@@ -3573,7 +3573,7 @@ pub opaque struct Router
     end
 end
 
-fn from_go(parts: List<String>) -> Response
+fn from_parts(parts: List<String>) -> Response
     case parts
         ["answer", code, body, ..headers] ->
             answer = Headers(pairs(headers))

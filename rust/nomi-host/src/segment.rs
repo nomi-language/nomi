@@ -1,8 +1,8 @@
 //! Words, sentences and lines.
 //!
 //! The rules are those of github.com/rivo/uniseg: UAX #29's and UAX #14's of
-//! Unicode 15.0, ported from its state machines (wordrules.go,
-//! sentencerules.go, linerules.go) with what they do beyond the annexes kept.
+//! Unicode 15.0, ported from its state machines with what they do beyond the
+//! annexes kept.
 //! Each machine reads one code point at a time. A code point may look ahead,
 //! and U+FFFD ends what it sees, as the end of the text does.
 

@@ -1,4 +1,4 @@
-//! How many terminal cells a text takes (`runeWidth` in uniseg's width.go).
+//! How many terminal cells a text takes (uniseg's `runeWidth`).
 
 use nomi_text::grapheme::graphemes;
 

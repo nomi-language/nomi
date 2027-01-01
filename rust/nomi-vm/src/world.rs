@@ -555,8 +555,7 @@ impl World {
         self.write(Standard::Error, text.as_bytes());
     }
 
-    /// Starts a virtual clock at the date Go's starts at (testing/synctest),
-    /// for a test that asks for one.
+    /// Starts a virtual clock at the year 2000, for a test that asks for one.
     pub(crate) fn start_in_2000(&self) {
         *locked(&self.date) = Some(YEAR_2000);
     }

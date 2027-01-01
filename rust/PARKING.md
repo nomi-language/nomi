@@ -15,55 +15,41 @@ sleeps use 0.00 s of CPU in 2.5 seconds.
 
 ## Measured
 
-Taken on 2026-12-29, and the rows marked "parked" on 2026-12-30, macOS 26, 12
-cores, 32 GB, with release builds and executables that each engine's `nomi build`
-wrote. Other work ran on the machine, with a load average of 3 to 20, and of 26
-to 61 for the rows marked "parked", so a time is good to about a factor of two.
-Each row is one run. `nomi-vm/tests/parking/parking.nomi` is the program and
-`measure.py` beside it runs it. "Rust" is this engine. "Go" is an engine with a
-goroutine for each task, measured beside it for comparison.
+Taken on 2026-12-29 and 2026-12-30 on macOS 26, 12 cores, 32 GB, with release
+builds and executables that `nomi build` wrote. Other work ran on the machine,
+with a load average of 3 to 61, so a time is good to about a factor of two. Each
+row is one run. `nomi-vm/tests/parking/parking.nomi` is the program and
+`measure.py` beside it runs it.
 
 - Peak is the process's peak resident memory. A program that only sleeps has
-  21 MB on both engines.
+  21 MB.
 - Idle CPU is over five seconds in which everything waits.
 - Start is how long it took to start all of the tasks. Late is how long after the
   wait was over the program ended.
-- Threads are those of the process while everything waits: 7 to 16 on Rust and
-  17 to 38 on Go, at every count and for every kind. One of them is the poller
-  once there is a socket.
-- "Before" is an engine that looks at each socket again and again, and "parked"
-  one that parks what waits for it. The `http`, `tls` and `websocket` rows marked
-  "parked" were taken with every kind of socket wait parked, at a load average of
-  7 to 17.
+- The process has 7 to 16 threads while everything waits, at every count and for
+  every kind. One of them is the poller once there is a socket.
 
 ### Waits inside the program
 
-| Wait | Count | Peak, Go | Peak, Rust | Start, Go | Start, Rust | Late, Go | Late, Rust |
-|---|---|---|---|---|---|---|---|
-| `timer.sleep` | 1,000 | 48 MB | 25 MB | 10 ms | 0 ms | 3 ms | 9 ms |
-| | 10,000 | 263 MB | 48 MB | 87 ms | 21 ms | 16 ms | 31 ms |
-| | 100,000 | 2,170 MB | 275 MB | 1.1 s | 0.4 s | 0.1 s | 0.04 s |
-| `Task.await` | 1,000 | 48 MB | 25 MB | 9 ms | 0 ms | 12 ms | 9 ms |
-| | 10,000 | 266 MB | 47 MB | 84 ms | 21 ms | 0.1 s | 0.04 s |
-| | 100,000 | 2,339 MB | 264 MB | 1.9 s | 0.3 s | 1.4 s | 0.3 s |
-| Idle actor | 1,000 | 64 MB | 31 MB | 36 ms | 11 ms | 67 ms | 13 ms |
-| | 10,000 | 409 MB | 106 MB | 0.3 s | 0.1 s | 0.6 s | 0.3 s |
-| | 100,000 | 3,384 MB | 850 MB | 4.1 s | 1.0 s | 86 s | 13 s |
-| `Stream.next` | 1,000 | 240 MB | 49 MB | 56 ms | 0 ms | 7 ms | 45 ms |
-| | 10,000 | 2,048 MB | 285 MB | 0.1 s | 0.2 s | 1.0 s | 0.2 s |
-| | 100,000 | 7,211 MB | 2,649 MB | 4.5 s | 2.4 s | 11 s | 1.4 s |
+| Wait | Count | Peak | Start | Late |
+|---|---|---|---|---|
+| `timer.sleep` | 1,000 | 25 MB | 0 ms | 9 ms |
+| | 10,000 | 48 MB | 21 ms | 31 ms |
+| | 100,000 | 275 MB | 0.4 s | 0.04 s |
+| `Task.await` | 1,000 | 25 MB | 0 ms | 9 ms |
+| | 10,000 | 47 MB | 21 ms | 0.04 s |
+| | 100,000 | 264 MB | 0.3 s | 0.3 s |
+| Idle actor | 1,000 | 31 MB | 11 ms | 13 ms |
+| | 10,000 | 106 MB | 0.1 s | 0.3 s |
+| | 100,000 | 850 MB | 1.0 s | 13 s |
+| `Stream.next` | 1,000 | 49 MB | 0 ms | 45 ms |
+| | 10,000 | 285 MB | 0.2 s | 0.2 s |
+| | 100,000 | 2,649 MB | 2.4 s | 1.4 s |
 
-The Rust rows of 1,000 and 10,000 were taken again on 2026-12-30, with sockets
-parked, at a load average of 26 to 64. The peaks were 0% to 16% lower. 10,000
-actors ran twelve times beside twelve on an engine that does not park sockets:
-both ended 0.2 s to 0.6 s late with 0.42 s of CPU, and the peak was 102 MB
-against 92 MB.
-
-Idle CPU is 0.00 s in every row but Go's 100,000 streams, which used 11 s and
-had not settled in the ten seconds it was given. A stream is two tasks, its
-reader and its producer. The awaits are all of one task that sleeps. The time at
-the end of 100,000 actors is their scope closing them one after another, with a
-walk over all that are left for each (`close_next`, `nomi-vm/src/served.rs`).
+Idle CPU is 0.00 s in every row. A stream is two tasks, its reader and its
+producer. The awaits are all of one task that sleeps. The time at the end of
+100,000 actors is their scope closing them one after another, with a walk over
+all that are left for each (`close_next`, `nomi-vm/src/served.rs`).
 
 ### Idle connections
 
@@ -76,74 +62,44 @@ connection while the others are idle.
 
 | Server | Count | Peak | Idle CPU in 5 s | Probe median | Probe longest |
 |---|---|---|---|---|---|
-| echo, Go | 1,000 | 93 MB | 0.0 s | 0.07 ms | 0.3 ms |
-| echo, Rust, before | 1,000 | 28 MB | 2.8 s | 22 ms | 22 ms |
-| echo, Rust, parked | 1,000 | 25 MB | 0.00 s | 0.06 ms | 0.3 ms |
-| echo, Go | 10,000 | 610 MB | 0.0 s | 0.13 ms | 0.3 ms |
-| echo, Rust, before | 10,000 | 66 MB | 2.8 s | 217 ms | 218 ms |
-| echo, Rust, parked | 10,000 | 76 MB | 0.00 s | 0.04 ms | 0.1 ms |
-| http, Go | 1,000 | 204 MB | 0.0 s | 0.17 ms | 0.8 ms |
-| http, Rust, before | 1,000 | 26 MB | 3.6 s | 35 ms | 825 ms |
-| http, Rust, parked | 1,000 | 23 MB | 0.00 s | 0.10 ms | 0.5 ms |
-| http, Go | 10,000 | 728 MB | 0.0 s | 0.16 ms | 0.9 ms |
-| http, Rust, before | 10,000 | 48 MB | 4.8 s | 23 ms | 2,295 ms |
-| http, Rust, parked | 10,000 | 39 MB | 0.00 s | 0.11 ms | 0.9 ms |
-| tls, Go | 1,000 | 111 MB | 0.0 s | 0.07 ms | 0.3 ms |
-| tls, Rust, before | 1,000 | 29 MB | 2.0 s | 30 ms | 63 ms |
-| tls, Rust, parked | 1,000 | 39 MB | 0.00 s | 0.11 ms | 2.5 ms |
-| tls, Go | 10,000 | 826 MB | 0.0 s | 0.08 ms | 0.5 ms |
-| tls, Rust, parked | 10,000 | 179 MB | 0.00 s | 0.09 ms | 0.6 ms |
-| websocket, Go | 1,000 | 237 MB | 0.0 s | 0.13 ms | 2.0 ms |
-| websocket, Rust, before | 1,000 | 35 MB | 2.6 s | 26 ms | 32 ms |
-| websocket, Rust, parked | 1,000 | 35 MB | 0.00 s | 0.08 ms | 0.8 ms |
-| websocket, Go | 10,000 | 1,769 MB | 0.0 s | 0.32 ms | 5.3 ms |
-| websocket, Rust, before | 10,000 | 145 MB | 2.4 s | 265 ms | 316 ms |
-| websocket, Rust, parked | 10,000 | 163 MB | 0.00 s | 0.07 ms | 0.3 ms |
+| echo | 1,000 | 25 MB | 0.00 s | 0.06 ms | 0.3 ms |
+| echo | 10,000 | 76 MB | 0.00 s | 0.04 ms | 0.1 ms |
+| http | 1,000 | 23 MB | 0.00 s | 0.10 ms | 0.5 ms |
+| http | 10,000 | 39 MB | 0.00 s | 0.11 ms | 0.9 ms |
+| tls | 1,000 | 39 MB | 0.00 s | 0.11 ms | 2.5 ms |
+| tls | 10,000 | 179 MB | 0.00 s | 0.09 ms | 0.6 ms |
+| websocket | 1,000 | 35 MB | 0.00 s | 0.08 ms | 0.8 ms |
+| websocket | 10,000 | 163 MB | 0.00 s | 0.07 ms | 0.3 ms |
 
 Before it went idle, each connection asked once, all at the same time, and all
-were answered. The 10,000 HTTP answers took Go 0.3 s, and 0.7 s when it was taken
-again beside the parked rows. They took Rust 59 s before and 0.3 s parked, in two
-runs. Opening the 10,000 echo connections took Go 0.6 s, and Rust 8.5 s before and
-0.6 s parked. Opening 1,000 over TLS, one after another, took Go 0.8 s, and Rust
-18 s before and 0.6 s parked. The 10,000 were not waited for before. The `tls` and
-`websocket` rows of Go and of "before" were taken at a load average of 11 to 104.
+were answered: the 10,000 HTTP answers took 0.3 s. Opening the 10,000 echo
+connections took 0.6 s, and so did opening 1,000 over TLS, one after another.
 
-With both ends in one program (`net`), which dials one after another:
+With both ends in one program (`net`), which dials one after another, 1,000
+connections are open after 0.8 s and 10,000 after 2.2 s. Each dial starts a
+thread, which is part of that.
 
-| | Go | Rust, before | Rust, parked |
+| | Alone | Beside 1,000 | Beside 10,000 |
 |---|---|---|---|
-| 1,000 connections are open after | 0.08 s | 11 s | 0.8 s |
-| 10,000 connections are open after | 1.0 s | not in 240 s | 2.2 s |
-| A computation, alone and then beside 1,000 | 0.17 s, 0.17 s | 0.35 s, 35 s | 0.37 s, 0.36 s |
-| How late `timer.sleep` of 10 ms wakes, alone and then beside 1,000 | 0.5 ms, 0.9 ms | 2.2 ms, 27 ms | 4.9 ms, 3.1 ms |
-
-Each dial starts a thread, which is part of what they take on Rust. Beside
-10,000 connections the computation took 0.37 s and the sleep woke 4.9 ms late.
+| A computation | 0.37 s | 0.36 s | 0.37 s |
+| How late `timer.sleep` of 10 ms wakes | 4.9 ms | 3.1 ms | 4.9 ms |
 
 ### Requests in flight
 
 Requests at once on open connections, each handler asleep for 200 ms. All were
-answered.
-
-| Requests | Go | Rust, before | Rust, parked |
-|---|---|---|---|
-| 1,000, two runs of each | 233 ms, 237 ms | 690 ms, 724 ms | 224 ms, 225 ms |
-| 10,000 | 828 ms | not measured | 817 ms |
+answered: 1,000 after 224 ms and 225 ms, in two runs, and 10,000 after 817 ms.
 
 ### Not measured
 
 - 100,000 connections: the system has 16,384 ports for clients on one address,
   and a process may have 122,880 files. The file limit in the runs was 65,536.
 - HTTP/2 connections that are idle. 200 requests at once on one of them, each
-  handler asleep for 4 s, took 4.1 s with 0.36 s of CPU for the whole run, and
-  1.8 s of CPU before.
+  handler asleep for 4 s, took 4.1 s with 0.36 s of CPU for the whole run.
 - Unix sockets and datagrams, which wait as `echo` does.
 - Many dials that do not answer. By the code each has a thread.
 - Linux and Windows.
 
 ## Where each wait is
-
-### Rust
 
 The scheduler runs one worker for each core and keeps one more idle
 (`Threads::wants_another`, `nomi-vm/src/threads.rs`). Here that is 13, and with
@@ -209,8 +165,8 @@ own signals.
 
 `watch` waits with `waitid` and leaves the process to be waited for, so its
 number is its own for as long as a signal may be sent to it. On macOS `waitid`
-may answer for a process that is stopped (golang/go#19314), which `watch` looks
-at again every 10 ms.
+may answer for a process that is stopped, which `watch` looks at again every
+10 ms.
 
 Windows has no `waitid`, and the standard library waits there only by holding the
 process, so that nothing could kill it meanwhile. `tokio::process` has the system

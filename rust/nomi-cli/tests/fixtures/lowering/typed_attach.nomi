@@ -1,69 +1,20 @@
 import std::io
 
-// The literal-ATTACH forms: `JV.Obj{"k" => v}`, `JV.Arr[a, b]`, `Kvs{"k" => v}`,
-// `Items[1, 2]` — where a brace or bracket body is the payload of a Map- or
-// List-payload variant, or the inner value of a map- or list-distinct.
+// Literals with a type's name before them: `JV.Obj{"k" => v}`, `JV.Arr[a, b]`,
+// `Kvs{"k" => v}` and `Items[1, 2]`, where the braces or brackets are what a
+// variant holds or what a distinct type wraps.
 //
-// # Why every attach below is written BESIDE its call form
-//
-// Attach is sugar, and what sugar gets wrong is disagreeing with the form it
-// abbreviates. `JV.Obj{"a" => v}` and `JV.Obj({"a" => v})` must be the same
-// value, so each is written next to the other and both are put through the same
-// destructuring, then the RESULTS are compared. A lowering that built the
-// payload correctly but tagged it as the wrong variant, or that dropped a
-// distinct's conversion, passes a hand-written expectation and fails this.
-//
-// The comparison is over a destructured SIGNATURE rather than over the values
-// themselves, and that is not a weakening. `==` on `JV` is `equality on a named
-// type`, another slice's refusal key, so comparing the values directly would
-// make this fixture fail for a reason that is nobody's business here. Going
-// through `case` is also the stronger check: it proves the payload is REACHABLE
-// through the tag, which value equality would not distinguish from two equal
-// blobs.
-//
-// # The four positions this fixture covers
-//
-// Each container has a producing side and a consuming side:
-//
-//   - map literal `JV.Obj{...}` and map pattern `.Obj{...}`, the pattern
-//     taking all three head spellings.
-//   - list literal `JV.Arr[...]` and list pattern `.Arr[...]`.
-//
-// A fixture exercising only the map half, or only the producing side, leaves
-// three of those four positions unwitnessed, and a corpus that writes one
-// order of a shape cannot see the others.
-//
-// # All three HEAD spellings
-//
-// A head is `JV.Obj` (QualifiedType), `.Obj` (DotVariantType, resolved by the
-// analyzer against the expected type) or `Kvs` (SimpleType, a distinct).
-// dotvariant.go routes the map and list attach forms through it, so the bare
-// dot has to be exercised or that route is untested. `expect_jv` and the
-// annotated bindings are what give a bare
-// dot an expected type.
-//
-// # Recursion
-//
-// `Obj Map<String, JV>` is a Map whose VALUE is the enum being declared. So the
-// payload kind is a structural kind over the def it belongs to, and `nested`
-// builds three levels of it. This is the one risk the forecast named by name.
-//
-// # Nothing here is rendered by Debug.inspect
-//
-// Deliberately: `Debug.inspect` is `qualified call` and does not lower, so a
-// fixture using it would fail for another slice's reason and could not witness
-// this one.
+// Each is beside the call it stands for, `JV.Obj({"k" => v})`, and both are taken
+// apart by one `case`, so that the variant and what it holds are compared. A map
+// and a list are each built and matched, with the head qualified (`JV.Obj`),
+// dotted (`.Obj`) and a distinct type's name (`Kvs`). `nested` holds the enum in
+// itself three levels deep.
 type Kvs Map<String, Int> end
 
 type Items List<Int> end
 
-// `Meta` and `Tail` carry the SAME payload types as `Obj` and `Arr`, and they
-// exist for one reason: without a sibling of identical payload type, dropping
-// the variant TAG test from the attach pattern is INVISIBLE. Reading the wrong
-// variant's payload then finds no matching key, or a shorter list, and the arm
-// falls through to the same answer it would have reached honestly. MEASURED —
-// this fixture was written without them, the tag test was deliberately disarmed
-// with `if true || …`, and every assertion still passed.
+// `Meta` and `Tail` hold the same types as `Obj` and `Arr`, so a pattern that did
+// not test the variant would match them.
 enum JV
     Str String
     Num Int

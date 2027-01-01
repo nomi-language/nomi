@@ -644,8 +644,8 @@ mod tests {
     }
 
     #[test]
-    fn varints_are_go_s() {
-        // encoding/binary's AppendUvarint(300) and AppendVarint(-3).
+    fn varints_are_written_low_bits_first() {
+        // 300 in two bytes, and -3 with its sign in the lowest bit.
         let mut w = Writer::default();
         w.uv(300);
         w.sv(-3);
