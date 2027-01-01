@@ -1,39 +1,33 @@
 import std::io
 
-// Probe: A FUNCTION MENTIONED WITHOUT BEING CALLED.
+// A function that is named without being called.
 //
-// Nomi has no `.method()` postfix dispatch — `x.field` is field access and a
-// qualified call is `Type.method(x)` — so a name in value position is never a
-// receiver-bound thing. It is a VALUE, and this program is about the ways a
-// value can travel that a dispatch cannot.
+// Nomi has no `.method()` after a value: `x.field` is field access and a
+// qualified call is `Type.method(x)`. So a name in the place of a value is the
+// function itself, and this program passes functions around in the ways that any
+// other value goes.
 //
-// The pairs of independently-derived facts this fixture lets disagree, one per
-// section, because a fixture that only wrote `Iter.map(double)` unifies all of
-// them by accident:
+// A program that wrote only `Iter.map(double)` would leave these open:
 //
-//  1. The reference's KIND comes from the callee's DECLARED signature; the slot
-//     it fills comes from the CONSUMER's. `sub` and `flip` are the same function type
-//     and different functions, so a reference that resolved to "whichever
-//     function this argument position wants" still type-checks and prints the
-//     wrong number.
-//  2. ARGUMENT ORDER. Every single-parameter shape agrees with its own reverse.
-//     `sub(10, 3)` reached through a value must be 7 and not -7.
-//  3. A VALUE, not a call site. `chosen` is picked at RUN TIME, so a lowering
-//     that rewrote `apply(double, 4)` into a direct call to whatever the site
-//     spells cannot produce it at all.
-//  4. COMPOSITION. `pick` RETURNS a named function and `twice` takes one and
-//     applies it twice; a wrapper that is right once and wrong under nesting
-//     shows up here and nowhere above.
-//  5. SLOT versus POSITION. `scale(5, double)` under-fills, so the trailing
-//     named function moves to the last slot and `factor` takes its default.
-//     Reading the argument's declared type off its POSITION instead type-checks
-//     `double` as an Int; reading the SLOT off the position when the two agree
-//     cannot tell the difference, so `scale full` is written beside it.
-//  6. A stdlib METHOD reference beside a free `fn` in one pipeline, which is
-//     a shape the corpus writes, mixing two kinds of reference in one chain:
+//  1. Which function it is. `sub` and `flip` have the same type and are different
+//     functions, so the printed number says which of them the name meant.
+//
+//  2. The order of the arguments. `sub(10, 3)` called through a value is 7 and
+//     not -7.
+//  3. A function chosen while the program runs. `chosen` is one of two, so no
+//     call in the text names what it calls.
+//
+//  4. Functions of functions. `pick` returns a named function, and `twice` takes
+//     one and applies it twice.
+//
+//  5. Which parameter a function goes to. `scale(5, double)` leaves one argument
+//     out, so the function at the end goes to the last parameter and `factor`
+//     takes its default. `scale full` passes them all.
+//
+//  6. A function of std beside one of this file in one pipeline:
 //     `Iter.map(Codepoint.to_int)` and `Iter.map(double)`.
-//  7. A function inside a LIST, so the value survives a container round trip
-//     rather than only an argument slot.
+//
+//  7. A function in a List, taken out again and called.
 fn double(x: Int) -> Int
     x * 2
 end
@@ -62,10 +56,9 @@ fn apply2(f: (Int, Int) -> Int, a: Int, b: Int) -> Int
     f(a, b)
 end
 
-// HETEROGENEOUS parameters, so the reference's parameter ORDER is observable.
-// `sub`/`flip` above cannot see a reversal: `(Int, Int) -> Int` reversed is the
-// same function type and the same slots. `(String, Int) -> String` reversed is
-// not a type the consumer's slot accepts, so a reversal fails to type.
+// Parameters of two different types, so their order counts. `(Int, Int) -> Int`
+// with its parameters exchanged is the same type, and `(String, Int) -> String`
+// is another one, which the parameter here does not take.
 fn tag(s: String, n: Int) -> String
     s + "#" + Display.to_string(n)
 end
@@ -74,14 +67,13 @@ fn apply_sn(f: (String, Int) -> String, s: String, n: Int) -> String
     f(s, n)
 end
 
-// A MULTI-PARAMETER stdlib method reference, which the one-parameter
-// `Codepoint.to_int` below cannot stand in for: the std side is a THUNK that
-// forwards its own parameters, and a thunk forwarding one argument agrees with
-// every permutation of itself. Both directions of the discriminator are here on
-// purpose: `String.slice` is heterogeneous so a reversal is a type error,
-// and `String.contains?` is homogeneous so a reversal is a wrong ANSWER that
-// only the output comparison can see. Measured: with neither of these, reversing
-// the thunk's argument list left the whole guard set green.
+// Functions of std that take two arguments, where `Codepoint.to_int` below takes
+// one. A function of one argument cannot show that the arguments arrive in
+// their order.
+//
+// `String.slice` takes arguments of different types. `String.contains?` takes
+// two Strings, so only its answer says which one came first, and that is why
+// both are here.
 fn apply3(f: (String, Int, Int) -> String, s: String, a: Int, b: Int) -> String
     f(s, a, b)
 end
@@ -99,9 +91,9 @@ fn pick(which: String) -> (Int) -> Int
     if which == "double" then double else triple
 end
 
-// The trailing-named-function routing rule: an argument whose own slot does not
-// take a function, while the LAST parameter does, moves to the last slot and
-// the slot it skipped falls back to its default. So this reads `factor = 3`.
+// A function that is the last argument goes to the last parameter when the
+// parameter at its own place takes no function, and the parameter it passed over
+// takes its default. So this reads `factor = 3`.
 fn scale(x: Int, factor: Int = 3, f: (Int) -> Int) -> Int
     f(x) * factor
 end

@@ -1,17 +1,14 @@
 import std::io
 
-// Probe: IRREFUTABLE DESTRUCTURING ON A LAMBDA PARAMETER.
+// Patterns in the place of a lambda's parameter.
 //
-// Spec §7 lets a lambda parameter be a pattern rather than a name, with an
-// optional annotation the self-typing rule usually makes redundant. The value
-// arrives whole in one anonymous parameter and every name the pattern
-// introduces is read back out of it, with no run-time check, because the
-// pattern is irrefutable.
+// Spec §7 lets a lambda parameter be a pattern, with an optional annotation that
+// the self-typing rule usually makes redundant. The value arrives whole, and
+// each name of the pattern is read out of it with no check when the program
+// runs, because the pattern matches every value.
 //
-// Three of the four pattern families are here. Tuple patterns are absent on
-// purpose: a tuple has no representation in the builder yet, so the pattern is
-// refused for the type rather than for the pattern, and pinning that here would
-// pin somebody else's gap.
+// A struct, a wrapping distinct type and an enum with one variant are taken apart
+// here. Tuples are in `lambda_tuple_wildcard.nomi`.
 struct Point
     x: Int
     y: Int
@@ -36,8 +33,8 @@ fn main()
     norm = fn Point{x:, y:} -> x * x + y * y
     io.print("norm = ${norm(Point{x: 3, y: 4})}")
 
-    // Renaming: the binding differs from the field name, which is the case that
-    // catches a builder reading the wrong one of the two.
+    // Renaming: the name that is bound is not the field's, so a value read by the
+    // wrong one of the two would show.
     flip = fn Point{x: a, y: b} -> "(${b}, ${a})"
     io.print("flip = ${flip(Point{x: 1, y: 2})}")
 

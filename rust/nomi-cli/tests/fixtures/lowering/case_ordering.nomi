@@ -1,12 +1,11 @@
 import std::io
 
-// Probe: pattern-match ORDERING and nesting.
+// The order of the arms of a `case`, and patterns inside patterns.
 //
-// The corpus files this slice was scoped from all contain one two-arm
-// `Ok`/`Err` case, which cannot tell a shared matcher from an open-coded
-// decision tree. These arms can: several of them match the same value, so the
-// printed answer is decided by arm ORDER, and the nested arms bind through two
-// layers of variant unwrapping.
+// A `case` with one `Ok` arm and one `Err` arm answers the same in whatever
+// order its arms are tried. Here several arms match the same value, so the
+// printed answer says which one was tried first, and the nested arms bind
+// through two layers of variants.
 fn classify(n: Int) -> String
     case n
         0              -> "zero"
@@ -28,8 +27,7 @@ fn nested(v: Option<Result<Int, String>>) -> String
     end
 end
 
-// A guarded wildcard placed FIRST wins over what follows it. An open-coded
-// tree that reordered arms for efficiency would print the later answer.
+// A guarded wildcard that is first wins over what follows it.
 fn wildcard_first(n: Int) -> String
     case n
         _ when n >= 0 -> "wildcard"

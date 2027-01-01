@@ -1,24 +1,18 @@
 //# Two second spellings of a struct — the destructuring STATEMENT and the
 //# CALL form — plus `Debug.inspect` on a record.
 //#
-//# Every case here is chosen so that two independently-derived facts are
-//# allowed to contradict each other. A fixture that merely exercised the
-//# feature would go quiet on all three.
+//# Each case is one where a field's place, its name and the name it is bound to
+//# give different answers:
 //#
-//#   - A record's layout is CANONICAL (sorted by Nomi field name) while a
-//#     destructure names its fields in SOURCE order. `{y: 1, x: 2}` makes those
-//#     two orders disagree, so a positional read answers x=1 y=2.
-//#   - A field's NAME and its BINDING are two different strings, and binding by
-//#     the wrong one is the IDENTITY for `{x:, y:}`. `{x: y, y: x}` is a swap, so
-//#     the wrong choice is a wrong VALUE rather than a compile error.
-//#   - `Debug.inspect` sorts the COMPOSED `name: value` strings while `${…}`
-//#     and `Display.to_string` sort by FIELD NAME. Those agree for `{x:, y:}` and
-//#     disagree for `{a:, a0:}`, because '0' is below ':'.
+//#   - A record has no order of its own, and a pattern names its fields in any.
+//#     `{y: 1, x: 2}` read by place would answer x=1 y=2.
+//#   - A field's name and the name it is bound to are two names, which
+//#     `{x:, y:}` makes one. `{x: y, y: x}` exchanges the two values.
+//#   - `Debug.inspect` and `Display.to_string` sort a record's fields by their
+//#     names, so `a` is before `a0`, though '0' comes before ':'.
 //#
-//# The call form's discriminator is a TYPE crossing rather than a value one:
-//# `Rev`'s declared order is `z` then `a` and the record's canonical order is
-//# `a` then `z`, with an Int against a String, so a positional copy is a
-//# type error rather than a silent answer.
+//# `Rev` declares `z` and then `a`, an Int and a String, and the call form gets a
+//# record that is written the other way around.
 
 import std::io
 
@@ -55,10 +49,9 @@ fn main()
     {age:, name:} = u
     io.print("${name}/${age}")
 
-    // The rename on a NOMINAL receiver. Without it, the nominal field reader is
-    // exercised only by PUNNED fields — where the field name and the binding name
-    // are the same string, so binding the wrong one is invisible. Measured: a
-    // mutation of structFieldArms SURVIVED the punned line alone.
+    // The rename on a struct that has a name. In `{age:, name:}` above, the
+    // field and the binding have one name, so which of the two is bound does not
+    // show there.
     {name: who, age: yrs} = u
     io.print("${who}#${yrs}")
 

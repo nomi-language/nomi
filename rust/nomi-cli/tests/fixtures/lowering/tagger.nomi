@@ -1,27 +1,19 @@
-// A self position that is NOT argument zero.
+// A function of an interface whose `self` parameter is not the first.
 //
-// MEASURED over `std/`, `tests/` and `examples/`: 88 interface method
-// declarations, and the number with exactly one self position at an index other
-// than 0 is ZERO. Every stdlib interface happens to declare `self` first, which
-// is why the analyzer (scanning every position, `isSelfPositionParam`) and the
-// evaluator (`runtimeTypeName(args[0])`) agreed for as long as they did — a
-// coincidence of the population, not a property of either rule. So nothing in
-// this repository exercises the difference and this fixture is the only guard.
+// Every interface of std has its `self` first, so a call that took the first
+// argument for the receiver would be right for all of them. The receiver is the
+// argument at the place where the interface declares `self`, and this file is
+// where that is another place.
 //
-// The mutation that proves it: force the receiver position to 0 in
-// `tableCall`/`interfaceCall` and this fixture fails. Nothing else does, which
-// is the point.
+//   - `Tagger.tag(label: String, target: self)` has it second.
+//   - `Tagger.wrap(prefix: String, suffix: String, target: self)` has it third.
 //
-//   - `Tagger.tag(label: String, target: self)` — self at ONE.
-//   - `Tagger.wrap(prefix: String, suffix: String, target: self)` — self at
-//     TWO, so "index 1" cannot be hard-coded either.
-//   - `describe` is an interface DEFAULT at self@1, monomorphized once per
-//     implementing type, and its body dispatches at a receiver that is concrete
-//     by construction.
-//   - `Shelf.item` is an existential FIELD, so the box is built at one position
-//     and dispatched at another.
-//   - Two implementors throughout: with one, a table and a hard-coded direct
-//     call are indistinguishable.
+//   - `describe` has it second and is a default of the interface, so each type
+//     that implements it gets one.
+//
+//   - `Shelf.item` is a field whose type is the interface, so the value is put
+//     there in one place and called on in another.
+//   - Two types implement it, since with one a fixed call would print the same.
 import std::io
 
 interface Tagger
@@ -92,11 +84,11 @@ fn shelf_tag(s: Shelf) -> String
 end
 
 fn main()
-    // The concrete qualifier: a direct call, receiver statically typed.
+    // The receiver's type is known here.
     io.print(Tagger.tag("direct", Box{n: 1}))
     io.print(Tagger.wrap("(", ")", Cup{n: 2}))
-    // The erased receiver: a table probe keyed on the box's identity, with the
-    // receiver read from the position the SIGNATURE declared.
+    // The receiver is only a `Tagger` here, and its own type says which impl is
+    // called.
     io.print(tag_erased(as_box(3)))
     io.print(tag_erased(as_cup(4)))
     io.print(wrap_erased(as_box(5)))
@@ -106,7 +98,7 @@ fn main()
     io.print(Tagger.describe("d", Cup{n: 8}))
     io.print(Tagger.describe("e", as_box(9)))
     io.print(Tagger.describe("e", as_cup(10)))
-    // An existential field: boxed at one position, dispatched at another.
+    // A field whose type is the interface: set in one place, called in another.
     io.print(shelf_tag(Shelf{item: Box{n: 11}}))
     io.print(shelf_tag(Shelf{item: Cup{n: 12}}))
 end

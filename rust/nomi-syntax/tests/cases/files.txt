@@ -315,7 +315,7 @@ e50be73a0d538219 72bc86b9b31d1cac f427ddfd5853efd5 rust/nomi-cli/tests/fixtures/
 12d7f5aad423c3b5 2f0a334c0dcb4bbe 7fa6f304ed2dfca3 rust/nomi-cli/tests/fixtures/lowering/case_nested.nomi
 d488b3449260d648 3eb525ca7b719857 57b993ab9a1f323d rust/nomi-cli/tests/fixtures/lowering/case_once.nomi
 29ed95c0fa40c284 eee46d6e02e3e998 7a582bd8fa09bf4b rust/nomi-cli/tests/fixtures/lowering/case_order.nomi
-2596baeb9f341834 dd7a3e8273b390b9 11de3bbb05b02a5e rust/nomi-cli/tests/fixtures/lowering/case_ordering.nomi
+063a8c7bfe8b9f3b 463cbbee9ae5b22f ae2d55c84bf41383 rust/nomi-cli/tests/fixtures/lowering/case_ordering.nomi
 c4fb760bb02365ae 6611e7beee714c01 b9c6ddeba0a9d964 rust/nomi-cli/tests/fixtures/lowering/case_zero_sized.nomi
 b6e73f304aab5e1e cd53856c369dd674 a411dcd20676d21d rust/nomi-cli/tests/fixtures/lowering/check_shape.nomi
 1899e23e6c40c519 5338bcd6c0bf190e 6e5fde5e0532b444 rust/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi
@@ -324,7 +324,7 @@ f0a0b29c458601b2 75fc2d4101374378 2add0a55a2886af9 rust/nomi-cli/tests/fixtures/
 f34879a9e80d53d6 d3389883b245a3b0 eb8e5ed8dd8cbbbb rust/nomi-cli/tests/fixtures/lowering/codepoint_literal.nomi
 2e244d4b02ff0545 deaa9b983b8764c9 b89c7d3ade48ea6e rust/nomi-cli/tests/fixtures/lowering/compiler_hover.nomi
 2ede9e2b536b2b25 dbe25cf3ae91460c 3fb79d4b09348ef4 rust/nomi-cli/tests/fixtures/lowering/compiler_run.nomi
-561ea7d488087e7f 8adfedeb63cbf11d 20c2679ff311655a rust/nomi-cli/tests/fixtures/lowering/concurrent_try.nomi
+03928983f2b5ffa1 ef4ecc11e389ca44 b79afc7ad363cb0b rust/nomi-cli/tests/fixtures/lowering/concurrent_try.nomi
 ce995d7f38b1ea7c 1f6cf192b960ec6a b04680e080846ebf rust/nomi-cli/tests/fixtures/lowering/cotenant_existential/extra.nomi
 e085dd63aa63d9b4 b1ad7251c8416abe 960b712c90441010 rust/nomi-cli/tests/fixtures/lowering/cotenant_existential/main.nomi
 18104ad1d7eefc7e e6361827baeca4cb 81e339b4ca0e7777 rust/nomi-cli/tests/fixtures/lowering/cotenant_existential/shared.nomi
@@ -340,7 +340,7 @@ a50f40a57fb6bd7e ed03d4f91dfbae57 795bb3cc48e4936d rust/nomi-cli/tests/fixtures/
 3fc6456bcbf4d6db b7e8adbd0a636a8b 61cf77850d0bbf94 rust/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi
 f4d75b057e046f29 c5247ecb8b7daefc cc54c4f7f8132ad9 rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi
 ed1967f9b6df90e2 324ab31d6f071d03 35a9f33c78d101f8 rust/nomi-cli/tests/fixtures/lowering/deadline_blocking_wait.nomi
-9b6d9a1c81f3ad95 d81f9e7df5e1ba93 2c26d2594cbdb4dd rust/nomi-cli/tests/fixtures/lowering/debug_containers.nomi
+5003b469e6aabfe1 7c2dde84bd08c448 5ee3d05353abcfc5 rust/nomi-cli/tests/fixtures/lowering/debug_containers.nomi
 1f4908aede64fc3e 7eacf6bfccc20de8 eddff1d5144155df rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi
 b14949a6abb72dd1 9d3459878b306bc2 6ae6727131821c4f rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi
 accc8db97212077e e19392a850dbb9c3 4632dbe1b2705613 rust/nomi-cli/tests/fixtures/lowering/debug_erased.nomi
@@ -359,7 +359,7 @@ ae09720930d92d37 8233fde020d776d1 224ee382e0dc188e rust/nomi-cli/tests/fixtures/
 8f36345389c562c1 48f3df56f4350128 a22fa3973f2ee93b rust/nomi-cli/tests/fixtures/lowering/dict_self_identity.nomi
 c70879af47afd095 7b43acbca1ad8c2f b7c9c68afc87df5b rust/nomi-cli/tests/fixtures/lowering/dict_std_bound.nomi
 cb9f4473aae1bc55 65bea96f330997c1 f1f5d4d5b83f68f7 rust/nomi-cli/tests/fixtures/lowering/dict_two_bounds.nomi
-3d5026281c809539 0db00cf7fc678c54 4810bafe4c3e16b1 rust/nomi-cli/tests/fixtures/lowering/dict_two_instantiations/two_instantiations_test.nomi
+78f0a78416e4da4f 12d8f7e8d696898a 0450f5950330f700 rust/nomi-cli/tests/fixtures/lowering/dict_two_instantiations/two_instantiations_test.nomi
 b6cb804abfa47228 0b70a4c79ac4caf8 d7db33451ae8800c rust/nomi-cli/tests/fixtures/lowering/dictalias/dictalias.nomi
 f48893c5337de00d 5a72f91f031c71c2 652b6f29e7b3fc9d rust/nomi-cli/tests/fixtures/lowering/dictalias/gadget.nomi
 c1a7f03b05e7e5cf 29886c1731264a95 fc1d6878ec08655d rust/nomi-cli/tests/fixtures/lowering/dictidentity/dictidentity.nomi
@@ -376,7 +376,7 @@ ee43c86f71d44562 613908d68f56f533 dfb04d9afd96c161 rust/nomi-cli/tests/fixtures/
 7b2eef09123b9f8d 3c129f324a03a42a 9f79789d4ef395a4 rust/nomi-cli/tests/fixtures/lowering/enum_field_read.nomi
 c7e39a87868180cb 773e3f0e2cc4a555 98b0f201791bff67 rust/nomi-cli/tests/fixtures/lowering/enum_nominal_list_payload.nomi
 4615f96420e08423 0529a0985fd93caf c5e66dc17603847d rust/nomi-cli/tests/fixtures/lowering/enum_tuple.nomi
-b29db0ae53f7d1bf dcf74244cd87d7a8 10bf6407c54f675d rust/nomi-cli/tests/fixtures/lowering/enums.nomi
+fb8f38e3db060bae 2966f241df7c514e 438b0c346c922ca1 rust/nomi-cli/tests/fixtures/lowering/enums.nomi
 2fd9dfb22d30691a 6c23331d8326a566 5763452860978a5d rust/nomi-cli/tests/fixtures/lowering/erased_element.nomi
 d7a8a003bb393474 42c1964a7f7c4064 8ac8235c0810f64b rust/nomi-cli/tests/fixtures/lowering/erased_operand.nomi
 2357e785569767e7 392f431b162db8f9 3977b251c51ae519 rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi
@@ -386,14 +386,14 @@ cf98cecbb0ddc943 d659e9fd2d831566 74246d6ed0506790 rust/nomi-cli/tests/fixtures/
 215dcc01dc04aab5 792f843f3ad82814 6d2b4e050f3d47e5 rust/nomi-cli/tests/fixtures/lowering/field_default_nested_fn.nomi
 6d95e734335bf34d 90d5511f33509631 8960a3733c29a364 rust/nomi-cli/tests/fixtures/lowering/float_semantics.nomi
 b21af9b462d7d3ba 45889d020819afab 8280fa9d65db4b0c rust/nomi-cli/tests/fixtures/lowering/fn_destructure.nomi
-443740fc60ec1355 d97c2ec4caf40280 c9984d7eb7304b8d rust/nomi-cli/tests/fixtures/lowering/fn_destructure_variant.nomi
+916af5982864070b 1473494687e49063 f20c05e3c7cf179e rust/nomi-cli/tests/fixtures/lowering/fn_destructure_variant.nomi
 1eaf986a26ea6819 9715cd74820cd084 5bcc7ed1be171926 rust/nomi-cli/tests/fixtures/lowering/foreign/geometry.nomi
 57cbc2270154806f d1af8cbf03c89f54 ce1ece3a3a149722 rust/nomi-cli/tests/fixtures/lowering/foreignstd/checks.nomi
 628d06df70302c33 3695e756b437f55d 08350d51beab9380 rust/nomi-cli/tests/fixtures/lowering/foreignstd/own.nomi
 7705138399c5903b e756936e927cbe36 c58159ef03320385 rust/nomi-cli/tests/fixtures/lowering/fragment.nomi
 ed5d3afe1200f200 abd436f32bd4484a 63a5ad5189cb15ed rust/nomi-cli/tests/fixtures/lowering/fromjson_expected_self.nomi
 ef4d0828181ffb75 76d743e255d81ed8 553848ea9e666706 rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi
-3cb2cf59011f4727 ce45de2c71c8cf03 4181b7b3c2d099df rust/nomi-cli/tests/fixtures/lowering/function_ref.nomi
+e3f583f6202d2d14 c5e8404f8cbf583a 0ced0f4698378da4 rust/nomi-cli/tests/fixtures/lowering/function_ref.nomi
 f1b602b836672b33 34d3e6caec5b18f5 1194870647bd9a71 rust/nomi-cli/tests/fixtures/lowering/generic_enum.nomi
 17a32f77fced9cab 6ebccf4bf0954934 833f8d56405460d9 rust/nomi-cli/tests/fixtures/lowering/generic_func_value/main.nomi
 fb5835444f6c69e0 86075dd5a58c4191 ed75493fcfc4605d rust/nomi-cli/tests/fixtures/lowering/generic_func_value/span.nomi
@@ -403,7 +403,7 @@ fdbbf85c49e0628a 0e2e5fc162d9203a 93b24c28defad2b7 rust/nomi-cli/tests/fixtures/
 86fb580927f9bcbb 6ef77fcd0309b599 ccb9aca7c6366f9b rust/nomi-cli/tests/fixtures/lowering/generic_variant_bare/tree.nomi
 5ae870e9d62794ea 9b9a22cf9b37c135 dbc7989e359951da rust/nomi-cli/tests/fixtures/lowering/graphemes.nomi
 3400ebeb216822df c4c47621bb2297b8 28f4d3ef0762c8a8 rust/nomi-cli/tests/fixtures/lowering/hello.nomi
-85156790314ffd32 dcbdcdbe7ac7e764 fc8631af778ca2b5 rust/nomi-cli/tests/fixtures/lowering/i6_std_named_arg_order.nomi
+c1e65c01e84cd987 73c5b33bd9330c62 e10cbab1e35998a0 rust/nomi-cli/tests/fixtures/lowering/i6_std_named_arg_order.nomi
 f37b0861589505df fc54617e27533203 4ab88a81b476ef67 rust/nomi-cli/tests/fixtures/lowering/identity/identity.nomi
 09154738389c987e 1b52dd44beb96b79 f5f130e8af49b5b5 rust/nomi-cli/tests/fixtures/lowering/identity/shapes.nomi
 1f16b0e04277444f c31b9e14d45c7fd5 fdd4280ecb2f089e rust/nomi-cli/tests/fixtures/lowering/iface_default_sibling.nomi
@@ -415,7 +415,7 @@ c8610f798647dcc6 06dc9b0c9ff6a278 c3e529f1f6d23b62 rust/nomi-cli/tests/fixtures/
 708068c2d065bd82 b45e764dbace48fa 815832ae6239e9c6 rust/nomi-cli/tests/fixtures/lowering/impl_existential.nomi
 ed108b16b71179e4 5d8d99cc40573a2a 7bf4d3a7bbdb4852 rust/nomi-cli/tests/fixtures/lowering/impl_field_existential.nomi
 62f8bc1797f087c9 ab1eb60873549952 c5cc75bff4fd21be rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi
-3cae42b8e9c3e402 4b6ba5a057216898 55dfca2a43364f1b rust/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi
+3b159e1ba37c5564 00bda594446b932c e5221b010dd8fe53 rust/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi
 92d0d15fa69b7864 5fa1561c9d3d25cf 2377389340443086 rust/nomi-cli/tests/fixtures/lowering/inst_impl_defaults/lib.nomi
 0c9d43a8ac5b5dfd 0ed135d29a4f21d0 31986b4ac6e32418 rust/nomi-cli/tests/fixtures/lowering/inst_impl_defaults/main.nomi
 a429a66f38d2b0be f052d1395d85ea6c a3e781cdf9c7736a rust/nomi-cli/tests/fixtures/lowering/int_add_past_64.nomi
@@ -430,7 +430,7 @@ d68173f74136d7d1 5bb578aaf07e519b 4076eeda4271e209 rust/nomi-cli/tests/fixtures/
 694b6195d76b5c2e f9fc7ef31adf042e 49e7f7292b474a84 rust/nomi-cli/tests/fixtures/lowering/io_inspect_surfaces.nomi
 3cf8d51f50a49455 cce60188f3b0f933 9291d453a497de63 rust/nomi-cli/tests/fixtures/lowering/iter_adapter_ctrl.nomi
 248c619a38778309 65e83a4ccb536160 f1373146da943623 rust/nomi-cli/tests/fixtures/lowering/iter_loop.nomi
-fd34fef36e1b999b 742471ae7b8e28f4 bf3a153da07a949c rust/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi
+579b94eead26f770 1915ab2a08b1708b d8ce7d9559a843d1 rust/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi
 73dfd40e68242649 d454eb8e2c941925 7a4249f377fefd4b rust/nomi-cli/tests/fixtures/lowering/iter_pipeline.nomi
 dee8a3ef9443f714 6bcfbbdac17727fb 81ba70551e8228c4 rust/nomi-cli/tests/fixtures/lowering/iter_reduce_ctrl.nomi
 08278e0fdce4e18a d4725ae0e14a9942 93c9fa26a0c615c3 rust/nomi-cli/tests/fixtures/lowering/iter_terminals.nomi
@@ -440,7 +440,7 @@ e7337724bbe5228b b376d9884c7900c8 447ce59196cd0bd6 rust/nomi-cli/tests/fixtures/
 b8ac07cba4cd17f4 7f13ef1f273c5bef 44853bab5c0fd057 rust/nomi-cli/tests/fixtures/lowering/json_crossfile/main.nomi
 1e7e4bbfb1e3587d 0542fe07f84ace40 fa288e0064e1b434 rust/nomi-cli/tests/fixtures/lowering/json_crossfile/notes.nomi
 1e9f0598e549faf7 739f3fa81f60e9a9 0b122829b23830f1 rust/nomi-cli/tests/fixtures/lowering/json_user_elements.nomi
-8b6d8bacc7a9643f 4008147dc1595b78 b10009d8675ef5b6 rust/nomi-cli/tests/fixtures/lowering/lambda_destructure.nomi
+2adaf702805e0fe0 33d9abe228034589 9e78ce6a120223f0 rust/nomi-cli/tests/fixtures/lowering/lambda_destructure.nomi
 5d65aeec26b52479 61061d6ae3543090 2e15eb1a6e7764a5 rust/nomi-cli/tests/fixtures/lowering/lambda_inferred.nomi
 9cb42e095658a56d dd4cc1c16a4663fe ee58559b6058f3dd rust/nomi-cli/tests/fixtures/lowering/lambda_return.nomi
 73caa19453e9cb6a 6d83ad162121e1da 35442fdf2e1279c9 rust/nomi-cli/tests/fixtures/lowering/lambda_tuple_wildcard.nomi
@@ -599,10 +599,10 @@ f01451c7f6bf1925 9400d7ac7bf31799 5af5a9b414d5f94e rust/nomi-cli/tests/fixtures/
 65f4fffaab682156 e08e39047b61871d 47171434d01f7251 rust/nomi-cli/tests/fixtures/lowering/std_name_collision.nomi
 1c736c8d86f3c271 a3ee123a95fc1375 b31729dcba450ddd rust/nomi-cli/tests/fixtures/lowering/std_option_boundary.nomi
 3e94490f69c4565b 4804ff0b70019314 bebeb4313561cce0 rust/nomi-cli/tests/fixtures/lowering/std_qualified_type.nomi
-b3f7dc1f43822bc3 c0fecdd7f7910900 dc913c1e576c7128 rust/nomi-cli/tests/fixtures/lowering/std_transitive.nomi
+0ec0717d4740a700 f088e4dd35851496 ac35443968556701 rust/nomi-cli/tests/fixtures/lowering/std_transitive.nomi
 fc0cb4eec565ee1b e56d85353f621bae 147d1b3d939b8026 rust/nomi-cli/tests/fixtures/lowering/std_type_impls/lib.nomi
 3ba08edd26294e76 60379d817ff8e32b 6a7fa3fd22930f32 rust/nomi-cli/tests/fixtures/lowering/std_type_impls/main.nomi
-d39b0ab872d709a6 eb4472ec765bfe9f 4b6e91e43cd25fa0 rust/nomi-cli/tests/fixtures/lowering/stdenum_json.nomi
+d1261b1fb9d85a24 95af13ed3531c165 a26e69483c0db20a rust/nomi-cli/tests/fixtures/lowering/stdenum_json.nomi
 3ea87b79028fa6d3 ff25918528a6b8db 82bb3877515c3dc4 rust/nomi-cli/tests/fixtures/lowering/stdkey_overloads.nomi
 d4587a7aad2a3c2d db6377a4af636454 3f27480c78b65ba7 rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_deep.nomi
 d110167ea19ef9cd 948db7031d62f0e1 58b36ac0f43e292f rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_host.nomi
@@ -612,7 +612,7 @@ fe969dcc54bc7dd1 c670595a70a31045 1c8f4ede6736ae64 rust/nomi-cli/tests/fixtures/
 b6397cac2592dc76 eeebcaebaedc25cf b26abbb2849c067c rust/nomi-cli/tests/fixtures/lowering/stdstruct_defaults.nomi
 0e7e5bd09eedc5da 2cc863c99e542ea5 4eabbe5b562b3b3e rust/nomi-cli/tests/fixtures/lowering/stdstruct_dynamic.nomi
 b4820c843cb1f564 a313f4673714876c 8825c14464d1da60 rust/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi
-4d9e75ffb9117489 8206725a7f9e4dc4 48752814ee60b2d2 rust/nomi-cli/tests/fixtures/lowering/struct_forms.nomi
+86dee05f3a43b939 0909063e4275360d 4ff1f4dc66389a08 rust/nomi-cli/tests/fixtures/lowering/struct_forms.nomi
 f7a495aac734d5ab aaf3b062458b3ee8 916bbd5e984df663 rust/nomi-cli/tests/fixtures/lowering/struct_spread.nomi
 d41d513ee137677a 60da9a074079ee5c af27388cfdd41043 rust/nomi-cli/tests/fixtures/lowering/struct_spread_deep.nomi
 4f08664635ba28fe 9939e6b668a7cb01 a2a8a1c1a5122b46 rust/nomi-cli/tests/fixtures/lowering/struct_update.nomi
@@ -620,7 +620,7 @@ b4a17d98cbe71874 44761f97b8e6f329 2cfbe1428c7edf0a rust/nomi-cli/tests/fixtures/
 668f4bd9ac1f25c4 a39fc22ed307072e 5fea7b2bf8c2dbbc rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi
 801472d684abbe37 e41451a8223caf7b 06073d358142169a rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi
 d7b9a76e169d0ea0 0f1722868fa962be 7ababa26eb9485f9 rust/nomi-cli/tests/fixtures/lowering/subtype_literal.nomi
-0f52cf2345107823 3607530db0f305de 34642a6dab766e9e rust/nomi-cli/tests/fixtures/lowering/tagger.nomi
+5a266f21b69fed50 5cbc61baf016c9e4 b96fc458df39a236 rust/nomi-cli/tests/fixtures/lowering/tagger.nomi
 dc15679395030ee2 5ebb0bd0fccce822 b113a920e1746b8a rust/nomi-cli/tests/fixtures/lowering/tail_callback_boundary.nomi
 72d4462118e2eb24 78a8a810731aad79 05beae3f819833c1 rust/nomi-cli/tests/fixtures/lowering/tail_calls.nomi
 f355c697155556e7 a6715ce97ca99288 6bd8485173873075 rust/nomi-cli/tests/fixtures/lowering/tail_impl_boundary.nomi
@@ -650,15 +650,15 @@ aa5fe073b9269e22 8d2c951044c4b953 d59a2dabf9d16efa rust/nomi-cli/tests/fixtures/
 cda5145316454804 71d850eebb40c4c3 e1357adc4d34dec2 rust/nomi-cli/tests/fixtures/lowering/try_attached.nomi
 d5cfc34312ffb4c0 57d523e3e15babb3 82ddb24fba620513 rust/nomi-cli/tests/fixtures/lowering/try_boundary.nomi
 d55ee2bc77bde67f 19bf076a53687452 1682c2c6c3263f65 rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi
-a198bea1e81f4325 b765c90e4c25088b c8dad32aabc19b15 rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi
+1b684ca8e5748924 7dd056f41383f452 9776b0789cc6b8e8 rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi
 f1d7fe9cde0620ca cf0e950d0c1d3849 4cfa0c2a160e9af0 rust/nomi-cli/tests/fixtures/lowering/tuple_function_part.nomi
 39db7f56f87ec5d0 27c89bdad05404c4 419d3647b2c9134c rust/nomi-cli/tests/fixtures/lowering/typealias_imported/main.nomi
 3119b60edf1be272 ed4046fa2190e5cb 58a04efef7e2971f rust/nomi-cli/tests/fixtures/lowering/typealias_imported/shapes.nomi
 0bc804b9e44b5586 2e13d7e1da054a88 d03da17d248cc675 rust/nomi-cli/tests/fixtures/lowering/unit_value.nomi
 fa9be8fabe155288 5c5e04d81d2d3a45 d88338da2344aafa rust/nomi-cli/tests/fixtures/lowering/untyped_equality.nomi
-6f8d5a601600c724 cf5a1faa5f70f572 7dc7c7608ca30fbd rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi
+a5b7428a5e3d4de1 2bb8afaa40193f5d 368e57caecc0f764 rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi
 2902f32a1bcecf0f b2a21a65e18feea1 c15143bf966632d7 rust/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi
-f047c89356b79f4e c2e74df822d23ff4 a21ffef74774225f rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi
+c4820183e9352775 b90aa0a6447a8d5b e97b3c450a7f117c rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi
 624db257162c1c28 e2c82a31fde0fe45 547c05c45765de51 rust/nomi-cli/tests/fixtures/lowering/variant_alias.nomi
 a006de9a797ac5b4 be6faadddf0181a4 bf186c469527b6ef rust/nomi-cli/tests/fixtures/lowering/variant_name_collision.nomi
 eb6aa71605c68f9c 41e9e0e4415de1fd 654ed1bc229a6e66 rust/nomi-cli/tests/fixtures/lowering/variantdefault/entry.nomi
@@ -847,7 +847,7 @@ b42eb891c4b342f0 28583632946e9ed5 2684d32dd3aef067 std/type.nomi
 c3b4b52599b644ad de100a6e979612a1 13131304edd73bd7 std/uuid.nomi
 b214717a0bf309b5 948cf7f192bc5fc7 bf9a767c48403498 std/variants.nomi
 6e389fd862f6bcb1 f37e747a11f12da2 4b7b59b043c665fa std/vectors.nomi
-1939daa2a7b4f7ee 564c09b7e2f3d48c 23534bfb8862d98b std/wasm.nomi
+fc68bb601a7b5809 e4096316cacecebd c449959431bb7bb4 std/wasm.nomi
 6b2581905381396c d4fb65a2fc50888a 1c80a3f3f5453ba8 std/wasm/host.nomi
 909a7bc4081aa93b 930cb66f9c34bd4b a800a79725bb937a std/xml/host.nomi
 69daa51202664275 e64c46fc0b56df7c 753271125a3d8bba tests/01-foundations/block_scoping/block_scoping_test.nomi
@@ -939,9 +939,9 @@ c821c9c25434392d 6f596acbe9b9feae fe9697a298e7888a tests/06-collections/index_tr
 c69df8c341970361 57bfceb1a31033a3 6c92c0c8e15fe59f tests/07-structs-and-enums/struct_call_form_record_test.nomi
 957f0444f0a1f397 e69e5fa4ac4d0ce2 e6b2c20cf1702a2e tests/07-structs-and-enums/structs/structs_test.nomi
 c91557d08b26f657 54e70e2e77ca7c39 7b7140d2ad4dc674 tests/07-structs-and-enums/structs/target_typed_test.nomi
-1522a602de71cfb7 8da404f5ec1fd00f 8c3e6e3b09ff6600 tests/07-structs-and-enums/variant_field_defaults/policy.nomi
+5ebb43264068263b 9f3c427e63b3394f 4e40954806b6fbc2 tests/07-structs-and-enums/variant_field_defaults/policy.nomi
 f44da79722cd6a6b ceaa66b86529ff87 61de68697a2c0e2a tests/07-structs-and-enums/variant_field_defaults/policy/nested.nomi
-fa4e667de4b0024c 739c975060d82aaa d99c264d084c160d tests/07-structs-and-enums/variant_field_defaults/variant_field_defaults_test.nomi
+0dda0c9efac01d8b 0a3aeab9cf749953 6835e6df3f6a3c26 tests/07-structs-and-enums/variant_field_defaults/variant_field_defaults_test.nomi
 5db6f042033f378f e08f15d748fef43c 2b851f45b0b80296 tests/07-structs-and-enums/vector_trees_test.nomi
 e83022254e1dd117 91748a78dc191389 ff732a2dfc83af80 tests/08-pattern-matching/as_patterns_test.nomi
 0da987f14124b4a6 48efe7570904d977 bc02d0a4ed322c8e tests/08-pattern-matching/binding_else_test.nomi
@@ -977,7 +977,7 @@ ba427003487cab8a e14ff2d9397981bd d7be0f2c23bc54e8 tests/09-functions-and-contro
 1502bc61047f4651 e6a36b4c48761f76 b2481bdb3abb1c24 tests/09-functions-and-control-flow/todo_test.nomi
 93e564c0f2710151 fd445d71ca6bec1f 6dd347475c8bba6f tests/09-functions-and-control-flow/type_only_parameters_test.nomi
 31c4ea888dfc83a8 c493fd0f24fe7a2e 79c48796b5c18e0f tests/10-generics-and-type-wrappers/args_first_inference_test.nomi
-4648d5d281d1a020 1840fd3a73dcbd6f d1c2ff9585d98475 tests/10-generics-and-type-wrappers/bound_type_params_test.nomi
+2cd9510e92683d02 6df697ebe8465e27 1e8986465001f4c3 tests/10-generics-and-type-wrappers/bound_type_params_test.nomi
 266339bc5974c533 f38e760ca7c2c19b 16f6378e86c19626 tests/10-generics-and-type-wrappers/bounds_test.nomi
 a5ba6e373a41b24f 5c6f970e75c21f85 b403f15f15745c7e tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi
 9a2bf2dcafc26850 904cc6e2bf11acc5 683c1c9958bc4c1e tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi
@@ -1035,7 +1035,7 @@ a9e6505d39724802 945ee91cc7f5bea8 bed79bc14b0b5b2e tests/11-interfaces-and-impls
 ed8af166de7b6e1a 0a937863ac1d077d e103d5c4b43ef1d7 tests/11-interfaces-and-impls/interface_defaults/priority.nomi
 1dfee01c7fbda608 4d11ef31c9ce450b 6cea0d36aaac9397 tests/11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi
 8b764cd299e2e108 6de6033fa5f5ccfa 0b4660616e64a833 tests/11-interfaces-and-impls/interface_dispatch_test.nomi
-e2e9d95be31ef075 41af6a1e727393f1 c4e0d4950737a97f tests/11-interfaces-and-impls/interface_field_update_test.nomi
+38396548622b124a aaf2d17d8fa25ed0 626e3f46207aa8c6 tests/11-interfaces-and-impls/interface_field_update_test.nomi
 fc3b5cc97ed5d5e1 c4f80532d55cdc50 ac9262137599bd30 tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi
 49b7c16101d42244 deb79ad59f58cfe7 ae0915cfcd9ee36d tests/11-interfaces-and-impls/missing_impls/missing_impls_test.nomi
 4850f00d559ad2aa be789dded5780701 55d35e61e6a64427 tests/11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi
@@ -1188,7 +1188,7 @@ f1114ba3cf5664d9 4dc2017dd7932096 2b456d9a68b82d5c tests/15-app-and-defer/exit_s
 d1de0f9d3293df6a da46e0b20384be31 52d081c9bca9c2cb tests/15-app-and-defer/file_store_pattern_test.nomi
 4411c8bd550ad053 923b5a274a6a2976 99bb25709cd471e4 tests/15-app-and-defer/import_vs_app/helper.nomi
 875529639ff30f60 cfa6a8ee0c69c4bd 62ec83c939ab9a7a tests/15-app-and-defer/import_vs_app/import_app.nomi
-c2671f54d91e6eb2 dcc5a8d4858f18b2 b4cc960f7c52250d tests/15-app-and-defer/import_vs_app/import_vs_app_test.nomi
+d8eebd0515667a58 81189947e517152c a521022f65cdb983 tests/15-app-and-defer/import_vs_app/import_vs_app_test.nomi
 293f057a21b46112 5eb29ff702301318 ef692e060dee6adb tests/15-app-and-defer/import_vs_app/wallclock.nomi
 c87ae6f31ae0bac3 d23ade43642e9aa4 3434e18d8d119924 tests/15-app-and-defer/logging/logging_test.nomi
 f50cd820a7059478 0d6260ef1a7a0aab 6eb45c9b873fbe82 tests/15-app-and-defer/logging/orders_app.nomi

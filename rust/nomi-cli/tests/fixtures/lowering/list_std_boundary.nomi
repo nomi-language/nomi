@@ -1,30 +1,22 @@
-// A `List<String>` crossing the stdlib boundary in both directions.
+// A `List<String>` that goes to std and comes from it.
 //
-// `String.split` RETURNS one and `String.join` TAKES one, so the value produced
-// inside a generated stdlib package is consumed by a call from the entry
-// module's own package. That is exactly the comparison that could never succeed
-// before structural interning became process-wide: a stdFunc's kinds are built
-// once and compared BY POINTER against a call site's argument kinds in a
-// different gen, so the two `List<String>` were two unequal kinds and both
-// functions refused as "stdlib function outside the scalar subset".
+// `String.split` returns one and `String.join` takes one, so the list that one
+// module makes is read in another. Both have to agree on what a `List<String>`
+// is.
 import std::io
 
-/// A USER function whose parameter type is the same `List<String>` the stdlib
-/// produces. This is the cross-gen match made explicit: the parameter's kind is
-/// built in the entry module's own gen and the argument's kind came out of the
-/// stdlib index's, and they must be the same kind for this call to lower at all.
-/// It also forces the type into a function SIGNATURE, which a plain binding
-/// does not.
+/// A function of this file whose parameter is the `List<String>` that std
+/// returns. The type is written out here, in a signature, where a binding would
+/// take it from the call.
 fn dashed(parts: List<String>) -> String
     String.join(parts, "-")
 end
 
-/// A `List<Int>` beside the `List<String>`, so the two live in ONE program.
-/// Without this the base-name mutation — keying the intern table on `*rt.List`
-/// instead of `*rt.List[string]` — would be invisible in this file, and the
-/// mutation is the only thing that shows the key carries the type ARGUMENTS.
-/// The body ignores the list on purpose: what is under test is the TYPE, and a
-/// fold would drag in `Iter` and measure that instead.
+/// A `List<Int>` beside the `List<String>`, so that one program has both and each
+/// keeps its own element type.
+///
+/// The body ignores the list, since what is under test is the type. Reading it
+/// would bring `Iter` into the program.
 fn tally(ns: List<Int>) -> String
     _ = ns
     "ints"
@@ -39,7 +31,6 @@ fn main()
     // so both are pinned rather than left to a host library's default.
     io.print(String.join(String.split(",a,", ","), "|"))
     io.print(String.join(String.split("hey", ""), "."))
-    // The empty list joins to "", which is the nil cons cell and not a case
-    // anything special-cases.
+    // The empty list joins to "".
     io.print("[${String.join(String.split("", "x"), "-")}]")
 end

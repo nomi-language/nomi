@@ -1,18 +1,18 @@
-// An inspector reached THROUGH a structural component of another inspector's
-// field.
+// A struct in a list in a struct, written in the report of a failed assertion.
 //
-// `Bag.items` is a `List<Point>`, so rendering a Bag in a `values:` row needs
-// the Point renderer, but the field's own kind is a List, not a named type.
-// The dependency on the Point renderer has to be followed through the List's
-// element, not only through a component whose own tag is tagNamed.
+// `Bag.items` is a `List<Point>`, so the row of a Bag under `values:` has the
+// text of its Points in it. Each of them is written as it would be in a row of
+// its own.
 //
-// The corpus contains no struct with a `List<UserStruct>` field, so only this
-// fixture reaches that path.
+// Most assertions here fail on purpose. A `values:` row is written only then, so
+// a file whose cases all passed would say nothing about how a row reads. Each
+// one compares a value that is bound to a name, which has a row of its own in
+// the report.
 //
-// The FAILING assertions are the point — a `values:` row is only rendered when
-// an assertion fails, so a file whose cases all pass would never call the
-// renderer, and a mutation that picked the wrong renderer
-// would still pass. Every case here prints its operand.
+// `failure.expect` has the report and the exit status, which is not zero. The
+// line of each assertion is in the report, so a line that is added or taken
+// away above one moves the record.
+//
 struct Point
     x: Int
 end
@@ -46,9 +46,9 @@ test "the operand itself is the struct carrying the list"
     assert b == other
 end
 
-// TWO levels of structural nesting: `Depot.bags` is a `List<Bag>` and each
-// `Bag.items` is a `List<Point>`, so the Point inspector is reached through two
-// structural components and one named one.
+// Two lists deep: `Depot.bags` is a `List<Bag>` and each `Bag.items` is a
+// `List<Point>`, so a Point is written below two lists and the struct between
+// them.
 test "nesting a list inside a list inside a struct"
     d = Depot{
         bags: [

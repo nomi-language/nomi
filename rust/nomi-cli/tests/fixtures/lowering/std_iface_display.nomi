@@ -1,24 +1,20 @@
 import std::io
 
-// A STDLIB interface in a TYPE position, in each of the four positions an
-// interface type can take: a PARAMETER, a RETURN, a TYPE
-// ARGUMENT, and a struct FIELD — plus DISPATCH on the erased receiver, which is
-// the only one of the five that needs a table.
+// An interface of std as a type, in each of the four places where one can stand:
+// a parameter, a return type, a type argument and a struct field. And a call on
+// a value whose own type is not known there, which reaches the impl of the type
+// that the value has.
 //
-// Two interfaces, because a one-row mechanism proves nothing: `Display` has one
-// self-typed parameter and returns a String, `Comparable` has TWO self-typed
-// parameters and returns a type rt declares. An implementation hardcoded to
-// "one receiver, a string back" passes every Display assertion below and fails
-// every Comparable one.
+// There are two interfaces. `Display` has one parameter of type `self` and
+// returns a String. `Comparable` has two and returns `Ordering`.
 //
-// Two implementors of each, because with one implementor a dispatch table and a
-// hard-coded call print the same bytes.
+// Each has two types that implement it, since with one a fixed call would print
+// the same.
 //
-// What none of this exercises, deliberately: the interface-QUALIFIED call on a
-// statically-known receiver. `Display.to_string(t)` where `t` is a `Tag`, and
-// `Display.to_string(42)`, lower to a direct call and to the stdlib function
-// index respectively. testdata/debug_display_surfaces.nomi is where that half
-// lives. `interface_dispatch = ` below records which route each took.
+// A call that is qualified by the interface and whose receiver's type is known,
+// such as `Display.to_string(t)` where `t` is a `Tag`, and
+// `Display.to_string(42)`, is in `debug_display_surfaces.nomi`, and `direct`
+// below has one of each.
 struct Tag
     name: String
 end
@@ -51,15 +47,14 @@ impl Comparable for Count
     end
 end
 
-// PARAMETER, and the DISPATCH: `d`'s concrete type is gone by the time this
-// runs, so the answer is decided by the identity the box carries.
+// A parameter, and the call on it: nothing here says which type `d` has, so the
+// value that is passed decides which impl answers.
 fn render(d: Display) -> String
     Display.to_string(d)
 end
 
-// RETURN. The value is boxed at the `return` position — where the checker
-// accepted the widening — and unboxed by nobody: it stays erased across the
-// call boundary and is dispatched at the caller.
+// A return type. What is returned is a `Display` from here on, and the caller's
+// call on it reaches the impl of `Tag`.
 fn a_tag(name: String) -> Display
     Tag{name:}
 end
@@ -75,7 +70,7 @@ fn pick(flag: Bool) -> Display
     end
 end
 
-// TYPE ARGUMENT: a prelude enum instantiated at an existential.
+// A type argument: an `Option` of the interface.
 fn render_option(m: Option<Display>) -> String
     case m
         Some(d) -> render(d)
@@ -83,9 +78,8 @@ fn render_option(m: Option<Display>) -> String
     end
 end
 
-// A struct FIELD, which is the position that erases for the LIFETIME of the
-// value rather than for the length of one call, the shape behind the
-// `non-scalar field type | Box.v: Display` row.
+// A struct field, which holds the interface's value for as long as the struct
+// lives, where a parameter has it for one call.
 struct Slot
     label: String
     held:  Display
@@ -95,28 +89,18 @@ fn describe(s: Slot) -> String
     "${s.label}=${render(s.held)}"
 end
 
-// `Comparable` in a TYPE position, which lowers, WITHOUT dispatching on the
-// erased receiver, which does not.
+// `Comparable` as the type of a parameter, with no call on what is passed.
 //
-// `Comparable.compare(a: self, b: self)` selects its implementation from ONE
-// receiver and then needs every other self position to hold that same concrete
-// type. Nothing makes that true, and two same-named `Point`s from two
-// files are exactly the pair where it fails: dispatch on argument zero
-// would read the second operand's fields as if it were the first type.
-// So the erased-receiver route is refused by name, as `interface
-// function with more than one self-typed parameter`, while the type
-// position, the boxing, and the CONCRETE-qualifier call below all
-// lower.
+// `Comparable.compare(a: self, b: self)` takes two values of one type. Two
+// values that are each only a `Comparable` may be of two types, such as two
+// structs of the same name from two files, and then no impl takes both. So the
+// checker refuses that call, and this function only takes the value.
 fn boxed_count(_c: Comparable) -> Int
     1
 end
 
-// The concrete qualifier, on both a NAMED receiver and a SCALAR one. Neither
-// goes near the table: the first is a direct call into this module's own impl,
-// the second is the stdlib function index. Both lowered before this slice and
-// both must keep the route they had — a peer measured a mutation in which
-// giving stdlib interfaces an owner turned `Display.to_string(Cat{...})` from
-// a lowering into a refusal, and no corpus file could see it.
+// The interface's function on a receiver whose type is known: a struct of this
+// file, and an Int. The first is the impl in this file and the second is std's.
 fn direct() -> String
     same =
         case Comparable.compare(Count{n: 1}, Count{n: 1})

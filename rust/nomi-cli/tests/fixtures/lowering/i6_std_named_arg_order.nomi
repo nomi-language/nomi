@@ -3,24 +3,21 @@ import
     std::io
 end
 
-// ARGUMENT EVALUATION ORDER FOR A NAMED ARGUMENT TO A STDLIB CALLEE.
+// The order in which the arguments of a std function are evaluated when they are
+// named.
 //
-// THIS FIXTURE OBSERVES A SIDE EFFECT AND NOT A RETURN VALUE, and that is the
-// whole reason it exists. `Time.new(minute: 30, hour: 10)` and
-// `Time.new(hour: 10, minute: 30)` return the SAME Time, so a fixture that
-// printed only the result would read green under any permutation of the
-// arguments — which is exactly how two ordering mutants survived in an earlier
-// batch. `tick` prints, so the order is a function of what the program DOES.
+// What is under test is what the program prints on the way and not what the call
+// answers: `Time.new(minute: 30, hour: 10)` and `Time.new(hour: 10, minute: 30)`
+// are the same Time. `tick` prints, so the output has the order.
 //
-// TWO ORDERS ARE IN PLAY:
+// Two orders are in play:
 //
-//   written      as the programmer typed it, which is the order the
-//                arguments are evaluated in
-//   SLOT         std's own parameter order: hour, minute, second, nanosecond
+//   written      as the call has them, which is the order they are evaluated in
 //
-// The builder hoists each argument's statements as it walks, so walking slot
-// order would print these in a different sequence. Nothing about the
-// returned Time would change.
+//   declared     that of std's parameters: hour, minute, second, nanosecond
+//
+// A call that evaluated its arguments in the declared order would print the lines
+// in another sequence and answer the same Time.
 fn tick(n: Int, tag: String) -> Int
     io.print("eval ${tag}")
     n
@@ -36,17 +33,16 @@ fn render(label: String, r: Result<Time, Error>) -> Unit
 end
 
 fn main()
-    // ALL NAMED, WRITTEN BACKWARD. Written and evaluation order are both
-    // minute-then-hour; slot order is hour-then-minute. So this prints
-    // `eval B` before `eval A`, and a slot-order walk prints the reverse.
+    // All named, and written backward: the minute is evaluated and then the
+    // hour, so this prints `eval B` before `eval A`. The declared order is the
+    // other way around.
     render("backward", Time.new(minute: tick(30, "B"), hour: tick(10, "A")))
 
-    // ONE POSITIONAL, THEN TWO NAMED. Written order and slot order agree:
-    // P, then second, then nanosecond.
+    // One positional and then two named. The written order is the declared one:
+    // P, then the second, then the nanosecond.
     render("mixed", Time.new(tick(11, "P"), 45, second: tick(1, "S"), nanosecond: tick(2, "N")))
 
-    // A NAMED ARGUMENT WRITTEN FIRST, BEFORE AN EFFECTFUL POSITIONAL. The
-    // named argument is evaluated first, where it is written: `eval Y`, then
-    // `eval X`.
+    // A named argument before a positional one. It is evaluated first, where it
+    // is written: `eval Y`, then `eval X`.
     render("named-first", Time.new(minute: tick(59, "Y"), tick(23, "X")))
 end
