@@ -1,4 +1,4 @@
-//! What wasmtime says of a call that failed, in wazero's words.
+//! What is said of a call that failed, where wasmtime says it in other words.
 
 use wasmtime::{Error, WasmBacktrace};
 
@@ -17,7 +17,7 @@ pub(crate) fn trap_of(error: &Error) -> Trap {
 const MEMORY: &str = "out of bounds memory access";
 const TABLE: &str = "invalid table access";
 
-/// What stopped the module, as wazero says it.
+/// What stopped the module.
 fn text(error: &Error) -> String {
     use wasmtime::Trap as T;
     let text = match error.downcast_ref::<T>() {
@@ -49,7 +49,7 @@ impl std::error::Error for Stopped {}
 /// The most functions a trace names.
 pub(crate) const MOST_FRAMES: usize = 30;
 
-/// Why an instance was not made, as wazero says it.
+/// Why an instance was not made.
 pub(crate) fn uninstantiated(contents: &Contents, error: &Error) -> String {
     let trace = error.downcast_ref::<WasmBacktrace>();
     let stopped = error.downcast_ref::<Stopped>();
@@ -63,7 +63,7 @@ pub(crate) fn uninstantiated(contents: &Contents, error: &Error) -> String {
     }
     let start = contents.start.as_deref().unwrap_or_default();
     if let Some(wasmtime::Trap::StackOverflow) = error.downcast_ref() {
-        // wazero has no trace of that one.
+        // That one has no trace.
         return format!("start {start} failed: {}", text(error));
     }
     let import = stopped.and_then(|&Stopped(index)| contents.imports.get(index));

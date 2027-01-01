@@ -1,12 +1,11 @@
-//! `Angle`'s sine, cosine and tangent and their inverses, each with the bits
-//! Go's `math` package gives on arm64 (`sin.go`, `tan.go`, `trig_reduce.go`,
-//! `asin.go`, `atan.go` and `atan2.go`), ported as [`crate::math`]'s are:
-//! [`f64::mul_add`] stands where Go's arm64 build fuses, and nowhere else.
+//! `Angle`'s sine, cosine and tangent and their inverses, each with the same
+//! bits on every machine: the algorithms of Go's `math` package in Rust, as
+//! [`crate::math`]'s are. The answer depends on where [`f64::mul_add`] stands.
 //!
-//! A NaN comes back as it is, but from `cos` and `atan2`, which answer Go's
-//! own one.
+//! A NaN comes back as it is, but from `cos` and `atan2`, which answer
+//! [`NAN`].
 
-// The constants have the digits Go's source gives them.
+// The constants have the digits of the source.
 #![allow(clippy::excessive_precision)]
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2, FRAC_PI_4, PI};
@@ -299,8 +298,8 @@ fn reduce_large(x: f64) -> (u64, f64) {
     let octant = high >> 61;
     let fraction = high << 3 | low >> 61;
     let zeros = fraction.leading_zeros() + 1;
-    // Go takes the low word's own top bits here, past the three that it has
-    // moved up already.
+    // The low word's own top bits, though the fraction has three of them
+    // already.
     let mantissa = fraction.checked_shl(zeros).unwrap_or(0)
         | low.checked_shr(64u32.wrapping_sub(zeros)).unwrap_or(0);
     let exponent = (BIAS as u64).wrapping_sub(zeros.into());
@@ -317,7 +316,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_answers_are_gos_on_arm64() {
+    fn the_answers_have_these_bits_on_every_machine() {
         assert_eq!(tan(FRAC_PI_4), 0.9999999999999998);
         assert_eq!(tan(2.0), -2.185039863261519);
         assert_eq!(asin(1.0), FRAC_PI_2);

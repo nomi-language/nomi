@@ -1,14 +1,11 @@
 //! The records of DNS that `net.lookup_…` asks for: the names of an address,
-//! the canonical name of a host, and its TXT, NS, MX and SRV records
-//! (`net/dnsclient_unix.go`, `dnsconfig_unix.go` and `lookup.go` in Go's
-//! library).
+//! the canonical name of a host, and its TXT, NS, MX and SRV records.
 //!
 //! It asks the servers of `/etc/resolv.conf` over UDP, and over TCP when an
 //! answer is too long for a datagram, one name of the search list after another.
 //! `/etc/hosts` comes before them for a name of an address and a canonical one.
 //! macOS has more than these two files say, such as a server for one domain
-//! alone. Go asks the system for an address's names there, and the files are
-//! what is read here.
+//! alone. The files are what is read here.
 //!
 //! Everything here waits, so it runs on a thread of its own.
 
@@ -45,7 +42,7 @@ const NO_HOST: &str = "no such host";
 const MALFORMED: &str = "cannot unmarshal DNS message";
 const BAD_NAMES: &str = "DNS response contained records which contain invalid names";
 
-/// Why there is no answer: Go's `DNSError` without the name.
+/// Why there is no answer, without the name that was asked for.
 #[derive(Clone, Debug, PartialEq)]
 struct Failure {
     why: String,
@@ -226,7 +223,7 @@ impl Config {
     }
 }
 
-/// Whether a text is a name of a domain, as Go's `isDomainName` has it.
+/// Whether a text is a name of a domain.
 fn is_domain(name: &str) -> bool {
     if name == "." {
         return true;
@@ -557,7 +554,7 @@ impl Message {
     }
 }
 
-/// Says why a server could not be asked, as Go's `net.OpError` does.
+/// Says why a server could not be asked.
 fn unreached(error: &Error, doing: &str, server: &Server) -> Failure {
     let is_late = matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut);
     let why = match error.kind() {
@@ -882,7 +879,8 @@ fn reversed(ip: IpAddr) -> String {
     }
 }
 
-/// Whether what Go asks here is macOS and not the files.
+/// Whether a lookup answers as macOS does: one name for an address, and no server
+/// in an error.
 const ASKS_THE_SYSTEM: bool = cfg!(target_os = "macos");
 
 /// What has names that are none is refused, with all it has.
@@ -1262,7 +1260,7 @@ mod tests {
     }
 
     #[test]
-    fn a_configuration_is_read_as_go_reads_it() {
+    fn a_configuration_has_its_servers_names_and_options() {
         let text = "; none\nnameserver 192.0.2.1\nnameserver name\nnameserver ::1\n\
             domain a.test\nsearch b.test. c.test\noptions ndots:3 timeout:0 rotate use-vc";
         let config = Config::read(text, "machine");

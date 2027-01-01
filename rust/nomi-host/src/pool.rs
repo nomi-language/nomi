@@ -1,5 +1,5 @@
 //! The connections of a client between two requests, and how many it may have
-//! to one place (Go's `Transport` in net/http/transport.go).
+//! to one place.
 
 use std::collections::{HashMap, VecDeque};
 use std::io::ErrorKind;
@@ -99,7 +99,7 @@ pub(crate) enum Found {
     Full(Ticket),
 }
 
-/// Why a connection is not kept, in words when Go tells a tracer of it.
+/// Why a connection is not kept, in words when a tracer is told of it.
 pub(crate) type Unkept = Option<&'static str>;
 
 impl Pool {

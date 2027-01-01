@@ -1,16 +1,14 @@
 //! `http/host`'s client: the connections it keeps, the redirects it follows,
-//! and what a program reads of a response (Go's net/http, client.go and
-//! transport.go).
+//! and what a program reads of a response.
 //!
 //! It speaks HTTP/1.1 over TCP or a Unix socket, and over TLS on top of either
 //! (`tls`), where it offers HTTP/2 (`http2`) too. Without TLS it speaks HTTP/2
 //! when the program lets it speak nothing else. To a proxy it speaks HTTP/1.1
-//! alone, where Go takes HTTP/2 from one that it reaches over TLS. A `pool` has
-//! its connections between two requests and those that requests share, and
-//! `proxy` those that a proxy opens. A body that the server compressed because
-//! Go's client asks for that is decompressed as it is read. A connection that
-//! has waited too long for its next request closes when the client is next
-//! used.
+//! alone. A `pool` has its connections between two requests and those that
+//! requests share, and `proxy` those that a proxy opens. A body that the server
+//! compressed because the client asks for that is decompressed as it is read. A
+//! connection that has waited too long for its next request closes when the
+//! client is next used.
 
 use std::sync::{Mutex, OnceLock};
 use std::thread::{park, park_timeout};
@@ -43,7 +41,7 @@ use crate::url::Url;
 use crate::value::{Answer, Arg, Tried};
 use crate::{argument, fault, Acting, Context, Reply};
 
-/// How long Go waits for a connection.
+/// How long a connection may take to open.
 const DIALS: i64 = 30_000_000_000;
 
 /// The most that the head of a response takes unless the program says.
@@ -56,14 +54,14 @@ const PASSED: usize = 2 << 10;
 /// The most that is dropped of a body nobody reads, for the same reason.
 const DROPPED: u64 = 256 << 10;
 
-/// How much Go holds back of a request whose body it has. One that turns out
+/// How much is held back of a request whose body is there. One that turns out
 /// wrong within that never reaches the server.
 const HELD: usize = 4096;
 
 /// The name of a response's body in its errors.
 const RESPONSE: &str = "<response>";
 
-/// What Go says before why it did not get to a proxy.
+/// What comes before why a proxy was not reached.
 const TO_PROXY: &str = "proxyconnect tcp: ";
 
 /// The name and the fields of an `http.Error`.
@@ -213,7 +211,7 @@ impl Hop {
     }
 
     /// Why it is not sent, if it is not. `own` is where the program sent its
-    /// request.
+    /// request, which is the URL that an error names, also after a redirect.
     fn is_wrong(&self, own: &Url) -> Result<Option<Parts>, Halt> {
         let (headers, trailers) = (borrowed(&self.headers), borrowed(&self.trailers));
         let why = unsendable(&self.url, &self.outgoing(&headers, &trailers));
@@ -316,7 +314,7 @@ fn shares(here: &Url, there: &Url) -> bool {
 }
 
 /// What a handshake that failed is to a program. With `to_proxy` it was with
-/// the proxy, which Go says first.
+/// the proxy, which is said first.
 fn unshaken(broke: &Broke, to_proxy: bool) -> Parts {
     let says = || match to_proxy {
         true => format!("{TO_PROXY}{}", broke.text()),
@@ -539,7 +537,7 @@ impl Send {
             (Content::Octets(octets), None) => {
                 match out.whole(octets, usize::from(first_goes_ahead)) {
                     Ok(octets) => Rest::Octets(octets),
-                    // Go sends a long one as far as it goes.
+                    // A long one is sent as far as it goes.
                     Err(why) => match head.len() + octets.len() > HELD {
                         false => return Ok(self.unsent(&why)),
                         true => {
@@ -577,7 +575,7 @@ impl Send {
             return self.fly(line, is_old, None);
         };
         let from = Chunks::of(from.clone());
-        // Go looks whether there is a body where there is rarely one.
+        // Whether there is a body is looked at where there is rarely one.
         if rarely_has_body(&self.hop.method) && self.hop.length() < 0 {
             return Ok(Go::On(At::Looks(line, is_old, from)));
         }
@@ -714,7 +712,7 @@ impl Send {
         self.trace.event(&["TlsStart"]);
         let protocols = match first && self.via.is_some() {
             true => client.tls.http_protocols(true, false),
-            // Go names none for a WebSocket.
+            // A WebSocket names none.
             false if self.upgrades() => Vec::new(),
             false => {
                 let options = &client.options;

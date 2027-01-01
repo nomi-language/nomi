@@ -1,6 +1,5 @@
 //! The lines typed at the REPL, which `~/.nomi_history` keeps from one session
-//! to the next: a line of the file for each, the oldest first (history.go in
-//! github.com/chzyer/readline).
+//! to the next: a line of the file for each, the oldest first.
 
 use std::collections::HashMap;
 use std::fs::{rename, File, OpenOptions};
@@ -98,7 +97,7 @@ impl History {
         let is_again = new > 0 && self.lines[new - 1] == text;
         if !text.is_empty() && !is_again {
             // An earlier line that is entered as a search found it is an empty
-            // one in the file (rust/go-defects.md).
+            // one in the file.
             let text = match self.edited.get(&self.at) {
                 Some(edited) => edited.as_slice(),
                 None if self.at == new => text,

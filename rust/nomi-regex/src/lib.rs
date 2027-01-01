@@ -1,27 +1,23 @@
 //! Nomi's regular expressions: what std's `Regex` and `String.captures` ask of
-//! the host, with the answers Go's `regexp` package gives them.
+//! the host. A pattern is in RE2's syntax.
 //!
 //! [`groups`] is what the checker asks, for the type of a `Regex` literal.
 //!
-//! Three steps make the two agree. `parse` is Go's own parser, so what
-//! compiles, the text of each error, and what a pattern means are Go's,
-//! Unicode classes and case folding by its tables included. `emit` writes
-//! what it read for the `regex` crate, in the part of the crate's syntax that
-//! means what Go's does. The crate finds each match, which it and Go choose
-//! alike: the leftmost, and of those the one a backtracking search would find
-//! first. How one match follows another, and the template of a replacement,
-//! are Go's code again, in this file.
+//! `parse` decides what compiles, the text of each error, and what a pattern
+//! means, with Unicode classes and case folding by this crate's tables. `emit`
+//! writes what it read for the `regex` crate, in the part of the crate's syntax
+//! that means the same. The crate finds each match: the leftmost, and of those
+//! the one a backtracking search would find first. How one match follows
+//! another, and the template of a replacement, are in this file.
 //!
 //! `tables.rs` is generated, and `tests/differential.rs` holds the crate to the
-//! committed cases, whose answers are those of Go's `regexp`.
+//! committed cases.
 //!
-//! What a pattern costs to compile is the crate's own. Its program holds
-//! states for the octets of a class, and again for every copy a counted
-//! repetition asks for, where Go's holds one instruction for a class.
-//! `\pL{1000}` takes 140 MB and a sixth of a second here, and 130 kB and a
-//! ten-thousandth of a second in Go. Ten of them in a row take 1.3 GB. No limit is set,
-//! since Go compiles those patterns. One nested as deep as Go allows takes up
-//! to 1 MiB of stack in an optimized build, and 16 in another.
+//! A program holds states for the octets of a class, and again for every copy a
+//! counted repetition asks for, so `\pL{1000}` takes 140 MB and a sixth of a
+//! second to compile, and ten of them in a row take 1.3 GB. No limit of memory
+//! is set. A pattern nested as deep as one may be takes up to 1 MiB of stack in
+//! an optimized build, and 16 in another.
 
 mod class;
 mod emit;
@@ -88,7 +84,7 @@ pub fn groups(pattern: &str) -> Option<Vec<Group>> {
 }
 
 impl Regex {
-    /// `Regex.compile`. The error is the text of Go's.
+    /// `Regex.compile`. The error is a text that says what is wrong where.
     pub fn compile(pattern: &str) -> Result<Regex, String> {
         let (engine, names) = Engine::compile(pattern)?;
         Ok(Regex {
@@ -122,8 +118,8 @@ impl Regex {
 
     /// `Regex.suffix_of?`: whether some match ends the text. The leftmost need
     /// not be that one, so this asks a second program, the pattern with the
-    /// end of the text after it. The error is a panic's text: Go cannot
-    /// compile that program for a pattern that leaves a `\Q` open, or is
+    /// end of the text after it. The error is a fault's text: that program
+    /// does not compile for a pattern that leaves a `\Q` open, or is
     /// already as large or as deep as one may be.
     pub fn suffix_of(&self, text: &str) -> Result<bool, String> {
         let suffix = self.suffix.get_or_init(|| {
@@ -219,8 +215,8 @@ impl Regex {
             .collect()
     }
 
-    /// Writes `template` for one match, as Go's `Regexp.Expand` does. A group
-    /// the pattern does not have, or that took no part, writes nothing.
+    /// Writes `template` for one match. A group the pattern does not have, or
+    /// that took no part, writes nothing.
     fn expand(
         &self,
         out: &mut String,
@@ -266,7 +262,7 @@ impl Regex {
 #[derive(Debug)]
 struct Engine {
     program: regex::Regex,
-    /// The number Go gives each group the program has, in order.
+    /// The pattern's number of each group the program has, in order.
     numbers: Vec<usize>,
     /// How many groups the pattern has.
     count: usize,
@@ -277,7 +273,7 @@ impl Engine {
     fn compile(pattern: &str) -> Result<(Engine, Vec<String>), String> {
         let tree = parse::parse(pattern).map_err(|why| why.to_string())?;
         let (text, numbers) = emit::emit(&tree);
-        // Go's limits are the parser's, and the crate's own do not count.
+        // The limits are the parser's, and the crate's own do not count.
         let program = regex::RegexBuilder::new(&text)
             .size_limit(usize::MAX)
             .nest_limit(u32::MAX)
@@ -314,8 +310,8 @@ impl Engine {
     }
 }
 
-/// Every match, as Go's `FindAll` steps from one to the next. `find` answers
-/// the leftmost match at a place or after it.
+/// Every match, one after another. `find` answers the leftmost match at a
+/// place or after it.
 fn all_matches<M>(text: &str, find: impl Fn(usize) -> Option<(Span, M)>) -> Vec<(Span, M)> {
     let mut found = Vec::new();
     let mut at = 0;
@@ -373,8 +369,8 @@ fn group_number(name: &str) -> Option<usize> {
     name.parse().ok()
 }
 
-/// `text` as `regexp.MustCompile` shows a pattern: in backticks when Go can
-/// write it so.
+/// `text` as an error shows a pattern: in backticks when it has nothing that
+/// they cannot hold.
 fn quoted(text: &str) -> String {
     let plain = |c: char| !matches!(c, '\0'..='\x08' | '\n'..='\x1f' | '`' | '\x7f' | '\u{feff}');
     if text.chars().all(plain) {
@@ -406,7 +402,7 @@ mod tests {
     }
 
     #[test]
-    fn errors_read_as_go_writes_them() {
+    fn errors_say_what_is_wrong_and_where() {
         for (pattern, want) in [
             ("a(b", "missing closing ): `a(b`"),
             ("[a", "missing closing ]: `[a`"),
@@ -425,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn classes_and_case_are_by_gos_tables() {
+    fn classes_and_case_are_by_the_tables() {
         assert_eq!(regex(r"(?i)k+").find_in("kK\u{212a}"), Some("kK\u{212a}"));
         assert_eq!(regex(r"(?i)\w+").find_in("s\u{17f}"), Some("s\u{17f}"));
         assert_eq!(regex(r"\w+").find_in("é1\u{663}"), Some("1"));
@@ -434,7 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn matches_step_as_gos_do() {
+    fn a_match_steps_past_an_empty_one() {
         assert_eq!(regex("a*").find_all_in("baab"), ["", "aa", ""]);
         assert_eq!(regex("a*").split_in("baab"), ["b", "b"]);
         assert_eq!(regex("a*").replace_in("baab", "-"), "-b-b-");
@@ -450,7 +446,7 @@ mod tests {
     }
 
     #[test]
-    fn groups_keep_gos_numbers() {
+    fn groups_keep_the_patterns_numbers() {
         let re = regex("(a){0}(?P<x>b)|(?P<x>c)");
         assert_eq!(re.group_names(), ["", "x", "x"]);
         assert_eq!(re.capture_groups("b"), Some(vec![None, Some("b"), None]));

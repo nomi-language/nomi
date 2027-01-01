@@ -485,7 +485,7 @@ impl<'a> Declaring<'a> {
 
     /// Notes the names nothing declares, of the errors from `before`, for the
     /// `option_from` that the type `decl` is given. Each is said again at the
-    /// type's name (rust/go-defects.md).
+    /// type's name.
     fn said_again(&mut self, decl: DeclId, before: usize) {
         let made = match self.node(decl).map(|x| &x.kind) {
             Some(NodeKind::TypeDef(x)) => {

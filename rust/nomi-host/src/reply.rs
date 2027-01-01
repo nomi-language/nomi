@@ -1,6 +1,5 @@
 //! What a server answers a request with: the head it makes of what the
-//! program says, and the body in the framing that goes with it (Go's
-//! `response` and `chunkWriter` in net/http/server.go).
+//! program says, and the body in the framing that goes with it.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,7 +20,7 @@ use crate::streams::locked;
 /// How much of a body is held back, so that a short one goes with its length.
 const HELD: usize = 2048;
 
-/// How much of a stream Go reads before it sends the head.
+/// How much of a stream is read before the head is sent.
 pub(crate) const SNIFFED: usize = 512;
 
 /// How much of a request's body that nobody read is read for the sake of the
@@ -440,7 +439,7 @@ impl Answers for Response {
         (self.length != -1 && self.head_is_sent).then_some(self.length - self.written)
     }
 
-    /// Go reads that much of a stream before it sends the head.
+    /// That much of a stream is read before the head is sent.
     fn starts(&self, came: usize) -> bool {
         came >= SNIFFED && !self.head_is_sent
     }

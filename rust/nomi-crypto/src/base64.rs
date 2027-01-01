@@ -1,5 +1,5 @@
-//! Base64 as Go's `encoding/base64` reads and writes it with padding, over
-//! any alphabet: PEM's is the standard one, and bcrypt has its own.
+//! Base64 with padding, over any alphabet: PEM's is the standard one, and
+//! bcrypt has its own.
 
 pub const STANDARD: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -81,7 +81,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decodes_as_go_does() {
+    fn decodes_past_line_ends_and_loose_bits() {
         let cases: [(&str, Result<&str, usize>); 12] = [
             ("", Ok("")),
             ("YWJj", Ok("abc")),

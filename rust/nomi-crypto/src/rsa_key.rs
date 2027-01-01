@@ -1,5 +1,5 @@
-//! An RSA private key's numbers, checked as Go's `crypto/rsa` checks them
-//! when a key is read, with its texts.
+//! An RSA private key's numbers, and what is checked of them when a key is
+//! read.
 
 use num_bigint::BigUint;
 
@@ -19,7 +19,7 @@ pub(crate) struct RsaKey {
 
 const NOT_COPRIME: &str = "crypto/rsa: prime factors are not relatively prime";
 
-/// Go's `bigmod.NewModulus`.
+/// Whether `number` can be a modulus.
 fn modulus(number: &BigUint) -> Result<(), String> {
     if number.bits() < 2 {
         return Err("modulus must be > 1".into());
@@ -27,7 +27,7 @@ fn modulus(number: &BigUint) -> Result<(), String> {
     Ok(())
 }
 
-/// Go's `bigmod.Nat.SetBytes`: `number` in a modulus's 64-bit words.
+/// Whether `number` is below `modulus`, and fits in its 64-bit words.
 fn below(number: &BigUint, modulus: &BigUint) -> Result<(), String> {
     if number.bits().div_ceil(8) > modulus.bits().div_ceil(64) * 8 {
         return Err("input overflows the modulus size".into());
@@ -38,7 +38,7 @@ fn below(number: &BigUint, modulus: &BigUint) -> Result<(), String> {
     Ok(())
 }
 
-/// What Go checks of a public key before every use of it.
+/// What is checked of a public key before every use of it.
 pub(crate) fn check_public(n: &BigUint, e: i64) -> Result<(), String> {
     let refusal = if !n.bit(0) {
         "public modulus is even"
@@ -127,7 +127,7 @@ impl RsaKey {
         Ok(key)
     }
 
-    /// Go's `checkPrivateKey`, for a key of two primes.
+    /// What is checked of a key of two primes.
     fn check(&self) -> Result<(), String> {
         check_public(&self.n, self.e)?;
         let (p, q) = (&self.primes[0], &self.primes[1]);

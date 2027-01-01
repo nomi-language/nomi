@@ -22,7 +22,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "random.secure_bytes" => |_, a| {
             let count = bytes::byte_count("random.secure_bytes", argument(a, 0)?)?;
             let mut octets = vec![0; count];
-            // Go ends the process when it has none.
+            // A machine that has none ends the program.
             let failed = |error| Halt::unsupported(format!("no secure bytes: {error}"));
             getrandom::fill(&mut octets).map_err(failed)?;
             nomi_rt::Bytes::from(&octets[..])
@@ -42,8 +42,7 @@ pub(crate) fn drawn<const N: usize>() -> Result<[u8; N], Halt> {
 }
 
 /// The operating system's random numbers, for what `nomi-crypto` makes. One
-/// that it does not have ends the process, as it does in Go: there is no key to
-/// answer.
+/// that it does not have ends the process: there is no key to answer.
 pub(crate) fn machine() -> UnwrapErr<SysRng> {
     UnwrapErr(SysRng)
 }

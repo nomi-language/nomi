@@ -1,9 +1,9 @@
 //! std's `url/host`: a URL read, written, joined and resolved, and a query's
-//! escapes, as Go's `net/url` does them.
+//! escapes.
 //!
 //! A `Url` crosses as a list of its parts ([`Url::of`]). An unescaped part
-//! may hold any bytes, and Go's Strings hold them too. A String of this
-//! engine is UTF-8, so a part that is not is `Unsupported`.
+//! may hold any bytes. A String is UTF-8, so a part that is not is
+//! `Unsupported`.
 
 use nomi_rt::Halt;
 use nomi_text::quote::quote;
@@ -13,7 +13,7 @@ use crate::text::utf8;
 use crate::value::Tried;
 
 /// What is written escaped, each kind with characters of its own that need
-/// none (net/url's encoding_table.go).
+/// none.
 #[derive(Clone, Copy, PartialEq)]
 enum Within {
     Path,
@@ -125,7 +125,7 @@ fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
     }
 }
 
-/// Go's `url.URL`.
+/// A URL in its parts.
 #[derive(Clone, Default)]
 pub(crate) struct Url {
     pub(crate) scheme: Vec<u8>,
@@ -537,8 +537,8 @@ fn parse_host(scheme: &[u8], host: &[u8]) -> Result<Vec<u8>, String> {
     Ok([b"[", &address[..], b"]", &port].concat())
 }
 
-/// Checks that `s` is an IPv6 address, with a zone or without. The error is
-/// Go's `netip.ParseAddr`'s.
+/// Checks that `s` is an IPv6 address, with a zone or without. The error says
+/// what is wrong, and where.
 fn check_address(s: &[u8]) -> Result<(), String> {
     let wrong = |(why, at): (&str, &[u8])| {
         let at = match at {

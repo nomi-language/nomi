@@ -332,7 +332,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_code_is_the_variant_or_the_name_go_gives_it() {
+    fn a_code_is_the_variant_or_the_errnos_name() {
         let of = |code| {
             let error = IoError::of("open", "a", &Error::from_raw_os_error(code));
             format!("{:?}", error.value().unwrap())

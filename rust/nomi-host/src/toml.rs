@@ -311,7 +311,7 @@ fn validate(statics: &[&str], places: &[Place]) -> Result<Option<Refusal>, Halt>
 }
 
 /// The document, or what is wrong and how far into the text in code points.
-/// Go counts from after a byte order mark, and so does this.
+/// The count starts after a byte order mark.
 fn read(text: &str) -> Result<Result<Document, (usize, String)>, Halt> {
     match parse::parse(text) {
         Ok(document) => Ok(Ok(document)),
@@ -488,10 +488,10 @@ mod tests {
     }
 
     #[test]
-    fn a_mistake_is_put_where_go_puts_it() {
+    fn a_mistake_has_its_line_and_column() {
         let why = "expected value but found '=' instead".to_owned();
         assert_eq!(decoded("a = 'é'\nb = = 1\n"), (vec![], 12, 2, 5, why));
-        // Go counts the offset without the byte order mark.
+        // The offset is counted without the byte order mark.
         let (_, offset, ..) = decoded("\u{feff}a = = 1");
         assert!(offset < 5, "{offset}");
     }

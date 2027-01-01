@@ -1,5 +1,5 @@
-//! std's `xml/host`: a document read as tokens, as Go's `encoding/xml` reads
-//! them, with their namespaces found and their nesting checked.
+//! std's `xml/host`: a document read as tokens, with their namespaces found
+//! and their nesting checked.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -71,8 +71,8 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
     })
 }
 
-/// A line, and an octet of it, both from 1. Go puts what it reads again from
-/// a line end at octet 0 of that line, and so does this.
+/// A line, and an octet of it, both from 1. What is read again from a line end
+/// is at octet 0 of that line.
 #[derive(Clone, Copy)]
 struct Place {
     line: usize,
@@ -802,8 +802,7 @@ fn pseudo_attribute<'a>(name: &str, text: &'a [u8]) -> Option<&'a [u8]> {
     }
 }
 
-/// Whether `s` is a name as Go's `encoding/xml` has them, which are those of
-/// XML 1.0 before its fifth edition.
+/// Whether `s` is a name of XML 1.0 as it was before its fifth edition.
 fn begins_name(s: &str) -> bool {
     let mut chars = s.chars();
     let starts = chars
@@ -898,7 +897,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mistake_is_put_where_go_puts_it() {
+    fn a_mistake_has_its_line_and_column() {
         let cases = [
             ("<a>\né</b>", "<a> is closed by </b>", [2, 2]),
             ("<a>&bad;</a>", "invalid character entity &bad;", [1, 9]),

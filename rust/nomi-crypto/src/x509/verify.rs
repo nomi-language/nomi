@@ -1,17 +1,17 @@
-//! Go's `Certificate.Verify` and `Certificate.VerifyHostname`: the chains
-//! from a certificate to a pool's roots, and whether it is for a host.
+//! Whether a certificate is good: the chains from it to a pool's roots, and
+//! whether it is for a host.
 
 use super::*;
 
-/// Certificates a chain may end at, or pass through: Go's `x509.CertPool`.
+/// Certificates a chain may end at, or pass through.
 #[derive(Default)]
 pub struct Pool {
     certificates: Vec<Arc<Certificate>>,
 }
 
 impl Pool {
-    /// Go's `AppendCertsFromPEM`: adds those in `text`, and answers whether
-    /// there is any. One that does not parse is passed over.
+    /// Adds the certificates in `text`, and answers whether there is any. One
+    /// that does not parse is passed over.
     pub fn add_pem(&mut self, text: &[u8]) -> bool {
         let (mut any, mut rest) = (false, text);
         while let Some((block, after)) = pem::decode(rest) {
@@ -33,7 +33,7 @@ impl Pool {
         }
     }
 
-    /// Their subjects, each as DER: Go's `Subjects`.
+    /// Their subjects, each as DER.
     pub fn subjects(&self) -> impl Iterator<Item = &[u8]> {
         self.certificates.iter().map(|held| &held.raw_subject[..])
     }
@@ -103,7 +103,7 @@ enum Place {
 /// The most signatures that are looked at for one certificate.
 const MOST_CHECKS: usize = 100;
 
-/// Go's `Certificate.Verify`: the chains from `leaf` to one of the roots.
+/// The chains from `leaf` to one of the roots.
 pub fn verify(leaf: &Arc<Certificate>, check: &Check) -> Result<Vec<Chain>, Refusal> {
     leaf.is_valid(Place::Leaf, &[], &check.now)?;
     if !check.host.is_empty() {
@@ -131,7 +131,7 @@ pub fn good_for(mut chains: Vec<Chain>, usage: Usage) -> Result<Vec<Chain>, Refu
     }
 }
 
-/// Go's `buildChains`: `chain`, which ends at `child`, led on to each root.
+/// `chain`, which ends at `child`, led on to each root.
 fn build(
     child: &Certificate,
     chain: Chain,
@@ -140,7 +140,7 @@ fn build(
 ) -> Result<Vec<Chain>, Refusal> {
     let mut chains = Vec::new();
     let mut hint: Option<(Refusal, &Certificate)> = None;
-    // Go answers how the last parent it looked at ended.
+    // How the last parent that is looked at ended is the answer.
     let mut ended: Option<Refusal> = None;
     let roots = check.roots.parents(child).into_iter();
     let others = check.intermediates.parents(child).into_iter();
@@ -202,7 +202,7 @@ fn build(
 }
 
 impl Certificate {
-    /// Go's `isValid`, of a certificate that follows `chain`.
+    /// Whether a certificate that follows `chain` is valid in its place.
     fn is_valid(
         &self,
         place: Place,
@@ -248,7 +248,7 @@ impl Certificate {
         Ok(())
     }
 
-    /// Go's `CheckSignatureFrom`.
+    /// Whether `parent` signed it.
     fn check_signature(&self, parent: &Certificate) -> Result<(), String> {
         let unsupported = "x509: cannot verify signature: algorithm unimplemented";
         let signs = match parent.authority {
@@ -275,7 +275,7 @@ impl Certificate {
                 ))
             }
         };
-        let (kind, go_type) = match key {
+        let (kind, type_name) = match key {
             PublicKey::Rsa { .. } => ("RSA", "*rsa.PublicKey"),
             PublicKey::Ecdsa { .. } => ("ECDSA", "*ecdsa.PublicKey"),
             PublicKey::Ed25519(_) => ("Ed25519", "ed25519.PublicKey"),
@@ -284,7 +284,7 @@ impl Certificate {
         if algorithm.key != kind {
             return Err(format!(
                 "x509: signature algorithm specifies an {} public key, but have public key of \
-                 type {go_type}",
+                 type {type_name}",
                 algorithm.key
             ));
         }
@@ -297,7 +297,7 @@ impl Certificate {
         signatures::verify(key, form, true, &self.signed, &self.signature)
     }
 
-    /// Go's `alreadyInChain`.
+    /// Whether `chain` has it already.
     fn is_in(&self, chain: &[Arc<Certificate>]) -> bool {
         let same = |one: &&Arc<Certificate>| {
             one.raw_subject == self.raw_subject && one.raw_key == self.raw_key
@@ -306,7 +306,7 @@ impl Certificate {
             if one.alternatives == self.alternatives {
                 return true;
             }
-            // Go looks no further past one of the two without names.
+            // No further one is looked at past one of the two without names.
             if one.alternatives.is_none() || self.alternatives.is_none() {
                 return false;
             }
@@ -320,7 +320,7 @@ impl Certificate {
         self.usages.is_empty() || self.usages.iter().any(named)
     }
 
-    /// What Go calls it when it is a parent that did not do.
+    /// What a text calls it when it is a parent that did not do.
     fn called(&self) -> String {
         let common = self.subject.common();
         if !common.is_empty() {
@@ -332,8 +332,8 @@ impl Certificate {
         }
     }
 
-    /// Go's `VerifyHostname`: whether the certificate is for `host`, and what
-    /// it is for when it is not.
+    /// Whether the certificate is for `host`, and what it is for when it is
+    /// not.
     pub fn verify_host(&self, host: &str) -> Result<(), String> {
         let inside = host
             .strip_prefix('[')
@@ -361,7 +361,7 @@ impl Certificate {
         }
     }
 
-    /// Go's `HostnameError`.
+    /// Why the certificate is not for `host`.
     fn not_for(&self, host: &str, address: Option<IpAddr>) -> String {
         const MOST_NAMES: usize = 100;
         if self.alternatives.is_none() && matches(self.subject.common(), host) {
@@ -407,7 +407,7 @@ fn address(text: &str) -> Option<IpAddr> {
     zoned.then(|| address.to_canonical())
 }
 
-/// Go's `validHostname`.
+/// Whether `name` is a host's, or a pattern of one.
 fn is_host(name: &str, is_pattern: bool) -> bool {
     let name = match is_pattern {
         true => name,
@@ -421,7 +421,7 @@ fn is_host(name: &str, is_pattern: bool) -> bool {
     name != "*" && name.split('.').enumerate().all(is_label)
 }
 
-/// Go's `matchHostnames`.
+/// Whether `pattern` covers `host`: a `*` is one whole label, the first.
 fn matches(pattern: &str, host: &str) -> bool {
     let host = host.strip_suffix('.').unwrap_or(host);
     let (pattern, host): (Vec<_>, Vec<_>) =
@@ -434,7 +434,7 @@ fn matches(pattern: &str, host: &str) -> bool {
         && pattern.iter().zip(&host).enumerate().all(same)
 }
 
-/// A moment as Go's `time.RFC3339` writes it, to the second.
+/// A moment as RFC 3339 writes it, to the second.
 fn moment(at: &Offset) -> String {
     let mut at = at.clone();
     let rest = at.wall().time.nanosecond;

@@ -1,17 +1,16 @@
-//! X.509 certificates as Go's `crypto/x509` reads and checks them, with its
-//! texts, and the pair of a certificate and its key as `crypto/tls` reads it.
+//! X.509 certificates, read and checked, and the pair of a certificate and its
+//! key.
 //!
-//! [`Certificate::parse`] is Go's `ParseCertificate`, [`verify`] its
-//! `Certificate.Verify` over a pool of roots, and [`KeyPair::from_pem`]
-//! `tls.X509KeyPair`.
+//! [`Certificate::parse`] reads one, [`verify`] checks it over a pool of
+//! roots, and [`KeyPair::from_pem`] reads the pair.
 //!
-//! # Where it differs
+//! # What is not checked
 //!
 //! A chain through an authority with name constraints or with rules on
-//! policies is [`Refusal::Unsupported`], where Go checks them. An alternative
-//! name that is a URI is not parsed as one, and the names inside a constraint
-//! are not looked at, so a certificate Go refuses for either is read. A key
-//! over P-224 or of ML-DSA is read, and neither signs nor checks a signature.
+//! policies is [`Refusal::Unsupported`]. An alternative name that is a URI is
+//! not parsed as one, and the names inside a constraint are not looked at, so a
+//! certificate with a bad one is read. A key over P-224 or of ML-DSA is read,
+//! and neither signs nor checks a signature.
 
 use std::fmt::Write;
 use std::net::IpAddr;
@@ -36,13 +35,13 @@ pub use verify::{good_for, verify, Chain, Check, Pool, Usage};
 /// Why a certificate or a key is refused.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Refusal {
-    /// Go refuses it too, with this text.
+    /// It is not valid, and this text says why.
     Invalid { why: Why, text: String },
-    /// Go takes it, or would look further, and this does not.
+    /// What would decide it is not checked here.
     Unsupported(String),
 }
 
-/// What Go's server tells a client apart by when it refuses its certificate.
+/// What a server tells a client apart by when it refuses its certificate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
     UnknownAuthority,
@@ -70,7 +69,7 @@ const AUTHORITY_INFORMATION: &[u8] = b"\x2b\x06\x01\x05\x05\x07\x01\x01";
 const DIGITAL_SIGNATURE: u8 = 0x80;
 const CERTIFICATE_SIGNING: u8 = 0x04;
 
-/// What a signature algorithm hashes with, when Go checks one that does.
+/// What a signature algorithm hashes with.
 #[derive(Clone, Copy)]
 enum Hashed {
     Nothing,
@@ -79,7 +78,7 @@ enum Hashed {
     Insecure,
 }
 
-/// A row of Go's `signatureAlgorithmDetails`.
+/// A signature algorithm.
 struct Algorithm {
     oid: &'static [u8],
     name: &'static str,
@@ -116,8 +115,8 @@ const ALGORITHMS: &[Algorithm] = algorithms![
     b"\x60\x86\x48\x01\x65\x03\x04\x03\x13" "ML-DSA-87" "ML-DSA" Hashed::Nothing;
 ];
 
-/// The three PSS algorithms Go knows, which one OID names. The OID here is
-/// the hash's.
+/// The three PSS algorithms that are known, which one OID names. The OID here
+/// is the hash's.
 const PSS_ALGORITHMS: &[Algorithm] = algorithms![
     b"\x60\x86\x48\x01\x65\x03\x04\x02\x01" "SHA256-RSAPSS" "RSA" Hashed::With(Hash::Sha256);
     b"\x60\x86\x48\x01\x65\x03\x04\x02\x02" "SHA384-RSAPSS" "RSA" Hashed::With(Hash::Sha384);
@@ -127,7 +126,7 @@ const PSS_ALGORITHMS: &[Algorithm] = algorithms![
 /// An algorithm's OID, and its parameters as DER or nothing.
 type Identifier<'a> = (&'a [u8], &'a [u8]);
 
-/// Go's `getSignatureAlgorithmFromAI`.
+/// The algorithm that an identifier names.
 fn algorithm((oid, parameters): Identifier) -> Option<&'static Algorithm> {
     if oid == PSS {
         return pss_algorithm(parameters);
@@ -167,7 +166,7 @@ fn small(content: &[u8]) -> Option<i64> {
     (content.len() <= 8).then(|| content.iter().fold(sign, add))
 }
 
-/// Go's `parseAI`.
+/// Reads an algorithm's identifier.
 fn identifier(mut fields: &[u8]) -> Result<Identifier<'_>, String> {
     let oid = strict::oid(&mut fields).ok_or("x509: malformed OID")?;
     if fields.is_empty() {
@@ -177,7 +176,7 @@ fn identifier(mut fields: &[u8]) -> Result<Identifier<'_>, String> {
     Ok((oid, parameters.whole))
 }
 
-/// Go's `pkix.Name`, as far as its text goes.
+/// The name of an issuer or a subject, as far as its text goes.
 struct Name {
     attributes: Vec<Attribute>,
 }
@@ -188,8 +187,8 @@ struct Attribute {
     value: Result<String, Vec<u8>>,
 }
 
-/// The attributes Go writes by a name, in the order it writes a sequence of
-/// them, which is read from its end.
+/// The attributes that a name writes by a word, in the order it writes a
+/// sequence of them, which is read from its end.
 const ATTRIBUTES: [(u8, &str); 9] = [
     (6, "C"),
     (8, "ST"),
@@ -217,7 +216,7 @@ impl Attribute {
     fn write(&self, name: &str, out: &mut String) {
         let text = match &self.value {
             Ok(text) => &text[..],
-            // Go cannot write a NULL as DER.
+            // A NULL is not written as DER.
             Err(der) if der[..] == [asn1::NULL, 0] => "<nil>",
             Err(der) => {
                 let _ = write!(out, "{name}=#");
@@ -245,7 +244,7 @@ impl Attribute {
 }
 
 impl Name {
-    /// Go's `parseName`, of a SEQUENCE's content.
+    /// Reads a name from a SEQUENCE's content.
     fn parse(mut names: &[u8]) -> Result<Name, String> {
         let mut attributes = Vec::new();
         while !names.is_empty() {
@@ -262,7 +261,7 @@ impl Name {
         Ok(Name { attributes })
     }
 
-    /// The texts of an attribute Go keeps apart.
+    /// The texts of a known attribute.
     fn texts(&self, of: u8) -> impl DoubleEndedIterator<Item = &str> {
         let of = move |attribute: &&Attribute| attribute.known() == Some(of);
         let found = self.attributes.iter().filter(of);
@@ -274,7 +273,7 @@ impl Name {
     }
 }
 
-/// Go's `Name.String`.
+/// As text: the attributes without a word first, by their numbers.
 impl std::fmt::Display for Name {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         let mut parts = Vec::new();
@@ -286,7 +285,7 @@ impl std::fmt::Display for Name {
         for (known, name) in ATTRIBUTES {
             let of = |one: &&Attribute| one.known() == Some(known) && one.value.is_ok();
             let mut found: Vec<&Attribute> = self.attributes.iter().filter(of).collect();
-            // Go keeps the last of these two, and writes none that is empty.
+            // The last of these two is kept, and none that is empty is written.
             if matches!(known, COMMON_NAME | SERIAL_NUMBER) {
                 found.drain(..found.len().saturating_sub(1));
                 found.retain(|one| one.value.as_deref() != Ok(""));
@@ -315,7 +314,7 @@ fn dotted(oid: &[u8]) -> String {
     arcs.join(".")
 }
 
-/// Go's `readASN1Any`: a text, or the DER of anything else it reads.
+/// An attribute's value: a text, or the DER of anything else.
 fn value(mut fields: &[u8]) -> Result<Result<String, Vec<u8>>, String> {
     let item = strict::any(&mut fields).ok_or("invalid ASN.1 element")?;
     let content = item.content;
@@ -325,7 +324,7 @@ fn value(mut fields: &[u8]) -> Result<Result<String, Vec<u8>>, String> {
         false => Err(format!("invalid {name}")),
     };
     let checked = match item.tag {
-        // T61String, which Go reads as Latin-1.
+        // T61String, which is read as Latin-1.
         0x14 => return Ok(Ok(content.iter().map(|&byte| char::from(byte)).collect())),
         0x13 => return text(is_printable, "PrintableString").map(Ok),
         0x16 => return text(u8::is_ascii, "IA5String").map(Ok),
@@ -376,7 +375,7 @@ fn wide(content: &[u8]) -> Option<String> {
 const TIME: u8 = 0x17;
 const LONG_TIME: u8 = 0x18;
 
-/// Go's `readASN1Time`. One in the short form is of 1950 to 2049.
+/// Reads a time. One in the short form is of 1950 to 2049.
 fn time(fields: &mut &[u8]) -> Result<Offset, String> {
     let (digits, name) = match fields.first() {
         Some(&TIME) => (2, "x509: malformed UTCTime"),
@@ -446,7 +445,7 @@ pub struct Certificate {
     not_before: Offset,
     not_after: Offset,
     raw_key: Vec<u8>,
-    /// `None` when Go does not know the algorithm.
+    /// `None` when the algorithm is not known.
     key: Option<PublicKey>,
     key_usage: u8,
     /// Whether it is an authority, and how many may come below it. `None`
@@ -467,7 +466,7 @@ pub struct Certificate {
 }
 
 impl Certificate {
-    /// Go's `x509.ParseCertificate`.
+    /// Reads a certificate from its DER.
     pub fn parse(der: &[u8]) -> Result<Certificate, String> {
         let mut input = der;
         let malformed = "x509: malformed certificate";
@@ -504,7 +503,7 @@ impl Certificate {
         let issuer = Name::parse(raw_issuer.content)?;
         let mut validity = sequence(&mut tbs, "x509: malformed validity")?.content;
         let (not_before, not_after) = (time(&mut validity)?, time(&mut validity)?);
-        // Go names the issuer here too.
+        // The text names the issuer here too.
         let raw_subject = sequence(&mut tbs, "x509: malformed issuer")?;
         let subject = Name::parse(raw_subject.content)?;
         let raw_key = sequence(&mut tbs, "x509: malformed spki")?;
@@ -581,8 +580,7 @@ impl Certificate {
         Ok(())
     }
 
-    /// One case of Go's `processExtensions`. Answers whether it is one this
-    /// understands.
+    /// Reads one extension. Answers whether it is one this understands.
     fn read_extension(
         &mut self,
         id: &[u8],
@@ -688,7 +686,7 @@ impl Certificate {
         Ok(true)
     }
 
-    /// Go's `parseSANExtension`. Answers the SEQUENCE's content, and whether
+    /// Reads the alternative names. Answers the SEQUENCE's content, and whether
     /// it has a name of a kind that is not kept.
     fn read_names<'a>(&mut self, value: &mut &'a [u8]) -> Result<(&'a [u8], bool), String> {
         let content = sequence(value, "x509: invalid subject alternative names")?.content;
@@ -783,7 +781,7 @@ fn sequence<'a>(fields: &mut &'a [u8], refusal: &str) -> Result<strict::Item<'a>
     item.ok_or_else(|| refusal.into())
 }
 
-/// The key of a certificate, or `None` when Go does not know its algorithm.
+/// The key of a certificate, or `None` when its algorithm is not known.
 fn public_key(mut fields: &[u8]) -> Result<Option<PublicKey>, String> {
     let malformed = "x509: malformed public key algorithm identifier";
     let (algorithm, parameters) = identifier(sequence(&mut fields, malformed)?.content)?;
@@ -805,8 +803,8 @@ fn check_information(mut value: &[u8]) -> Option<()> {
     Some(())
 }
 
-/// Whether it is one Go checks a chain by, which one that names nothing but
-/// kinds Go does not know is not.
+/// Whether it is one that a chain is checked by, which one that names only
+/// unknown kinds is not.
 fn check_name_constraints(value: &mut &[u8]) -> Result<bool, String> {
     let invalid = "x509: invalid NameConstraints extension";
     let mut fields = sequence(value, invalid)?.content;
@@ -903,7 +901,7 @@ fn blocks(text: &[u8], wanted: fn(&[u8]) -> bool, all: bool) -> (Vec<Vec<u8>>, V
 }
 
 impl KeyPair {
-    /// Go's `tls.X509KeyPair`.
+    /// Reads a chain of certificates and the key of its first.
     pub fn from_pem(certificates: &[u8], key: &[u8]) -> Result<KeyPair, Refusal> {
         let (chain, skipped) = blocks(certificates, |kind| kind == CERTIFICATE.as_bytes(), true);
         let Some(first) = chain.first() else {
@@ -967,7 +965,7 @@ fn unsupported(key: String) -> Refusal {
     Refusal::Unsupported(format!("a certificate's key: {key}"))
 }
 
-/// Go's `parsePrivateKey` of `crypto/tls`.
+/// The private key in DER of any of the three forms.
 fn private_key(der: &[u8]) -> Result<PrivateKey, String> {
     let key = keys::private_from_pkcs8(der).or_else(|refusal| {
         keys::private_from_pkcs1(der)

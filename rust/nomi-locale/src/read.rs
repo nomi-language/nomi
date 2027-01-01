@@ -63,8 +63,8 @@ pub(crate) fn join(items: &[Item]) -> String {
     items.iter().map(|item| item.text).collect()
 }
 
-/// Go's `strings.TrimSpace`.
-pub(crate) fn go_trim(text: &str) -> &str {
+/// `text` without the white space around it.
+pub(crate) fn trim_white(text: &str) -> &str {
     text.trim_matches(is_white_space)
 }
 

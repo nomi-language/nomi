@@ -1,6 +1,6 @@
 //! The operating system's sockets, made and set by `socket2`: what is set of
-//! one before it has an address, and the options of one that is open (with what
-//! Go's `net` sets itself).
+//! one before it has an address, and the options of one that is open, some of
+//! which every one has.
 
 use std::io::Error;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr};
@@ -21,7 +21,7 @@ pub(super) fn none_here() -> Option<&'static str> {
 /// How many connections wait to be accepted.
 const BACKLOG: i32 = 128;
 
-/// The call that failed, as Go names it, and how.
+/// The call that failed, and how.
 pub(super) type Called<T> = Result<T, (&'static str, Error)>;
 
 fn during<T>(call: &'static str, done: std::io::Result<T>) -> Called<T> {
@@ -278,7 +278,7 @@ pub(super) fn probe(wire: &Wire, probes: Probes) -> std::io::Result<()> {
     let Some(socket) = socket_of(wire) else {
         return Ok(());
     };
-    // Go's own when it is 0, and what the system has when it is below.
+    // The default when it is 0, and what the system has when it is below.
     let time = |nanos: i64| match nanos {
         0 => Some(Duration::from_secs(15)),
         ..0 => None,

@@ -217,8 +217,8 @@ pub fn numbered(text: &str) -> String {
     lines.map(|(n, x)| format!("{:4} | {x}\n", n + 1)).collect()
 }
 
-/// What a saved input holds: after [`HEADER`], an expression on each line, in
-/// Go's syntax.
+/// What a saved input holds: after [`HEADER`], a literal on each line, as Go's
+/// fuzzing writes its corpus.
 fn decoded<T: Saved>(file: &str) -> Result<T, String> {
     let mut lines = file.lines();
     if lines.next() != Some(HEADER) {
@@ -303,7 +303,7 @@ fn unquoted(body: &str) -> Option<Vec<u8>> {
 }
 
 #[test]
-fn a_saved_input_is_read_as_go_writes_it() {
+fn a_saved_input_is_read() {
     let quoted = r#"string("a\n\t\"b\\\x00\xff\u00e9\U0001f600é'")"#;
     let read = |lines: &str| decoded::<Vec<u8>>(&format!("{HEADER}\n{lines}\n"));
     let want = b"a\n\t\"b\\\x00\xff\xc3\xa9\xf0\x9f\x98\x80\xc3\xa9'".to_vec();

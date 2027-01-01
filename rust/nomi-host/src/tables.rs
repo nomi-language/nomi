@@ -1,9 +1,8 @@
 //! Unicode tables. The table is committed and nothing in the tree writes it
 //! (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! The case mappings are Go's unicode package's: go1.27.0, Unicode 17.0.0.
-//! The word, sentence and line break properties and the widths are
-//! github.com/rivo/uniseg v0.4.7's, Unicode 15.0.0.
+//! The case mappings are of Unicode 17.0.0. The word, sentence and line break
+//! properties and the widths are of Unicode 15.0.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 

@@ -40,7 +40,8 @@ enum Opener {
     Other,
 }
 
-/// Whether the tokens open a body that they do not close.
+/// Whether the tokens open a body that they do not close. A function in an
+/// interface counts as one without a body.
 fn has_open_body(tokens: &[Token]) -> bool {
     let mut open: Vec<Opener> = Vec::new();
     let kind = |i: usize| tokens.get(i).map(|t| t.kind);

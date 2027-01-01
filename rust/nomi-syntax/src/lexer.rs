@@ -824,6 +824,7 @@ impl<'s> Lexer<'s> {
             (b'@', ..) => (At, "@"),
             (b'#', ..) => (Hash, "#"),
             (b'^', ..) => (Caret, "^"),
+            // One token for each byte, as the character of that number.
             _ => {
                 self.advance();
                 return self.push(Illegal, char::from(c).to_string(), pos);

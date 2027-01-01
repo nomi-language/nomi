@@ -1,9 +1,9 @@
-//! DER, as Go's `encoding/asn1` and `x/crypto/cryptobyte` read it.
+//! DER, read by two sets of rules, and written.
 //!
-//! A key is refused with the text Go's parser gives, so [`Fields`] reads a
-//! SEQUENCE's fields by `encoding/asn1`'s rules and in its order. `strict`
-//! has cryptobyte's, which Go reads a certificate, the inside of a public key
-//! and an ECDSA signature with. The rest writes DER.
+//! A refusal's text depends on the order that the checks are made in.
+//! [`Fields`] reads the fields of a key's SEQUENCE, and ignores what follows
+//! the last. `strict` reads a certificate, the inside of a public key and an
+//! ECDSA signature.
 
 use num_bigint::{BigInt, BigUint};
 
@@ -26,7 +26,7 @@ fn syntax(text: &str) -> String {
 }
 
 /// What a field must be: its tag, whether it is constructed, and the name of
-/// the Go type it is read into, which is in the text of a refusal.
+/// the type it is read into, which is in the text of a refusal.
 #[derive(Clone, Copy)]
 pub(crate) struct Want {
     tag: Option<i64>,
@@ -145,15 +145,15 @@ struct Element<'a> {
     whole: &'a [u8],
 }
 
-/// The fields of a SEQUENCE, read in order. Go ignores what follows the last
-/// one it wants.
+/// The fields of a SEQUENCE, read in order. What follows the last one that is
+/// wanted is ignored.
 pub(crate) struct Fields<'a> {
     bytes: &'a [u8],
     at: usize,
 }
 
-/// Reads a SEQUENCE of the Go struct `name` from the start of `der`, and
-/// answers what follows it too.
+/// Reads a SEQUENCE called `name` from the start of `der`, and answers what
+/// follows it too.
 pub(crate) fn unmarshal<'a, T>(
     der: &'a [u8],
     name: &'static str,
@@ -314,7 +314,7 @@ impl<'a> Fields<'a> {
             .map_or(&[][..], |element| element.whole))
     }
 
-    /// An optional SEQUENCE OF the Go struct `name`, empty when absent.
+    /// An optional SEQUENCE OF what is called `name`, empty when absent.
     pub(crate) fn optional_list<T>(
         &mut self,
         name: &'static str,
@@ -324,7 +324,7 @@ impl<'a> Fields<'a> {
             return Ok(Vec::new());
         };
         let bytes = list.content;
-        // Go looks at every element's tag and length before it reads any.
+        // Every element's tag and length is looked at before any is read.
         let mut at = 0;
         while at < bytes.len() {
             let (element, from) = header(bytes, at)?;
@@ -404,7 +404,7 @@ pub(crate) fn arcs(content: &[u8]) -> Result<Vec<i64>, String> {
     Ok(out)
 }
 
-/// DER as cryptobyte reads it. `None` is a refusal, which names no reason.
+/// DER by stricter rules. `None` is a refusal, which names no reason.
 pub(crate) mod strict {
     use super::*;
 
@@ -421,7 +421,7 @@ pub(crate) mod strict {
     pub(crate) fn any<'a>(bytes: &mut &'a [u8]) -> Option<Item<'a>> {
         let all = *bytes;
         let (&tag, rest) = all.split_first()?;
-        // Go refuses a tag of several bytes.
+        // A tag of several bytes is refused.
         if tag & 0x1f == 0x1f {
             return None;
         }

@@ -1,17 +1,15 @@
 //! `Float.exp`, the logarithms, `Float.pow`, `Float.hypot` and
-//! `Float.sqrt`, each with the bits Go's `math` package gives.
+//! `Float.sqrt`, each with the same bits on every machine.
 //!
 //! `f64`'s own methods call the platform's C library, whose last bit is its
-//! own, so these are Go's algorithms (go1.27.0, `src/math`), ported. Go's
-//! compiler fuses `x*y + z` into one rounding on arm64 and not on amd64, and
-//! its `Exp` is assembly on both, so Go itself has one answer for each
-//! architecture. The answers here are arm64's, on every machine:
-//! [`f64::mul_add`] stands where the arm64 build fuses, and nowhere else.
+//! own, so these are the algorithms of Go's `math` package (go1.27.0,
+//! `src/math`) in Rust, `exp` after its arm64 assembly. [`f64::mul_add`] is one
+//! rounding of `x*y + z`, and the answer depends on where it stands.
 //!
-//! The assembly `Exp` answers 0 for a power below about -744.8 whose nearest
-//! Float is the smallest one above 0, and so does this one.
+//! That `exp` answers 0 for a power below about -744.8 whose nearest Float is
+//! the smallest one above 0, and so does this one.
 
-// The constants have the digits Go's source gives them.
+// The constants have the digits of the source.
 #![allow(clippy::excessive_precision)]
 
 use std::f64::consts::{FRAC_1_SQRT_2, LOG10_E, LOG2_E};
@@ -82,7 +80,7 @@ pub fn exp(x: f64) -> f64 {
     f64::from_bits((exponent as u64) << 52 | bits & FRACTION) * scale
 }
 
-/// `Float.log`, the natural logarithm (log.go).
+/// `Float.log`, the natural logarithm.
 pub fn log(x: f64) -> f64 {
     const L1: f64 = 6.666666666666735130e-01;
     const L2: f64 = 3.999999999940941908e-01;
@@ -152,7 +150,7 @@ pub fn hypot(x: f64, y: f64) -> f64 {
     large * ratio.mul_add(ratio, 1.0).sqrt()
 }
 
-/// `Float.pow`, with IEEE 754's special cases (pow.go).
+/// `Float.pow`, with IEEE 754's special cases.
 pub fn pow(x: f64, y: f64) -> f64 {
     if y == 0.0 || x == 1.0 {
         return 1.0;
@@ -304,7 +302,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_answers_are_gos_on_arm64() {
+    fn the_answers_have_these_bits_on_every_machine() {
         assert_eq!(exp(1.0), std::f64::consts::E);
         assert_eq!(exp(-744.7), f64::from_bits(1));
         assert_eq!(exp(-745.0), 0.0);

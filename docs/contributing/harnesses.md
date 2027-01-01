@@ -186,10 +186,6 @@ record does.
   documentation, the names and the places of std's declarations, so a change of
   std changes some.
 
-Some of the texts were taken from other implementations of the same rule.
-[`rust/go-defects.md`](../../rust/go-defects.md) lists where such an answer is
-wrong, with the right one.
-
 What differs from crate to crate:
 
 - `nomi-host` (`rust/nomi-host/tests/cases.rs`): `calls.txt` has calls of the

@@ -98,9 +98,9 @@ impl Before {
 }
 
 /// How the system asks an idle TCP connection whether its other end is there:
-/// two times in nanoseconds and how often it asks before it gives up. 0 is what
-/// Go does, and a number below 0 what the system does. A program says it too
-/// where there is no connection to ask on.
+/// two times in nanoseconds and how often it asks before it gives up. 0 is
+/// the default, and a number below 0 what the system does. A program says it
+/// too where there is no connection to ask on.
 #[derive(Clone, Copy, Debug)]
 struct Probes {
     on: bool,
@@ -162,7 +162,7 @@ impl Dialing {
 /// Why a socket is not opened.
 pub(crate) struct Refusal {
     pub(crate) parts: Parts,
-    /// All of it as Go says it.
+    /// All of it as one text.
     pub(crate) text: String,
 }
 
@@ -178,7 +178,7 @@ struct Doing<'a> {
 impl Doing<'_> {
     /// The parts of an error that `call` on `at` came to.
     fn failed(&self, at: &str, call: &str, error: &Error) -> Refusal {
-        // Go names the call for what the system answers.
+        // A program asks to listen, and `bind` is the system's word.
         let verb = match self.operation {
             "bind" => "listen",
             operation => operation,
@@ -237,7 +237,7 @@ fn port(network: &str, service: &str) -> Result<u16, Parts> {
 }
 
 fn named_port(network: &str, service: &str) -> Option<u16> {
-    /// The ones Go knows without the system's list.
+    /// The ones that are known without the system's list.
     const KNOWN: &[(&str, u16)] = &[
         ("ftp", 21),
         ("ftps", 990),
@@ -369,7 +369,7 @@ fn stream(socket: std::os::unix::net::UnixStream) -> std::io::Result<Wire> {
 }
 
 fn tcp(socket: TcpStream, probes: Probes) -> std::io::Result<Wire> {
-    // Go sends what is written at once.
+    // What is written is sent at once.
     socket.set_nodelay(true)?;
     let wire = Wire::Tcp(socket);
     if probes.on {
@@ -458,7 +458,7 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
         how.trace.event(&["ConnectDone", network, &there, why]);
         match connected {
             Ok(wire) => return Ok(wire),
-            // Go answers why the first could not be reached.
+            // The answer says why the first could not be reached.
             Err(refusal) => last = last.or(Some(refusal)),
         }
     }
@@ -606,13 +606,13 @@ impl Door {
         }
         let found = resolve(network, address, For::Here);
         let mut at = found.map_err(|parts| doing.unresolved(parts))?[0];
-        // Go shows no address where none was given.
+        // No address is shown where none was given.
         let shown = match address.strip_prefix(':') {
             Some(_) => format!(":{}", at.port()),
             None => at.to_string(),
         };
         if at.ip().is_unspecified() {
-            // Go listens for both families.
+            // It listens for both families.
             at.set_ip(Ipv6Addr::UNSPECIFIED.into());
         }
         let opened = system::listen(at, before).and_then(|socket| {
@@ -746,7 +746,7 @@ impl Operation for Accepts {
                     // One that went before it was accepted.
                     ErrorKind::ConnectionAborted | ErrorKind::Interrupted => {}
                     _ => {
-                        // Go's listener closes at an error of an accept.
+                        // An error of an accept closes the listener.
                         door.close();
                         return done(Err(vec!["Closed".to_owned()]));
                     }
@@ -778,7 +778,7 @@ impl Operation for Dials {
                     let line = Line::new(wire, None);
                     line.until(Way::Read, self.until);
                     line.until(Way::Write, self.until);
-                    // Go takes what is before the last colon for the host.
+                    // What is before the last colon is the host.
                     let host = self.address.rsplit_once(':');
                     let host = host.map_or(&*self.address, |(host, _)| host);
                     let protocols = self.config.protocols();
@@ -1147,7 +1147,7 @@ fn text(a: &[Value], at: usize) -> Result<String, Halt> {
     argument::<&str>(a, at).map(str::to_owned)
 }
 
-/// Only Linux has it, so that elsewhere Go asks for it in vain.
+/// Only Linux has it, so that elsewhere it is asked for in vain.
 fn no_multipath(a: &[Value], at: usize) -> Result<(), Halt> {
     match argument::<bool>(a, at)? && cfg!(target_os = "linux") {
         true => Err(Halt::unsupported("Multipath TCP")),

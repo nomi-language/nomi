@@ -1,9 +1,7 @@
-//! The four normalization forms of UAX #15 (`String.normalize`), as
-//! golang.org/x/text/unicode/norm makes them (composition.go,
-//! normalize.go).
+//! The four normalization forms of UAX #15 (`String.normalize`).
 //!
-//! That package makes stream-safe text: past 30 combining marks in a row it
-//! puts in a U+034F, which UAX #15 leaves out of the forms themselves.
+//! The text is stream-safe: past 30 combining marks in a row it has a U+034F,
+//! which UAX #15 leaves out of the forms themselves.
 
 use std::cmp::Ordering;
 
@@ -88,8 +86,7 @@ pub fn normalize(s: &str, form: Form) -> String {
 }
 
 /// The combining class of a code point that has no decomposition, 0 for a
-/// starter. It is x/text's number of the class, which orders as the classes
-/// do.
+/// starter. It is a number that orders as the classes do.
 pub fn class(c: char) -> u8 {
     info(c).0
 }
@@ -250,8 +247,8 @@ fn compose_hangul(first: char, second: char) -> Option<char> {
     None
 }
 
-/// What two code points compose to. As in x/text, only the low 16 bits of
-/// each decide, so U+1099 takes the mark that U+11099 does.
+/// What two code points compose to. Only the low 16 bits of each decide, so
+/// U+1099 takes the mark that U+11099 does.
 fn compose_pair(first: char, second: char) -> Option<char> {
     let key = (u32::from(first) & 0xffff) << 16 | u32::from(second) & 0xffff;
     let at = tables::COMPOSED

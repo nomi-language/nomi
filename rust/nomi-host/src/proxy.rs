@@ -1,7 +1,5 @@
 //! The proxies a client goes through: which one a request takes, and how one
-//! is asked for a connection to somewhere else (golang.org/x/net's
-//! http/httpproxy and internal/socks, and `dialConn` of Go's
-//! net/http/transport.go).
+//! is asked for a connection to somewhere else.
 
 use std::io::ErrorKind;
 use std::net::IpAddr;
@@ -20,7 +18,7 @@ use crate::inbox::Inbox;
 use crate::reply::drop_header;
 use crate::url::Url;
 
-/// How long Go gives a proxy to answer a CONNECT.
+/// How long a proxy has to answer a CONNECT.
 const ANSWERS: i64 = 60_000_000_000;
 
 /// What a client says of its proxy.
@@ -156,7 +154,7 @@ fn is_within(ip: IpAddr, net: IpAddr, bits: u32) -> bool {
         IpAddr::V4(ip) => (u128::from(ip.to_bits()) << 96, true),
         IpAddr::V6(ip) => (ip.to_bits(), false),
     };
-    // Go takes the one for the other here too.
+    // A net of IPv4 that IPv6 carries is one of IPv4.
     let (net, bits) = match (net.to_canonical(), net.is_ipv4()) {
         (v4 @ IpAddr::V4(_), false) if bits >= 96 => (v4, bits - 96),
         _ => (net, bits),
@@ -289,7 +287,7 @@ impl Tunnel {
                         Err(error) => Some(Closed::of(line, "read", &error)),
                     };
                     let within = &inbox.held[..inbox.held.len().min(*most)];
-                    // Go sees no more than that.
+                    // No more than that is looked at.
                     let ended = inbox.ended || within.len() == *most;
                     let opened = match read_response(within, ended, "CONNECT") {
                         Ok(None) => continue,
@@ -394,7 +392,7 @@ impl Socks {
         }
     }
 
-    /// Go's words for why it failed.
+    /// Why it failed, in words.
     fn says(&self, line: &Line, why: &str) -> String {
         let (host, port) = (&self.host, &self.port);
         let ends = match (self.port(), host.contains(':')) {

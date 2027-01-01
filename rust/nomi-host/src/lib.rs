@@ -18,13 +18,13 @@
 //! `find` does not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
-//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file for each
-//! module or kind of text: `calendar` has its `pattern`s, and `gotime` reads a
-//! moment for `http` and `toml` as Go's `time.Parse` does. The digests of
-//! `digest` are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
-//! `width`, and `tables` and `text_tables` are generated. `value` reads
-//! arguments and makes answers. `crypto` hands `nomi-crypto` what a program
-//! gives it, with the machine's random numbers, which `random` reads.
+//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file
+//! for each module or kind of text: `calendar` has its `pattern`s, and `layout`
+//! reads a moment for `http` and `toml`. The digests of `digest` are
+//! RustCrypto's. The Unicode algorithms are `casing`, `segment` and `width`,
+//! and `tables` and `text_tables` are generated. `value` reads arguments and
+//! makes answers. `crypto` hands `nomi-crypto` what a program gives it, with
+//! the machine's random numbers, which `random` reads.
 //!
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
 //! `writers` are the readers and the writers, `compress` makes one of each over
@@ -108,19 +108,19 @@
 //! WebSockets. What only waits by blocking (a name to look up, a connection to
 //! open) runs on a thread of its own.
 //!
-//! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
-//! from octets to octets; `wire` has those a program reads and writes itself.
-//! `inbox` is what a connection has sent and the body on its way. `server`
-//! takes requests off its connections and `reply` frames what answers them;
-//! `client` follows redirects, `pool` keeps its connections, `proxy` has the
-//! ones it goes through, `flight` is one of its requests and `trace` what it
-//! tells of them. `get` asks for a page over it for a caller that is no program.
-//! `handshake` opens a WebSocket and `websocket` carries its
-//! frames. `http` has the functions of `http/host` that open no connection,
-//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
-//! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
-//! `content` for a file with its ranges, `multipart` for a form in parts, held
-//! or on its way, and `bodies` for a limit on one.
+//! `http1` reads and writes the messages of HTTP/1.1, from octets to octets;
+//! `wire` has those a program reads and writes itself. `inbox` is what a
+//! connection has sent and the body on its way. `server` takes requests off its
+//! connections and `reply` frames what answers them; `client` follows
+//! redirects, `pool` keeps its connections, `proxy` has the ones it goes
+//! through, `flight` is one of its requests and `trace` what it tells of them.
+//! `get` asks for a page over it for a caller that is no program. `handshake`
+//! opens a WebSocket and `websocket` carries its frames. `http` has the
+//! functions of `http/host` that open no connection, with `cookie` and the
+//! `jar` a client keeps cookies in, `mime` for headers, `sniff` for what kind
+//! of file octets are, `router` for which pattern takes a request, `content`
+//! for a file with its ranges, `multipart` for a form in parts, held or on its
+//! way, and `bodies` for a limit on one.
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
@@ -131,7 +131,7 @@
 //! `http2` is HTTP/2, for `client` and `server` alike, over TLS where the two
 //! ends agree on it and without where a program asks for that. The `h2` crate
 //! speaks it, and is asked how far it is as everything else here is. Its
-//! documentation lists where it differs from Go's.
+//! documentation lists its limits.
 //!
 //! What is refused or missing: the records of DNS on Windows, a socket that a
 //! service manager opened there, the memory of a process there, and Multipath
@@ -208,7 +208,6 @@ mod encoding;
 mod files;
 mod flight;
 mod get;
-mod gotime;
 mod handshake;
 mod hash;
 mod html;
@@ -221,6 +220,7 @@ mod incoming;
 mod io_error;
 mod jar;
 mod json;
+mod layout;
 mod locale;
 mod locale_files;
 mod mail;

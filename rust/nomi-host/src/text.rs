@@ -43,8 +43,8 @@ pub(crate) fn all_cased(s: &str, in_case: fn(char) -> bool) -> bool {
     cased.peek().is_some() && cased.all(in_case)
 }
 
-/// `String.uppercase`: each code point's one-to-one uppercase, as Go's
-/// `unicode.ToUpper` has it. `ß` has none and stays.
+/// `String.uppercase`: each code point's one-to-one uppercase. `ß` has none and
+/// stays.
 pub(crate) fn uppercase(s: &str) -> String {
     s.chars().map(to_upper).collect()
 }

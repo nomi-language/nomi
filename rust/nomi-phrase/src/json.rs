@@ -219,8 +219,7 @@ impl Reader<'_> {
     }
 }
 
-/// Writes a string as Go's `encoding/json` does, which escapes what HTML
-/// reads as markup.
+/// Writes a string as JSON, with an escape for what HTML reads as markup.
 pub(crate) fn write_text(out: &mut String, text: &str) {
     out.push('"');
     for c in text.chars() {

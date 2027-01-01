@@ -62,8 +62,8 @@ fn take() -> std::result::Result<Vec<(String, Taken)>, String> {
     if names.is_empty() {
         return Ok(Vec::new());
     }
-    // `listenfd` takes its variables away, and reads one more that Go does not
-    // know. The program still finds them all.
+    // `listenfd` takes its variables away, and reads one more of its own. The
+    // program still finds them all.
     let kept =
         ["LISTEN_PID", "LISTEN_FDS", "LISTEN_FDS_FIRST_FD"].map(|name| (name, env::var_os(name)));
     env::remove_var("LISTEN_FDS_FIRST_FD");

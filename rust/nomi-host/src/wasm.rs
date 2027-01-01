@@ -2,7 +2,7 @@
 //! answer their imports.
 //!
 //! `nomi-wasm` runs a module. A failure crosses as a list of texts, its kind
-//! first, as wasm.go's "Failures" says.
+//! first.
 //!
 //! One operation at a time is on an instance. A call into it, which may wait
 //! for the function of an import, takes the instance out until it is over
@@ -321,8 +321,8 @@ impl Looks {
     }
 }
 
-/// The size of a memory in bytes. Go has it in 32 bits, so one of 4 GiB says
-/// it has none.
+/// The size of a memory in bytes, in 32 bits, so one of 4 GiB says it has
+/// none.
 fn size(memory: &Octets) -> i64 {
     i64::from(memory.size() as u32)
 }
@@ -834,8 +834,8 @@ impl Operation for Work {
         let now = away(cx, || called.answer(None))?;
         let answer = self.go_on(cx, now);
         match starts {
-            // Go loses the fault there, and says only that the instance was
-            // not made.
+            // The fault is lost there, and the answer says only that the
+            // instance was not made.
             true => answer,
             false => Err(halt),
         }

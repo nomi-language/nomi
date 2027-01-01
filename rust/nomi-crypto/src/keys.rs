@@ -1,6 +1,5 @@
-//! Private and public keys in DER, as Go's `crypto/x509` reads and writes
-//! them: PKCS #8, PKCS #1 and SEC 1 for a private key, PKIX and PKCS #1 for a
-//! public one. A refusal has Go's text.
+//! Private and public keys in DER, read and written: PKCS #8, PKCS #1 and
+//! SEC 1 for a private key, PKIX and PKCS #1 for a public one.
 
 use num_bigint::{BigInt, BigUint, Sign};
 
@@ -21,8 +20,8 @@ pub(crate) const ML_DSA: [(&[u8], usize); 3] = [
     (b"\x60\x86\x48\x01\x65\x03\x04\x03\x13", 2592),
 ];
 
-/// A curve an ECDSA key may name. Go parses a key over P-224, which
-/// `std::signatures` then refuses by name, so it is here too.
+/// A curve an ECDSA key may name. A key over P-224 parses, and
+/// `std::signatures` then refuses it by name.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Nist {
     P224,
@@ -117,8 +116,7 @@ impl Nist {
         let x = BigUint::from_bytes_be(&point[1..1 + size]);
         let y = BigUint::from_bytes_be(&point[1 + size..]);
         if x >= prime || y >= prime {
-            // Go's P-256 is written apart from the other curves, and so is
-            // what it says.
+            // P-256 has a text of its own.
             return Err(match self {
                 Nist::P256 => "invalid P256 element encoding".into(),
                 _ => format!("invalid {self:?}Element encoding"),
@@ -136,7 +134,7 @@ impl Nist {
         let order = number(self.parameters().order);
         let scalar = BigUint::from_bytes_be(scalar);
         if &scalar % &order == BigUint::ZERO {
-            // Go computes the public key first, and this one is no point.
+            // Its public key is no point, which is what the text says.
             return Err("ecdsa: invalid public key encoding".into());
         }
         if scalar > order {
@@ -165,7 +163,7 @@ pub(crate) enum PublicKey {
     Unsupported(Other),
 }
 
-/// A key Go reads and `std::signatures` does not take.
+/// A key that is read and that `std::signatures` does not take.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Other {
     P224,
@@ -281,7 +279,7 @@ fn read_pkcs1(der: &[u8]) -> Result<(Pkcs1, &[u8]), String> {
             ],
             more_primes: fields.optional_list("pkcs1AdditionalRSAPrime", |fields| {
                 let prime = fields.big()?;
-                // Its exponent and coefficient, which Go works out again.
+                // Its exponent and coefficient, which are worked out again.
                 fields.big()?;
                 fields.big()?;
                 Ok(prime)
@@ -314,7 +312,7 @@ fn read_pkix(der: &[u8]) -> Result<(Pkix<'_>, &[u8]), String> {
     })
 }
 
-/// Go's `x509.ParsePKCS8PrivateKey`.
+/// The private key of a PKCS #8 document.
 pub(crate) fn private_from_pkcs8(der: &[u8]) -> Result<PrivateKey, String> {
     let outer = read_pkcs8(der).map_err(|refusal| {
         if read_sec1(der).is_ok() {
@@ -410,7 +408,7 @@ fn check_ml_dsa(outer: &Pkcs8<'_>) -> Result<(), String> {
     Ok(())
 }
 
-/// Go's `x509.ParsePKCS1PrivateKey`.
+/// The private key of a PKCS #1 document.
 pub(crate) fn private_from_pkcs1(der: &[u8]) -> Result<PrivateKey, String> {
     let (key, rest) = read_pkcs1(der).map_err(|refusal| {
         if read_sec1(der).is_ok() {
@@ -451,7 +449,7 @@ pub(crate) fn private_from_pkcs1(der: &[u8]) -> Result<PrivateKey, String> {
     Ok(PrivateKey::Rsa(Box::new(key)))
 }
 
-/// Go's `x509.ParseECPrivateKey`. `curve` is the one a PKCS #8 wrapping
+/// The private key of a SEC 1 document. `curve` is the one a PKCS #8 wrapping
 /// names, which goes before the key's own.
 pub(crate) fn private_from_sec1(curve: Option<&[u8]>, der: &[u8]) -> Result<PrivateKey, String> {
     let key = read_sec1(der).map_err(|refusal| {
@@ -495,7 +493,7 @@ pub(crate) fn private_from_sec1(curve: Option<&[u8]>, der: &[u8]) -> Result<Priv
     })
 }
 
-/// Go's `x509.ParsePKIXPublicKey`.
+/// The public key of a PKIX document.
 pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
     let (outer, rest) = read_pkix(der).map_err(|refusal| {
         if read_pkcs1_public(der).is_ok() {
@@ -510,8 +508,7 @@ pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
     public_key(outer.algorithm, outer.parameters, outer.key)
 }
 
-/// Go's `parsePublicKey`: the key of an algorithm with these parameters, each
-/// as DER has it.
+/// The key of an algorithm with these parameters, each as DER has it.
 pub(crate) fn public_key(
     algorithm: &[u8],
     parameters: &[u8],
@@ -599,7 +596,7 @@ fn check_dsa(mut parameters: &[u8], mut key: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// Go's `x509.ParsePKCS1PublicKey`.
+/// The public key of a PKCS #1 document.
 pub(crate) fn public_from_pkcs1(der: &[u8]) -> Result<PublicKey, String> {
     let ((n, e), rest) = read_pkcs1_public(der).map_err(|refusal| {
         if read_pkix(der).is_ok() {

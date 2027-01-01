@@ -48,7 +48,7 @@ pub(crate) enum Address {
 }
 
 impl Address {
-    /// As Go writes it: an IPv4 address that IPv6 carries is one of IPv4.
+    /// As text: an IPv4 address that IPv6 carries is one of IPv4.
     pub(crate) fn text(&self) -> String {
         match self {
             Address::None => String::new(),
@@ -529,7 +529,7 @@ impl Line {
         self.on(|wire| wire.write(octets, waits, is_late))
     }
 
-    /// What Go says of an error of a read or a write (`way`).
+    /// What an error of a read or a write (`way`) is in words.
     pub(crate) fn says(&self, way: &str, error: &Error) -> String {
         let network = match (&self.local, &self.remote) {
             (Address::Unix(_), _) | (_, Address::Unix(_)) => "unix",

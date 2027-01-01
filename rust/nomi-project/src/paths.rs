@@ -1,5 +1,4 @@
-//! Paths, as Go's `path` and `path/filepath` work on their text, and what is
-//! on the disk at one.
+//! Paths: what their text alone says of them, and what is on the disk at one.
 //!
 //! A path of this crate is never one that Windows starts with `\\?\`, which
 //! equals no other path to the same file and takes no `/`.

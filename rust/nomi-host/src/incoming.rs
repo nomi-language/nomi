@@ -17,7 +17,7 @@ use crate::{fault, Context, Reply};
 
 const MARK: &[u8] = b"\xef\xbb\xbf";
 
-/// How much is asked of the reader at a time, as Go's bufio does.
+/// How much is asked of the reader at a time.
 const READ: usize = 4096;
 
 /// How much of an unfinished piece is read again for each chunk that comes. A

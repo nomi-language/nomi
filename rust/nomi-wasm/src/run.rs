@@ -21,14 +21,14 @@ use crate::trap::Trap;
 
 mod failed;
 
-/// The stack of a running call. wazero's ends at a depth of a few million
-/// small calls, and this one near there.
+/// The stack of a running call, which ends at a depth of a few million small
+/// calls.
 const STACK: usize = 80 << 20;
 
 /// What an import's own work has of the stack past that.
 const SPARE: usize = 1 << 20;
 
-/// An engine for what WebAssembly 2.0 has: that is what wazero is told to take.
+/// An engine for what WebAssembly 2.0 has.
 fn engine(cache: Option<Cache>) -> Result<Engine, String> {
     let mut config = Config::new();
     config

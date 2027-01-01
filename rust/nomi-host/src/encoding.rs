@@ -1,5 +1,4 @@
-//! std's `base64` and `hex`, as Go's `encoding/base64` and `encoding/hex` read
-//! and write them.
+//! std's `base64` and `hex`.
 
 use nomi_rt::Bytes;
 use nomi_text::quote::quote_char;
@@ -57,7 +56,7 @@ pub(crate) fn base64_padded(text: &[u8]) -> Option<Vec<u8>> {
     read_groups(STANDARD, text, true).ok()
 }
 
-/// The octets, or the index Go names for the first mistake.
+/// The octets, or the index of the first mistake.
 fn read_groups(alphabet: &[u8; 64], text: &[u8], padded: bool) -> Result<Vec<u8>, usize> {
     let mut digits = [None; 256];
     for (value, &b) in (0u32..).zip(alphabet) {
@@ -85,7 +84,7 @@ fn read_groups(alphabet: &[u8; 64], text: &[u8], padded: bool) -> Result<Vec<u8>
             match chars.next() {
                 None => return Err(text.len()),
                 Some((_, b'=')) => {}
-                // Go names the byte before the one that should be padding.
+                // The index is of the byte before the padding that is not there.
                 Some((next, _)) => return Err(next - 1),
             }
         }
