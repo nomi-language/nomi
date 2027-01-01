@@ -57,7 +57,7 @@ struct Segment {
     /// A halt that is not the walk's own is leaving through the frames that
     /// wait for its `yield`.
     crossed: bool,
-    frames: Vec<Frame>,
+    frames: Frames,
     /// What its calls have of the app fields. The first call of a segment
     /// has its own.
     scopes: Scopes,
@@ -110,6 +110,66 @@ fn is_left(cells: &[Option<Value>]) -> bool {
 /// segment is the first, and after it come those of the walks in progress
 /// above it.
 pub(crate) struct Paused(Vec<Segment>);
+
+/// Frames that stand on each other, the innermost last. A call's place stays
+/// when it ends, so the next one writes its frame there, and neither moves a
+/// frame.
+#[derive(Default)]
+struct Frames {
+    /// Those past `used` are of calls that have ended, and hold nothing that
+    /// has to be freed.
+    places: Vec<Frame>,
+    used: usize,
+}
+
+impl std::ops::Deref for Frames {
+    type Target = [Frame];
+
+    #[inline(always)]
+    fn deref(&self) -> &[Frame] {
+        &self.places[..self.used]
+    }
+}
+
+impl std::ops::DerefMut for Frames {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut [Frame] {
+        &mut self.places[..self.used]
+    }
+}
+
+impl Frames {
+    #[inline(always)]
+    fn push(&mut self, frame: Frame) {
+        match self.places.get_mut(self.used) {
+            // It holds nothing. Rust would call a function to find that out.
+            Some(place) => {
+                let ended = std::mem::replace(place, frame);
+                debug_assert!(matches!(&ended, Frame::Nomi(at) if at.rest.is_none()));
+                std::mem::forget(ended);
+            }
+            None => self.places.push(frame),
+        }
+        self.used += 1;
+    }
+
+    /// Ends the innermost frame. Answers whether it was a call that had its
+    /// own app fields.
+    #[inline(always)]
+    fn end(&mut self) -> bool {
+        let Some(Frame::Nomi(at)) = self.last_mut() else {
+            self.used = self.used.saturating_sub(1);
+            self.places.truncate(self.used);
+            return false;
+        };
+        let scoped = at.scoped;
+        if let Some(rest) = at.rest.take() {
+            drop(rest);
+        }
+        self.used -= 1;
+        scoped
+    }
+}
 
 pub(crate) enum Frame {
     Nomi(Activation),
@@ -517,8 +577,8 @@ impl Stack {
         constants: &[Value],
         operands: &[Temp],
     ) -> Result<usize, Halt> {
-        let base = self.open();
-        self.top.extend(operands.len());
+        let base = self.top.used;
+        self.top.extend(1 + operands.len());
         let (below, arguments) = self.top.cells.split_at_mut(base + 1);
         let cells = &mut below[own..];
         let mut temps = Temps { cells, constants };
@@ -655,9 +715,8 @@ impl Stack {
     /// the segment below once the innermost has no frame.
     #[inline(always)]
     fn end(&mut self) {
-        if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
-            self.top.scopes.end(at.scoped);
-        }
+        let scoped = self.top.frames.end();
+        self.top.scopes.end(scoped);
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
                 self.top = below;
@@ -739,7 +798,7 @@ impl Segment {
 
     fn paused(&mut self) -> Vec<Paused> {
         let mut paused = Vec::new();
-        for frame in &mut self.frames {
+        for frame in self.frames.iter_mut() {
             if let Frame::Native(op) = frame {
                 paused.append(&mut op.paused());
             }
