@@ -518,23 +518,25 @@ them.
 
 ## CI and Windows
 
-CI (`.github/workflows/test.yml`) runs on a push to `main` and on a pull request.
-Every job runs on Linux. The `rust` job builds every crate, then runs `nomi test
-std`, `nomi test tests` and the steps `format`, `lib`, `rust` and `repo` of
-`scripts/check-full.sh`. The `tour` job builds the site's module and runs what
-`make test-tour` runs, and `vscode` runs the tests of the VS Code extension. The
-tests of the grammar, the VS Code smoke test and the build of a whole release are
-not in it.
+CI (`.github/workflows/test.yml`) runs on a push to `main` and on a pull
+request. Every job but `windows` runs on Linux. The `rust` job builds every
+crate, then runs `nomi test std`, `nomi test tests` and the steps `format`,
+`lib`, `rust` and `repo` of `scripts/check-full.sh`. The `tour` job builds the
+site's module and runs what `make test-tour` runs, and `vscode` runs the tests
+of the VS Code extension. The `windows` job runs the tests of every crate on
+Windows with `core.autocrlf` off, since golden files are compared byte for byte
+and `nomi` carries the sources of std as they are checked out. The tests of the
+grammar, the VS Code smoke test and the build of a whole release are not in it.
 
-No job runs on Windows ([feature status](../feature-status.md#platforms)). A test
-that cannot hold there is left out with `cfg(unix)`, a line of
-`rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
+A test that cannot hold on Windows ([feature
+status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, a
+line of `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
 `rust/nomi-cli/tests/commands/main.rs` lists, and a package below `lib` by
-`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what macOS
-answers, and `PLACES` of `commands/main.rs` has what another system says in its
-place: where it keeps a user's files, and its words for an error. A test gets the
-real path of a directory from `nomi_project::files::real` and never from
-`canonicalize`, which starts a path with `\\?\` on Windows. A file URI goes
+`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what
+macOS answers, and `PLACES` of `commands/main.rs` has what another system says
+in its place: where it keeps a user's files, and its words for an error. A test
+gets the real path of a directory from `nomi_project::files::real` and never
+from `canonicalize`, which starts a path with `\\?\` on Windows. A file URI goes
 through `nomi-lsp`'s `uri` module, never `"file://" + path`.
 
 A test binary that hangs is stopped by `scripts/check-full.sh` after
@@ -582,5 +584,4 @@ scripts/release.sh v0.0.0-dryrun
 cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
 ```
 
-No test runs `scripts/install.ps1`, which says that no Windows build is published
-and stops.
+No test runs `scripts/install.ps1`, which needs PowerShell and a Windows archive.

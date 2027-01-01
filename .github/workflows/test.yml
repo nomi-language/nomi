@@ -3,7 +3,8 @@
 # The rust job runs what `make test` runs, and the tour job what `make
 # test-tour` runs, both on Linux. A step is one check, and each runs when an
 # earlier one failed, so the log of a red step is of that check alone. Where a
-# step of scripts/check-full.sh is the check, the workflow runs that step.
+# step of scripts/check-full.sh is the check, the workflow runs that step. The
+# windows job runs the tests of every crate on Windows, in one step.
 #
 # The first step of the rust job builds every crate with its tests and goes on
 # past one that does not build, so its log names each of them. The steps after
@@ -39,7 +40,6 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
-  # Windows needs rust/nomi-cli/src/editor/helix.rs, rust/nomi-dap/src/terminal.rs and rust/nomi-host to compile there first.
   rust:
     name: rust
     runs-on: ubuntu-latest
@@ -84,6 +84,19 @@ jobs:
       - name: The install script and the release's names
         if: ${{ !cancelled() }}
         run: cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
+
+  windows:
+    name: windows
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      # The tests compare golden files byte for byte, and `nomi` carries the
+      # sources of std as they are checked out.
+      - name: Keep line ends as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: The tests of the workspace
+        run: cargo test --locked --manifest-path rust/Cargo.toml --workspace --no-fail-fast
 
   vscode:
     name: VS Code extension

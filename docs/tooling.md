@@ -1726,8 +1726,7 @@ directory's.
 **Targets.** `--target` picks the platform: `darwin/arm64`,
 `darwin/amd64`, `linux/amd64`, `linux/arm64`, `windows/amd64` or
 `wasip1/wasm`. Without it the executable is for the platform `nomi` runs
-on. A built executable needs nothing else installed. No release has an engine for
-`windows/amd64` yet, so that target needs one that you built (below).
+on. A built executable needs nothing else installed.
 
 #### The engine a program is written into
 
@@ -2353,8 +2352,10 @@ $ nomi upgrade
 `nomi upgrade` downloads the latest release for this platform, checks it
 against the release's checksums, and replaces the running `nomi` and the
 engines beside it. It writes them all before it replaces the first, and when
-one cannot be replaced it puts back those before it. The new `nomi` then rewrites the support of each editor that `nomi editor
-install` set up from another version; restart the editor afterward.
+one cannot be replaced it puts back those before it. On Windows the file of a
+`nomi` that still runs stays as `nomi.exe.old` until the next upgrade. The new
+`nomi` then rewrites the support of each editor that `nomi editor install` set
+up from another version; restart the editor afterward.
 `nomi upgrade v0.0.1` installs that release, an older one too. `--check`
 prints this version, the latest release and the editors it would rewrite,
 and changes nothing.

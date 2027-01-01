@@ -144,29 +144,36 @@ fn a_file_says_what_it_is_for() {
 /// asks for nothing.
 #[test]
 fn an_engine_is_downloaded_once() {
-    let dir = scratch();
-    let target = other();
-    let host = Host::new("v0.0.2");
-    let below = target.replace('/', "_");
-    let engines = [
-        ("nomi-engine", engine(target, "plain")),
-        ("nomi-engine-compiler", engine(target, "compiler")),
-    ];
-    let engines = engines.each_ref().map(|x| (x.0, &*x.1));
-    host.publish("v0.0.2", &format!("{below}_engines"), &engines, true);
-    let places = places(dir.path(), &host.url);
-    let read = |compiles| text(Engine::of(target, compiles).read_from(&places));
-    assert_eq!(read(false), "plain");
-    let asked = [
-        "download/v0.0.2/nomi_v0.0.2_checksums.txt".to_string(),
-        format!("download/v0.0.2/nomi_v0.0.2_{below}_engines.tar.gz"),
-    ];
-    assert_eq!(host.asked(), asked);
-    assert_eq!(read(true), "compiler");
-    assert_eq!(read(false), "plain");
-    assert_eq!(host.asked(), asked);
-    let kept = dir.path().join("cache/nomi-vm/v0.0.2").join(below);
-    assert!(runs(&kept.join("nomi-engine")));
+    let own = super::host();
+    for target in SYSTEMS.into_iter().filter(|x| *x != own) {
+        let dir = scratch();
+        let host = Host::new("v0.0.2");
+        let below = target.replace('/', "_");
+        // As scripts/release.sh names them.
+        let [plain, compiler] = match target {
+            "windows/amd64" => ["nomi-engine.exe", "nomi-engine-compiler.exe"],
+            _ => ["nomi-engine", "nomi-engine-compiler"],
+        };
+        let engines = [
+            (plain, engine(target, "plain")),
+            (compiler, engine(target, "compiler")),
+        ];
+        let engines = engines.each_ref().map(|x| (x.0, &*x.1));
+        host.publish("v0.0.2", &format!("{below}_engines"), &engines, true);
+        let places = places(dir.path(), &host.url);
+        let read = |compiles| text(Engine::of(target, compiles).read_from(&places));
+        assert_eq!(read(false), "plain");
+        let asked = [
+            "download/v0.0.2/nomi_v0.0.2_checksums.txt".to_string(),
+            format!("download/v0.0.2/nomi_v0.0.2_{below}_engines.tar.gz"),
+        ];
+        assert_eq!(host.asked(), asked);
+        assert_eq!(read(true), "compiler");
+        assert_eq!(read(false), "plain");
+        assert_eq!(host.asked(), asked);
+        let kept = dir.path().join("cache/nomi-vm/v0.0.2").join(below);
+        assert!(runs(&kept.join(plain)));
+    }
 }
 
 /// Nothing is kept of an archive that is not the one of the release.
