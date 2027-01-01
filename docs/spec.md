@@ -5594,7 +5594,10 @@ solve it (§4 *Chains and conversion*): `Iter.map(rows, Iter.sum)` with
 `rows` a `List<List<NonNegativeInt>>` sums Ints. An interface's function
 named as a value needs an impl at the type its position gives it, as a call of
 it does: with no `impl Show for User`, `f: (User) -> String = Show.show` is
-``no impl of `Show` for `User` (required by `Show.show`)``. A
+``no impl of `Show` for `User` (required by `Show.show`)``. An impl at other
+arguments does not answer either: where `Flag` has only `impl From<Bool> for
+Flag`, `f: (Int) -> Flag = From.from`, or the call `flag: Flag = From.from(1)`,
+is ``Flag does not implement From<Int> (required by `From.from`)``. A
 position that leaves a type parameter unsolved, as `f = ident` does, is
 ``cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected``.
 

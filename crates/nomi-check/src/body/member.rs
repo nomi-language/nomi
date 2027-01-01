@@ -15,6 +15,7 @@ use crate::rules::visibility::{home_of, is_fetched, Unseen};
 use crate::source::{Extent, Reached};
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
+use crate::unchosen::Why;
 use crate::unreached::{Holder, Unreached};
 
 use super::names::Found;
@@ -1716,6 +1717,20 @@ impl<'a> Checker<'_, 'a> {
                 through.types(&mut |ty| self.open_type(opening, ty));
                 if let Some((_, Some(whole))) = callee.interface {
                     self.attempt(Mode::Same, through.receiver, whole);
+                }
+                let receiver = self.resolved(through.receiver);
+                if !self.open(receiver) {
+                    // The one impl for the receiver that fits says what the
+                    // interface's arguments are, where the place does not.
+                    let (interface, args) = (through.interface, &through.args);
+                    let asked = self.program().types.named(interface, args);
+                    if self.attempt(Mode::Assign, asked, receiver) {
+                        if let Some(name) = callee.decl.map(|x| self.name_of(x)) {
+                            let used = self.function_name(interface, name);
+                            let used = (used, Why::ByResult);
+                            self.leaves_open(node.head.id, receiver, interface, args, used);
+                        }
+                    }
                 }
             }
         } else if let Some((interface, Some(whole))) = callee.interface {

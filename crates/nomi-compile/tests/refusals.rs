@@ -1687,3 +1687,99 @@ end
         ]
     );
 }
+
+/// A type with two impls of one interface, and one with a single impl.
+const CONVERTED: &str = r#"struct Cents
+    n: Int
+end
+
+impl From<Int> for Cents
+    fn from(e: Int) -> Cents
+        Cents{n: e}
+    end
+end
+
+impl From<Bool> for Cents
+    fn from(e: Bool) -> Cents
+        Cents{n: List.length([e])}
+    end
+end
+
+struct Flag
+    on?: Bool
+end
+
+impl From<Bool> for Flag
+    fn from(e: Bool) -> Flag
+        Flag{on?: e}
+    end
+end
+
+interface Conv<A, B>
+    fn one(x: self, a: A) -> String
+    fn size(x: self) -> Int
+end
+
+impl Conv<Int, String> for Cents
+    fn one(x: Cents, a: Int) -> String
+        "${x.n}${a}"
+    end
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+impl Conv<String, Int> for Cents
+    fn one(x: Cents, a: String) -> String
+        "${x.n}${a}"
+    end
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+"#;
+
+#[test]
+fn an_interfaces_function_needs_the_impl_at_the_arguments_it_is_given() {
+    let lines = CONVERTED.lines().count();
+    let text = said(&[(
+        "main",
+        &format!(
+            r#"{CONVERTED}fn into<T, U>(x: T) -> U where U: From<Int>
+    From.from(x)
+end
+
+fn main()
+    flag: Flag = From.from("a")
+    f: (String) -> Cents = From.from
+    size: (Cents) -> Int = Conv.size
+    other: Cents = into(1)
+    dbg (flag, f("a"), size(other), other)
+end
+"#
+        ),
+    )]);
+    let asks = "does not implement From<String> (required by `From.from`)";
+    let at = |line: usize| lines + line;
+    assert_eq!(
+        text,
+        [
+            format!(
+                "main.nomi:{}:14: U does not implement From<T> (required by `From.from`)",
+                at(2)
+            ),
+            "help: `U` implements `From<Int>`".into(),
+            format!(
+                "main.nomi:{}:28: `Conv.size` for `Cents` has impls at `Int, String` and \
+                 `String, Int`; only the result's type tells them apart, and nothing here \
+                 expects one: annotate the result",
+                at(8)
+            ),
+            format!("main.nomi:{}:27: Flag {asks}", at(6)),
+            "help: `Flag` implements `From<Bool>`".into(),
+            format!("main.nomi:{}:32: Cents {asks}", at(7)),
+            "help: `Cents` implements `From<Int>` and `From<Bool>`".into(),
+        ]
+    );
+}

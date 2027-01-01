@@ -1338,3 +1338,64 @@ end
         assert_eq!(printed(made), format!("[{all}]\n"), "{empty} as a {ty}");
     }
 }
+
+#[test]
+fn an_interfaces_function_as_a_value_is_the_impls_that_fits() {
+    let text = r#"import std::io
+
+struct Cents
+    n: Int
+end
+
+impl From<Int> for Cents
+    fn from(e: Int) -> Cents
+        Cents{n: e}
+    end
+end
+
+impl From<List<Int>> for Cents
+    fn from(e: List<Int>) -> Cents
+        Cents{n: Iter.sum(e)}
+    end
+end
+
+interface Conv<A, B>
+    fn one(x: self, a: A) -> String
+end
+
+impl Conv<Int, String> for Cents
+    fn one(x: Cents, a: Int) -> String
+        "${x.n} and ${a}"
+    end
+end
+
+impl Conv<String, Int> for Cents
+    fn one(x: Cents, a: String) -> String
+        "${x.n} or ${a}"
+    end
+end
+
+interface Sized<A>
+    fn size(x: self) -> Int
+end
+
+impl Sized<String> for Cents
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+fn main()
+    a: (PositiveInt) -> Cents = From.from
+    b: (List<PositiveInt>) -> Cents = From.from
+    c: (Cents, Int) -> String = Conv.one
+    d: (Cents, String) -> String = Conv.one
+    io.print("${a(3).n} ${b([3, 4]).n}")
+    io.print("${c(a(1), 2)}, ${d(a(1), "two")}")
+    io.print("${Iter.to_list(Iter.map([Cents{n: 5}], Sized.size))}")
+end
+"#;
+    let made = compiled(text);
+    assert!(made.gaps.is_empty());
+    assert_eq!(printed(made), "3 7\n1 and 2, 1 or two\n[5]\n");
+}

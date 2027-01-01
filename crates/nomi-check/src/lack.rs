@@ -92,6 +92,14 @@ pub enum Lack {
         interface: DeclId,
         by: Box<str>,
     },
+    /// The type that a function written as `by` is called for, whose impls have
+    /// the interface as `has` and not as `asked`.
+    Arguments {
+        ty: TypeId,
+        asked: TypeId,
+        has: Vec<TypeId>,
+        by: Box<str>,
+    },
     /// The type of no struct that a function of `Struct`, written as `by`, is
     /// called for.
     NoStruct { ty: TypeId, by: Box<str> },
@@ -339,6 +347,11 @@ impl Lack {
                 "{} does not implement {} (required by `{by}`)",
                 program.display(*ty),
                 name(interface)
+            ),
+            Lack::Arguments { ty, by, .. } => format!(
+                "{} does not implement {} (required by `{by}`)",
+                program.display(*ty),
+                program.beside_impls(self)[0]
             ),
             Lack::NoStruct { ty, by } => format!(
                 "{} does not implement Struct (required by {by} — only structs, named or \
