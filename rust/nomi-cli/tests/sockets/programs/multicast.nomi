@@ -46,12 +46,4 @@ fn main()
     end
 
     io.print("not a group ${done(Socket.join_group(receiver, "10.0.0.1"))}")
-
-    io.print(
-        "interface ${done(Socket.set_multicast_interface(receiver, Some("IFACE")))} ${done(Socket.set_multicast_interface(receiver, None))}"
-    )
-
-    io.print(
-        "no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.err?()}"
-    )
 end

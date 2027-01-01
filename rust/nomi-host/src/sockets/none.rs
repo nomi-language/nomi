@@ -10,6 +10,7 @@ use nomi_rt::Halt;
 
 use super::{Before, Probes};
 use crate::connection::Wire;
+use crate::poller::{UnixListener, UnixStream};
 
 /// Why there are none.
 pub(super) fn none_here() -> Option<&'static str> {
@@ -51,17 +52,11 @@ pub(super) fn datagrams(_: SocketAddr, _: Before) -> Called<UdpSocket> {
     socket()
 }
 
-#[cfg(unix)]
-pub(super) fn reach_unix(
-    _: &str,
-    _: Option<&str>,
-    _: Before,
-) -> Called<std::os::unix::net::UnixStream> {
+pub(super) fn reach_unix(_: &str, _: Option<&str>, _: Before) -> Called<UnixStream> {
     socket()
 }
 
-#[cfg(unix)]
-pub(super) fn listen_unix(_: &str, _: Before) -> Called<std::os::unix::net::UnixListener> {
+pub(super) fn listen_unix(_: &str, _: Before) -> Called<UnixListener> {
     socket()
 }
 

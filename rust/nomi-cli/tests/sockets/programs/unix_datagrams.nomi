@@ -19,6 +19,7 @@ fn main()
         "wrong family ${Socket.send_to(a, String.to_bytes("x"), Address.Ip{host: "127.0.0.1", port: 9}) |> Result.err?()}"
     )
 
+    io.print("ttl ${Socket.set_ttl(a, 3) |> Result.map(fn _ -> "set")}")
     Socket.close(b)
     Socket.close(a)
 end

@@ -121,14 +121,14 @@ pub fn command(command: &str, name: &str, program: &str) -> Command {
     run
 }
 
-/// An empty directory whose path is short enough for that of a Unix socket.
-#[cfg(unix)]
+/// An empty directory whose path is short enough for that of a Unix socket, with
+/// `/` between its names, as a program can have it in a String.
 pub fn short_dir(name: &str) -> String {
     let name = format!("nomi-{}-{name}", std::process::id());
     let dir = std::env::temp_dir().join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    dir.to_str().unwrap().to_owned()
+    dir.to_str().unwrap().replace('\\', "/")
 }
 
 /// Runs a command on a program until it ends.

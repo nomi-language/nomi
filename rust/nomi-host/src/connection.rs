@@ -20,9 +20,9 @@ use nomi_rt::{Halt, Opaque, Shared};
 
 use crate::ask::{Outside, Turn, Waiting, Wants};
 use crate::io_error::{Did, IoError};
-use crate::poller::{TcpStream, UdpSocket};
 #[cfg(unix)]
-use crate::poller::{UnixDatagram, UnixStream};
+use crate::poller::UnixDatagram;
+use crate::poller::{paths, TcpStream, UdpSocket, UnixStream};
 use crate::pool::Seat;
 use crate::sockets;
 use crate::streams::{locked, Input, Reader};
@@ -42,8 +42,7 @@ pub(crate) enum Address {
     None,
     Pipe,
     Inet(SocketAddr),
-    /// A Unix socket's path, empty when it has none. Only Unix has them here.
-    #[cfg_attr(not(unix), allow(dead_code))]
+    /// A Unix socket's path, empty when it has none.
     Unix(String),
 }
 
@@ -58,7 +57,6 @@ impl Address {
         }
     }
 
-    #[cfg(unix)]
     pub(crate) fn unix(path: Option<&std::path::Path>) -> Address {
         let path = path.map(|path| path.to_string_lossy().into_owned());
         Address::Unix(path.unwrap_or_default())
@@ -74,7 +72,6 @@ pub(crate) enum Wire {
     Pipe(End),
     Tcp(TcpStream),
     Udp(UdpSocket),
-    #[cfg(unix)]
     Unix(UnixStream),
     #[cfg(unix)]
     Datagrams(UnixDatagram),
@@ -247,7 +244,6 @@ impl Wire {
             _ if is_late => late(),
             Wire::Tcp(socket) => socket.try_read(into),
             Wire::Udp(socket) => socket.try_recv(into).and_then(whole),
-            #[cfg(unix)]
             Wire::Unix(socket) => socket.try_read(into),
             #[cfg(unix)]
             Wire::Datagrams(socket) => socket.try_recv(into).and_then(whole),
@@ -261,7 +257,6 @@ impl Wire {
             _ if is_late => late(),
             Wire::Tcp(socket) => socket.try_write(octets),
             Wire::Udp(socket) => socket.try_send(octets),
-            #[cfg(unix)]
             Wire::Unix(socket) => socket.try_write(octets),
             #[cfg(unix)]
             Wire::Datagrams(socket) => socket.try_send(octets),
@@ -279,9 +274,7 @@ impl Wire {
             (Wire::Tcp(socket), Way::Write) => socket.poll_write_ready(cx),
             (Wire::Udp(socket), Way::Read) => socket.poll_recv_ready(cx),
             (Wire::Udp(socket), Way::Write) => socket.poll_send_ready(cx),
-            #[cfg(unix)]
             (Wire::Unix(socket), Way::Read) => socket.poll_read_ready(cx),
-            #[cfg(unix)]
             (Wire::Unix(socket), Way::Write) => socket.poll_write_ready(cx),
             #[cfg(unix)]
             (Wire::Datagrams(socket), Way::Read) => socket.poll_recv_ready(cx),
@@ -333,23 +326,13 @@ impl Wire {
                 Address::inet(socket.local_addr()),
                 Address::inet(socket.peer_addr()),
             ),
-            #[cfg(unix)]
-            Wire::Unix(socket) => (
-                Address::unix(
-                    socket
-                        .local_addr()
-                        .ok()
-                        .as_ref()
-                        .and_then(|at| at.as_pathname()),
-                ),
-                Address::unix(
-                    socket
-                        .peer_addr()
-                        .ok()
-                        .as_ref()
-                        .and_then(|at| at.as_pathname()),
-                ),
-            ),
+            Wire::Unix(socket) => {
+                let [local, remote] = paths(socket);
+                (
+                    Address::unix(local.as_deref()),
+                    Address::unix(remote.as_deref()),
+                )
+            }
             #[cfg(unix)]
             Wire::Datagrams(socket) => (
                 Address::unix(

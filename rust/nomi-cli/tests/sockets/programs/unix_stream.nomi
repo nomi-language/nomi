@@ -1,0 +1,55 @@
+import
+    std::fs
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection, Error}
+    std::tasks.Task
+end
+
+struct App
+    work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
+end
+
+fn echo(conn: Connection) -> Unit
+    line = must Reader.read_line(Connection.reader(conn)) |> Option.with_default("")
+    _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
+end
+
+fn done(r: Result<Unit, Error>) -> String
+    case r
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn main()
+    path = "DIR/s.sock"
+    listener = must net.listen_unix(path)
+    _ = Task.spawn(App.work, fn -> net.serve(listener, echo, App.work))
+    conn = must net.dial_unix(path)
+
+    io.print(
+        "unix buffers ${done(Connection.set_read_buffer(conn, 8_192))}"
+    )
+
+    io.print(
+        "unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}"
+    )
+
+    _ = Writer.write_text(Connection.writer(conn), "ping\n")
+
+    io.print(
+        "unix ${must Reader.read_line(Connection.reader(conn)) |> Option.with_default("-")} ${Connection.remote_address(conn) == path} ${net.Listener.address(listener) == path}"
+    )
+
+    Connection.close(conn)
+    net.Listener.close(listener)
+    io.print("unix file ${fs.exists(path)}")
+
+    io.print(
+        "unix refused ${net.dial_unix(path) |> Result.map(fn _ -> "connected") |> Result.err?()}"
+    )
+end

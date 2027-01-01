@@ -10,6 +10,10 @@
 //! What a connection does of itself from time to time, which is a WebSocket's
 //! pings, is done there too ([`every`]).
 
+#[cfg_attr(unix, path = "poller/unix.rs")]
+#[cfg_attr(windows, path = "poller/windows.rs")]
+mod local;
+
 use std::future::{pending, poll_fn};
 use std::io::{Error, Result};
 use std::sync::OnceLock;
@@ -19,9 +23,10 @@ use std::time::Duration;
 use socket2::SockRef;
 use tokio::runtime::{Builder, EnterGuard, Handle};
 
-pub(crate) use tokio::net::{TcpListener, TcpStream, UdpSocket};
 #[cfg(unix)]
-pub(crate) use tokio::net::{UnixDatagram, UnixListener, UnixStream};
+pub(crate) use local::UnixDatagram;
+pub(crate) use local::{listener, paths, stream, UnixListener, UnixStream};
+pub(crate) use tokio::net::{TcpListener, TcpStream, UdpSocket};
 
 /// Has the sockets that are made while this is held be the poller's.
 pub(crate) fn enter() -> Result<EnterGuard<'static>> {
