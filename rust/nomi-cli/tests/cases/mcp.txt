@@ -2003,7 +2003,7 @@ answer
 |      "name": "fs.within",
 |      "module": "fs",
 |      "signature": "fn within\u003cT\u003e(dir: String, body: () -\u003e Result\u003cT, Error\u003e) -\u003e Result\u003cT, Error\u003e",
-|      "doc": "Runs `body` with every std::fs call in it, and in the tasks it starts, confined to the directory `dir`, as the functions of the `Dir` that `fs.open_dir(dir)` opens are: a relative path is under `dir`, an absolute path must be under it, and a path that leads outside it is `InvalidPath` (`Dir`). Inside, `fs.current_dir()` returns `dir` made absolute, and `fs.make_temp_dir` is `Unsupported{operation: \"fs.make_temp_dir\", target: \"fs.within\"}`, since its directory is elsewhere. A `within` inside another confines the call further. A `dir` that is missing is `NotFound`, and one that is not a directory is an error too (`NotADirectory` in memory)."
+|      "doc": "Runs `body` with every std::fs call in it, and in the tasks it starts, confined to the directory `dir`, as the functions of the `Dir` that `fs.open_dir(dir)` opens are: a relative path is under `dir`, an absolute path must be under it, and a path that leads outside it is `InvalidPath` (`Dir`). Inside, `fs.current_dir()` returns `dir` made absolute, and `fs.make_temp_dir` is `Unsupported{operation: \"fs.make_temp_dir\", target: \"fs.within\"}`, since its directory is elsewhere. A `within` inside another confines the call further. A `dir` that is missing is `NotFound`, and one that is not a directory is `NotADirectory`."
 |    },
 |    {
 |      "name": "fs.link_metadata",

@@ -553,12 +553,15 @@ fn a_path_has_one_answer() {
     assert_eq!(differ, 0);
 }
 
+/// The names that a script has for its directories, and what they are.
+type Named = Vec<(String, String)>;
+
 /// A file system that the scripts of the disk are played in.
 struct Stand<'a> {
     name: &'a str,
     /// Gives the program an empty one for the script of a number, and answers the
     /// names that the script has for its directories, and what they are there.
-    start: &'a mut dyn FnMut(&mut Program, usize) -> Vec<(String, String)>,
+    start: &'a mut dyn FnMut(&mut Program, usize) -> Named,
     /// What a script works on, from what `fs/host.here` answers.
     here: fn(Value) -> Result<Value, Halt>,
     /// Why its answer is not compared with that of the disk.
