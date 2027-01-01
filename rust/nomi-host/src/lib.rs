@@ -90,6 +90,13 @@
 //! document with a DOCTYPE is refused unless the program allows it, and then
 //! nothing that it declares is read.
 //!
+//! A program is started, waited for and killed by one piece of code
+//! (`processes`) over a module for each kind of system. Windows differs in what
+//! it has of a signal, which is `SIGKILL` to one program: the others, and any to
+//! a group, are `Unsupported`. A program that is killed there exits with the
+//! code 1. A command is found on `PATH` by the endings in `PATHEXT`, and
+//! [`command_file`] is that search for `nomi` itself.
+//!
 //! # The network
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
@@ -264,6 +271,8 @@ pub use locale_files::LocaleFiles;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use nomi_wasm::{answer_import, pending as pending_wasm};
+#[cfg(not(target_family = "wasm"))]
+pub use processes::command_file;
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{standard_input_came, Buffer, Got, Reader};

@@ -586,6 +586,7 @@ impl Backend for Disk {
             } else {
                 "fs.set_link_owner"
             };
+            let [operation, target] = [operation, target].map(Into::into);
             return Err(IoError::Unsupported { operation, target });
         }
         let set = self.at(&self.native(path)?, Slash::Directory, |place| {

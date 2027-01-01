@@ -27,7 +27,10 @@ nomi-compile = { path = "../nomi-compile" }
 nomi-effects = { path = "../nomi-effects" }
 nomi-syntax = { path = "../nomi-syntax" }
 
-# The one thread that hears a process's signals. A browser and a WASI host send
-# none.
+# What hears a process's signals, and the events of a console of Windows, which
+# stand for two of them. A browser and a WASI host send none.
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
+
+[target.'cfg(windows)'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "signal"] }

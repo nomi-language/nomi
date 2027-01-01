@@ -1577,6 +1577,7 @@ dependencies = [
  "nomi-rt",
  "nomi-syntax",
  "signal-hook",
+ "tokio",
 ]
 
 [[package]]
@@ -2399,6 +2400,7 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "windows-link 0.101.0",
 ]

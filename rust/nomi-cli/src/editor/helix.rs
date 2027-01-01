@@ -4,12 +4,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use nomi_host::command_file;
 use nomi_project::files::{joined, slashed};
 
 use super::files::{below, GRAMMAR, HELIX};
 use super::places::{self, marker, read_if_there, Found, HELIX_PARSER};
 use super::plan::{command, failed, Plan, Planned};
-use crate::system::{self, link_directory, ANYONE_LINKS};
+use crate::system::{link_directory, ANYONE_LINKS};
 
 /// The lines around what an install writes in `languages.toml`. It changes
 /// nothing else in the file.
@@ -58,7 +59,7 @@ pub fn install(plan: &mut Plan) -> Planned {
     plan.write_all(below(GRAMMAR, "src"), &at.grammar.join("src"));
     plan.mark(&at.grammar);
     plan.write(at.languages.clone(), languages.into_bytes());
-    let Some(hx) = system::command("hx") else {
+    let Some(hx) = command_file("hx") else {
         plan.undone = Some(
             "hx is not on PATH, so Nomi's grammar is not built; the rest is installed.\nInstall \
              Helix, then run `nomi editor install helix` again."

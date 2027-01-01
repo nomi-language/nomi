@@ -1,5 +1,6 @@
 //! `io.Error`: how a file, a stream or another program's stream fails.
 
+use std::borrow::Cow;
 use std::io::{Error, ErrorKind};
 
 use nomi_rt::{Halt, Str, Value};
@@ -75,8 +76,8 @@ pub(crate) enum IoError {
         offset: usize,
     },
     Unsupported {
-        operation: &'static str,
-        target: &'static str,
+        operation: Cow<'static, str>,
+        target: Cow<'static, str>,
     },
     /// The code is the operating system's name for what went wrong.
     Other {
@@ -175,9 +176,10 @@ impl IoError {
             IoError::InvalidText { path, offset } => {
                 ERROR.make("InvalidText", vec![Value::String(path), offset.answer()])
             }
-            IoError::Unsupported { operation, target } => {
-                ERROR.make("Unsupported", vec![operation.answer(), target.answer()])
-            }
+            IoError::Unsupported { operation, target } => ERROR.make(
+                "Unsupported",
+                vec![(&*operation).answer(), (&*target).answer()],
+            ),
             IoError::Other {
                 operation,
                 path,

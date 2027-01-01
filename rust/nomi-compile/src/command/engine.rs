@@ -382,11 +382,6 @@ fn target_of(file: &[u8]) -> Option<&'static str> {
     None
 }
 
-/// The executable that a shell runs for `name`.
-pub fn on_path(name: &Path) -> Option<PathBuf> {
-    among_path(name, runs)
-}
-
 fn among_path(name: &Path, is_one: fn(&Path) -> bool) -> Option<PathBuf> {
     if name.components().count() != 1 {
         return Some(name.to_path_buf()).filter(|x| is_one(x));

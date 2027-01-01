@@ -572,8 +572,8 @@ pub(super) fn owner_name(_: u32, _: bool) -> Option<String> {
 /// The standard library has no call for it.
 pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
     Err(IoError::Unsupported {
-        operation: "fs.disk_usage",
-        target: TARGET,
+        operation: "fs.disk_usage".into(),
+        target: TARGET.into(),
     })
 }
 
@@ -581,8 +581,8 @@ pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
 pub(super) fn lock(named: &Named, lock: Lock, start: i64, length: i64) -> Did<bool> {
     if (start, length) != (0, 0) {
         return Err(IoError::Unsupported {
-            operation: "fs.lock on a part of a file",
-            target: TARGET,
+            operation: "fs.lock on a part of a file".into(),
+            target: TARGET.into(),
         });
     }
     let taken = match lock {

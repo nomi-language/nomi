@@ -31,7 +31,6 @@ mod wasi;
 pub mod watch;
 mod web;
 
-pub use engine::on_path;
 pub use files::is_program;
 pub(crate) use files::shown;
 

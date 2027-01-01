@@ -115,13 +115,13 @@ end
 //
 pub struct Command
     /// The program: a name with no `/`, looked up on the `PATH`, or a
-    /// path to it.
+    /// path to it. Windows also tries each ending in `PATHEXT` (`git.exe`).
     program: String
     /// The arguments, each passed as it is.
     args: List<String> = []
     /// Variables added to the environment, replacing any of the same name.
     env: Map<String, String> = {}
-    /// Start from an empty environment, so the program sees `env` alone.
+    /// The program sees `env` alone, and on Windows `SystemRoot` as well.
     clear_env: Bool = False
     /// The directory the program runs in, relative to the working
     /// directory; `None` runs it in the working directory.
@@ -153,7 +153,7 @@ end
 pub enum Status
     /// It exited with `code`, 0 for success.
     Exited {code: Int}
-    /// A signal ended it (on Unix), as a kill does.
+    /// A signal ended it, as a kill does. On Windows a kill exits with 1.
     Signaled {signal: Int}
 
     /// Whether the program exited with code 0.
@@ -432,7 +432,7 @@ pub opaque struct Child
     /// 9}`. A program started with `new_group` is stopped with its group:
     /// both signals go to every program in it. A program that has already
     /// ended is not signaled, and its status is returned. On Windows, which
-    /// sends no `Terminate`, the program is killed at once.
+    /// sends no `Terminate`, the program is killed at once, and it alone.
     ///
     /// ```nomi
     /// server = try process.spawn(Command{program: "./server", new_group: True})

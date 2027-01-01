@@ -158,7 +158,7 @@ pub(super) fn lock(named: &Named, lock: Lock, start: i64, length: i64) -> Did<bo
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(super) fn lock(_: &Named, _: Lock, _: i64, _: i64) -> Did<bool> {
     Err(IoError::Unsupported {
-        operation: "File.lock",
-        target: std::env::consts::OS,
+        operation: "File.lock".into(),
+        target: std::env::consts::OS.into(),
     })
 }
