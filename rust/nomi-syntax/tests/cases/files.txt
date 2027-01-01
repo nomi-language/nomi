@@ -745,7 +745,7 @@ d88cf7091178df28 e107d862907c5d8f e9e21541902ea188 std/cipher/host.nomi
 8701b92a4ef887dd 0f8d6ab1d7d7d0f5 83364c5e7974e481 std/code_points.nomi
 0f325ea94073a27f 6a32c7a48edec263 02b9a13beab17557 std/collation.nomi
 303f111fedd0158d 266afb180b942cd8 a4d8af982992ff76 std/comparable.nomi
-a2b6357bb9ebdc06 89a98c8ae6879105 b2b9df9d82d6e73f std/compiler.nomi
+7349ab942e78dbf4 9b1249012cf32023 22e859b8359b4709 std/compiler.nomi
 a4be8fc896151a69 b18a39e954bb0fa1 5e213da83d9e547d std/compress.nomi
 c520cdf58018f260 8c312b908ae43c65 e9f72573bc6d3463 std/compress/host.nomi
 5d8526d16e4eb78c de3165acb75e3153 cf63fabf165e9752 std/concurrency.nomi
