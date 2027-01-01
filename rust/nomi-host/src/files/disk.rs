@@ -108,6 +108,27 @@ fn done<T>(call: impl FnMut() -> rustix::io::Result<T>) -> Result<T, Stop> {
     Ok(retry_on_intr(call)?)
 }
 
+/// Why `from` was not moved to `to`, when a system says `error`. A directory
+/// moved over a file inside it goes into itself, which is what Linux says, and
+/// the file is no directory, which is what macOS says. Both say the second of a
+/// file that is elsewhere, so a program gets that one.
+fn unmoved(error: Errno, from: &Place, to: &Place) -> Errno {
+    let in_the_way = || match to.stat(false) {
+        Ok(info) => !is_dir(&info),
+        Err(Stop::Fault(Fault::Os(error))) => error.kind() == ErrorKind::NotADirectory,
+        Err(_) => false,
+    };
+    let mut names = from.name.split(|&octet| octet == b'/');
+    let last = names.rfind(|name| !name.is_empty());
+    // macOS says the same of a `.`, which may not be moved anywhere.
+    let may_move = !matches!(last, Some(b"." | b".."));
+    let is_directory = || from.stat(false).is_ok_and(|info| is_dir(&info));
+    match error == Errno::INVAL && may_move && is_directory() && in_the_way() {
+        true => Errno::NOTDIR,
+        false => error,
+    }
+}
+
 impl Disk {
     /// A path as `at` takes it. An absolute one that is not under the
     /// directory leads out of it.
@@ -176,7 +197,8 @@ impl Disk {
                         return Err(Errno::EXIST.into());
                     }
                 }
-                done(|| renameat(from.dir, from.name, to.dir, to.name))
+                let moved = retry_on_intr(|| renameat(from.dir, from.name, to.dir, to.name));
+                Ok(moved.map_err(|error| unmoved(error, from, to))?)
             });
             Ok(renamed?)
         })
@@ -751,6 +773,55 @@ mod tests {
             assert!(failure.is(want), "{path}: {failure:?}");
         }
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// What Linux says of a directory moved to any path inside it is EINVAL.
+    #[test]
+    fn a_directory_moved_over_a_file_inside_it_needs_a_directory_there() {
+        let base = std::env::temp_dir().join(format!("nomi-into-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("d/c")).unwrap();
+        for file in ["a", "d/file", "d/c/file"] {
+            fs::write(base.join(file), "").unwrap();
+        }
+        let whole = Disk::Whole(Some(base.to_str().unwrap().to_owned()));
+        whole.symlink("d/nowhere", "missing").ok().unwrap();
+        whole.symlink("d/link", "file").ok().unwrap();
+        let under = || whole.within(".").ok().unwrap();
+        let of = |path: &str| whole.native(path).ok().unwrap();
+        for (from, to, said, want) in [
+            ("d", "d/file", Errno::NOTDIR, Some(At::NotADirectory)),
+            ("d/", "d/file", Errno::NOTDIR, Some(At::NotADirectory)),
+            ("d", "d/file/", Errno::NOTDIR, Some(At::NotADirectory)),
+            ("d", "d/c/file", Errno::NOTDIR, Some(At::NotADirectory)),
+            ("d", "d/link", Errno::NOTDIR, Some(At::NotADirectory)),
+            ("d", "d/nowhere", Errno::NOTDIR, Some(At::NotFound)),
+            ("d", "d/new", Errno::INVAL, None),
+            ("d", "d/c/new", Errno::INVAL, None),
+            // What is no directory is not moved into itself.
+            ("a", "d/file", Errno::INVAL, None),
+        ] {
+            let [source, target] = [of(from), of(to)];
+            let places = [&source, &target].map(|path| Place::whole(path));
+            let got = unmoved(Errno::INVAL, &places[0], &places[1]);
+            assert_eq!(got, said, "{from} to {to}");
+            if from == "a" {
+                continue;
+            }
+            for moved in [whole.rename(from, to), under().rename(from, to)] {
+                let failure = moved.err().unwrap();
+                let agrees = match want {
+                    Some(want) => failure.is(want),
+                    None => matches!(&failure, IoError::Other { code, .. } if &**code == "EINVAL"),
+                };
+                assert!(agrees, "{from} to {to}: {failure:?}");
+            }
+        }
+        // Each system has a code of its own for this.
+        let [dot, file] = [of("."), of("d/file")];
+        let got = unmoved(Errno::INVAL, &Place::whole(&dot), &Place::whole(&file));
+        assert_eq!(got, Errno::INVAL);
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
