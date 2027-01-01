@@ -17,7 +17,7 @@ use crate::Files;
 /// The site. What is read outside it links to it with this.
 const SITE: &str = "https://nomi-lang.org";
 
-const SUMMARY: &str = "Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{\"a\" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go.";
+const SUMMARY: &str = "Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{\"a\" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. A program is compiled to an image that Nomi's own engine runs, on a machine or in a browser, and `nomi build` writes an executable.";
 
 /// The guides for those who write another language.
 const COMING_FROM: &str = "Coming from…";

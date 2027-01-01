@@ -136,7 +136,7 @@ tour/public/cheatsheet.md
 tour/public/llms-full.txt
 |# Nomi: the full text
 |
-|> Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{"a" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go.
+|> Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{"a" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. A program is compiled to an image that Nomi's own engine runs, on a machine or in a browser, and `nomi build` writes an executable.
 |
 |This file holds, in order: the cheat sheet, the language specification, Writing Nomi (idiom), and the standard library's API. Generated from the Nomi repository's docs/ and std/.
 |
@@ -1461,7 +1461,7 @@ tour/public/llms-full.txt
 tour/public/llms.txt
 |# Nomi
 |
-|> Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{"a" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go.
+|> Nomi is a statically typed, fully immutable, functional-first language. A body closes with `end` and braces hold only data, calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and one with no name is its brace alone (`{x: 1}`, a field punned as `{x:}`), collection literals have no symbol (`[1, 2]` is a list, `{"a" => 1}` a map), errors are `Option` and `Result` values passed up with `try`, and tasks run inside `concurrent` blocks. A program is compiled to an image that Nomi's own engine runs, on a machine or in a browser, and `nomi build` writes an executable.
 |
 |Read the cheat sheet before writing Nomi: it lists the rules most often written wrong, each with an example the compiler checks. llms-full.txt holds the cheat sheet, the specification, Writing Nomi and every standard library module's API in one file.
 |
@@ -6662,7 +6662,7 @@ api
 |```
 |
 == std structs
-of '30c72050f83131f5'
+of '9d2684cda8799ab2'
 page
 |---
 |title: std::structs
@@ -7783,7 +7783,7 @@ api
 |The messages of `records`, for a test that checks only what was said.
 |
 == std testing
-of '43f90ea264aac984'
+of 'b7b75572be597446'
 page
 |---
 |title: std::testing
@@ -8168,7 +8168,7 @@ api
 |*interface* `Summable`
 |
 == std uuid
-of '102e5d6f4bbf8870'
+of 'c3b4b52599b644ad'
 page
 |---
 |title: std::uuid
@@ -10191,7 +10191,7 @@ api
 |*impl* `Comparable.compare`
 |
 == std random
-of '44bdfca71f7a4e82'
+of '96a24816c4fb333e'
 page
 |---
 |title: std::random
