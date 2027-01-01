@@ -112,7 +112,7 @@ impl Known {
     }
 
     fn ask_endless(&mut self, seq: &Seq) -> Result<(), Halt> {
-        let first = seq.operands.first().cloned().unwrap_or_default();
+        let first = || seq.operands.first().cloned().unwrap_or_default();
         let second = || seq.operands.get(1).cloned().unwrap_or_default();
         self.answer = match seq.kind {
             // A callback that can break may end any of these.
@@ -121,11 +121,11 @@ impl Known {
             SeqKind::Repeat => Some(Value::string("Iter.repeat")),
             SeqKind::Iterate => Some(Value::string("Iter.iterate")),
             SeqKind::Range | SeqKind::IntRange | SeqKind::CodepointRange => {
-                let endless = Range::of(&first)?.stop.is_none();
+                let endless = Range::of(&first())?.stop.is_none();
                 endless.then(|| Value::string("Range.from"))
             }
             SeqKind::StepBy => {
-                let range = Range::of(&first)?;
+                let range = Range::of(&first())?;
                 if let ([_, by, compare, step], None) = (&seq.operands[..], range.stop) {
                     let [by, compare, step] = [by, compare, step].map(Value::clone);
                     let moves = Moves {
@@ -142,6 +142,7 @@ impl Known {
             }
             SeqKind::User => {
                 if let Some(infinite) = seq.operands.get(3) {
+                    let first = first();
                     let name = Value::string(type_name(&first).unwrap_or("Iter.infinite?"));
                     self.ask(infinite, first, Reads::Name(name));
                 }
@@ -157,22 +158,22 @@ impl Known {
             | SeqKind::ChunkBy
             | SeqKind::FlatMap
             | SeqKind::Scan => {
-                self.pending.push(Pending::Endless(first));
+                self.pending.push(Pending::Endless(first()));
                 None
             }
             SeqKind::Cycle => {
-                self.pending.push(Pending::Cycle(first.clone()));
-                self.pending.push(Pending::Endless(first));
+                self.pending.push(Pending::Cycle(first()));
+                self.pending.push(Pending::Endless(first()));
                 None
             }
             SeqKind::Concat => {
                 self.pending.push(Pending::Or(second()));
-                self.pending.push(Pending::Endless(first));
+                self.pending.push(Pending::Endless(first()));
                 None
             }
             SeqKind::Zip => {
                 self.pending.push(Pending::And(second()));
-                self.pending.push(Pending::Endless(first));
+                self.pending.push(Pending::Endless(first()));
                 None
             }
             SeqKind::Take
@@ -253,10 +254,19 @@ fn small(count: Option<Int>) -> Option<Value> {
 pub(crate) fn pipeline(value: &Value) -> Result<&Shared<Seq>, Halt> {
     match value {
         Value::Seq(seq) => Ok(seq),
-        other => Err(Halt::malformed(format!(
-            "{other:?} where a sequence belongs"
-        ))),
+        other => Err(no_sequence(other)),
     }
+}
+
+pub(crate) fn into_pipeline(value: Value) -> Result<Shared<Seq>, Halt> {
+    match value {
+        Value::Seq(seq) => Ok(seq),
+        other => Err(no_sequence(&other)),
+    }
+}
+
+fn no_sequence(value: &Value) -> Halt {
+    Halt::malformed(format!("{value:?} where a sequence belongs"))
 }
 
 /// What a trap calls a source of a type of its own.

@@ -142,11 +142,13 @@ impl Equality {
         }
         Ok(match (a, b) {
             (Value::Decimal(a), Value::Decimal(b)) => a.equals(b)?,
-            (Value::List(_), Value::List(_)) | (Value::Vector(_), Value::Vector(_)) => {
-                match (Elements::of(a), Elements::of(b)) {
-                    (Some(a), Some(b)) => a.len() == b.len() && self.elements(a, b),
-                    _ => false,
-                }
+            (Value::List(a), Value::List(b)) => {
+                let [x, y] = [a, b].map(|xs| Elements::List(xs.clone()));
+                a.len() == b.len() && self.elements(x, y)
+            }
+            (Value::Vector(a), Value::Vector(b)) => {
+                let [x, y] = [a, b].map(|xs| Elements::Vector(xs.clone(), 0));
+                a.len() == b.len() && self.elements(x, y)
             }
             (Value::Map(a), Value::Map(b)) => {
                 self.pending.push(Pending::Entries(a.clone(), b.clone(), 0));

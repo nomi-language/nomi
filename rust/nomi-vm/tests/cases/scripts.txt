@@ -38,11 +38,9 @@ seen
 |breakpoint: true 20
 |> go
 |stopped: breakpoint at dbg.nomi:7:5, line true, functions []
-|frame: added dbg.nomi:7:5
+|frame: added dbg.nomi:7:5 tail
 |  total: Int = (Int) 10, bound at dbg.nomi:6:10
 |  n: Int = (Int) 5, bound at dbg.nomi:6:22
-|frame: <lambda> dbg.nomi:14:53
-|  total: Int = (Int) 10, bound at dbg.nomi:14:39
 |frame: <lambda> actors.nomi:295:90 tail
 |  caller: Caller<Unit> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:295:29
 |    slot = (Slot) Slot, 0 parts
@@ -97,12 +95,10 @@ seen
 |  on_stop: (Int) -> Unit = (Function) <func: <lambda>>, bound at none
 |> over
 |stopped: step at dbg.nomi:8:5, line false, functions []
-|frame: added dbg.nomi:8:5
+|frame: added dbg.nomi:8:5 tail
 |  total: Int = (Int) 10, bound at dbg.nomi:6:10
 |  n: Int = (Int) 5, bound at dbg.nomi:6:22
 |  next: Int = (Int) 15, bound at dbg.nomi:7:5
-|frame: <lambda> dbg.nomi:14:53
-|  total: Int = (Int) 10, bound at dbg.nomi:14:39
 |frame: <lambda> actors.nomi:295:90 tail
 |  caller: Caller<Unit> = (Caller) Caller{back: <func: <lambda>>, slot: Slot}, bound at actors.nomi:295:29
 |    slot = (Slot) Slot, 0 parts
@@ -1291,9 +1287,8 @@ seen
 |breakpoint: true 5
 |> go
 |stopped: breakpoint at dbg.nomi:5:3, line true, functions []
-|frame: work dbg.nomi:5:3
+|frame: work dbg.nomi:5:3 tail
 |  n: Int = (Int) 21, bound at dbg.nomi:4:9
-|frame: <lambda> dbg.nomi:11:37
 |> back
 |refused: Step back is off: this program started a task (concurrent at dbg.nomi:10), and a program with more than one task does not replay exactly.
 |> reverse
@@ -4102,15 +4097,13 @@ seen
 |breakpoint: true 5
 |> go
 |stopped: breakpoint at dbg.nomi:5:3, line true, functions []
-|frame: work dbg.nomi:5:3
+|frame: work dbg.nomi:5:3 tail
 |  n: Int = (Int) 21, bound at dbg.nomi:4:9
-|frame: <lambda> dbg.nomi:11:37
 |> over
 |stopped: step at dbg.nomi:6:3, line false, functions []
-|frame: work dbg.nomi:6:3
+|frame: work dbg.nomi:6:3 tail
 |  n: Int = (Int) 21, bound at dbg.nomi:4:9
 |  r: Int = (Int) 42, bound at dbg.nomi:5:3
-|frame: <lambda> dbg.nomi:11:37
 |> finish
 |ended: failed false
 |42
@@ -4145,9 +4138,8 @@ seen
 |> go
 |stopped: trap at dbg.nomi:5:10, line false, functions []
 |text: line 5: shift count 100000000000 is too large: the result would have more than 17179869184 bits
-|frame: work dbg.nomi:5:10
+|frame: work dbg.nomi:5:10 tail
 |  n: Int = (Int) 0, bound at dbg.nomi:4:9
-|frame: <lambda> dbg.nomi:11:37
 |> continue
 |stopped: task failure at dbg.nomi:12:15, line false, functions []
 |text: line 5: shift count 100000000000 is too large: the result would have more than 17179869184 bits

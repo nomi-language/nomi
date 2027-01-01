@@ -619,11 +619,16 @@ impl Stack {
         Ok(base)
     }
 
-    /// Starts the cells of a call. Its arguments are put after them.
+    /// Starts the cells of a call, with the arguments moved out of the list.
+    /// Answers where they start.
     #[inline(always)]
-    pub(crate) fn open(&mut self) -> usize {
-        self.top.extend(1);
-        self.top.used - 1
+    pub(crate) fn start(&mut self, arguments: &mut Vec<Value>) -> usize {
+        let base = self.top.used;
+        self.top.extend(1 + arguments.len());
+        while let Some(argument) = arguments.pop() {
+            put(&mut self.top.cells[base + 1 + arguments.len()], argument);
+        }
+        base
     }
 
     #[inline(always)]
