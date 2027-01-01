@@ -1,4 +1,7 @@
 use std::cell::RefCell;
+use std::io::ErrorKind;
+use std::process::{Child, Stdio};
+use std::time::Duration;
 
 use nomi_cache::disk::Temporary;
 
@@ -184,18 +187,31 @@ fn a_nomi_that_reads_a_line() {
     std::io::stdin().read_line(&mut String::new()).unwrap();
 }
 
+/// Starts a command whose file this process has just written. Linux runs no file
+/// that is open to be written, and a process that another test starts at the same
+/// time has this one's open files until it runs its own program.
+fn started(command: &mut Command) -> Child {
+    for _ in 0..1000 {
+        match command.spawn() {
+            Err(why) if why.kind() == ErrorKind::ExecutableFileBusy => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            started => return started.unwrap(),
+        }
+    }
+    panic!("the file of {command:?} stays busy");
+}
+
 /// An executable that runs is replaced, as this command's own is. What Windows
 /// keeps of it goes with the next upgrade.
 #[test]
 fn a_nomi_that_runs_is_replaced() {
     let case = Case::new(Kind::Release);
     fs::copy(std::env::current_exe().unwrap(), case.nomi()).unwrap();
-    let mut runs = Command::new(case.nomi())
-        .args(["--ignored", "a_nomi_that_reads_a_line"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut command = Command::new(case.nomi());
+    command.args(["--ignored", "a_nomi_that_reads_a_line"]);
+    command.stdin(Stdio::piped()).stdout(Stdio::null());
+    let mut runs = started(&mut command);
     case.publish("v0.0.2", true);
     let (said, ended) = case.upgrade("");
     let new = fs::read_to_string(case.nomi());

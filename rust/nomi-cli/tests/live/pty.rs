@@ -1,11 +1,11 @@
 //! A pseudo-terminal, with this process at the side of whoever types.
 //!
-//! A leader that Ctrl-C does not end has the terminal, runs the command, says
-//! how it exited and waits for a line. So the terminal is there after the
-//! command, as it is in a shell, and its mode can be read, and Ctrl-C reaches
-//! the command as the terminal sends it. The leader is this binary, which runs
-//! itself: `leads_a_session` is a test that does nothing, but in the process
-//! that [`Pty::start`] makes.
+//! A leader that an interrupt does not end has the terminal, runs the command,
+//! says how it exited and waits for a line. So the terminal is there after the
+//! command, as it is in a shell, and its mode can be read, and a key that
+//! interrupts reaches the command as the terminal sends it. The leader is this
+//! binary, which runs itself: `leads_a_session` is a test that does nothing, but
+//! in the process that [`Pty::start`] makes.
 //!
 //! On Unix a process takes a terminal as its session's only from inside, which
 //! takes `unsafe` code between a fork and an exec. So the leader takes it, and
@@ -112,6 +112,11 @@ impl Pty {
         typed.flush().unwrap();
     }
 
+    /// Types the key that sends SIGINT in a mode that has signals.
+    pub fn interrupts(&mut self) {
+        self.types(system::INTERRUPTS);
+    }
+
     pub fn mode(&self) -> Seen {
         self.terminal.mode()
     }
@@ -181,6 +186,9 @@ mod system {
     };
 
     use super::{Seen, COLUMNS, LEADS, ROWS};
+
+    /// Ctrl-C.
+    pub(super) const INTERRUPTS: &str = "\x03";
 
     /// The command has the signal's default action.
     const SHELL: &str = r#"trap : INT; "$@"; echo "[exited $?]"; read line"#;
@@ -273,11 +281,18 @@ mod system {
     use super::{Seen, COLUMNS, LEADS, ROWS};
     use crate::child::{until, LONGEST};
 
+    /// Ctrl-Break going down, as a terminal gives a pseudoconsole a key: its
+    /// number, its scan code, no character, that it is down, that the left Ctrl
+    /// is too, and once. Ctrl-C can be off for this process, as it is for one
+    /// that is made with a process group of its own, and is then off for what it
+    /// starts. Ctrl-Break never is, and `nomi_vm` takes it as the same signal.
+    pub(super) const INTERRUPTS: &str = "\x1b[3;70;0;1;8;1_";
+
     /// Runs the command, and answers each octet that comes from the address `to`
     /// with the modes of the console's input and output.
     pub(super) fn leads(command: &Command, to: &OsStr) {
-        // Ctrl-C comes to each process at the console, and this one hears it as
-        // a command that goes on.
+        // Ctrl-Break comes to each process at the console, and this one hears it
+        // as a command that goes on.
         let _stops = nomi_vm::hear_command_stops().unwrap();
         let mut asked = TcpStream::connect(to.to_str().unwrap()).unwrap();
         let mut answer = move || {
