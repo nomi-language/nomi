@@ -4,13 +4,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-use nomi_image::{BlockId, FuncId, Instr, Pos, StmtKind, StrId};
+use nomi_image::{BlockId, FuncId, Homes, Instr, Pos, StmtKind, StrId};
 
 use crate::program::Program;
 
 /// Where one statement starts.
 pub(crate) struct Mark {
     pub(crate) func: FuncId,
+    /// A block of the function that has the blocks of `func`.
     pub(crate) block: BlockId,
     /// The instruction of the image's block that it starts at, or their
     /// number for the block's end.
@@ -75,13 +76,15 @@ impl Marks {
     pub(crate) fn of(program: &Program) -> Marks {
         let mut marks: Vec<Mark> = Vec::new();
         let mut firsts = Vec::new();
-        for (func, body) in program.image.funcs.iter().enumerate() {
+        let homes = program.image.homes();
+        for func in (0..program.image.funcs.len() as u32).map(FuncId) {
             let first = marks.len();
             firsts.push(first as u32);
-            for (block, held) in body.blocks.iter().enumerate() {
+            let (home, region) = homes.of(func);
+            for (block, held) in program.image[home].blocks_of(region) {
                 marks.extend(held.stmts.iter().map(|mark| Mark {
-                    func: FuncId(func as u32),
-                    block: BlockId(block as u32),
+                    func,
+                    block,
                     index: mark.index,
                     pos: mark.pos,
                     kind: mark.kind,
@@ -103,7 +106,7 @@ impl Marks {
             firsts,
             named: Vec::new(),
         };
-        all.name(program);
+        all.name(program, &homes);
         all
     }
 
@@ -125,7 +128,7 @@ impl Marks {
 
     /// Lists the functions that a breakpoint can name: those a module
     /// declares, and the `fn`s inside them.
-    fn name(&mut self, program: &Program) {
+    fn name(&mut self, program: &Program, homes: &Homes) {
         let mut places = HashMap::new();
         let mut walked = HashSet::new();
         for module in &program.image.modules {
@@ -136,8 +139,9 @@ impl Marks {
                     if !walked.insert(func) {
                         continue;
                     }
-                    let blocks = program.image[func].blocks.iter();
-                    let instrs = blocks.flat_map(|b| b.instrs.iter());
+                    let (home, region) = homes.of(func);
+                    let blocks = program.image[home].blocks_of(region);
+                    let instrs = blocks.flat_map(|(_, b)| b.instrs.iter());
                     let inside: Vec<FuncId> = instrs
                         .filter_map(|instr| match instr {
                             Instr::FuncValue(value) => Some(value.body),

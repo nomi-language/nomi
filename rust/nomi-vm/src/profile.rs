@@ -199,7 +199,7 @@ impl Standing {
             match frame {
                 Shown::Call { at, point, .. } => {
                     innermost.get_or_insert(point.pos);
-                    calls.push(Called::Nomi(at.func));
+                    calls.push(Called::Nomi(at.called(program)));
                     calls.extend(at.entered.map(|(func, _)| Called::Nomi(func)));
                 }
                 // The time of these is that of the function that asks for them.

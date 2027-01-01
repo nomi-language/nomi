@@ -302,22 +302,23 @@ pub(crate) struct Thread {
 }
 
 /// Puts a step before each statement of a block that starts at one of its
-/// instructions, and in `main` one before each return. `first` is the number
-/// of the function's first statement.
+/// instructions, and in `main` one before each return. `home` is the function
+/// that has the block, for itself or for a region.
 pub(crate) fn marked(
     program: &Program,
-    func: FuncId,
-    first: u32,
+    all: &Marks,
+    home: FuncId,
     block: BlockId,
     steps: impl Iterator<Item = Step>,
 ) -> Vec<Step> {
+    let holds = &program.image[home];
+    let region = holds.region_of(block);
+    let func = region.map_or(home, |at| holds.regions[at].func);
+    let first = all.first(func);
+    let before = holds.blocks_of(region).take_while(|(at, _)| *at < block);
+    let before: usize = before.map(|(_, b)| b.stmts.len()).sum();
     let body = &program.image[func];
-    let blocks = &body.blocks;
-    let before: usize = blocks[..block.0 as usize]
-        .iter()
-        .map(|b| b.stmts.len())
-        .sum();
-    let block = &blocks[block.0 as usize];
+    let block = &holds.blocks[block.0 as usize];
     let place = |link: Link, at: u32| Step {
         link,
         dst: Temp::NONE,
@@ -392,11 +393,26 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
             tapped.insert(cell);
         }
     }
-    let mut steps = code.blocks.iter().flat_map(|block| &block.steps);
-    if steps.any(|step| matches!(step.link, Link::Replace(..))) {
-        let app = new_cell(code);
-        code.app = Some(app);
-        if let Some(first) = code.blocks.first_mut() {
+    // Of the function itself and of each region, those that replace some.
+    let blocks = (0..).map(BlockId).zip(&code.blocks);
+    let replaces = blocks.filter(|(_, block)| {
+        let mut links = block.steps.iter().map(|step| &step.link);
+        links.any(|link| matches!(link, Link::Replace(..)))
+    });
+    let replaces: HashSet<_> = replaces.map(|(at, _)| func.region_of(at)).collect();
+    for region in replaces {
+        let app = Some(new_cell(code));
+        let first = match region.and_then(|at| code.regions.get_mut(at)) {
+            Some(region) => {
+                region.app = app;
+                region.first.0 as usize
+            }
+            None => {
+                code.app = app;
+                0
+            }
+        };
+        if let (Some(first), Some(app)) = (code.blocks.get_mut(first), app) {
             let saves = Step {
                 link: Link::Save,
                 dst: Temp(app as u32),
@@ -756,7 +772,7 @@ impl Debug {
         let stop = if std::mem::take(&mut state.pause) {
             Some(Stop::new(Reason::Pause, String::new()))
         } else {
-            hit.or_else(|| state.step_ends(mark, entered, thread, stack))
+            hit.or_else(|| state.step_ends(&self.program, mark, entered, thread, stack))
         };
         match stop {
             Some(stop) => self.halt_before(&mut state, stop, thread, point, number),
@@ -785,7 +801,7 @@ impl Debug {
         };
         match lines.is_empty() && entries.is_empty() {
             true => None,
-            false => self.decided(&lines, &entries, mark, point, at),
+            false => self.decided(&lines, &entries, point, at),
         }
     }
 
@@ -801,7 +817,6 @@ impl Debug {
         &self,
         lines: &[Option<Decides>],
         entries: &[(usize, Option<Decides>)],
-        mark: &Mark,
         point: Point,
         (stack, world): (&Stack, &World),
     ) -> Option<Stop> {
@@ -813,9 +828,9 @@ impl Debug {
                 return true;
             };
             let (names, standing) = there.get_or_insert_with(|| match stack.seen().first() {
-                Some(Seen::Nomi(_, cells, scope)) => {
-                    let defined = self.defined(mark.func);
-                    let names = variables(&self.program, &defined, mark.func, cells, point);
+                Some(Seen::Nomi(at, cells, scope)) => {
+                    let defined = self.defined(at.func);
+                    let names = variables(&self.program, &defined, at, cells, point);
                     (names, Standing::of(world, *scope))
                 }
                 _ => (Vec::new(), Standing::default()),
@@ -945,8 +960,9 @@ impl Debug {
         let [Seen::Nomi(at, ..)] = seen[..] else {
             return false;
         };
-        let is_main = shown_name(&self.program, at.func) == "main"
-            && self.program.image[at.func].params.is_empty();
+        let func = at.called(&self.program);
+        let is_main =
+            shown_name(&self.program, func) == "main" && self.program.image[func].params.is_empty();
         if !is_main || at.test || at.defers() {
             return false;
         }
@@ -1003,6 +1019,7 @@ impl Debug {
 impl State {
     fn step_ends(
         &mut self,
+        program: &Program,
         mark: &Mark,
         entered: bool,
         thread: u32,
@@ -1012,9 +1029,10 @@ impl State {
         let skipped = self.skips_library && mark.pos.stdlib;
         let (reason, text) = match &mut step.ends {
             Ends::Restarted => (Reason::Restart, String::new()),
-            Ends::Entered(entering) => {
-                (Reason::Step, entering.ends(mark, entered, skipped, stack)?)
-            }
+            Ends::Entered(entering) => (
+                Reason::Step,
+                entering.ends(program, mark, entered, skipped, stack)?,
+            ),
             _ if skipped => return None,
             // A pipeline is one statement.
             Ends::Within(depth) if mark.kind == StmtKind::Stage || !stack.is_within(*depth) => {

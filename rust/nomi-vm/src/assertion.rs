@@ -105,7 +105,7 @@ enum Subject {
 /// An assertion being judged. The values its report shows render first.
 pub(crate) struct Judging {
     assert: Assert,
-    caller: FuncId,
+    home: FuncId,
     value: Value,
     subject: Subject,
     trace: Trace,
@@ -114,12 +114,13 @@ pub(crate) struct Judging {
 
 impl Judging {
     /// `written` is the image's instruction and `assert` the linked one,
-    /// whose temporaries are operands.
+    /// whose temporaries are operands. `home` is the function that has its
+    /// block, and `caller` the one that asserts.
     pub(crate) fn new(
         written: &Assert,
         assert: &Assert,
         temps: &Temps<'_>,
-        caller: FuncId,
+        (home, caller): (FuncId, FuncId),
         trace: Trace,
     ) -> Result<Judging, Halt> {
         let value = temps.get(assert.subj)?;
@@ -137,7 +138,7 @@ impl Judging {
         }
         let mut judging = Judging {
             assert: written.clone(),
-            caller,
+            home,
             value: value.clone(),
             subject,
             trace,
@@ -209,7 +210,7 @@ impl Judging {
         };
         let graph = Graph {
             program,
-            func: &program.image[self.caller],
+            func: &program.image[self.home],
         };
         let literal = match failure.diff.take() {
             // A failed `refute` means that the two were equal.

@@ -11,27 +11,33 @@ use nomi_image::{Block, BlockId, Call, Ctl, Func, Instr, Temp, Term};
 /// Answers whether each call of a function transfers.
 pub(crate) struct Transfers<'a> {
     func: &'a Func,
-    /// Whether the function has a deferred call that runs only on an error.
-    /// Whether that one runs depends on what the callee answers, so no call
-    /// transfers.
-    on_error: bool,
+    /// Those of the function and its regions that have a deferred call that
+    /// runs only on an error. Whether that one runs depends on what the callee
+    /// answers, so no call there transfers.
+    on_error: HashSet<Option<usize>>,
 }
 
 impl<'a> Transfers<'a> {
     pub(crate) fn new(func: &'a Func) -> Transfers<'a> {
-        let mut instrs = func.blocks.iter().flat_map(|b| b.instrs.iter());
+        let defers = |block: &&(BlockId, &Block)| {
+            let mut instrs = block.1.instrs.iter();
+            instrs.any(|i| matches!(i, Instr::Defer(d) if d.on_error))
+        };
+        let blocks = (0..).map(BlockId).zip(func.blocks.iter());
+        let blocks: Vec<_> = blocks.collect();
+        let blocks = blocks.iter().filter(defers);
         Transfers {
             func,
-            on_error: instrs.any(|i| matches!(i, Instr::Defer(d) if d.on_error)),
+            on_error: blocks.map(|(at, _)| func.region_of(*at)).collect(),
         }
     }
 
     /// Whether `call`, the instruction `index` of block `block`, transfers.
     pub(crate) fn at(&self, call: &Call, block: BlockId, index: usize) -> bool {
-        !self.on_error
-            && call.tail
+        call.tail
             && !call.crosses
             && call.dst != Temp::NONE
+            && (self.on_error.is_empty() || !self.on_error.contains(&self.func.region_of(block)))
             && self.returned(block, index + 1, call.dst).is_some()
     }
 

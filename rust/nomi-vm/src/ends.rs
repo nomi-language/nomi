@@ -13,11 +13,15 @@
 //! it meanwhile. A build with debug assertions looks at every cell of a frame
 //! that ends, and stops when one that the list does not have holds something.
 //!
+//! The end of a region frees only what the region's own cells hold. What calls
+//! it again writes them anew.
+//!
 //! A call that ends any other way frees every cell it has (`Stack::pop`):
 //! through a fault, a `try`, a failed assertion, or after what it deferred.
 
 use crate::link::{Code, Exit, Link, Operand, Step, Steps};
 use crate::live::Places;
+use crate::region::{Flow, Inlined};
 use nomi_image::Temp;
 
 /// The cells that may hold something to free.
@@ -26,6 +30,8 @@ struct Holding<'a> {
     cells: Places,
     /// The cells of a type that has something to free.
     owns: &'a Places,
+    /// Those that the region here has for itself, when it is one.
+    region: Option<&'a [u32]>,
 }
 
 impl Holding<'_> {
@@ -45,8 +51,14 @@ impl Holding<'_> {
         }
     }
 
+    /// What the function or the region frees when it ends here.
     fn list(&self) -> Box<[u32]> {
-        self.cells.iter().map(|cell| cell as u32).collect()
+        let cells = self.cells.iter().map(|cell| cell as u32);
+        let own = |cell: &u32| {
+            self.region
+                .is_none_or(|own| own.binary_search(cell).is_ok())
+        };
+        cells.filter(own).collect()
     }
 
     /// Goes past a step. One that ends the frame is given the cells that hold
@@ -65,16 +77,20 @@ impl Holding<'_> {
 
     fn block(&mut self, block: &mut Steps) {
         block.steps.iter_mut().for_each(|step| self.step(step));
-        if let Exit::Return(value, _, frees) = &mut block.exit {
+        if let Exit::Return(value, _, frees) | Exit::Yields(value, _, frees) = &mut block.exit {
             value.iter().for_each(|value| self.take(*value));
             *frees = self.list();
+            let freed = frees.iter().map(|cell| *cell as usize);
+            freed.for_each(|cell| self.cells.remove(cell));
         }
     }
 }
 
 /// Gives each return of the function, and each call that replaces its frame,
 /// the cells to free there. The last reads are marked.
-pub(crate) fn settle(code: &mut Code) {
+pub(crate) fn settle(code: &mut Code, flow: &Flow) {
+    code.settle_regions();
+    let regions = &code.regions;
     let mut start = Places::none(code.cells);
     let mut owns = start.clone();
     for cell in code.owns.iter().map(|&cell| cell as usize) {
@@ -94,12 +110,18 @@ pub(crate) fn settle(code: &mut Code) {
         let (Some(block), Some(Some(cells))) = (code.blocks.get_mut(at), starts.get(at)) else {
             continue;
         };
+        let inside = flow.region(at).and_then(|region| regions.get(region));
         let mut holding = Holding {
             cells: cells.clone(),
             owns: &owns,
+            region: inside.map(|region| &*region.cells),
         };
+        let starts_at = |region: &&Inlined| region.first.0 as usize == at;
+        for region in regions.iter().filter(starts_at) {
+            region.params.iter().for_each(|param| holding.write(*param));
+        }
         holding.block(block);
-        for target in block.exit.targets() {
+        for target in flow.next(at) {
             let to = target.0 as usize;
             let Some(known) = starts.get_mut(to) else {
                 continue;

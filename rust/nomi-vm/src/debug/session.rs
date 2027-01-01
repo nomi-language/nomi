@@ -466,7 +466,7 @@ impl DebugSession {
     pub fn variables(&self, frame: FrameId) -> Vec<Variable> {
         let program = &self.debug().program;
         self.call(frame, |defined, (at, _), cells, point| {
-            variables(program, defined, at.func, cells, point)
+            variables(program, defined, at, cells, point)
         })
     }
 

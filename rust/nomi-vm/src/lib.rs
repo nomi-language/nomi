@@ -138,6 +138,14 @@
 //! the element it is given changes it in place. A callback says that it ended
 //! early with a control signal (`control.rs`).
 //!
+//! The body of a callback can be a region of the function that calls it
+//! (nomi-image crate doc, "Regions"). It runs in a frame of its own, as a call
+//! of any function does, and that frame's cells are its function's (`region.rs`).
+//! So a region's frame stands on the stack with the others, and whatever reads
+//! the stack sees the same calls with a region and without one. What shows a
+//! frame names the function that was called (`Activation::called`), and what
+//! reads its code or its cells uses the function that holds them.
+//!
 //! A user type's `each_while?` pushes its elements into a `yield`, so it
 //! cannot be pulled as it is. Its frames are a segment of the stack of their
 //! own (`frame.rs`). A call of `yield` takes the segment off the stack and
@@ -456,6 +464,7 @@ mod profile;
 mod program;
 mod queue;
 mod range;
+mod region;
 mod render;
 mod run;
 mod schedule;

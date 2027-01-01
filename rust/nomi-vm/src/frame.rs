@@ -18,6 +18,8 @@ use crate::machine::fails;
 use crate::make::wrong_kind;
 use crate::native::Native;
 use crate::parts::Projection;
+use crate::program::Program;
+use crate::region::Inlined;
 use crate::scope::{Callee, Scope, Scopes};
 
 /// One frame of a stack that a debugger looks at.
@@ -93,7 +95,7 @@ fn clear(cells: &mut [Option<Value>]) {
 
 /// Frees what these of the cells hold.
 #[inline(always)]
-fn clear_at(cells: &mut [Option<Value>], at: &[u32]) {
+pub(crate) fn clear_at(cells: &mut [Option<Value>], at: &[u32]) {
     for &at in at {
         if let Some(cell) = cells.get_mut(at as usize) {
             clear(std::slice::from_mut(cell));
@@ -182,7 +184,11 @@ pub(crate) enum Frame {
 /// One Nomi call in progress. It stands at the step it runs next, or at the
 /// call whose answer it waits for.
 pub(crate) struct Activation {
+    /// The function whose blocks it runs.
     pub(crate) func: FuncId,
+    /// The region of those that it runs, when what was called is one. Its cells
+    /// are then those of the call of `func` below it.
+    pub(crate) region: Option<usize>,
     pub(crate) block: u32,
     pub(crate) index: u32,
     /// How many Nomi calls are in progress, this one counted.
@@ -227,6 +233,13 @@ pub(crate) struct Rest {
 }
 
 impl Activation {
+    /// The function that was called.
+    pub(crate) fn called(&self, program: &Program) -> FuncId {
+        let regions = &program.image[self.func].regions;
+        let region = self.region.and_then(|at| regions.get(at));
+        region.map_or(self.func, |region| region.func)
+    }
+
     pub(crate) fn rest(&mut self) -> &mut Rest {
         self.rest.get_or_insert_default()
     }
@@ -277,6 +290,7 @@ impl Activation {
     pub(crate) fn become_call(&mut self, func: FuncId, entered: Option<(FuncId, i32)>) {
         self.shield = self.shielded();
         self.func = func;
+        self.region = None;
         self.block = 0;
         self.index = 0;
         self.entered = entered;
@@ -286,10 +300,10 @@ impl Activation {
         self.rest = None;
     }
 
-    /// Goes back to the start of its function, for a debugger. Its cells and
-    /// its app fields are the caller's to change.
-    pub(crate) fn start_again(&mut self) {
-        self.block = 0;
+    /// Goes back to the start of its function, its block `first`, for a
+    /// debugger. Its cells and its app fields are the caller's to change.
+    pub(crate) fn start_again(&mut self, first: u32) {
+        self.block = first;
         self.index = 0;
         self.leaving = false;
         self.begun = false;
@@ -354,7 +368,10 @@ impl Function {
 /// The start of a function whose arguments stand on the cells.
 pub(crate) struct Entry {
     pub(crate) func: FuncId,
-    /// Where its cells start.
+    /// The region of `func` that it is, and where the cells start of the call
+    /// of `func` that it is in.
+    pub(crate) region: Option<(usize, usize)>,
+    /// Where the arguments stand, and its cells start when it is no region.
     pub(crate) base: usize,
     pub(crate) depth: u32,
     pub(crate) test: bool,
@@ -444,6 +461,15 @@ impl Stack {
         self.segments().find_map(|s| s.scopes.innermost())
     }
 
+    /// The call that an operation on top of the stack serves, when nothing
+    /// stands between them but other operations.
+    pub(crate) fn served(&self) -> Option<&Activation> {
+        self.top.frames.iter().rev().find_map(|frame| match frame {
+            Frame::Nomi(at) => Some(at),
+            Frame::Native(_) => None,
+        })
+    }
+
     /// Whether a call that starts now may have its caller's app fields: the
     /// caller stands in the same segment.
     #[inline(always)]
@@ -473,7 +499,10 @@ impl Stack {
                         frames.push(match frame {
                             Frame::Nomi(at) => {
                                 let cells = segment.cells.get(at.base..end).unwrap_or_default();
-                                end = at.base;
+                                // A region's are those of the call it is in.
+                                if at.region.is_none() {
+                                    end = at.base;
+                                }
                                 Looks::Frame(Seen::Nomi(at, cells, scope(at.scoped)))
                             }
                             Frame::Native(op) => Looks::Op(&**op),
@@ -638,12 +667,23 @@ impl Stack {
         code: &Code,
         scope: Option<Scope>,
     ) -> Result<(), Halt> {
-        let base = entry.base;
-        self.top.start(base, code)?;
+        let (base, block) = match entry.region {
+            None => {
+                self.top.start(entry.base, code)?;
+                (entry.base, 0)
+            }
+            Some((region, own)) => {
+                let region = code.regions.get(region);
+                let region = region.ok_or_else(|| Halt::malformed("a region of no function"))?;
+                self.top.hand(entry.base, own, &region.params)?;
+                (own, region.first.0)
+            }
+        };
         let scoped = self.top.scopes.add(scope);
         self.top.frames.push(Frame::Nomi(Activation {
             func: entry.func,
-            block: 0,
+            region: entry.region.map(|(region, _)| region),
+            block,
             index: 0,
             depth: entry.depth,
             entered: None,
@@ -666,18 +706,26 @@ impl Stack {
 
     /// Puts the cells of a call of `code`, which start at `base`, in the place
     /// of the innermost frame's, and frees what that one's hold: at most
-    /// `frees` of them hold anything, when it is known.
+    /// `frees` of them hold anything, when it is known. The cells of a
+    /// `region` stay, since they are another call's.
     #[inline(always)]
     pub(crate) fn vacate(
         &mut self,
         base: usize,
         frees: Option<&[u32]>,
+        region: Option<&Inlined>,
         code: &Code,
     ) -> Result<(), Halt> {
-        let Some(Frame::Nomi(at)) = self.top.frames.last() else {
+        let Some(Frame::Nomi(at)) = self.top.frames.last_mut() else {
             return Err(Halt::malformed("a call that nothing makes"));
         };
         let start = at.base;
+        if let Some(region) = region {
+            at.base = base;
+            let cells = &mut self.top.cells[start..base];
+            clear_at(cells, frees.unwrap_or(&region.cells));
+            return self.top.start(base, code);
+        }
         let Segment { cells, used, .. } = &mut self.top;
         let cells = &mut cells[start..*used];
         let moved = base - start;
@@ -704,11 +752,28 @@ impl Stack {
         self.end();
     }
 
+    /// Ends the innermost frame, which is a region's, as [`Stack::leave`] does.
+    #[inline(always)]
+    pub(crate) fn yields(&mut self, base: usize, frees: &[u32]) {
+        clear_at(self.cells(base), frees);
+        self.end();
+    }
+
     /// Ends the innermost frame, and with the last of a walk's the walk.
-    pub(crate) fn pop(&mut self) {
+    pub(crate) fn pop(&mut self, program: &Program) {
         if let Some(Frame::Nomi(at)) = self.top.frames.last() {
-            clear(&mut self.top.cells[at.base..self.top.used]);
-            self.top.used = at.base;
+            let cells = &mut self.top.cells[at.base..self.top.used];
+            match at.region {
+                None => {
+                    clear(cells);
+                    self.top.used = at.base;
+                }
+                Some(region) => {
+                    let code = program.code(at.func).ok();
+                    let region = code.and_then(|code| code.regions.get(region));
+                    clear_at(cells, region.map_or(&[], |region| &region.cells));
+                }
+            }
         }
         self.end();
     }
@@ -789,6 +854,29 @@ impl Segment {
                 *cell = None;
             }
         }
+        Ok(())
+    }
+
+    /// Gives the arguments that stand on the cells from `base` on to these
+    /// cells of the frame whose cells start at `own`.
+    #[inline(always)]
+    fn hand(&mut self, base: usize, own: usize, params: &[Temp]) -> Result<(), Halt> {
+        let given = self.used - base - 1;
+        if given != params.len() {
+            let taken = params.len();
+            return Err(Halt::malformed(format!(
+                "{given} arguments for a function of {taken} parameters"
+            )));
+        }
+        let (cells, arguments) = self.cells.split_at_mut(base + 1);
+        for (argument, &param) in arguments.iter_mut().zip(params) {
+            let value = argument.take().unwrap_or_default();
+            if param != Temp::NONE {
+                let cell = cells.get_mut(own + param.0 as usize);
+                put(cell.ok_or_else(unwritten)?, value);
+            }
+        }
+        self.used = base;
         Ok(())
     }
 

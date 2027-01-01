@@ -339,9 +339,19 @@ impl<'a> Machine<'a> {
             shielded,
         } = callee;
         let scope = scope.as_ref();
+        let region = match &runs {
+            Runs::Value(f) => self.region(f)?,
+            _ => None,
+        };
         let (function, walk, test) = match runs {
             Runs::Func(func) => (Function::of(func), None, false),
             Runs::Test(func) => (Function::of(func), None, true),
+            // It reads its captures where they are.
+            Runs::Value(f) if region.is_some() => {
+                let kept = self.kept(&f, scope);
+                let func = self.stack.served().ok_or_else(nothing)?.func;
+                (Function { func, kept }, None, false)
+            }
             Runs::Value(f) => match self.reach(&f, base, scope)? {
                 Reached::Function(function) => (function, None, false),
                 Reached::Walk(given) => return Ok(Entered::Gives(given)),
@@ -386,6 +396,7 @@ impl<'a> Machine<'a> {
         };
         let mut entry = Entry {
             func: function.func,
+            region,
             base,
             depth,
             test,
@@ -426,15 +437,42 @@ impl<'a> Machine<'a> {
                 }));
             }
         };
-        let kept = f.app.as_ref().filter(|app| {
-            let scope = scope.or_else(|| self.stack.scope());
-            !scope.is_some_and(|scope| scope.has(app))
-        });
-        let kept = kept.cloned();
+        let kept = self.kept(f, scope);
         let itself = f.recursive.then(|| Value::Function(f.clone()));
         self.stack.give(itself);
         self.stack.give(f.captures.iter().cloned());
         Ok(Reached::Function(Function { func, kept }))
+    }
+
+    /// The app fields that a function value kept, unless a call of it from here
+    /// has those anyway.
+    #[inline(always)]
+    fn kept(&self, f: &Shared<nomi_rt::Function>, scope: Option<&Scope>) -> Option<Shared<Value>> {
+        let kept = f.app.as_ref().filter(|app| {
+            let scope = scope.or_else(|| self.stack.scope());
+            !scope.is_some_and(|scope| scope.has(app))
+        });
+        kept.cloned()
+    }
+
+    /// The region that a function value runs, when its body is one, and where
+    /// the cells start that it reads and writes. What calls it is an operation
+    /// of the function that the region is in, or of another of its regions.
+    fn region(&self, f: &nomi_rt::Function) -> Result<Option<(usize, usize)>, Halt> {
+        let Body::Func(func) = f.body else {
+            return Ok(None);
+        };
+        let image = &self.cx.program.image;
+        if !image[FuncId(func)].blocks.is_empty() {
+            return Ok(None);
+        }
+        let place = self.stack.served().and_then(|at| {
+            let mut regions = image[at.func].regions.iter();
+            let region = regions.position(|region| region.func == FuncId(func))?;
+            Some((region, at.as_caller().base))
+        });
+        let outside = || Halt::malformed("a region is called outside its function");
+        place.map(Some).ok_or_else(outside)
     }
 
     /// Starts a function, and answers its code. It has the app fields that
@@ -447,9 +485,10 @@ impl<'a> Machine<'a> {
         kept: Option<Shared<Value>>,
     ) -> Result<&'a Code, Halt> {
         let code = self.cx.program.code(entry.func)?;
-        let changes = scope.is_some() || kept.is_some() || code.boot;
+        let boot = code.boot && entry.region.is_none();
+        let changes = scope.is_some() || kept.is_some() || boot;
         let scope = match changes || !self.stack.has_scope() {
-            true => Some(self.scope_of(scope, kept, code.boot)),
+            true => Some(self.scope_of(scope, kept, boot)),
             false => None,
         };
         self.stack.enter(entry, code, scope)?;
@@ -492,6 +531,7 @@ impl<'a> Machine<'a> {
         self.safe_point()?;
         let entry = Entry {
             func: function.func,
+            region: None,
             base,
             depth: deeper(from.depth)?,
             test: false,
@@ -663,7 +703,7 @@ impl<'a> Machine<'a> {
                 self.enter(callee, base)
             }
             Step::Done(value) => {
-                self.stack.pop();
+                self.stack.pop(self.cx.program);
                 Ok(Entered::Gives(Given::Answer(value)))
             }
         }
@@ -713,7 +753,7 @@ impl<'a> Machine<'a> {
     fn close(&mut self, end: End) -> Result<(), Halt> {
         let at = self.stack.nomi().ok_or_else(nothing)?;
         at.leaving = true;
-        let boot = self.cx.program.code(at.func)?.boot;
+        let boot = self.cx.program.code(at.func)?.boot && at.region.is_none();
         let rest = at.rest();
         if boot && !matches!(end, End::Failed(_)) {
             let mut cleanup = self.cx.world.boot_cleanup();
@@ -756,7 +796,7 @@ impl<'a> Machine<'a> {
         let value = match end {
             End::Return(value) => value,
             End::Failed(halt) => {
-                self.stack.pop();
+                self.stack.pop(self.cx.program);
                 passes(&mut self.cx, &halt);
                 return Err(halt);
             }
@@ -769,7 +809,7 @@ impl<'a> Machine<'a> {
                 Value::Unit
             }
         };
-        self.stack.pop();
+        self.stack.pop(self.cx.program);
         self.given(Given::Answer(value))
     }
 
@@ -799,6 +839,10 @@ impl<'a> Machine<'a> {
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
         let code = program.code(function.func)?;
+        let region = match at.region {
+            Some(region) => program.code(at.func)?.regions.get(region),
+            None => None,
+        };
         let entered = if !code.outside {
             None
         } else if program.image[at.func].pos.stdlib {
@@ -807,7 +851,7 @@ impl<'a> Machine<'a> {
             let site = site(program, at);
             match site.stdlib {
                 true => at.entered,
-                false => Some((at.func, site.line)),
+                false => Some((at.called(program), site.line)),
             }
         };
         at.become_call(function.func, entered);
@@ -816,7 +860,7 @@ impl<'a> Machine<'a> {
             let scope = scopes.own(&mut at.scoped)?;
             scope.become_call(function.kept, code.boot);
         }
-        self.stack.vacate(base, frees, code)?;
+        self.stack.vacate(base, frees, region, code)?;
         Ok(code)
     }
 
@@ -829,7 +873,7 @@ impl<'a> Machine<'a> {
             Halt::Fault(_) | Halt::Canceled => halt,
             Halt::Malformed(what) => {
                 let place = self.stack.caller().map(|at| {
-                    let name = &**program.func_name(at.func);
+                    let name = &**program.func_name(at.called(program));
                     let index = instruction(program, at);
                     format!("{name}, block {}, instruction {index}: ", at.block)
                 });
@@ -851,7 +895,7 @@ impl<'a> Machine<'a> {
                     match op.fail(&mut self.cx, halt) {
                         Ok(next) => return Ok(self.go_on(next)),
                         Err(passed @ (Halt::Fault(_) | Halt::Canceled)) => {
-                            self.stack.pop();
+                            self.stack.pop(self.cx.program);
                             self.stack.uncross();
                             halt = passed;
                             continue;
@@ -879,7 +923,7 @@ impl<'a> Machine<'a> {
             if at.defers() {
                 return Ok(self.end(End::Failed(halt)));
             }
-            self.stack.pop();
+            self.stack.pop(self.cx.program);
         }
     }
 
@@ -1022,6 +1066,20 @@ impl<'a> Machine<'a> {
                             *answer = Some(value);
                             continue 'innermost;
                         }
+                        Exit::Yields(value, ctl, frees) => {
+                            let value = match value {
+                                Some(value) => temps.take(*value)?,
+                                None => Value::Unit,
+                            };
+                            let value = control::answer(*ctl, value)?;
+                            if at.defers() {
+                                goes_on!(self.end(End::Return(value)));
+                            }
+                            let base = at.as_caller().base;
+                            stack.yields(base, frees);
+                            *answer = Some(value);
+                            continue 'innermost;
+                        }
                         Exit::Missing => return Err(Halt::malformed("a block with no end")),
                     };
                     if target.0 <= at.block && cx.own.token.is_canceled() && !at.shielded() {
@@ -1080,7 +1138,7 @@ impl<'a> Machine<'a> {
                         at.index += 1;
                         continue;
                     }
-                    Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
+                    Link::Iter(n) => now!(iter::run(cx, n, &mut temps, at.called(program))),
                     Link::Function(f) => {
                         let captures = temps.all(&f.captures)?;
                         let scope = scopes.innermost().filter(|_| f.keeps);
@@ -1102,7 +1160,7 @@ impl<'a> Machine<'a> {
                     }
                     Link::CtlRead(src, part) => control::read(temps.get(*src)?, *part)?,
                     Link::Render(src, parts) => {
-                        now!(render::run(cx, parts, temps.get(*src)?, func))
+                        now!(render::run(cx, parts, temps.get(*src)?, at.called(program)))
                     }
                     &Link::Binding(binding, at) => now!(cx.start(Read {
                         binding,
@@ -1160,7 +1218,7 @@ impl<'a> Machine<'a> {
                     }
                     Link::Record(value) => {
                         let value = temps.get(*value)?;
-                        let row = render::row(cx, value, func)?;
+                        let row = render::row(cx, value, at.called(program))?;
                         goes_on!(self.answered(row))
                     }
                     Link::Assert(assert) => {
@@ -1171,13 +1229,13 @@ impl<'a> Machine<'a> {
                         };
                         let written = written.ok_or_else(nothing)?;
                         let trace = std::mem::take(&mut at.rest().trace);
-                        let judging =
-                            assertion::Judging::new(written, assert, &temps, func, trace)?;
+                        let of = (func, at.called(program));
+                        let judging = assertion::Judging::new(written, assert, &temps, of, trace)?;
                         let judged = cx.start(judging)?;
                         goes_on!(self.answered(judged))
                     }
                     Link::Subtests(n) => {
-                        let ran = subtests::run(cx, n, &mut temps, func)?;
+                        let ran = subtests::run(cx, n, &mut temps, at.called(program))?;
                         goes_on!(self.answered(ran))
                     }
                     Link::NoMatch => {

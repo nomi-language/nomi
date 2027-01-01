@@ -6,7 +6,7 @@ use std::hash::Hash;
 
 use crate::image::Image;
 use crate::model::*;
-use crate::wire::{moved, Counts, List, Places, Result, Wire};
+use crate::wire::{moved, List, Places, Result, Wire};
 
 /// The functions, by their linkage names, that may stand in the place of the
 /// function of a linkage name.
@@ -65,15 +65,7 @@ impl Image {
         places.symbols = self.take_symbols(more, &places);
         places.tables = (0..more.tables).collect();
         self.tables = self.tables.max(more.tables);
-        let counts = Counts {
-            strings: more.strings.len(),
-            symbols: more.symbols.len(),
-            tables: more.tables as usize,
-            val_types: more.val_types.len(),
-            types: more.types.len(),
-            funcs: more.funcs.len(),
-            instrs: 0,
-        };
+        let counts = more.counts();
         places.val_types = self.val_type_places(more, &places);
         for (i, x) in more.val_types.iter().enumerate() {
             if places.val_types[i] as usize == self.val_types.len() {
@@ -354,6 +346,7 @@ impl Image {
             params: List::from(params),
             types: List::from(vec![None; dst.0 as usize + 1]),
             blocks: List::from(vec![block]),
+            regions: List::NIL,
             defs: List::NIL,
             vars: List::NIL,
             pipes: List::NIL,
@@ -512,6 +505,7 @@ pub(crate) mod tests {
                     term: None,
                     stmts: List::NIL,
                 }]),
+                regions: List::NIL,
                 defs: List::NIL,
                 vars: List::NIL,
                 pipes: List::NIL,

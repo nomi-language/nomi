@@ -169,6 +169,7 @@ impl Build {
             params: params.into(),
             types: vec![None; next.0 as usize + 1].into(),
             blocks: blocks.into(),
+            regions: List::NIL,
             defs: defs.into(),
             vars: vars.into(),
             pipes: List::NIL,
@@ -176,6 +177,25 @@ impl Build {
         let id = FuncId(self.image.funcs.len() as u32 - 1);
         push(&mut self.module.funcs, id);
         id
+    }
+
+    /// Makes regions of `home` of these functions, which the `Iter` that ends
+    /// its block `at` calls.
+    pub(crate) fn inline(&mut self, home: FuncId, at: BlockId, bodies: &[FuncId]) {
+        let func = self.image[home].clone();
+        let instrs = func.blocks.iter().flat_map(|block| block.instrs.iter());
+        let values = instrs.filter_map(|instr| match instr {
+            Instr::FuncValue(value) if bodies.contains(&value.body) => Some((at, value.clone())),
+            _ => None,
+        });
+        let calls: Vec<_> = values.collect();
+        assert_eq!(calls.len(), bodies.len());
+        let (func, _) = self.image.inline(func, &calls).unwrap();
+        self.image.funcs[home.0 as usize] = func;
+    }
+
+    pub(crate) fn symbol_of(&self, func: FuncId) -> SymbolId {
+        self.image[func].sym.unwrap()
     }
 
     /// Gives a temporary of `func` the type Unit.

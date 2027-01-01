@@ -8,7 +8,7 @@ use crate::model::*;
 use crate::wire::{record, Counts, DecodeError, Reader, Result, Wire, Writer};
 
 /// The one version [`decode`] reads and [`encode`] writes.
-pub const FORMAT_VERSION: u64 = 63;
+pub const FORMAT_VERSION: u64 = 64;
 
 const MAGIC: &[u8] = b"NOMIIR\0";
 
@@ -557,6 +557,14 @@ mod tests {
                 }))),
                 block(None),
             ]
+            .into(),
+            regions: vec![Region {
+                func: FUNC,
+                at: BlockId(0),
+                first: BlockId(3),
+                count: 1,
+                params: vec![Temp(2)].into(),
+            }]
             .into(),
             defs: vec![None, Some(InstrId(27))].into(),
             vars: vec![Var {

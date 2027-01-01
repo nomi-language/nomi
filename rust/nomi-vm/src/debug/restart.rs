@@ -5,11 +5,12 @@
 //! stays done. The calls above it are dropped, so none of them may have
 //! anything left to do.
 
-use nomi_image::Func;
+use nomi_image::{Func, Temp};
 use nomi_rt::Value;
 
 use super::frames::{read, Shown};
 use super::marks::shown_name;
+use crate::frame::{clear_at, Activation};
 use crate::link::destination;
 use crate::program::Program;
 use crate::task::{Due, Run};
@@ -43,7 +44,7 @@ pub(super) fn above(program: &Program, shown: &[Shown<'_>], at: usize) -> Result
             ));
         }
         if call.defers() {
-            let name = shown_name(program, call.func);
+            let name = shown_name(program, call.called(program));
             return Err(format!(
                 "{name} above this frame has deferred calls pending, which would run as it is left"
             ));
@@ -53,16 +54,16 @@ pub(super) fn above(program: &Program, shown: &[Shown<'_>], at: usize) -> Result
         let what = "this frame has deferred calls pending, which a restart would drop unrun";
         return Err(what.to_owned());
     }
-    let func = &program.image[target.func];
-    if writes_a_parameter(func) {
+    let params = params(program, target);
+    if writes_one(&program.image[target.func], &params) {
         let what = "this function writes a parameter's register, so its arguments are not kept";
         return Err(what.to_owned());
     }
-    let kept = |param: &nomi_image::Param| {
-        let value = read(program, target.func, cells, param.temp);
+    let kept = |param: &Temp| {
+        let value = read(program, target.func, cells, *param);
         !matches!(value, Some(Value::Skip))
     };
-    if !func.params.iter().all(kept) {
+    if !params.iter().all(kept) {
         let what = "this function changed or passed on an argument that holds a large Map, \
                     so its arguments are not kept";
         return Err(what.to_owned());
@@ -70,10 +71,18 @@ pub(super) fn above(program: &Program, shown: &[Shown<'_>], at: usize) -> Result
     Ok(calls)
 }
 
-fn writes_a_parameter(func: &Func) -> bool {
+/// The temporaries that what calls a frame's function writes.
+fn params(program: &Program, at: &Activation) -> Vec<Temp> {
+    let func = &program.image[at.func];
+    match at.region.and_then(|region| func.regions.get(region)) {
+        Some(region) => region.params.to_vec(),
+        None => func.params.iter().map(|param| param.temp).collect(),
+    }
+}
+
+fn writes_one(func: &Func, params: &[Temp]) -> bool {
     let written = func.blocks.iter().flat_map(|block| block.instrs.iter());
-    let mut written = written.map(destination);
-    written.any(|temp| func.params.iter().any(|param| param.temp == temp))
+    written.map(destination).any(|temp| params.contains(&temp))
 }
 
 /// Drops the `above` innermost calls of a run, and has the next one start
@@ -82,22 +91,37 @@ pub(super) fn again(program: &Program, run: &mut Run, above: usize) -> bool {
     if !run.stack.ends_in_calls(above + 1) {
         return false;
     }
-    (0..above).for_each(|_| run.stack.pop());
+    (0..above).for_each(|_| run.stack.pop(program));
     let Some((at, cells, scopes)) = run.stack.running() else {
         return false;
     };
-    let func = &program.image[at.func];
-    let params = func.params.iter();
+    let params = params(program, at).into_iter();
     let given: Vec<Option<Value>> = params
-        .map(|param| read(program, at.func, cells, param.temp).cloned())
+        .map(|param| read(program, at.func, cells, param).cloned())
         .collect();
-    let app = program.code(at.func).ok().and_then(|code| code.app);
+    let Ok(code) = program.code(at.func) else {
+        return false;
+    };
+    let region = at.region.and_then(|region| code.regions.get(region));
+    let app = region.map_or(code.app, |region| region.app);
     let app = app.and_then(|cell| cells.get(cell)?.clone());
-    cells.iter_mut().for_each(|cell| *cell = None);
-    for (cell, value) in cells.iter_mut().skip(1).zip(given) {
-        *cell = value;
+    match region {
+        Some(region) => {
+            clear_at(cells, &region.cells);
+            for (param, value) in region.params.iter().zip(given) {
+                if let Some(cell) = cells.get_mut(param.0 as usize) {
+                    *cell = value;
+                }
+            }
+        }
+        None => {
+            cells.iter_mut().for_each(|cell| *cell = None);
+            for (cell, value) in cells.iter_mut().skip(1).zip(given) {
+                *cell = value;
+            }
+        }
     }
-    at.start_again();
+    at.start_again(region.map_or(0, |region| region.first.0));
     if let Some(app) = app {
         // What the function saved itself.
         let own = scopes.own(&mut at.scoped);

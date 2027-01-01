@@ -52,6 +52,9 @@ pub(crate) fn settle(code: &mut Code, id: FuncId) {
             *count += 1;
         }
     };
+    for param in code.regions.iter().flat_map(|region| &region.params) {
+        count(&mut writes, cell(*param));
+    }
     for block in &mut code.blocks {
         for step in &mut block.steps {
             count(&mut writes, cell(step.dst));

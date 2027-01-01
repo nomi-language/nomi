@@ -85,10 +85,14 @@ impl Temp {
 
 impl Wire for Temp {
     fn read(r: &mut Reader) -> Result<Self> {
-        r.u32("temporary").map(Temp)
+        let at = r.u32("temporary")?;
+        Ok(Temp(r.placed(at, |x| &x.temps)))
     }
 
     fn write(&self, w: &mut Writer) {
+        if let Some(named) = &mut w.named {
+            named.temps.push(*self);
+        }
         w.uv(u64::from(self.0));
     }
 }
@@ -99,7 +103,8 @@ pub struct BlockId(pub u32);
 
 impl Wire for BlockId {
     fn read(r: &mut Reader) -> Result<Self> {
-        r.u32("block").map(BlockId)
+        let at = r.u32("block")?;
+        Ok(BlockId(r.placed(at, |x| &x.blocks)))
     }
 
     fn write(&self, w: &mut Writer) {
@@ -413,8 +418,11 @@ pub struct Func {
     pub params: List<Param>,
     /// What each temporary holds, indexed by the temporary.
     pub types: List<Option<ValTypeId>>,
-    /// The first is the entry.
+    /// The first is the entry. A function whose body is a region of another
+    /// has none, and its other temporaries and what a debugger reads of it are
+    /// that one's (crate doc, "Regions").
     pub blocks: List<Block>,
+    pub regions: List<Region>,
     /// The instruction the producer appended first that writes each
     /// temporary, indexed by the temporary. It need not be the first in
     /// block order.
@@ -453,6 +461,7 @@ impl Wire for Func {
             params,
             types,
             blocks,
+            regions: Wire::read(r)?,
             defs: Wire::read(r)?,
             vars: Wire::read(r)?,
             pipes: Wire::read(r)?,
@@ -468,6 +477,7 @@ impl Wire for Func {
         self.params.write(w);
         self.types.write(w);
         self.blocks.write(w);
+        self.regions.write(w);
         self.defs.write(w);
         self.vars.write(w);
         self.pipes.write(w);
@@ -480,6 +490,23 @@ record! {
         sym: SymbolId,
         temp: Temp,
         shape: ValShape,
+    }
+}
+
+record! {
+    /// The body of a function that one call of this one runs (crate doc,
+    /// "Regions").
+    Region {
+        /// The function whose body it is.
+        func: FuncId,
+        /// The block whose last instruction calls it. A jump ends that block.
+        at: BlockId,
+        /// Its entry, which nothing jumps to, and the first of its blocks.
+        first: BlockId,
+        /// How many blocks it has, those of the regions inside it counted.
+        count: u32,
+        /// The temporaries that its arguments go to.
+        params: List<Temp>,
     }
 }
 
@@ -974,6 +1001,61 @@ codes! {
         Infinite = 44,
         Sort = 45,
         Windows = 46,
+    }
+}
+
+impl IterOp {
+    /// Whether it answers a sequence and runs nothing. Its function is called
+    /// when that sequence is run.
+    pub fn is_lazy(self) -> bool {
+        match self {
+            IterOp::View
+            | IterOp::From
+            | IterOp::Repeat
+            | IterOp::Iterate
+            | IterOp::Graphemes
+            | IterOp::Map
+            | IterOp::Filter
+            | IterOp::Take
+            | IterOp::TakeWhile
+            | IterOp::DropWhile
+            | IterOp::Drop
+            | IterOp::WithIndex
+            | IterOp::Cycle
+            | IterOp::Concat
+            | IterOp::Chunks
+            | IterOp::Windows
+            | IterOp::ChunkBy
+            | IterOp::FlatMap
+            | IterOp::FlatMapList
+            | IterOp::Zip
+            | IterOp::Scan => true,
+            IterOp::ToList
+            | IterOp::Count
+            | IterOp::KnownCount
+            | IterOp::Empty
+            | IterOp::First
+            | IterOp::Last
+            | IterOp::Get
+            | IterOp::Each
+            | IterOp::Any
+            | IterOp::All
+            | IterOp::Find
+            | IterOp::Reduce
+            | IterOp::EachWhile
+            | IterOp::ToSet
+            | IterOp::ToVector
+            | IterOp::ToMap
+            | IterOp::GroupBy
+            | IterOp::Reverse
+            | IterOp::Join
+            | IterOp::Partition
+            | IterOp::SortWith
+            | IterOp::SortBy
+            | IterOp::MapReduce
+            | IterOp::Infinite
+            | IterOp::Sort => false,
+        }
     }
 }
 

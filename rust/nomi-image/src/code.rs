@@ -58,6 +58,8 @@ pub(crate) struct Named {
     pub funcs: Numbers,
     /// Nothing that [`bare`] keeps names one.
     pub instrs: Numbers,
+    /// Each temporary, as often as it is written.
+    pub temps: Vec<Temp>,
     /// Whether a position names its file.
     pub files: bool,
 }
