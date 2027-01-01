@@ -7,7 +7,8 @@
 //! A line `== name` starts each, and each other line is a step, a line of JSON
 //! with texts in quotes (`in_json` of nomi-text's `tests/json`). `$HERE` is this
 //! directory and `$ROOT` the checkout. `differs.txt` has the committed programs'
-//! paths.
+//! paths. The address that a terminal is given is a socket of Unix in the file,
+//! and is held to the form that this system has ([`is_address`]).
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
@@ -278,7 +279,6 @@ fn told(messages: Vec<Value>) -> Vec<Value> {
         of.remove("request_seq");
         if message["command"] == "runInTerminal" {
             let args = message["arguments"]["args"].as_array_mut().unwrap();
-            assert!(is_address(args[2].as_str().unwrap()), "{args:?}");
             args[0] = "nomi".into();
             args[2] = "the socket".into();
         }
@@ -363,6 +363,7 @@ impl Adapter {
     fn opens(&mut self, asked: &Value) {
         let args = asked["arguments"]["args"].as_array().unwrap();
         let args: Vec<&str> = args.iter().map(|x| x.as_str().unwrap()).collect();
+        assert!(is_address(args[2]), "{args:?}");
         let mut process = Command::new(args[0])
             .args(&args[1..])
             .stdin(Stdio::piped())
