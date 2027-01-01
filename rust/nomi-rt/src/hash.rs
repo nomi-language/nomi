@@ -1,5 +1,5 @@
-//! The process's hash key, the hash of a Decimal, and the index that finds a
-//! value by its hash.
+//! The process's hash key, the hash of a Decimal, and how an index by hash
+//! mixes one.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
