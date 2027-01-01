@@ -7,6 +7,7 @@ use nomi_rt::{
 };
 
 use crate::frame::Temps;
+use crate::link::is_scalar;
 use crate::make::no_field;
 use crate::program::{run_time_name, Program};
 
@@ -21,6 +22,9 @@ pub(crate) struct Projection {
     /// The field it reads, or "".
     name: Str,
     place: Option<Place>,
+    /// The part is a scalar. Another reference to it costs nothing, so no step
+    /// has to take it out of its record.
+    pub(crate) is_scalar: bool,
 }
 
 /// Where the records of one shape keep a part.
@@ -75,7 +79,16 @@ impl Projection {
             proj: proj.clone(),
             name: name.clone(),
             place: desc.and_then(|desc| Place::of(proj, name, desc, variant)),
+            is_scalar: is_scalar(program, program.temp_type(func, proj.dst)),
         }
+    }
+
+    /// Which field of the subject the part is, when the subject is of the
+    /// shape its static type says.
+    #[inline(always)]
+    fn known(&self, subject: &Value) -> Option<usize> {
+        let Place { of, at } = self.place.as_ref()?;
+        of.field(subject, *at).map(|_| *at)
     }
 
     /// Where the field it names is likely to stand in another layout.
@@ -121,7 +134,6 @@ enum Part {
 
 /// Reads the part of the subject that `reading` names. `takes` says that nothing
 /// reads that field of it again.
-#[inline]
 pub(crate) fn project(
     program: &Program,
     reading: &Projection,
@@ -129,24 +141,24 @@ pub(crate) fn project(
     temps: &mut Temps<'_>,
 ) -> Result<Value, Halt> {
     let subject = reading.proj.subj;
-    if let Some(Place { of, at }) = &reading.place {
-        if let Some(field) = temps.field_of(subject, of, *at, takes)? {
-            return Ok(field);
-        }
-    }
-    match part(program, reading, temps)? {
-        Part::Field(at) => {
-            let field = temps.field(subject, at, takes)?;
-            field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
-        }
-        Part::Made(value) => {
-            temps.end(subject);
-            Ok(value)
-        }
-    }
+    let at = match temps.peek(subject).and_then(|value| reading.known(value)) {
+        Some(at) => at,
+        None => match part(program, reading, temps)? {
+            Part::Field(at) => at,
+            Part::Made(value) => {
+                temps.end(subject);
+                return Ok(value);
+            }
+        },
+    };
+    let field = temps.field(subject, at, takes);
+    field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
 }
 
 /// Finds the part of a subject that is not of the shape its static type says.
+/// It is a function of its own so that the others are read without the room
+/// that it needs.
+#[inline(never)]
 fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
     let Projection { proj, name, .. } = reading;
     let subject = temps.get(proj.subj)?;

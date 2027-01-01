@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Record, Shape, Shared, Value, Values, Vector};
+use nomi_rt::{Halt, List, Record, Shared, Value, Values, Vector};
 
 use crate::again::Again;
 use crate::assertion::{Trace, Verdict};
@@ -870,44 +870,26 @@ impl Temps<'_> {
         }
     }
 
-    /// The field at `at` of the record the operand is, when it is a record of
-    /// this shape. `takes` is as for [`Temps::field`].
-    pub(crate) fn field_of(
-        &mut self,
-        operand: Temp,
-        shape: &Shape,
-        at: usize,
-        takes: bool,
-    ) -> Result<Option<Value>, Halt> {
-        match self.get(operand)?.as_record() {
-            Some(record) if record.is_of(shape) => self.field(operand, at, takes),
-            _ => Ok(None),
-        }
-    }
-
     /// The field at `at` of the record the operand is. When nothing else holds
     /// the record, it is moved out at the record's last use, and when it
     /// `takes` the field, which nothing reads there again.
     #[inline(always)]
-    pub(crate) fn field(
-        &mut self,
-        operand: Temp,
-        at: usize,
-        takes: bool,
-    ) -> Result<Option<Value>, Halt> {
+    pub(crate) fn field(&mut self, operand: Temp, at: usize, takes: bool) -> Option<Value> {
         match Operand::of(operand) {
-            Operand::Last(_) => return Ok(Record::into_field(self.take(operand)?, at)),
+            Operand::Last(cell) => {
+                let record = self.cells.get_mut(cell)?.take()?;
+                return Record::into_field(record, at);
+            }
             Operand::Cell(cell) if takes => {
-                if let Some(Some(record)) = self.cells.get_mut(cell) {
-                    if let Some(field) = Record::take(record, at) {
-                        return Ok(Some(field));
-                    }
+                let record = self.cells.get_mut(cell)?.as_mut()?;
+                if let Some(field) = Record::take(record, at) {
+                    return Some(field);
                 }
             }
             _ => {}
         }
-        let record = self.get(operand)?.as_record();
-        Ok(record.and_then(|record| record.fields().get(at).map(Value::another)))
+        let record = self.peek(operand)?.as_record()?;
+        record.fields().get(at).map(Value::another)
     }
 
     #[inline]
