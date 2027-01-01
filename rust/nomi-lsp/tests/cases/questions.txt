@@ -38456,7 +38456,7 @@ source
 |end
 |
 hints
-|{"range":"1:1-6:1"} => [{"at":"4:6","kind":1,"label":": Regex<Unit>"}]
+|{"range":"1:1-6:1"} => [{"at":"4:6","kind":1,"label":": Regex<List<Option<String>>>"}]
 |
 == snippets lsp/TestLoweringDiagnostics_RelatedInAnotherFileIsUTF16/01
 source
@@ -40547,7 +40547,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"app\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestOrphanImplInAFileTwoEntriesReachIsPublishedOnce/02
@@ -40654,7 +40653,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"app\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestOrphanImplInAnotherModuleIsPublishedOnItsFile/01
@@ -40714,7 +40712,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"fx\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestParseDiagnostics_AnAmpersandCarriesItsCode/01
