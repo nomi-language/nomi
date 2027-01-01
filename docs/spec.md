@@ -6584,9 +6584,9 @@ of its own takes the implementor as its one type argument
 that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
 argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
-`Add.add<Float>(1.5, 2.5)` is a Float, and so is `Add.add<Float>(1, 2)`,
-whose literals take the type the type argument names (§3 *Number literals
-by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
+`Add.add<Float>(1.5, 2.5)` is a Float, and so are `Add.add<Float>(1, 2)` and
+`1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
+(§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
 expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 

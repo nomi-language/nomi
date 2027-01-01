@@ -184,7 +184,8 @@
 //! parameters, and the value a pipe passes is its first argument
 //! (`body::call`). So a stage of a pipe has the records and the errors of the
 //! call it means, and one rule places arguments and one solves type
-//! parameters.
+//! parameters. That value is checked before the other arguments, for what the
+//! call's type arguments say of its parameter.
 //!
 //! A call's type parameters come from its arguments first. What its place asks
 //! of the result is worked out before them, as a seed, and is kept back. An

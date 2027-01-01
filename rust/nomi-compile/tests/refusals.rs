@@ -1578,3 +1578,27 @@ end
         ]
     );
 }
+
+/// A type argument says what a literal that a pipe passes is, and so which
+/// rule it is held to.
+#[test]
+fn a_piped_literal_is_held_to_the_rule_of_a_type_argument() {
+    let program = |call: &str| {
+        format!(
+            "fn kept<T>(x: T) -> T\n    x\nend\n\nfn main()\n    p: PositiveInt = {call}\n    dbg p\nend\n"
+        )
+    };
+    let want = "PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0`";
+    for (call, col) in [
+        ("kept<PositiveInt>(0)", 40),
+        ("0 |> kept<PositiveInt>()", 22),
+    ] {
+        let text = said(&[("main", &program(call))]);
+        let place = format!("main.nomi:6:{col}: 0 is not a PositiveInt: {want}");
+        assert!(text[0].starts_with(&place), "{call}: {text:?}");
+    }
+    assert_eq!(
+        said(&[("main", &program("1 |> kept<PositiveInt>()"))]),
+        Vec::<String>::new()
+    );
+}

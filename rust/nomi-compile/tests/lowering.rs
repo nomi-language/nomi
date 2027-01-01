@@ -916,3 +916,34 @@ end
 "#;
     assert!(compiled(text).gaps.is_empty());
 }
+
+/// A number literal that a pipe passes is what it is as the first argument of
+/// the same call.
+#[test]
+fn a_piped_literal_is_what_the_first_argument_is() {
+    let text = r#"
+import std::io
+
+fn kept<T>(x: T) -> T
+    x
+end
+
+fn half(x: Float) -> Float
+    x / 2
+end
+
+fn main()
+    i = 1
+    f = 1.5
+    io.print("${Add.add<Float>(1, 2)} ${1 |> Add.add<Float>(2)}")
+    io.print("${kept<Float>(1)} ${1 |> kept<Float>()}")
+    io.print("${kept<List<Float>>([1])} ${[1] |> kept<List<Float>>()}")
+    io.print("${kept<Decimal>(1.5)} ${1.5 |> kept<Decimal>()}")
+    io.print("${Display.to_string<Float>(1)} ${1 |> Display.to_string<Float>()}")
+    io.print("${1 |> half()} ${1 |> Add.add(2)} ${1 |> kept()}")
+    io.print("${i |> Add.add<Int>(2)} ${f |> Add.add<Float>(2)} ${i |> kept<Int>()}")
+end
+"#;
+    let want = "3.0 3.0\n1.0 1.0\n[1.0] [1.0]\n1.5 1.5\n1.0 1.0\n0.5 3 1\n3 3.5 1\n";
+    assert_eq!(ran(text), want);
+}
