@@ -7,6 +7,12 @@
 //! They ask it of a command instead when its process runs one program after
 //! another ([`hear_command_stops`]).
 //!
+//! Windows sends neither, and its console tells a program of five events. Ctrl-C
+//! and Ctrl-Break are SIGINT here. That the console closes, that the user logs
+//! off and that the machine shuts down are SIGTERM, after which Windows gives a
+//! process about five seconds whatever it still does. It has none of the signals
+//! below, and std says so before it asks for one.
+//!
 //! SIGHUP, SIGUSR1, SIGUSR2 and SIGWINCH are values of a queue that a task
 //! subscribed with (`std::signals`). A [`Feed`] is one signal for one queue. A
 //! queue holds a feed's value once: an arrival is dropped while the value of
@@ -15,7 +21,8 @@
 //! shutdown does not end the program early.
 //!
 //! Signals are the process's, so what wants them is listed in one place. One
-//! thread hears them all, and starts when something first wants one. A signal
+//! thread hears them all, or one for each of the two on Windows, and starts when
+//! something first wants one. A signal
 //! that was wanted and is no longer keeps its handler, and the thread then does
 //! what the system would have done (`watch::default_action`).
 
@@ -244,8 +251,8 @@ fn stop(world: &World, status: i32) -> bool {
     }
 }
 
-/// A signal has come. Only the watch's thread calls this.
-#[cfg_attr(not(unix), allow(dead_code))]
+/// A signal has come. Only the watch's threads call this.
+#[cfg_attr(not(any(unix, windows)), allow(dead_code))]
 fn came(signal: i32) {
     let mut wanted = locked(&WANTED);
     if watch::STOPS.contains(&signal) {
@@ -339,9 +346,92 @@ mod watch {
     }
 }
 
-/// A system that sends a program none of these signals, or that this engine
-/// does not hear them on.
-#[cfg(not(unix))]
+/// The threads that hear of the console's events.
+#[cfg(windows)]
+mod watch {
+    use std::future::poll_fn;
+    use std::io;
+    use std::sync::Mutex;
+    use std::task::{Context, Poll};
+
+    use nomi_rt::Halt;
+    use tokio::runtime::Builder;
+    use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_logoff, ctrl_shutdown};
+
+    use crate::world::locked;
+
+    /// As Unix numbers them, which the status of a program that one stopped is
+    /// made of.
+    const SIGINT: i32 = 2;
+    const SIGTERM: i32 = 15;
+
+    pub(super) const HEARS: bool = true;
+    pub(super) const STOPS: [i32; 2] = [SIGINT, SIGTERM];
+
+    /// Is ready when the event has come.
+    type Event = Box<dyn FnMut(&mut Context<'_>) -> Poll<Option<()>> + Send>;
+
+    pub(super) fn numbered(_: &str) -> Option<i32> {
+        None
+    }
+
+    /// Has a thread hear of a signal from now on.
+    pub(super) fn catch(signal: i32) -> Result<(), Halt> {
+        static CAUGHT: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+        let mut caught = locked(&CAUGHT);
+        if !caught.contains(&signal) {
+            start(signal).map_err(|error| {
+                Halt::unsupported(format!("no thread to hear a signal on: {error}"))
+            })?;
+            caught.push(signal);
+        }
+        Ok(())
+    }
+
+    fn start(signal: i32) -> io::Result<()> {
+        let mut events = events(signal)?;
+        let runtime = Builder::new_current_thread().build()?;
+        let thread = std::thread::Builder::new().name("signals".to_owned());
+        thread.spawn(move || loop {
+            runtime.block_on(poll_fn(|cx| {
+                match events.iter_mut().any(|event| event(cx).is_ready()) {
+                    true => Poll::Ready(()),
+                    false => Poll::Pending,
+                }
+            }));
+            super::came(signal);
+        })?;
+        Ok(())
+    }
+
+    /// The console's events that are a signal.
+    fn events(signal: i32) -> io::Result<Vec<Event>> {
+        if signal == SIGINT {
+            let (mut typed, mut broke) = (ctrl_c()?, ctrl_break()?);
+            return Ok(vec![
+                Box::new(move |cx| typed.poll_recv(cx)),
+                Box::new(move |cx| broke.poll_recv(cx)),
+            ]);
+        }
+        let (mut closes, mut logs_off) = (ctrl_close()?, ctrl_logoff()?);
+        let mut shuts_down = ctrl_shutdown()?;
+        Ok(vec![
+            Box::new(move |cx| closes.poll_recv(cx)),
+            Box::new(move |cx| logs_off.poll_recv(cx)),
+            Box::new(move |cx| shuts_down.poll_recv(cx)),
+        ])
+    }
+
+    /// Does what the system does with an event that nothing handles.
+    pub(super) fn default_action(_: i32) {
+        /// `STATUS_CONTROL_C_EXIT`.
+        const ENDED: u32 = 0xC000_013A;
+        std::process::exit(ENDED.cast_signed());
+    }
+}
+
+/// A system that sends a program none of these signals.
+#[cfg(not(any(unix, windows)))]
 mod watch {
     use nomi_rt::Halt;
 

@@ -11335,6 +11335,8 @@ Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second
 
 `SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
 
+On Windows, Ctrl-C and Ctrl-Break are `SIGINT`, and the console closing, the user logging off and the machine shutting down are `SIGTERM`. Windows ends the process about five seconds after one of the last three, whether or not the drain is over. It has none of the other signals.
+
 #### Failures
 
 `Task.outcome(task)` reports how a task ended, as std::tasks's `Outcome<T>`:

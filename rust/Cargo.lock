@@ -1577,6 +1577,7 @@ dependencies = [
  "nomi-rt",
  "nomi-syntax",
  "signal-hook",
+ "tokio",
 ]
 
 [[package]]
