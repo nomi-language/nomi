@@ -24,6 +24,10 @@ impl<T> Stack<T> {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.top.is_none() && self.below.is_empty()
+    }
+
     #[inline]
     pub fn push(&mut self, item: T) {
         self.below.extend(self.top.replace(item));

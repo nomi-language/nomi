@@ -144,7 +144,9 @@ impl Search {
     #[inline(never)]
     pub(crate) fn run(&self, temps: &mut Temps<'_>, dst: Temp) -> Result<(), Halt> {
         let mut args = temps.all(&self.args)?;
-        temps.hold(dst, (self.finds)(&mut args)?)
+        let found = (self.finds)(&mut args);
+        args.each(Value::free);
+        temps.hold(dst, found?)
     }
 }
 

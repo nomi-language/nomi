@@ -200,12 +200,18 @@ impl Plan {
                     other => return Err(Halt::malformed(format!("an update of {other:?}"))),
                 };
                 let (layout, fields) = Record::to_change(&mut record);
-                for (change, value) in changes.iter().zip(values) {
+                let mut changes = changes.iter();
+                let mut missing = None;
+                values.each(|value| {
+                    let Some(change) = changes.next() else { return };
                     let at = layout.find(&change.name, change.near);
                     match at.and_then(|at| fields.get_mut(at)) {
-                        Some(field) => *field = value,
-                        None => return Err(no_field(&change.name, &Value::Record(record))),
+                        Some(field) => std::mem::replace(field, value).free(),
+                        None => missing = Some(change),
                     }
+                });
+                if let Some(change) = missing {
+                    return Err(no_field(&change.name, &Value::Record(record)));
                 }
                 Value::Record(record)
             }

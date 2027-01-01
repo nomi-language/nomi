@@ -69,13 +69,11 @@ struct Segment {
     used: usize,
 }
 
-/// Writes a cell. The old value is freed only when there is something to
-/// free: Rust otherwise calls a function to find that out.
+/// Writes a cell.
 #[inline(always)]
 fn put(cell: &mut Option<Value>, value: Value) {
-    match cell {
-        Some(old) if !old.is_plain() => *cell = Some(value),
-        _ => std::mem::forget(cell.replace(value)),
+    if let Some(old) = cell.replace(value) {
+        old.free();
     }
 }
 

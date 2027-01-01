@@ -37,6 +37,31 @@ impl Values {
         })
     }
 
+    /// Gives `take` each value, in order.
+    #[inline(always)]
+    pub fn each(self, mut take: impl FnMut(Value)) {
+        match self {
+            Values::None => {}
+            Values::One(values) => values.into_iter().for_each(take),
+            Values::Two([a, b]) => {
+                take(a);
+                take(b);
+            }
+            Values::Three([a, b, c]) => {
+                take(a);
+                take(b);
+                take(c);
+            }
+            Values::Four([a, b, c, d]) => {
+                take(a);
+                take(b);
+                take(c);
+                take(d);
+            }
+            Values::Many(values) => values.into_iter().for_each(take),
+        }
+    }
+
     pub fn into_vec(self) -> Vec<Value> {
         match self {
             Values::Many(values) => values,
@@ -193,6 +218,9 @@ mod tests {
             assert_eq!(format!("{:?}", &*values), shown(ints(n)));
             assert_eq!(shown(values.clone()), shown(ints(n)));
             assert_eq!(shown(values.clone().into_vec()), shown(ints(n)));
+            let mut each = Vec::new();
+            values.clone().each(|value| each.push(value));
+            assert_eq!(shown(each), shown(ints(n)));
             let back = shown(values.into_iter().rev());
             assert_eq!(back, shown(ints(n).into_iter().rev()));
         }
