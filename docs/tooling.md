@@ -2030,8 +2030,8 @@ an earlier build left in the folder.
 ## Embedding
 
 A program with exported functions (spec §7 *Exported Functions*) is
-called by a host: a web page, or a program in any language that runs
-WebAssembly. It needs no
+called by a host: a web page, a Rust program, or a program in any language
+that runs WebAssembly. It needs no
 `fn main`. `nomi build --web` and `nomi build --target wasip1/wasm` build
 it, and `nomi check` and `nomi test` treat it as any program, its
 exported functions included. This page covers each kind of host.
@@ -2067,6 +2067,39 @@ and each type the functions name, mapped as [`nomi
 types`](#typescript-types-nomi-types) maps it, except that an `Int` is
 `number | bigint`: an Int past `Number.MAX_SAFE_INTEGER` arrives as a
 BigInt.
+
+### From a Rust program
+
+The crate `nomi-embed` links the engine into a Rust program, with no
+WebAssembly between the two. It is in Nomi's repository, under
+`rust/nomi-embed`, and not on crates.io. A program is the bytes of a
+`.nomic` file, which the crate compiles from source or `nomi build --no-vm`
+writes:
+
+```rust
+use nomi_embed::{compile, Options, Program};
+
+let compiled = compile("rules/main.nomi".as_ref())?;
+let options = Options::new()
+    .allow_std(["std::io"])
+    .answers(["greet"], |_key, _args| Ok("\"hello\"".to_string()));
+let mut program = Program::from_compiled(&compiled, options)?;
+let state = program.call("new_game", "[\"pipeline\"]")?;
+```
+
+- `call(name, args)` takes the text of a JSON array and answers the text of
+  the result in JSON. `call_within` takes a time limit too.
+- The program boots when it is loaded, and every call runs on that booted
+  program. A call that fails leaves the next one to run normally.
+- `answers` names the program's own `host fn`s that the closure answers, by
+  the same keys as [a reactor's](#host-functions-the-runner-answers). A
+  program that declares another one is refused by the load.
+- Without the crate's feature `compiler`, which is on by default, the Rust
+  program has the engine alone and loads compiled programs. Without
+  `wasmtime`, the engine makes no machine code as it runs, and `std::wasm`
+  runs no module.
+
+The reactor below is this crate behind the exports of a WebAssembly module.
 
 ### From a WASI host
 

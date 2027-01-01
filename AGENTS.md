@@ -97,7 +97,8 @@ The crates of `rust/`:
 | `nomi-cli` | The `nomi` command. |
 | `nomi-docgen` | Writes the site's generated pages. |
 | `nomi-page` | A program on a page, and the engine as the module that `nomi build --web` writes. |
-| `nomi-reactor` | The engine as a WASI reactor, whose host calls what a program exports. |
+| `nomi-embed` | Loads a program in a Rust program, which calls what it exports. |
+| `nomi-reactor` | `nomi-embed` as a WASI reactor, for a host in any language. |
 | `nomi-web` | The compiler and the engine as the module that the site's pages run. |
 | `nomi-repo` | Tests that hold the repository's documents, scripts and queries to what it is. |
 

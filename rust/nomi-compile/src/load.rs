@@ -255,10 +255,11 @@ pub struct Held<'h> {
     pub files: &'h BTreeMap<String, String>,
     /// What stands in the place of the manifest at `root`.
     pub manifest: Option<Manifest>,
+    /// Whether a file that has syntax errors is read past them.
+    pub takes_broken: bool,
 }
 
-/// Reads such a program, and adds it to `std`. A file that has syntax errors
-/// is read past them.
+/// Reads such a program, and adds it to `std`.
 pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
     let settings = Settings::of_command(locale_data);
     let project = project(of.root, &settings);
@@ -279,7 +280,7 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
             Some(text) => Ok(text.to_string()),
             None => fs::read_to_string(path),
         },
-        takes_broken: true,
+        takes_broken: of.takes_broken,
         kept: None,
     };
     let mut walk = Walk::of(project, root.clone(), &[at(of.entry)]);

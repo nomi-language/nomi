@@ -19,20 +19,18 @@
 //! the module starts with the first of these that asks something of it, and a
 //! program that did not start says why each time.
 //!
-//! `options.rs` reads the options of the two that take them. `crossing.rs` has
+//! `nomi-embed` loads the program and calls it, as for any Rust program. What is
+//! here is the module's: its exports, its memory, the JSON of its options and
+//! the import. `options.rs` reads the options of the two exports that take them,
+//! which nomi-embed's messages call by the names there. `crossing.rs` has
 //! what the module imports beside WASI, by which its host answers the program's
 //! own `host fn`s while a call runs. The host has to end that call before the
 //! next.
 
 use std::cell::RefCell;
-use std::sync::Arc;
-use std::time::Duration;
 
-use nomi_effects::{held_by_host, HostList};
-use nomi_vm::{
-    attached_to_module, compiled_image, compiled_program, write_standard, Answer, Host, HostCalls,
-    Instance, Outcome, Standard,
-};
+use nomi_embed::{Error, Names, Program, Standard};
+use nomi_vm::{attached_to_module, write_standard};
 use serde_json::json;
 
 use memory::{hold, packed, read};
@@ -55,9 +53,7 @@ const BOOTED: &str = "this reactor's program was booted by an earlier call, so n
 #[derive(Default)]
 struct Reactor {
     /// The program, or why the one in the module did not start.
-    program: Option<Result<Instance, String>>,
-    /// How long a call may take that does not say.
-    limit: Option<Duration>,
+    program: Option<Result<Program, String>>,
 }
 
 thread_local! {
@@ -71,12 +67,15 @@ fn with_reactor<T>(does: impl FnOnce(&mut Reactor) -> T) -> Result<T, String> {
 
 impl Reactor {
     /// The program, which starts here when it is the module's and has not.
-    fn program(&mut self, options: &Options) -> Result<&mut Instance, String> {
+    fn program(&mut self, options: &Options) -> Result<&mut Program, String> {
         let image = attached_to_module();
         if self.program.is_none() && image.is_none() {
             return Err(NO_PROGRAM.into());
         }
-        let start = || start(image.unwrap_or_default(), options, "the boot");
+        let start = || {
+            let program = Program::from_image(image.unwrap_or_default(), given(options));
+            program.map_err(|why| told(why, "the boot"))
+        };
         let program = self.program.get_or_insert_with(start);
         program.as_mut().map_err(|why| why.clone())
     }
@@ -94,86 +93,75 @@ impl Reactor {
             (true, true) => {}
             // One that does not start leaves room for another.
             (false, false) => {
-                let image = compiled_image("the loaded program", data)?;
-                self.program = Some(Ok(start(image, options, "the load")?));
+                let program = Program::from_compiled(data, given(options));
+                self.program = Some(Ok(program.map_err(|why| told(why, "the load"))?));
             }
         }
         let program = self.program(options)?;
         let exports = program.exports().into_iter().map(|x| x.signature);
-        let exports = exports.collect();
-        self.limit = options.timeout.or(self.limit);
-        Ok(exports)
+        Ok(exports.collect())
     }
 
-    fn call(&mut self, name: &str, args: &str, limit: Option<Duration>) -> Result<String, String> {
-        let limit = limit.or(self.limit);
+    fn call(&mut self, name: &str, args: &str, options: &Options) -> Result<String, String> {
         let program = self.program(&Options::default())?;
-        let asked = program.call(name, args, limit);
-        let answer = asked.and_then(|()| program.finish());
-        told(answer, &format!("the call to `{name}`"), limit)
+        let answer = match options.timeout {
+            Some(limit) => program.call_within(name, args, limit),
+            None => program.call(name, args),
+        };
+        answer.map_err(|why| told(why, &format!("the call to `{name}`")))
     }
 
     fn main(&mut self) -> Result<(), (u8, String)> {
-        let limit = self.limit;
         let program = self.program(&Options::default()).map_err(|why| (1, why))?;
-        let asked = program.main(limit);
-        let answer = asked.and_then(|()| program.finish());
-        let status = match &answer {
-            Err(no) => match no.outcome {
-                Outcome::Exited(status) => status as u8,
+        program.main().map_err(|why| {
+            let status = match &why {
+                Error::Failed { status, .. } => *status,
                 _ => 1,
-            },
-            Ok(_) => 0,
-        };
-        let told = told(answer, "main", limit);
-        told.map(|_| ()).map_err(|why| (status, why))
+            };
+            (status, told(why, "main"))
+        })
     }
 }
 
-/// Starts the program of `image`, held to what `options` say. `what` is what a
-/// host calls that.
-fn start(image: &[u8], options: &Options, what: &str) -> Result<Instance, String> {
-    let names = [STD, HOST, HOST_CALLS].map(|x| format!("nomi_load_with's \"{x}\""));
-    let calls = HostCalls {
-        name: &names[2],
-        keys: options.host_calls.as_deref().unwrap_or_default(),
-        call: crossing::call,
+/// What the program is loaded with when the host gives `options`, each called
+/// what the host calls it.
+fn given(options: &Options) -> nomi_embed::Options {
+    let name = |x: &str| format!("nomi_load_with's \"{x}\"");
+    let names = Names {
+        std: name(STD),
+        host: name(HOST),
+        answers: name(HOST_CALLS),
     };
-    let program = compiled_program(image, Some(calls))?;
-    let image = program.image();
-    let std = options.std.as_deref();
-    // Whoever says what the program may have of std gives it nothing else.
-    let host = options.host.as_deref().or(std.map(|_| &[][..]));
-    if std.is_some() || host.is_some() {
-        let list = |allowed, name| HostList { name, allowed };
-        held_by_host(
-            image,
-            std.map(|x| list(x, &names[0])),
-            host.map(|x| list(x, &names[1])),
-        )?;
+    let keys = options.host_calls.iter().flatten();
+    let mut out = nomi_embed::Options::new()
+        .called(names)
+        .answers(keys, crossing::call)
+        .args(std::env::args().skip(1))
+        .standard_input();
+    if let Some(std) = &options.std {
+        // Whoever says what the program may have of std gives it nothing else.
+        out = out.allow_std(std).allow_host([""; 0]);
     }
-    let host = Host {
-        input: Box::new(std::io::stdin()),
-        args: std::env::args().skip(1).collect(),
-        output: Some(Box::new(write_standard)),
-        standard: true,
-        ..Host::default()
-    };
-    let mut program = Instance::start(Arc::new(program), host, false, options.timeout);
-    let answer = program.finish();
-    told(answer, what, options.timeout).map(|_| program)
+    if let Some(host) = &options.host {
+        out = out.allow_host(host);
+    }
+    if let Some(limit) = options.timeout {
+        out = out.timeout(limit);
+    }
+    out
 }
 
-/// An answer, or what a host is told when there is none, which `limit` may be
-/// why.
-fn told(answer: Answer, what: &str, limit: Option<Duration>) -> Result<String, String> {
-    answer.map_err(|no| match (no.outcome, limit) {
-        (Outcome::Stopped, Some(limit)) => {
+/// What the host is told of `error`. `what` is what it calls that which was
+/// asked.
+fn told(error: Error, what: &str) -> String {
+    match error {
+        Error::Timeout(limit) => {
             let ms = limit.as_millis();
             format!("{what} was stopped after {ms} ms, its timeout_ms")
         }
-        _ => no.why,
-    })
+        Error::Failed { message, .. } => message,
+        other => other.to_string(),
+    }
 }
 
 /// The `length` bytes at `at` that a host handed the export `to`.
@@ -207,7 +195,7 @@ fn call(name: Part, args: Part, options: Part) -> u64 {
         let [name, args, options] = [name, args, options].map(|x| handed("nomi_call", x.0, x.1));
         let [name, args] = [name?, args?].map(|x| String::from_utf8_lossy(&x).into_owned());
         let options = Options::read("nomi_call_with", &options?, &[TIMEOUT])?;
-        with_reactor(|x| x.call(&name, &args, options.timeout))?
+        with_reactor(|x| x.call(&name, &args, &options))?
     };
     packed(match call() {
         // The text of a value in JSON.

@@ -1324,6 +1324,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-embed"
+version = "0.0.0"
+dependencies = [
+ "nomi-compile",
+ "nomi-effects",
+ "nomi-vm",
+]
+
+[[package]]
 name = "nomi-format"
 version = "0.0.0"
 dependencies = [
@@ -1492,7 +1501,7 @@ dependencies = [
 name = "nomi-reactor"
 version = "0.0.0"
 dependencies = [
- "nomi-effects",
+ "nomi-embed",
  "nomi-text",
  "nomi-vm",
  "serde_json",

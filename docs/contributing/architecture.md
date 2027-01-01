@@ -49,6 +49,10 @@ through it.
   runner, the debugger and the profiler. Its binary `nomi-engine` runs an image,
   and has no compiler. `nomi-engine-compiler`, a binary of `nomi-compile`, is the
   engine with the compiler in it, for a program that uses `std::compiler`.
+- **Embedding.** [`nomi-embed`](../../rust/nomi-embed/src/lib.rs) loads a program
+  for a Rust program, which calls what it exports with JSON and answers its
+  `host fn`s. [`nomi-reactor`](../../rust/nomi-reactor/src/lib.rs) gives that to
+  the host of a WASI module.
 - **Values.** [`nomi-rt`](../../rust/nomi-rt/src/lib.rs) says what a value is,
   with the one definition each of equality, ordering, hashing and rendering.
   [`nomi-num`](../../rust/nomi-num/src/lib.rs) has the rules about numbers and
@@ -179,7 +183,9 @@ here does not cover.
   `security-framework` on macOS and `rustls-native-certs` elsewhere.
 - `wasmtime`, which compiles with Cranelift, runs the modules of `std::wasm`. Its
   cache keeps their machine code on the disk, compressed by `zstd`, which is C
-  code.
+  code. The feature `wasmtime` of `nomi-wasm`, and of each crate between it and
+  `nomi-embed`, leaves it out for a system that lets no program make machine
+  code. The feature is on by default.
 - `getrandom` has the system's random bytes, and `signal-hook` hears signals.
 - On a Unix system, `rustix` and `nix` have what the standard library has no call
   for (the machine's name, a terminal's modes, a file's times, users and groups,

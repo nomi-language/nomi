@@ -25,8 +25,8 @@ fn host_call(_: u32, _: i32, _: u32, _: i32) -> u64 {
     0
 }
 
-/// The host's answer to a call of its function `key`: the text of a value in
-/// JSON, or why the call fails.
+/// The host's answer to a call of its function `key`, as `Options::answers` of
+/// nomi-embed wants it: the text of a value in JSON, or why the call fails.
 pub fn call(key: &str, args: &str) -> Result<String, String> {
     let could_not = |why: &str| format!("host function `{key}` could not be called: {why}");
     let lengths = (i32::try_from(key.len()), i32::try_from(args.len()));

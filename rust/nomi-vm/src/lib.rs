@@ -229,8 +229,8 @@
 //! loaded, for a host to call the functions that it exports by name, any number
 //! of times. Its holder drives it as a session, or has it finish what was asked.
 //! Every call goes on in the one world, and one that runs past its limit is
-//! stopped as a [`Stopper`] stops a run. A page and a WASI reactor hold one
-//! each.
+//! stopped as a [`Stopper`] stops a run. A page holds one, and so does a Rust
+//! program that embeds Nomi (`nomi-embed`), of which the WASI reactor is one.
 //!
 //! # Debugging
 //!
@@ -478,7 +478,7 @@ pub use drive::Pumped;
 pub use engine::engine;
 pub use evaluate::{held, Evaluator, Standing, Stopped};
 pub use inputs::{Input, Inputs};
-pub use instance::{Answer, Exported, Instance, Unanswered};
+pub use instance::{Answer, Exported, Instance, Refusal, Unanswered};
 pub use intrinsics::is_answered;
 pub use json::Json;
 pub use nomi_host::Standard;

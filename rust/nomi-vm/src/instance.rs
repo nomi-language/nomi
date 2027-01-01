@@ -49,6 +49,17 @@ pub struct Unanswered {
     pub outcome: Outcome,
     /// What `nomi run` prints for it, without its last line end.
     pub why: String,
+    /// What is wrong with what the host asked, when that is why.
+    pub refusal: Option<Refusal>,
+}
+
+/// What is wrong with what a host asked of a program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// It exports no such function, or has no `main`.
+    Unknown,
+    /// The arguments are not the ones that the function takes.
+    Arguments,
 }
 
 /// One exported function, as a host is told of it.
@@ -66,7 +77,11 @@ pub struct Exported {
 impl From<Outcome> for Unanswered {
     fn from(outcome: Outcome) -> Unanswered {
         let why = outcome.end().1.unwrap_or_default();
-        Unanswered { outcome, why }
+        Unanswered {
+            outcome,
+            why,
+            refusal: None,
+        }
     }
 }
 
@@ -75,6 +90,7 @@ impl From<Ending> for Unanswered {
         Unanswered {
             outcome: Outcome::Exited(ending.status),
             why: ending.report.trim_end_matches('\n').to_owned(),
+            refusal: None,
         }
     }
 }
@@ -88,9 +104,11 @@ impl From<Stop> for Unanswered {
     }
 }
 
-/// A refusal of what the host asked.
-fn refused(why: String) -> Unanswered {
-    Ending::failed(why).into()
+fn refused(refusal: Refusal, why: String) -> Unanswered {
+    Unanswered {
+        refusal: Some(refusal),
+        ..Ending::failed(why).into()
+    }
 }
 
 impl Instance {
@@ -155,16 +173,15 @@ impl Instance {
         let wanted = exports[at].params.len();
         let texts = nomi_host::json_elements(args);
         let texts = texts.ok_or_else(|| {
-            refused(format!(
-                "the arguments to `{signature}` must be a JSON array"
-            ))
+            let why = format!("the arguments to `{signature}` must be a JSON array");
+            refused(Refusal::Arguments, why)
         })?;
         if texts.len() != wanted {
             let s = if wanted == 1 { "" } else { "s" };
             let given = texts.len();
-            return Err(refused(format!(
-                "`{signature}` takes {wanted} argument{s}, and was called with {given}"
-            )));
+            let why =
+                format!("`{signature}` takes {wanted} argument{s}, and was called with {given}");
+            return Err(refused(Refusal::Arguments, why));
         }
         let texts: Vec<_> = texts.into_iter().map(Value::string).collect();
         let line = self.idle()?;
@@ -179,7 +196,7 @@ impl Instance {
     /// after it.
     pub fn main(&mut self, limit: Option<Duration>) -> Result<(), Unanswered> {
         if !self.program.image.has_main {
-            return Err(refused(NO_MAIN.to_owned()));
+            return Err(refused(Refusal::Unknown, NO_MAIN.to_owned()));
         }
         let line = self.idle()?;
         self.ask(line, limit, |mut line| async move {
@@ -192,17 +209,19 @@ impl Instance {
     fn unknown(&self, name: &str) -> Unanswered {
         let mut names: Vec<_> = self.exports().into_iter().map(|x| x.name).collect();
         names.sort();
-        refused(match names.is_empty() {
+        let why = match names.is_empty() {
             true => format!("no exported function `{name}`: this program exports no functions"),
             false => {
                 let names = names.join(", ");
                 format!("no exported function `{name}`; the exported functions are {names}")
             }
-        })
+        };
+        refused(Refusal::Unknown, why)
     }
 
     fn idle(&mut self) -> Result<MainLine, Unanswered> {
-        let busy = || refused("the program has not answered what it was asked before".to_owned());
+        let busy = "the program has not answered what it was asked before";
+        let busy = || Ending::failed(busy.to_owned()).into();
         self.line.take().ok_or_else(busy)
     }
 
@@ -289,9 +308,8 @@ async fn call(line: &mut MainLine, at: usize, signature: &str, texts: Vec<Value>
             Some(("Ok", value)) => value,
             Some((_, Value::String(why))) => {
                 let (name, why) = (&**program.str(param.name), &*why);
-                return Err(refused(format!(
-                    "argument `{name}` of `{signature}`: {why}"
-                )));
+                let why = format!("argument `{name}` of `{signature}`: {why}");
+                return Err(refused(Refusal::Arguments, why));
             }
             _ => return Err(malformed("an argument that is read as no Result")),
         });
