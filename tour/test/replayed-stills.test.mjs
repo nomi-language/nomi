@@ -225,6 +225,9 @@ test("a page draws its pictures' recorded frames without the module", async (t) 
         button.click();
         await waitFor("the run's end", () => w.querySelector(".nomi-out").textContent.includes("drawn") && button.textContent === "Run");
         const c = w.querySelector("canvas.nomi-stage-canvas:not(.is-kept)");
+        // The worker's messages can come before the browser has put what it
+        // drew on the page's canvas.
+        await waitFor("the run's first frame", () => drawn(c));
         const [width, height] = window.still[0].size;
         return {
           replaced: c !== window.still[0].c,
