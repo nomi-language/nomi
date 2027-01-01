@@ -6597,8 +6597,10 @@ names, and so must the left operand of an operator interface's function:
 `1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
 (§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
 expected Float, got Int`. A type that qualifies the call names it too:
-`Float.add(1, 2)` and `1 |> Float.add(2)` are `3.0`, and `Float.add(i, 2.0)`
-is the same error. A pipe chains qualified calls:
+`Float.add(1, 2)` and `1 |> Float.add(2)` are `3.0`, `Float.add(i, 2.0)` is
+the same error, and `String.contains?([1], 1)` is `argument 1: expected String,
+got List<Int>`, though a List has an impl of `Contains` too. So such a call
+takes no type argument for the implementor. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes

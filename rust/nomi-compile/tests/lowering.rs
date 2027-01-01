@@ -977,3 +977,39 @@ end
     let want = "3.0 3.0 2.5 3.5\n6.0 1.0 3\n0.5 0.5 3\n5 ab 10s\n[1, 2] [2] {1 => 2, 2 => 3}\n";
     assert_eq!(ran(text), want);
 }
+
+/// The impl of an interface with several is one of the type that the function is
+/// called through, whatever the argument is by itself.
+#[test]
+fn an_interfaces_function_is_called_for_the_type_it_is_called_through() {
+    let text = r#"
+import std::io
+
+interface Shift<D>
+    fn shift(value: self, by: D) -> self
+end
+
+impl Shift<Int> for Float
+    fn shift(value: Float, by: Int) -> Float
+        value + Int.to_float(by)
+    end
+end
+
+impl Shift<Bool> for Float
+    fn shift(value: Float, by: Bool) -> Float
+        if by then value else 0.0
+    end
+end
+
+impl Shift<Int> for Int
+    fn shift(value: Int, by: Int) -> Int
+        value + by
+    end
+end
+
+fn main()
+    io.print("${Float.shift(1, 2)} ${1 |> Float.shift(2)} ${Float.shift(1, True)} ${Int.shift(1, 2)}")
+end
+"#;
+    assert_eq!(ran(text), "3.0 3.0 1.0 3\n");
+}
