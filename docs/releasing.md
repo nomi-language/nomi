@@ -79,7 +79,7 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    The site at nomi-lang.org is built from `release`, not from `main`, so
    its pages describe what the newest release installs. A change to the
    docs alone reaches the site with the next release. Cloudflare builds
-   `main` as a preview, at the preview address its dashboard shows.
+   no other branch: its previews are off.
 3. **The tag, when step 2 could not make it.** In a clean checkout of the
    new `main` commit:
 

@@ -629,7 +629,8 @@ Production branch: release
 ```
 
 `scripts/publish-main.sh` moves `release` to each tagged commit, so the
-site documents the newest release. Pushes to `main` build as previews.
+site documents the newest release. Preview builds are off (`Preview branch:
+None`), so a push to `main` builds nothing there.
 
 Environment variables:
 
