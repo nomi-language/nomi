@@ -85,9 +85,10 @@ names a directory with copies of the files to use in their place.
   page. The page of the cheat sheet is read from `docs/cheatsheet.md` and written
   there.
 - A record of `harvest` holds its program and the command that runs it.
-  `differ.txt` there lists the records that the engine does not give, each with
-  its reason. The check fails on a record that differs and is not listed, and on
-  a listed one that comes out.
+  Each line of `differ.txt` there is a record whose answer the command does not
+  give yet, with the reason. The check fails on a record that differs and is not
+  listed, and on a listed one that comes out. With no line, every record comes
+  out.
 
 ### Why the output is committed
 
