@@ -279,6 +279,7 @@ impl Folding {
             cells: self.cells,
             params: self.params,
             constants: self.constants,
+            fields: Vec::new(),
             blocks,
             boot: false,
             outside: false,

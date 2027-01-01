@@ -13,9 +13,11 @@
 //! reaches, a constant's value, the shape of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). For a field or a
 //! variant it settles the place that the static type keeps it (`parts.rs`): a
-//! record with the same name there is read at once, and any other by its
-//! names. A tuple that is only taken apart where it was made, as
-//! `case (x, y)` does, is not made at all. An operand that
+//! record of that shape is read at once, and any other by its names. When one
+//! step reads the field and the record is still needed, the field is that
+//! step's operand (`fields.rs`): `a.x * b.x` is one step, which looks at both
+//! numbers where they stand. A tuple that is only taken apart where it was
+//! made, as `case (x, y)` does, is not made at all. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put` of
 //! a map that no one else holds copies nothing. A field that an update
@@ -419,6 +421,7 @@ mod ends;
 mod engine;
 mod evaluate;
 mod failure;
+mod fields;
 mod fold;
 mod frame;
 mod function;

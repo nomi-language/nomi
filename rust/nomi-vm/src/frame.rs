@@ -17,6 +17,7 @@ use crate::link::{Code, Operand};
 use crate::machine::fails;
 use crate::make::wrong_kind;
 use crate::native::Native;
+use crate::parts::Projection;
 use crate::scope::{Callee, Scope, Scopes};
 
 /// One frame of a stack that a debugger looks at.
@@ -574,14 +575,14 @@ impl Stack {
     pub(crate) fn pass(
         &mut self,
         own: usize,
-        constants: &[Value],
+        code: &Code,
         operands: &[Temp],
     ) -> Result<usize, Halt> {
         let base = self.top.used;
         self.top.extend(1 + operands.len());
         let (below, arguments) = self.top.cells.split_at_mut(base + 1);
         let cells = &mut below[own..];
-        let mut temps = Temps { cells, constants };
+        let mut temps = code.temps(cells);
         for (cell, &operand) in arguments.iter_mut().zip(operands) {
             put(cell, temps.take(operand)?);
         }
@@ -807,10 +808,24 @@ impl Segment {
     }
 }
 
-/// One call's cells and its function's constants: what its operands name.
+/// One call's cells, and its function's constants and the fields that it reads:
+/// what its operands name.
 pub(crate) struct Temps<'a> {
-    pub(crate) cells: &'a mut [Option<Value>],
-    pub(crate) constants: &'a [Value],
+    cells: &'a mut [Option<Value>],
+    constants: &'a [Value],
+    fields: &'a [Projection],
+}
+
+impl Code {
+    /// What its operands name in a call that has these cells.
+    #[inline(always)]
+    pub(crate) fn temps<'a>(&'a self, cells: &'a mut [Option<Value>]) -> Temps<'a> {
+        Temps {
+            cells,
+            constants: &self.constants,
+            fields: &self.fields,
+        }
+    }
 }
 
 fn unwritten() -> Halt {
@@ -829,7 +844,14 @@ impl Temps<'_> {
         match Operand::of(operand) {
             Operand::Constant(at) => self.constants.get(at),
             Operand::Cell(at) | Operand::Last(at) => self.cells.get(at)?.as_ref(),
+            Operand::Field(at) => self.part(at),
         }
+    }
+
+    /// A field where it stands, by its place among the function's.
+    fn part(&self, at: usize) -> Option<&Value> {
+        let reading = self.fields.get(at)?;
+        reading.of(self.peek(reading.proj.subj)?)
     }
 
     /// Gives the parameters the values that the function calls itself with,
