@@ -17,14 +17,15 @@ use std::mem::take;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Record, Seq, SeqKind,
-    Shared, Stack, Step, Str, Value,
+    graphemes, members, Bytes, Elements, Equality, Halt, List, Map, Record, Seq, SeqKind, Shared,
+    Stack, Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
 use crate::debug::{Debug, Tap};
 use crate::frame::Paused;
 use crate::function;
+use crate::item::Item;
 use crate::iter::VIEW;
 use crate::known::into_pipeline;
 use crate::native::Cx;
@@ -34,7 +35,8 @@ use crate::task::Request;
 
 /// What a run comes to when it is asked for an element.
 pub(crate) enum Out {
-    Item(Value),
+    /// [`Cx::item`] answers it.
+    Item,
     /// There are no more. False says that a source stopped before its end.
     End(bool),
     /// The call that [`Cx::asked`] answers runs first.
@@ -56,8 +58,9 @@ pub(crate) struct Pipeline {
     failing: Option<Halt>,
     /// How many turns it has had since a function ran, or the task could stop.
     turns: u64,
-    /// The next turn, while the machine sees whether the task goes on.
-    resting: Option<Turn>,
+    /// The next turn and its element, while the machine sees whether the task
+    /// goes on.
+    resting: Option<(Turn, Item)>,
     /// What debugs the program.
     debug: Option<Shared<Debug>>,
 }
@@ -131,15 +134,15 @@ enum Stage {
     /// `held` is the element the function is asked about, here and below.
     Filter {
         function: Value,
-        held: Value,
+        held: Item,
     },
     TakeWhile {
         function: Value,
-        held: Value,
+        held: Item,
     },
     DropWhile {
         function: Value,
-        held: Value,
+        held: Item,
         /// The function has answered False.
         passed: bool,
     },
@@ -168,7 +171,7 @@ enum Stage {
     },
     ChunkBy {
         function: Value,
-        held: Value,
+        held: Item,
         run: Vec<Value>,
         key: Value,
         /// The key of `held`, being compared with the run's.
@@ -192,10 +195,12 @@ enum Stage {
 enum Turn {
     /// The node is asked for an element.
     Ask(usize),
-    /// The node gives one.
-    Item(usize, Value),
+    /// The node gives one ([`Cx::gives`]).
+    Item(usize),
     /// The node is over.
-    End(usize, bool),
+    End(usize),
+    /// The node is over before its end, since a source stopped.
+    Stopped(usize),
     /// The node waits for the answer of what it asked for ([`Cx::asks`]).
     Call(usize),
 }
@@ -328,7 +333,7 @@ fn opened(seq: Value) -> Result<(Stage, [Input; 2]), Halt> {
             (Stage::Scan { function, state }, over(source))
         }
         (kind, [source, function]) => {
-            let (function, held) = (take(function), unit());
+            let (function, held) = (take(function), Item::default());
             let stage = match kind {
                 SeqKind::Map => Stage::Map(function),
                 SeqKind::Filter => Stage::Filter { function, held },
@@ -401,7 +406,8 @@ impl Pipeline {
     /// Goes on with the answer of what it called.
     #[inline(always)]
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Out, Halt> {
-        if let Some(turn) = self.resting.take() {
+        if let Some((turn, item)) = self.resting.take() {
+            cx.gives(item);
             return self.go(cx, turn);
         }
         match self.waiting.take() {
@@ -429,7 +435,8 @@ impl Pipeline {
             Stage::User { walk, .. } => *walk = Some(paused),
             _ => return Err(wrong("with no walk")),
         }
-        self.go(cx, Turn::Item(at, item))
+        let turn = one(cx, at, item);
+        self.go(cx, turn)
     }
 
     /// Ends the run before its end. Answers its end once every walk has
@@ -578,7 +585,7 @@ impl Pipeline {
             return Err(halt);
         }
         match self.ended.take() {
-            Some((Some(place), done)) => self.input_ended(place, done).map(Settled::Turn),
+            Some((Some(place), done)) => self.input_ended(cx, place, done).map(Settled::Turn),
             Some((None, done)) => {
                 let mut nodes = take(&mut self.nodes);
                 if nodes.capacity() <= KEPT {
@@ -594,29 +601,31 @@ impl Pipeline {
     fn go(&mut self, cx: &mut Cx<'_>, mut turn: Turn) -> Result<Out, Halt> {
         let debugged = self.debug.is_some();
         loop {
-            if let (true, Turn::Item(at, item)) = (debugged, &turn) {
-                let tap = self.node(*at)?.tap.as_ref();
-                tap.into_iter().for_each(|tap| tap.gives(item));
+            if let (true, Turn::Item(at)) = (debugged, &turn) {
+                if let Some(tap) = &self.node(*at)?.tap {
+                    tap.gives(&cx.item.clone().whole());
+                }
             }
             self.turns += 1;
             if self.turns >= REST {
-                self.resting = Some(turn);
+                self.resting = Some((turn, cx.item()));
                 let rest = Request::Rest(take(&mut self.turns));
                 cx.asks(Runs::Ask(Box::new(rest)).into(), Vec::new());
                 return Ok(Out::Call);
             }
             turn = match turn {
                 Turn::Ask(at) => self.asked(cx, at)?,
-                Turn::Item(at, item) => match self.node(at)?.to {
-                    Some(place) => self.item(cx, place, item)?,
-                    None => return Ok(Out::Item(item)),
+                Turn::Item(at) => match self.node(at)?.to {
+                    Some(place) => self.item(cx, place)?,
+                    None => return Ok(Out::Item),
                 },
                 Turn::Call(at) => {
                     self.turns = 0;
                     self.waiting = Some(at);
                     return Ok(Out::Call);
                 }
-                Turn::End(at, done) => {
+                Turn::End(at) | Turn::Stopped(at) => {
+                    let done = matches!(turn, Turn::End(_));
                     let to = self.close(at);
                     if to.is_none() {
                         self.root = Input::None;
@@ -645,14 +654,16 @@ impl Pipeline {
     fn asked(&mut self, cx: &mut Cx<'_>, at: usize) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         if node.finished {
-            return Ok(Turn::End(at, true));
+            return Ok(Turn::End(at));
         }
         let item = match &mut node.stage {
             Stage::Elements(rest) => rest.next(),
             Stage::Entries(map, next) => {
                 let entry = map.entry(*next);
                 *next += 1;
-                entry.map(|(key, value)| tuple([key.clone(), value.clone()]))
+                let parts = |(key, value): (&Value, &Value)| [key.clone(), value.clone()];
+                let given = entry.map(|entry| gives(cx, at, Item::Pair(parts(entry))));
+                return Ok(given.unwrap_or(Turn::End(at)));
             }
             Stage::Members(items, next) => {
                 let member = items.entry(*next);
@@ -685,7 +696,7 @@ impl Pipeline {
                     None => Ordering::Less,
                 };
                 if !range.before_stop(order) {
-                    return Ok(Turn::End(at, true));
+                    return Ok(Turn::End(at));
                 }
                 let after = match code {
                     0x10FFFF => {
@@ -732,7 +743,10 @@ impl Pipeline {
                 return Ok(Turn::Call(at));
             }
             Stage::Repeat(value) => Some(value.clone()),
-            Stage::Iterate { state, step } => return call(cx, at, step, [state.clone()]),
+            Stage::Iterate { state, step } => {
+                cx.gives(Item::Whole(state.clone()));
+                return call(cx, at, step, []);
+            }
             Stage::Concat { second } => {
                 let which = usize::from(*second);
                 return self.input(at, which);
@@ -744,8 +758,8 @@ impl Pipeline {
             _ => return self.input(at, 0),
         };
         Ok(match item {
-            Some(item) => Turn::Item(at, item),
-            None => Turn::End(at, true),
+            Some(item) => one(cx, at, item),
+            None => Turn::End(at),
         })
     }
 
@@ -756,25 +770,26 @@ impl Pipeline {
                 cx.asks(function::runs(&function)?.into(), args);
                 Turn::Call(at)
             }
-            Along::Element(item) => Turn::Item(at, item),
+            Along::Element(item) => one(cx, at, item),
             Along::Last(item) => {
                 self.node(at)?.finished = true;
-                Turn::Item(at, item)
+                one(cx, at, item)
             }
-            Along::Over => Turn::End(at, true),
+            Along::Over => Turn::End(at),
         })
     }
 
-    /// Gives a stage an element of one of its inputs.
-    fn item(&mut self, cx: &mut Cx<'_>, (at, which): Place, item: Value) -> Result<Turn, Halt> {
+    /// Gives a stage the element of one of its inputs. A stage that passes it on
+    /// leaves it where it is.
+    fn item(&mut self, cx: &mut Cx<'_>, (at, which): Place) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         Ok(match &mut node.stage {
-            Stage::Map(function) => call(cx, at, function, [item])?,
+            Stage::Map(function) => call(cx, at, function, [])?,
             Stage::Filter { function, held }
             | Stage::TakeWhile { function, held }
             | Stage::ChunkBy { function, held, .. } => {
-                *held = item.clone();
-                call(cx, at, function, [item])?
+                cx.asks_about(function, held)?;
+                Turn::Call(at)
             }
             Stage::DropWhile {
                 function,
@@ -782,38 +797,40 @@ impl Pipeline {
                 passed,
             } => {
                 if *passed {
-                    return Ok(Turn::Item(at, item));
+                    return Ok(Turn::Item(at));
                 }
-                *held = item.clone();
-                call(cx, at, function, [item])?
+                cx.asks_about(function, held)?;
+                Turn::Call(at)
             }
-            Stage::FlatMap { .. } if which == 1 => Turn::Item(at, item),
-            Stage::FlatMap { function, .. } => call(cx, at, function, [item])?,
-            Stage::Scan { function, state } => call(cx, at, function, [state.clone(), item])?,
+            Stage::FlatMap { .. } if which == 1 => Turn::Item(at),
+            Stage::FlatMap { function, .. } => call(cx, at, function, [])?,
+            Stage::Scan { function, state } => call(cx, at, function, [state.clone()])?,
             Stage::Take(left) => {
                 *left -= 1;
                 node.finished = *left == 0;
-                Turn::Item(at, item)
+                Turn::Item(at)
             }
             Stage::Drop(left) if *left > 0 => {
+                cx.item();
                 *left -= 1;
                 Turn::Ask(at)
             }
-            Stage::Drop(_) | Stage::Concat { .. } => Turn::Item(at, item),
+            Stage::Drop(_) | Stage::Concat { .. } => Turn::Item(at),
             Stage::WithIndex(next) => {
                 let index = Value::Int((*next).into());
                 *next += 1;
-                Turn::Item(at, tuple([index, item]))
+                let item = cx.item().whole();
+                gives(cx, at, Item::Pair([index, item]))
             }
             Stage::Cycle { any, .. } => {
                 *any = true;
-                Turn::Item(at, item)
+                Turn::Item(at)
             }
             Stage::Chunks { size, items } => {
-                items.push(item);
+                items.push(cx.item().whole());
                 match items.len() < *size {
                     true => Turn::Ask(at),
-                    false => Turn::Item(at, list(items.drain(..))),
+                    false => one(cx, at, list(items.drain(..))),
                 }
             }
             Stage::Windows {
@@ -821,6 +838,7 @@ impl Pipeline {
                 items,
                 window,
             } => {
+                let item = cx.item().whole();
                 if window.is_empty() {
                     items.push(item);
                     if items.len() < *size {
@@ -830,19 +848,27 @@ impl Pipeline {
                 } else {
                     window.slide(item);
                 }
-                Turn::Item(at, Value::List(window.clone()))
+                one(cx, at, Value::List(window.clone()))
             }
             Stage::Zip { left } if which == 0 => {
-                *left = item;
+                *left = cx.item().whole();
                 self.input(at, 1)?
             }
-            Stage::Zip { left } => Turn::Item(at, tuple([take(left), item])),
+            Stage::Zip { left } => {
+                let right = cx.item().whole();
+                gives(cx, at, Item::Pair([take(left), right]))
+            }
             _ => return Err(wrong("source over another")),
         })
     }
 
     /// Tells a stage that one of its inputs is over.
-    fn input_ended(&mut self, (at, which): Place, done: bool) -> Result<Turn, Halt> {
+    fn input_ended(
+        &mut self,
+        cx: &mut Cx<'_>,
+        (at, which): Place,
+        done: bool,
+    ) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         Ok(match &mut node.stage {
             Stage::Cycle { source, any } if done && *any => {
@@ -858,11 +884,11 @@ impl Pipeline {
                 if done && !items.is_empty() =>
             {
                 node.finished = true;
-                Turn::Item(at, list(items.drain(..)))
+                one(cx, at, list(items.drain(..)))
             }
             Stage::FlatMap { last, .. } if which == 1 && done && !*last => Turn::Ask(at),
-            Stage::Zip { .. } if which == 1 => Turn::End(at, true),
-            _ => Turn::End(at, done),
+            Stage::Zip { .. } if which == 1 => Turn::End(at),
+            _ => over(at, done),
         })
     }
 
@@ -879,7 +905,7 @@ impl Pipeline {
                 return self.along(cx, at, along);
             }
             // The walk is over.
-            Stage::User { .. } => return Ok(Turn::End(at, decided(&answer)?)),
+            Stage::User { .. } => return Ok(over(at, decided(&answer)?)),
             Stage::ChunkBy {
                 held,
                 run,
@@ -890,7 +916,7 @@ impl Pipeline {
                 let (new, mut walk, answer) = match comparing.take() {
                     Some(half) => (half.0, half.1, Some(answer)),
                     None if run.is_empty() => {
-                        run.push(take(held));
+                        run.push(take(held).whole());
                         *key = answer;
                         return Ok(Turn::Ask(at));
                     }
@@ -899,10 +925,10 @@ impl Pipeline {
                         (answer, walk, None)
                     }
                 };
-                let item = take(held);
+                let item = take(held).whole();
                 return Ok(match walk.step(cx.program, answer)? {
                     Step::Call(func, args) => {
-                        *held = item;
+                        *held = Item::Whole(item);
                         *comparing = Some(Box::new((new, walk)));
                         cx.asks(func.into(), args);
                         Turn::Call(at)
@@ -915,7 +941,7 @@ impl Pipeline {
                         *key = new;
                         let given = list(run.drain(..));
                         run.push(item);
-                        Turn::Item(at, given)
+                        one(cx, at, given)
                     }
                 });
             }
@@ -928,16 +954,16 @@ impl Pipeline {
             Stage::Map(_) => outcome.value,
             Stage::Filter { held, .. } => {
                 let keep = outcome.decision()? == Some(true);
-                keep.then(|| take(held))
+                return Ok(passes(cx, at, held, keep));
             }
             Stage::TakeWhile { held, .. } => {
                 let keep = outcome.decision()?;
                 node.finished |= keep == Some(false);
-                (keep == Some(true)).then(|| take(held))
+                return Ok(passes(cx, at, held, keep == Some(true)));
             }
             Stage::DropWhile { held, passed, .. } => {
                 *passed = outcome.decision()? == Some(false);
-                passed.then(|| take(held))
+                return Ok(passes(cx, at, held, *passed));
             }
             Stage::Scan { state, .. } => {
                 if let Some(next) = &outcome.value {
@@ -964,7 +990,7 @@ impl Pipeline {
             _ => return Err(wrong("answered for nothing")),
         };
         Ok(match item {
-            Some(item) => Turn::Item(at, item),
+            Some(item) => one(cx, at, item),
             None => Turn::Ask(at),
         })
     }
@@ -976,12 +1002,43 @@ enum Settled {
     Turn(Turn),
 }
 
+/// The node is over, at its end or before.
+fn over(at: usize, done: bool) -> Turn {
+    match done {
+        true => Turn::End(at),
+        false => Turn::Stopped(at),
+    }
+}
+
+/// The node gives this element.
+#[inline(always)]
+fn gives(cx: &mut Cx<'_>, at: usize, item: Item) -> Turn {
+    cx.gives(item);
+    Turn::Item(at)
+}
+
+/// The node gives one value.
+#[inline(always)]
+fn one(cx: &mut Cx<'_>, at: usize, item: Value) -> Turn {
+    gives(cx, at, Item::Whole(item))
+}
+
+/// The node gives the element that it holds, or asks for the next when that one
+/// does not pass.
+#[inline(always)]
+fn passes(cx: &mut Cx<'_>, at: usize, held: &mut Item, passes: bool) -> Turn {
+    match passes {
+        true => gives(cx, at, take(held)),
+        false => Turn::Ask(at),
+    }
+}
+
 fn call<const N: usize>(
     cx: &mut Cx<'_>,
     at: usize,
     function: &Value,
-    args: [Value; N],
+    before: [Value; N],
 ) -> Result<Turn, Halt> {
-    cx.asks_of(function, args)?;
+    cx.asks_of(function, before)?;
     Ok(Turn::Call(at))
 }

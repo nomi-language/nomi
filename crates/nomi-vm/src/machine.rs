@@ -9,6 +9,7 @@ use crate::debug::{self, Debug, Thread};
 use crate::frame::{
     clear_at, Activation, Caller, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack,
 };
+use crate::item::Item;
 use crate::link::{Calling, Code, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
 use crate::native::{Answer, Cx, Next};
@@ -111,6 +112,7 @@ impl Run {
                 task: &self.task,
                 own: &mut self.own,
                 call: None,
+                item: Item::default(),
                 spare: Vec::new(),
                 nodes: Vec::new(),
                 text: String::new(),

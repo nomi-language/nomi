@@ -66,6 +66,17 @@ impl Func {
     }
 }
 
+/// A function to make a region of.
+pub struct Taken {
+    /// The block whose last instruction calls it.
+    pub at: BlockId,
+    /// What makes its value.
+    pub value: FuncValue,
+    /// The temporaries of the function that are given the parts of its last
+    /// argument in the place of its parameter ([`Region::pair`]).
+    pub pair: Option<[Temp; 2]>,
+}
+
 /// Where the blocks of each function are.
 #[derive(Default)]
 pub struct Homes(HashMap<FuncId, (FuncId, usize)>);
@@ -105,21 +116,20 @@ impl Image {
         }
     }
 
-    /// Makes regions of the functions that these values run. What makes each
-    /// value is in `home`, a function of this image or one that is to be, and
-    /// what calls it is the last instruction of the block beside it. Answers
-    /// `home` with them, and for each what its temporaries are there.
+    /// Makes regions of these functions. What makes the value of each is in
+    /// `home`, a function of this image or one that is to be. Answers `home`
+    /// with them, and for each what its temporaries are there.
     pub fn inline(
         &mut self,
         mut home: Func,
-        calls: &[(BlockId, FuncValue)],
+        calls: &[Taken],
     ) -> Result<(Func, Vec<Vec<Temp>>), String> {
         let counts = self.counts();
         let whole = |why: crate::DecodeError| why.to_string();
         let (mut types, mut blocks) = (home.types.to_vec(), home.blocks.to_vec());
         let mut regions = home.regions.to_vec();
         let mut named = Vec::new();
-        for (at, value) in calls {
+        for Taken { at, value, pair } in calls {
             let body = Func {
                 defs: List::NIL,
                 ..self[value.body].clone()
@@ -146,13 +156,21 @@ impl Image {
                 let inner = inner.func.0 as usize;
                 self.funcs[inner] = moved(&self.funcs[inner], counts, &places).map_err(whole)?;
             }
-            let params: Vec<Temp> = body.params[..taken].iter().map(|x| x.temp).collect();
+            let mut params: Vec<Temp> = body.params[..taken].iter().map(|x| x.temp).collect();
+            if let Some(pair) = pair {
+                params.pop();
+                for part in pair {
+                    let place = places.temps.get(part.0 as usize);
+                    params.push(Temp(*place.ok_or("a part that is no temporary")?));
+                }
+            }
             regions.push(Region {
                 func: value.body,
                 at: *at,
                 first: BlockId(first),
                 count: body.blocks.len() as u32,
                 params: params.into(),
+                pair: pair.is_some(),
             });
             regions.extend(body.regions.iter().cloned());
             types.extend(body.types.iter().skip(1));
@@ -249,6 +267,11 @@ mod tests {
         }
     }
 
+    fn taken(at: u32, value: FuncValue, pair: Option<[Temp; 2]>) -> Taken {
+        let at = BlockId(at);
+        Taken { at, value, pair }
+    }
+
     /// Function 2 is a region of 1, which captures its own first temporary for
     /// it, and 1 is a region of 0.
     #[test]
@@ -260,7 +283,7 @@ mod tests {
         let outer = vec![copies(&[(3, 1)], jumps(1)), copies(&[], returns(3))];
         let outer = of(&func, 2, 3, outer);
         let (outer, named) = image
-            .inline(outer, &[(BlockId(0), value(2, &[1]))])
+            .inline(outer, &[taken(0, value(2, &[1]), None)])
             .unwrap();
         // The parameter captured is the temporary that it is a copy of.
         assert_eq!(named, [[0, 4, 1, 6].map(Temp)]);
@@ -274,7 +297,9 @@ mod tests {
             2,
             vec![copies(&[(2, 1)], jumps(1)), copies(&[], returns(2))],
         );
-        let (home, _) = image.inline(home, &[(BlockId(0), value(1, &[2]))]).unwrap();
+        let (home, _) = image
+            .inline(home, &[taken(0, value(1, &[2]), None)])
+            .unwrap();
         let places: Vec<(u32, u32, u32, u32, &[Temp])> = home
             .regions
             .iter()
@@ -311,5 +336,22 @@ mod tests {
         let homes = image.homes();
         assert_eq!(homes.of(FuncId(0)), (FuncId(0), None));
         assert_eq!(homes.of(FuncId(2)), (FuncId(0), Some(1)));
+    }
+
+    /// Function 1 reads the first part of its element, and is given it.
+    #[test]
+    fn a_region_is_given_the_parts_of_a_pair() {
+        let mut image = image(0, &["a.home", "a.body"]);
+        let func = image.funcs[0].clone();
+        // (state, element, captured), and a name for the first part.
+        image.funcs[1] = of(&func, 3, 4, vec![copies(&[(4, 4)], returns(4))]);
+        let home = of(&func, 1, 1, vec![copies(&[], returns(1))]);
+        let parts = Some([Temp(4), Temp::NONE]);
+        let (home, _) = image
+            .inline(home, &[taken(0, value(1, &[1]), parts)])
+            .unwrap();
+        let region = &home.regions[0];
+        assert!(region.pair);
+        assert_eq!(region.params[..], [Temp(2), Temp(5), Temp::NONE]);
     }
 }

@@ -2584,6 +2584,106 @@ seen
 |ended: failed false
 |6
 |
+== debugger pairs
+source
+|import std::io
+|
+|fn main()
+|  xs = ["a", "b"]
+|  xs
+|    |> Iter.with_index()
+|    |> Iter.filter(fn (i, _) -> i > 0)
+|    |> Iter.each(fn (i, x) ->
+|      y = x + "!"
+|      io.print("${i}${y}")
+|    end)
+|  {"k" => "v"} |> Iter.each(fn (k, v) ->
+|    line = k + v
+|    io.print(line)
+|  end)
+|end
+|
+script
+|run
+|break 10 14
+|go
+|restart 0
+|over
+|over
+|continue
+|restart 0
+|finish
+|
+seen
+|> break 10 14
+|breakpoint: true 10
+|breakpoint: true 14
+|> go
+|stopped: breakpoint at dbg.nomi:10:7, line true, functions []
+|frame: <lambda> dbg.nomi:10:7
+|  i: Int = (Int) 1, bound at dbg.nomi:8:22
+|  x: String = (String) "b", bound at dbg.nomi:8:25
+|  y: String = (String) "b!", bound at dbg.nomi:9:7
+|frame: Iter.each dbg.nomi:8:17 native
+|frame: main dbg.nomi:8:17
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> restart 0
+|restarted: <lambda>
+|stopped: restart at dbg.nomi:9:7, line false, functions []
+|frame: <lambda> dbg.nomi:9:7
+|  i: Int = (Int) 1, bound at dbg.nomi:8:22
+|  x: String = (String) "b", bound at dbg.nomi:8:25
+|frame: Iter.each dbg.nomi:8:17 native
+|frame: main dbg.nomi:8:17
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> over
+|stopped: breakpoint at dbg.nomi:10:7, line true, functions []
+|frame: <lambda> dbg.nomi:10:7
+|  i: Int = (Int) 1, bound at dbg.nomi:8:22
+|  x: String = (String) "b", bound at dbg.nomi:8:25
+|  y: String = (String) "b!", bound at dbg.nomi:9:7
+|frame: Iter.each dbg.nomi:8:17 native
+|frame: main dbg.nomi:8:17
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> over
+|stopped: step at dbg.nomi:12:3, line false, functions []
+|frame: main dbg.nomi:12:3
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> continue
+|stopped: breakpoint at dbg.nomi:14:5, line true, functions []
+|frame: <lambda> dbg.nomi:14:5
+|  k: String = (String) "k", bound at dbg.nomi:12:33
+|  v: String = (String) "v", bound at dbg.nomi:12:36
+|  line: String = (String) "kv", bound at dbg.nomi:13:5
+|frame: Iter.each dbg.nomi:12:28 native
+|frame: main dbg.nomi:12:28
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> restart 0
+|restarted: <lambda>
+|stopped: restart at dbg.nomi:13:5, line false, functions []
+|frame: <lambda> dbg.nomi:13:5
+|  k: String = (String) "k", bound at dbg.nomi:12:33
+|  v: String = (String) "v", bound at dbg.nomi:12:36
+|frame: Iter.each dbg.nomi:12:28 native
+|frame: main dbg.nomi:12:28
+|  xs: List<String> = (List) ["a", "b"], bound at dbg.nomi:4:3
+|    [0] = (String) "a", 0 parts
+|    [1] = (String) "b", 0 parts
+|> finish
+|ended: failed false
+|1b!
+|kv
+|
 == debugger past-the-library
 source
 |import std::io

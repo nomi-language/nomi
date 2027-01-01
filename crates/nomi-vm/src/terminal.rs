@@ -3,9 +3,10 @@
 use std::mem::take;
 
 use nomi_image::IterOp;
-use nomi_rt::{hash_key, Find, Halt, List, Map, Record, RecordKind, Step, Str, Value};
+use nomi_rt::{hash_key, Find, Halt, List, Map, Step, Str, Value};
 
 use crate::control::Outcome;
+use crate::item::Item;
 use crate::native::Cx;
 use crate::sort::{Order, Sorting};
 use crate::subtests::Table;
@@ -36,10 +37,10 @@ pub(crate) enum Terminal {
     },
     Count(i64),
     Empty,
-    First(Option<Value>),
-    Last(Option<Value>),
+    First(Option<Item>),
+    Last(Option<Item>),
     /// The element after so many others.
-    Get(i64, Option<Value>),
+    Get(i64, Option<Item>),
     Each(Value),
     EachWhile(Value),
     /// `any_match?` and `all_match?`.
@@ -51,12 +52,12 @@ pub(crate) enum Terminal {
     },
     Find {
         function: Value,
-        held: Value,
+        held: Item,
         found: bool,
     },
     Partition {
         function: Value,
-        held: Value,
+        held: Item,
         parts: [Vec<Value>; 2],
     },
     Reduce {
@@ -122,28 +123,13 @@ enum Makes {
     /// the place of its group until the end.
     Groups {
         function: Value,
-        held: Value,
+        held: Item,
         groups: Vec<Vec<Value>>,
     },
 }
 
 fn list(items: Vec<Value>) -> Value {
     Value::List(List::onto(items, List::EMPTY))
-}
-
-/// The two parts of a pair, moved out of one that nothing else holds.
-fn pair(mut value: Value) -> Result<[Value; 2], Halt> {
-    let record = value.as_record();
-    let record = record.filter(|r| r.desc().kind == RecordKind::Tuple);
-    if record.is_none_or(|r| r.fields().len() != 2) {
-        return Err(Halt::malformed(format!("{value:?} where a pair belongs")));
-    }
-    let first = Record::take(&mut value, 0);
-    let first = first.or_else(|| value.as_record()?.fields().first().cloned());
-    match (first, Record::into_field(value, 1)) {
-        (Some(first), Some(second)) => Ok([first, second]),
-        _ => Err(Halt::malformed("a pair without its parts")),
-    }
 }
 
 /// Whether a sort's Direction, when it has one, is Descending.
@@ -167,7 +153,7 @@ impl Terminal {
             }))
         };
         let collect = |into| Terminal::Collect(Vec::new(), into);
-        let unit = Value::default;
+        let none = Item::default;
         let given = operands.len();
         let kept = |state: &mut Value| State {
             value: take(state),
@@ -208,12 +194,12 @@ impl Terminal {
             },
             (IterOp::Find, [function]) => Terminal::Find {
                 function: take(function),
-                held: unit(),
+                held: none(),
                 found: false,
             },
             (IterOp::Partition, [function]) => Terminal::Partition {
                 function: take(function),
-                held: unit(),
+                held: none(),
                 parts: [Vec::new(), Vec::new()],
             },
             (IterOp::Reduce, [state, function]) => Terminal::Reduce {
@@ -229,7 +215,7 @@ impl Terminal {
             (IterOp::ToMap, []) => keyed(Makes::Map),
             (IterOp::GroupBy, [function]) => keyed(Makes::Groups {
                 function: take(function),
-                held: unit(),
+                held: none(),
                 groups: Vec::new(),
             }),
             _ => {
@@ -244,11 +230,12 @@ impl Terminal {
         matches!(self, Terminal::Get(at, _) if *at < 0)
     }
 
-    /// Takes one element.
-    pub(crate) fn item(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
+    /// Takes the element that the run gave.
+    pub(crate) fn item(&mut self, cx: &mut Cx<'_>) -> Result<Took, Halt> {
         match self {
-            Terminal::Collect(items, _) => items.push(item),
+            Terminal::Collect(items, _) => items.push(cx.item().whole()),
             Terminal::Join { separator, text } => {
+                let item = cx.item().whole();
                 let item = piece(&item)?;
                 match text {
                     Some(text) => {
@@ -258,31 +245,43 @@ impl Terminal {
                     None => text.insert(take(&mut cx.text)).push_str(item),
                 }
             }
-            Terminal::Count(n) => *n += 1,
-            Terminal::Last(last) => *last = Some(item),
-            Terminal::Empty => return Ok(Took::Enough),
+            Terminal::Count(n) => {
+                cx.item();
+                *n += 1;
+            }
+            Terminal::Last(last) => *last = Some(cx.item()),
+            Terminal::Empty => {
+                cx.item();
+                return Ok(Took::Enough);
+            }
             Terminal::First(first) => {
-                *first = Some(item);
+                *first = Some(cx.item());
                 return Ok(Took::Enough);
             }
             Terminal::Get(0, found) => {
-                *found = Some(item);
+                *found = Some(cx.item());
                 return Ok(Took::Enough);
             }
-            Terminal::Get(left, _) => *left -= 1,
+            Terminal::Get(left, _) => {
+                cx.item();
+                *left -= 1;
+            }
             Terminal::Each(function)
             | Terminal::EachWhile(function)
-            | Terminal::Test { function, .. } => return call(cx, function, [item]),
+            | Terminal::Test { function, .. } => return call(cx, function, []),
             Terminal::Find { function, held, .. } | Terminal::Partition { function, held, .. } => {
-                *held = item.clone();
-                return call(cx, function, [item]);
+                cx.asks_about(function, held)?;
+                return Ok(Took::Call);
             }
             Terminal::Reduce { function, state }
             | Terminal::MapReduce {
                 function, state, ..
-            } => return call(cx, function, [state.give(), item]),
-            Terminal::Keyed(keyed) => return keyed.item(cx, item),
-            Terminal::Table(table) => return table.item(cx, item),
+            } => return call(cx, function, [state.give()]),
+            Terminal::Keyed(keyed) => return keyed.item(cx),
+            Terminal::Table(table) => {
+                let item = cx.item().whole();
+                return table.item(cx, item);
+            }
         }
         Ok(Took::More)
     }
@@ -315,8 +314,8 @@ impl Terminal {
             Terminal::Partition { held, parts, .. } => {
                 let [yes, no] = parts;
                 match outcome.decision()? {
-                    Some(true) => yes.push(take(held)),
-                    _ => no.push(take(held)),
+                    Some(true) => yes.push(take(held).whole()),
+                    _ => no.push(take(held).whole()),
                 }
             }
             Terminal::Reduce { state, .. } => match outcome.value {
@@ -325,7 +324,7 @@ impl Terminal {
             },
             Terminal::MapReduce { state, outs, .. } => match outcome.value {
                 Some(both) => {
-                    let [next, out] = pair(both)?;
+                    let [next, out] = Item::Whole(both).parts()?;
                     state.value = next;
                     outs.push(out);
                 }
@@ -363,7 +362,7 @@ impl Terminal {
             Terminal::Count(n) => Value::Int(n.into()),
             Terminal::Empty | Terminal::EachWhile(_) => Value::Bool(end == Some(true)),
             Terminal::First(found) | Terminal::Last(found) | Terminal::Get(_, found) => {
-                prelude.option(found)
+                prelude.option(found.map(Item::whole))
             }
             Terminal::Each(_) => Value::Unit,
             Terminal::Test {
@@ -378,7 +377,7 @@ impl Terminal {
                 (None, Some(end)) if !signals => end == all,
                 (None, _) => all,
             }),
-            Terminal::Find { held, found, .. } => prelude.option(found.then_some(held)),
+            Terminal::Find { held, found, .. } => prelude.option(found.then(|| held.whole())),
             Terminal::Partition { parts, .. } => nomi_rt::tuple(parts.map(list)),
             Terminal::Reduce { state, .. } => state.value,
             Terminal::MapReduce { state, outs, .. } => nomi_rt::tuple([state.value, list(outs)]),
@@ -400,13 +399,13 @@ impl Terminal {
 }
 
 impl Keyed {
-    fn item(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
+    fn item(&mut self, cx: &mut Cx<'_>) -> Result<Took, Halt> {
         let [key, value] = match &mut self.makes {
-            Makes::Set => [item, Value::Bool(true)],
-            Makes::Map => pair(item)?,
+            Makes::Set => [cx.item().whole(), Value::Bool(true)],
+            Makes::Map => cx.item().parts()?,
             Makes::Groups { function, held, .. } => {
-                *held = item.clone();
-                return call(cx, function, [item]);
+                cx.asks_about(function, held)?;
+                return Ok(Took::Call);
             }
         };
         self.put(cx, key, value)
@@ -444,7 +443,7 @@ impl Keyed {
                 groups.push(Vec::new());
             }
             if let Some(group) = groups.get_mut(group) {
-                group.push(take(held));
+                group.push(take(held).whole());
             }
             value = Value::Unit;
         }
@@ -453,8 +452,12 @@ impl Keyed {
     }
 }
 
-fn call<const N: usize>(cx: &mut Cx<'_>, function: &Value, args: [Value; N]) -> Result<Took, Halt> {
-    cx.asks_of(function, args)?;
+fn call<const N: usize>(
+    cx: &mut Cx<'_>,
+    function: &Value,
+    before: [Value; N],
+) -> Result<Took, Halt> {
+    cx.asks_of(function, before)?;
     Ok(Took::Call)
 }
 

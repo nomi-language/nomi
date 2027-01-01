@@ -353,8 +353,8 @@ const KEPT: usize = 100;
 
 /// Has each step that takes a value the debugger shows, or a part of one, come
 /// after one that keeps the value in a cell of its own. It shows names,
-/// parameters and the stages of pipelines. `seen` holds the operand that reads
-/// each temporary.
+/// parameters and the stages of pipelines, and gives a region that starts again
+/// its arguments. `seen` holds the operand that reads each temporary.
 pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Temp>) {
     let unkept = seen.into_iter().map(|operand| Read {
         operand,
@@ -370,7 +370,9 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
         code.cells - 1
     };
     let named = func.vars.iter().map(|var| var.temp);
+    let parts = func.regions.iter().flat_map(|region| region.params.iter());
     let given = func.params.iter().map(|param| param.temp);
+    let given = given.chain(parts.copied().filter(|temp| *temp != Temp::NONE));
     let stages = func.pipes.iter().flat_map(|pipe| pipe.stages.iter());
     let stages: Vec<Temp> = stages.map(|stage| stage.temp).collect();
     let mut tapped = HashSet::new();

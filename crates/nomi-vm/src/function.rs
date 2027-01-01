@@ -33,7 +33,8 @@ pub(crate) fn value(
 }
 
 /// The lambda `body` as a value, which the function that makes it has as its
-/// region `at`. Its captures are where the region reads them.
+/// region `at`. Its captures are where the region reads them. Of a pair that it
+/// takes apart `arity` counts each part.
 pub(crate) fn region(body: FuncId, at: usize, arity: usize) -> Value {
     Value::Function(Shared::new(Function {
         body: Body::Region {

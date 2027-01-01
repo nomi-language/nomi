@@ -11,6 +11,7 @@ use nomi_rt::{Halt, Step, Value};
 
 use crate::assertion::Verdict;
 use crate::frame::Temps;
+use crate::function;
 use crate::iter;
 use crate::native::{Answer, Cx};
 use crate::render::Rows;
@@ -81,7 +82,7 @@ impl Table {
         match &self.name {
             Some(name) => {
                 self.doing = Doing::Naming(item.clone());
-                cx.asks_of(name, [item])?;
+                cx.asks(function::runs(name)?.into(), vec![item]);
                 Ok(Took::Call)
             }
             None => self.start(cx, item),

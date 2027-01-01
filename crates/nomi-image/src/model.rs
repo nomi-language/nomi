@@ -505,8 +505,12 @@ record! {
         first: BlockId,
         /// How many blocks it has, those of the regions inside it counted.
         count: u32,
-        /// The temporaries that its arguments go to.
+        /// The temporaries that its arguments go to. One that is none takes a
+        /// value that the body does not read.
         params: List<Temp>,
+        /// Its last argument is a tuple of two, and the last two of `params`
+        /// are for its parts. The body reads nothing else of it.
+        pair: bool,
     }
 }
 

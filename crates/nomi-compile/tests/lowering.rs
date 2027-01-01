@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use nomi_build::program::Missing;
 use nomi_check::arena::FileId;
 use nomi_compile::{Compiled, Refused, Setting};
-use nomi_image::FuncId;
+use nomi_image::{FuncId, Temp};
 use nomi_vm::{run_on, run_tests, Clock, Host, Program, Stopper, TestFile, Unit};
 
 /// More functions than any of these programs has with what it calls of std.
@@ -1224,6 +1224,104 @@ fn a_lambda_in_the_call_of_an_iter_function_is_a_region() {
             "    io.print(Iter.to_list(Iter.reduce(1..=2, Iter.map(xs, fn x -> x * 2), fn ys, _ -> ys)))",
             (1, 1),
             "[2, 4, 6]\n",
+        ),
+    ];
+    for (body, want, prints) in cases {
+        assert_eq!(program(body), (want, prints.to_string()), "{body}");
+    }
+}
+
+/// For each lambda of the program that is a region, which parts of its last
+/// argument it is given, or nothing when it is given the whole.
+fn taken_apart(made: &Compiled) -> Vec<Option<[bool; 2]>> {
+    let image = &made.image;
+    let own = image.funcs.iter().filter(|x| !x.pos.stdlib);
+    let regions = own.flat_map(|x| x.regions.iter());
+    let parts = regions.map(|region| match &region.params[..] {
+        [.., first, second] if region.pair => Some([first, second].map(|x| *x != Temp::NONE)),
+        _ => None,
+    });
+    parts.collect()
+}
+
+/// A lambda whose parameter is a pattern of a pair, and which so reads nothing
+/// but its parts, is given them. The tuple is there for any other.
+#[test]
+fn a_region_that_takes_a_pair_apart_is_given_its_parts() {
+    let program = |body: &str| {
+        let text = format!(
+            "import std::io\n\nfn main()\n    xs = [\"a\", \"b\", \"c\"]\n    {body}\nend\n"
+        );
+        let made = compiled(&text);
+        let found = taken_apart(&made);
+        (found, printed(made))
+    };
+    let (both, whole) = (Some([true, true]), None);
+    let cases = [
+        (
+            "xs |> Iter.with_index() |> Iter.each(fn (i, x) -> io.print(\"${i}${x}\"))",
+            vec![both],
+            "0a\n1b\n2c\n",
+        ),
+        (
+            "io.print(xs |> Iter.zip(1..=3) |> Iter.reduce(0, fn sum, (_, n) -> sum + n))",
+            vec![Some([false, true])],
+            "6\n",
+        ),
+        (
+            "io.print(xs |> Iter.with_index() |> Iter.map(fn (_, _) -> 1) |> Iter.to_list())",
+            vec![Some([false, false])],
+            "[1, 1, 1]\n",
+        ),
+        (
+            "{\"k\" => xs} |> Iter.each(fn (k, v) -> io.print(\"${k}${Iter.count(v)}\"))",
+            vec![both],
+            "k3\n",
+        ),
+        // Each stage is given the parts, and what passes is a tuple at the end.
+        (
+            "io.print(xs |> Iter.with_index() |> Iter.filter(fn (i, _) -> i != 1) |> Iter.to_list())",
+            vec![Some([true, false])],
+            "[(0, a), (2, c)]\n",
+        ),
+        // The tuple is a lambda's own, and comes apart where it is given.
+        (
+            "io.print(xs |> Iter.map(fn x -> (x, x)) |> Iter.map(fn (x, y) -> x + y) |> Iter.to_list())",
+            vec![both, whole],
+            "[aa, bb, cc]\n",
+        ),
+        // Of two tuples only the last comes apart.
+        (
+            "io.print(xs |> Iter.with_index() |> Iter.sort_with(fn (i, _), (j, _) -> Int.compare(j, i)) |> Iter.first())",
+            vec![Some([true, false])],
+            "Some((2, c))\n",
+        ),
+        // One inside the other: the outer is taken apart.
+        (
+            "io.print(xs |> Iter.zip(1..=3) |> Iter.with_index() |> Iter.map(fn (i, (x, n)) -> \"${i}${x}${n}\") |> Iter.to_list())",
+            vec![both],
+            "[0a1, 1b2, 2c3]\n",
+        ),
+        (
+            "io.print(xs |> Iter.with_index() |> Iter.map(fn pair -> pair) |> Iter.last())",
+            vec![whole],
+            "Some((2, c))\n",
+        ),
+        (
+            "io.print(xs |> Iter.with_index() |> Iter.filter(fn pair -> pair.first > 0) |> Iter.to_list())",
+            vec![whole],
+            "[(1, b), (2, c)]\n",
+        ),
+        (
+            "io.print(xs |> Iter.map(fn x -> (x, 1, 2)) |> Iter.map(fn (_, n, m) -> n + m) |> Iter.to_list())",
+            vec![whole, whole],
+            "[3, 3, 3]\n",
+        ),
+        // A lambda that names the tuple is given it.
+        (
+            "last = xs |> Iter.with_index() |> Iter.reduce((0, \"\"), fn _, next -> next)\n    io.print(last)",
+            vec![whole],
+            "(2, c)\n",
         ),
     ];
     for (body, want, prints) in cases {

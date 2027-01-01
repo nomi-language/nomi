@@ -213,7 +213,14 @@
 //!
 //! It goes by the instructions. A function value qualifies when one
 //! instruction makes it, one reads it, and it has no name. Its body can have
-//! regions itself. These stay functions, and are called:
+//! regions itself.
+//!
+//! When its last parameter is a tuple of two and its instructions read only the
+//! tuple's parts, as those of `fn (i, x) -> ...` do, it is given the parts in
+//! the place of the tuple ([`nomi_image::Region::pair`]). A lambda that names
+//! the tuple reads it whole, since a debugger shows the name.
+//!
+//! These stay functions, and are called:
 //!
 //! - One that has a name, or is part of a sequence that has one. A debugger can
 //!   hand it to an expression, which runs it outside its function.

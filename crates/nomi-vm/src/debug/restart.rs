@@ -82,7 +82,9 @@ fn params(program: &Program, at: &Activation) -> Vec<Temp> {
 
 fn writes_one(func: &Func, params: &[Temp]) -> bool {
     let written = func.blocks.iter().flat_map(|block| block.instrs.iter());
-    written.map(destination).any(|temp| params.contains(&temp))
+    written
+        .map(destination)
+        .any(|temp| temp != Temp::NONE && params.contains(&temp))
 }
 
 /// Drops the `above` innermost calls of a run, and has the next one start

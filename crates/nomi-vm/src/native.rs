@@ -22,7 +22,7 @@ use nomi_rt::{Fault, Halt, Handle, Shared, Step, Value};
 
 use crate::capture::Capture;
 use crate::frame::Paused;
-use crate::function;
+use crate::item::Item;
 use crate::pipeline::Node;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
@@ -83,6 +83,8 @@ pub(crate) struct Cx<'a> {
     /// The call that a stage or a terminal asked for with [`Cx::asks`], until
     /// the operation it is part of passes it on.
     pub(crate) call: Option<(Callee, Vec<Value>)>,
+    /// The element that a stage gave ([`Cx::gives`]).
+    pub(crate) item: Item,
     /// An empty list, whose memory the next call's arguments take.
     pub(crate) spare: Vec<Value>,
     /// The same for the nodes of the next run of a sequence.
@@ -275,19 +277,6 @@ impl Cx<'_> {
         // Rust would call a function to free it.
         debug_assert!(none.is_none());
         std::mem::forget(none);
-    }
-
-    /// The same, for a function value.
-    #[inline]
-    pub(crate) fn asks_of<const N: usize>(
-        &mut self,
-        function: &Value,
-        args: [Value; N],
-    ) -> Result<(), Halt> {
-        let runs = function::runs(function)?;
-        let args = self.args(args);
-        self.asks(runs.into(), args);
-        Ok(())
     }
 
     /// The call that was asked for.

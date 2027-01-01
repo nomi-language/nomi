@@ -55,6 +55,10 @@
 //! the `Iter` instruction is given is made as any other function's is, and what
 //! calls it runs the region.
 //!
+//! A region that reads only the parts of its last argument, a tuple of two, is
+//! given the parts ([`Region::pair`]). The parameter of the lambda that is the
+//! tuple is then written by nothing and read by nothing.
+//!
 //! The instruction that calls a region is the last of its block. Control goes
 //! from there to any of the block's regions or past the block, and it goes to
 //! the same places from the end of each region: [`Func::after`]. A `Return` or
@@ -91,6 +95,6 @@ pub use code::code_of;
 pub use extend::Instead;
 pub use image::*;
 pub use model::*;
-pub use region::{after, temps, Homes};
+pub use region::{after, temps, Homes, Taken};
 pub use search::{first_writers, written};
 pub use wire::{DecodeError, List};
