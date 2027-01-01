@@ -274,19 +274,29 @@ pub(crate) fn local_time() -> Offset {
 }
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is
-/// set to. A page tells the module its zone as `TZ`.
-fn local_zone() -> Result<Result<String, String>, Halt> {
+/// set to. It is the one that `TZ` names, as which a page tells the module its
+/// zone, and else the one of the system.
+fn local_zone() -> Place {
     match std::env::var("TZ") {
         Ok(tz) => zone_of(&tz, read_link),
-        Err(std::env::VarError::NotPresent) if cfg!(unix) => {
-            zone_file("/etc/localtime", true, read_link)
-        }
-        Err(std::env::VarError::NotPresent) => {
-            let what = "the zone the machine is set to on this operating system";
-            Err(Halt::unsupported(what))
-        }
+        Err(std::env::VarError::NotPresent) => zone_of_system(os()),
         Err(_) => Err(Halt::unsupported("a variable that is not UTF-8")),
     }
+}
+
+/// The zone that the system `os` has for the machine. Windows names it in words
+/// of its own, which are not read.
+fn zone_of_system(os: &str) -> Place {
+    if os == "windows" {
+        let why =
+            "the zone that Windows is set to is not read yet: set TZ to a zone in the database";
+        return Ok(Err(why.to_owned()));
+    }
+    if cfg!(unix) {
+        return zone_file("/etc/localtime", true, read_link);
+    }
+    let what = "the zone the machine is set to on this operating system";
+    Err(Halt::unsupported(what))
 }
 
 fn read_link(at: &str) -> Result<Result<String, std::io::Error>, Halt> {
@@ -580,6 +590,15 @@ mod tests {
         );
         let missing = zone_file("/etc/none", true, links);
         assert_eq!(missing.ok(), Some(ok("UTC")));
+    }
+
+    /// A program is told that it is not known, and goes on.
+    #[test]
+    fn the_zone_of_windows_is_an_error_that_names_tz() {
+        let why =
+            "the zone that Windows is set to is not read yet: set TZ to a zone in the database";
+        let said = zone_of_system("windows");
+        assert_eq!(said.ok(), Some(Err(why.to_owned())));
     }
 
     /// The directories of a user's caches and data.
