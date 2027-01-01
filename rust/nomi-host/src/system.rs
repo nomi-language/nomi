@@ -197,30 +197,6 @@ fn user() -> Told<Vec<String>> {
     })
 }
 
-/// The user of Windows that `whoami` says in a line of CSV: a name after its
-/// domain, and its security identifier. It has the name in small letters, and
-/// one that is not ASCII in the code page of the console. `named` is what the
-/// environment calls the user, and is the name when that is no other user's.
-#[cfg(any(windows, test))]
-fn account(said: &[u8], named: Option<String>) -> Told<Vec<String>> {
-    let line = said.trim_ascii();
-    let line = line.strip_prefix(b"\"").unwrap_or(line);
-    let line = line.strip_suffix(b"\"").unwrap_or(line);
-    let at = line.windows(3).rposition(|x| x == b"\",\"");
-    let parts = at.map(|at| (&line[..at], String::from_utf8_lossy(&line[at + 3..])));
-    let Some((name, id)) = parts.filter(|(_, id)| id.starts_with("S-")) else {
-        let said = quote(said);
-        return Ok(Err(format!("user: whoami said {said}")));
-    };
-    let name = match (std::str::from_utf8(name), named) {
-        (Ok(name), Some(named)) if name.eq_ignore_ascii_case(&named) => named,
-        (Ok(name), _) if name.is_ascii() => name.to_owned(),
-        (_, Some(named)) => named,
-        _ => return Err(Halt::unsupported("a user's name that is not UTF-8")),
-    };
-    Ok(Ok(vec![name, id.into_owned()]))
-}
-
 #[cfg(windows)]
 pub(crate) use windows::os_error;
 #[cfg(windows)]
@@ -474,34 +450,6 @@ mod tests {
         assert_eq!(user, [id(&["-un"][..]).trim_end(), id(&["-u"]).trim_end()]);
     }
 
-    /// What `whoami /user /fo csv /nh` says, with the name that the environment
-    /// has.
-    #[test]
-    fn the_user_of_windows_is_the_one_that_whoami_prints() {
-        const ID: &str = "S-1-5-21-1-2-3-1001";
-        let of = |name: &[u8], named: Option<&str>| {
-            let said = [b"\"", name, b"\",\"", ID.as_bytes(), b"\"\r\n"].concat();
-            let user = account(&said, named.map(str::to_owned));
-            user.ok().map(|user| user.unwrap().join(" "))
-        };
-        let is = |name: &str| Some(format!("{name} {ID}"));
-        assert_eq!(of(br"desk\ann", Some(r"DESK\Ann")), is(r"DESK\Ann"));
-        assert_eq!(of(br"desk\ann", None), is(r"desk\ann"));
-        // The variables of who started it as another user.
-        let service = of(br"nt authority\system", Some(r"DESK\Ann"));
-        assert_eq!(service, is(r"nt authority\system"));
-        assert_eq!(
-            of(b"desk\\zo\x89", Some("DESK\\Zo\u{eb}")),
-            is("DESK\\Zo\u{eb}")
-        );
-        assert_eq!(of(b"desk\\zo\x89", None), None);
-        let refused = account(b"ERROR: no", None).ok();
-        assert_eq!(
-            refused,
-            Some(Err("user: whoami said \"ERROR: no\"".to_owned()))
-        );
-    }
-
     #[cfg(windows)]
     #[test]
     fn windows_says_what_the_machine_and_the_user_are() {
@@ -518,6 +466,14 @@ mod tests {
             user[0].contains('\\') && user[1].starts_with("S-1-"),
             "{user:?}"
         );
+        // It has the name in small letters. Git has another program of the name.
+        let root = std::env::var("SystemRoot").unwrap();
+        let whoami = std::process::Command::new(format!(r"{root}\System32\whoami.exe"))
+            .args(["/user", "/fo", "csv", "/nh"])
+            .output();
+        let whoami = String::from_utf8(whoami.unwrap().stdout).unwrap();
+        let line = format!("\"{}\",\"{}\"", user[0].to_lowercase(), user[1]);
+        assert_eq!(whoami.trim(), line);
         for dir in [
             "home_dir",
             "cache_dir",
