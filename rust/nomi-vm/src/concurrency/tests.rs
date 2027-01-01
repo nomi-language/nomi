@@ -489,6 +489,37 @@ fn a_binding_that_one_task_computes_is_awaited_by_another() {
 }
 
 #[test]
+fn a_cancel_ends_the_wait_for_a_binding_that_another_task_computes() {
+    let mut tasks = Tasks::new();
+    let [value, make] = ["value", "make"].map(|n| tasks.b.symbol(n));
+    let make = tasks.b.func(make, 0, false, |f| {
+        say(f, "computing");
+        sleep(f, 10);
+        say(f, "computed");
+        let n = f.int(21);
+        f.ret(n);
+    });
+    tasks.b.once(value, make);
+    let reads = |f: &mut Body<'_>| {
+        let value = f.once(value);
+        say(f, "read");
+        f.ret(value);
+    };
+    let program = tasks.body(reads).body(reads).main(|f, _, tasks| {
+        sleep(f, 1);
+        f.intrinsic("Task.cancel", &[tasks[1]]);
+        let ended = f.intrinsic("Task.outcome", &[tasks[1]]);
+        f.show_debug(ended);
+        let kept = [f.intrinsic("Task.await", &[tasks[0]]), f.once(value)];
+        for value in kept {
+            f.show(value);
+        }
+    });
+    let out = "computing\nCanceled\ncomputed\nread\n21\n21\nafter\n";
+    assert_eq!(printed(&program), out);
+}
+
+#[test]
 fn a_binding_whose_own_task_reads_it_is_a_cycle() {
     let mut b = Build::new();
     let [value, make, reads, main] = ["value", "make", "reads", "main"].map(|n| b.symbol(n));
@@ -541,10 +572,9 @@ fn tasks_that_wait_for_each_other_are_reported() {
         .main(|f, _, tasks| {
             f.intrinsic("Task.await", &[tasks[0]]);
         });
-    // The first report ends the block, whose end then waits for good too.
-    // Nothing places a fault that a block's end adds to one that is leaving.
-    let report = "every task is waiting, so none can run again:\n  \
-                  main waits for the tasks of its concurrent block to end at :1\n  \
+    // The report ends the block, which cancels the two.
+    let report = "line 4: every task is waiting, so none can run again:\n  \
+                  main waits for a task to end at :4\n  \
                   the task spawned at :2 waits for a once value another task is computing at :3\n  \
                   the task spawned at :3 waits for a once value another task is computing at :5\n";
     assert_eq!(failed(&program), ["", report]);

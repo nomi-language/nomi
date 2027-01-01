@@ -1755,7 +1755,9 @@ another platform than the target is refused.
 `--target wasip1/wasm` writes `<name>.wasm`, with the program inside the
 module. It needs no file access to start: `wasmtime run hello.wasm` runs it,
 and so does a browser's WASI shim with no file system. Its memory is 1 GiB at
-most, the program included. A program that uses `std::compiler` is refused. A
+most, the program included. Node 22 on Linux can crash in its own WASI on a
+module of this size; `node --no-turbo-fast-api-calls` runs it. A program that
+uses `std::compiler` is refused. A
 program with an `export fn` is written as a WASI reactor instead
 ([Embedding](#from-a-wasi-host)). For a browser, `--web` writes a folder with
 the module and what runs it ([A program in the

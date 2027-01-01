@@ -182,10 +182,11 @@
 //! fails with the first failure that nothing read. The program's scope is
 //! drained after `main` and before what the boot deferred (`schedule.rs`).
 //!
-//! A cancel marks a token and those under it, and ends their waits. A task
-//! looks at its token when it calls a function, jumps back or has walked many
-//! elements without a call, and leaves its frames with `Halt::Canceled`,
-//! which runs what they deferred. A deferred call is shielded from the cancel
+//! A cancel marks a token and those under it, and ends their waits. A task that
+//! waits for a binding that another computes leaves so too, and the other goes
+//! on. A task looks at its token when it calls a function, jumps back or has
+//! walked many elements without a call, and leaves its frames with
+//! `Halt::Canceled`, which runs what they deferred. A deferred call is shielded from the cancel
 //! and runs whole, whether it came before the call started or while it runs, and
 //! however the block ended. The task looks at its token again when the last of a
 //! block's deferred calls is over. The end of a `concurrent` block has no
@@ -208,6 +209,8 @@
 //! actor's. A caller that leaves cancels that token alone: the function stops
 //! and runs what it deferred, and the actor goes on with the state it had. A
 //! cancel of the actor itself is no answer to the call, and leaves through it.
+//! Any other cancel that ends the function is of a task that it awaited. None of
+//! its own is there to end, so its caller is told that it trapped.
 //!
 //! # Deadlock
 //!
