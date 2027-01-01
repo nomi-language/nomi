@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_lsp::library::Library;
+use nomi_project::files::slashed;
 use serde_json::{json, Value};
 
 use crate::client::{Answer, Client, Next, Request, Requests};
@@ -134,7 +135,7 @@ impl Server {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             let title = format!("nomi: {name}");
             let dir = path.parent().unwrap_or(Path::new(""));
-            let dir = dir.display().to_string();
+            let dir = slashed(dir);
             match terminal::open(&self.client, &mut self.requests, kind, &title, &dir) {
                 Ok(terminal) => return Streams::Terminal(terminal),
                 Err(why) => format!("Could not open a terminal ({why})"),

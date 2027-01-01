@@ -12,10 +12,11 @@ use std::path::Path;
 
 use nomi_cache::hex;
 use nomi_crypto::compress::{Decoder, Format, Step};
+use nomi_text::path::has_drive;
 use nomi_text::quote::quote;
 
 use crate::cache::Entry;
-use crate::paths::clean;
+use crate::paths::{clean, slashed};
 
 /// The most octets that the files of an archive may have.
 const MOST: u64 = 4 << 30;
@@ -94,14 +95,17 @@ impl Archive {
             if rest.is_empty() {
                 continue;
             }
-            let leaves = rest.starts_with('/') || rest == ".." || rest.starts_with("../");
+            // `C:a` is no name below a directory to Windows.
+            let is_of_drive = cfg!(windows) && has_drive(rest);
+            let is_above = rest == ".." || rest.starts_with("../");
+            let leaves = rest.starts_with('/') || is_above || is_of_drive;
             if leaves || clean(rest) != rest || rest.contains(['\\', '\0', '\n']) {
                 return Err(format!(
                     "the archive holds {whole}, a path that escapes its directory"
                 ));
             }
             let path = into.join(rest);
-            let failed = |why| format!("write {}: {why}", path.display());
+            let failed = |why| format!("write {}: {why}", slashed(&path));
             let sum = match header.kind {
                 b'5' => {
                     fs::create_dir_all(&path).map_err(failed)?;

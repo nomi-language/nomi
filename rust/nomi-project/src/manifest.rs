@@ -5,6 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use nomi_locale::Data;
+use nomi_text::path::has_drive;
 use nomi_text::quote::quote;
 
 use crate::paths::{self, clean};
@@ -226,7 +227,10 @@ fn read(path: &Path, settings: &Settings) -> Result<Option<String>, Problem> {
     match settings.text(path) {
         Ok(text) => Ok(Some(text)),
         Err(why) if why.kind() == ErrorKind::NotFound => Ok(None),
-        Err(why) => Err(Problem::Other(format!("read {}: {why}", path.display()))),
+        Err(why) => Err(Problem::Other(format!(
+            "read {}: {why}",
+            paths::slashed(path)
+        ))),
     }
 }
 
@@ -520,8 +524,11 @@ impl Languages<'_> {
         }
         if let Some(written) = self.doc.text(&["i18n", "catalogs"]) {
             let dir = clean(&written);
-            let drive = matches!(dir.as_bytes(), [x, b':', ..] if x.is_ascii_alphabetic());
-            if drive || dir.starts_with('/') || dir == "." || dir == ".." || dir.starts_with("../")
+            if has_drive(&dir)
+                || dir.starts_with('/')
+                || dir == "."
+                || dir == ".."
+                || dir.starts_with("../")
             {
                 let written = quote(written.as_bytes());
                 let why = format!("catalogs {written} is not a directory under the package root");

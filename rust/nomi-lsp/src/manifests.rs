@@ -13,6 +13,7 @@ use nomi_compile::command::effects::reach;
 use nomi_compile::effects::fix_of;
 use nomi_complete::ManifestPlace;
 use nomi_effects::{nothing_has, Reach};
+use nomi_project::files::slashed;
 use nomi_project::{lines, workspace, Manifest, Problem, Project, Settings, Workspace};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
@@ -174,17 +175,17 @@ fn of_package(document: &Document, pos: Pos, place: &ManifestPlace, settings: &S
     let file = workspace::FILE;
     let markdown = match Workspace::of(root, settings) {
         Ok(Some(x)) => {
-            let root = x.root.display();
+            let root = slashed(&x.root);
             format!("A member of the workspace at `{root}` ({file}), whose nomi.lock locks every member's packages.")
         }
         Ok(None) => {
-            let root = Workspace::excluding(root)?.display();
+            let root = slashed(Workspace::excluding(root)?);
             format!("Excluded from the workspace at `{root}` ({file}): it keeps a nomi.lock of its own.")
         }
         Err(Problem::Unlisted {
             workspace, entry, ..
         }) => {
-            let root = workspace.parent()?.display();
+            let root = slashed(workspace.parent()?);
             format!("Under the workspace at `{root}`, whose members do not list it: add `{entry}` to its members, or to its exclude.")
         }
         Err(_) => return None,

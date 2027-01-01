@@ -365,7 +365,7 @@ mod compiled {
             let Err(Error::Compile(why)) = compile_texts(&[("app.nomi", text)]) else {
                 panic!("it compiled {text}");
             };
-            assert!(why.contains(want) && !why.contains("<texts>"), "{why}");
+            assert!(why.contains(want) && !why.contains("(nomi texts)"), "{why}");
         }
     }
 }

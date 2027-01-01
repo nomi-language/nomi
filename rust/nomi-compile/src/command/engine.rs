@@ -32,6 +32,7 @@ use std::path::{Path, PathBuf};
 
 use nomi_cache::disk::{replace, Mode};
 use nomi_cache::{runners, version};
+use nomi_project::files::{real, slashed};
 use nomi_vm::Standard;
 
 use super::files::refusal;
@@ -150,7 +151,7 @@ impl Engine {
     fn read_from(&self, places: &Places) -> Result<Vec<u8>, String> {
         let path = self.find(places)?;
         let octets = std::fs::read(&path).map_err(|e| refusal("open", &path, &e))?;
-        let (path, target) = (path.display(), &self.target);
+        let (path, target) = (slashed(&path), &self.target);
         match target_of(&octets) {
             Some(is) if is == target => Ok(octets),
             // What the engine of a system that no release is for starts with is
@@ -226,14 +227,14 @@ impl Engine {
                 _ if named.exists() => "permission denied",
                 _ => "no such file or directory",
             };
-            format!("{variable}={}: {why}", named.display())
+            format!("{variable}={}: {why}", slashed(named))
         })?;
         if !self.compiles {
             return Ok(plain);
         }
         let with = plain.with_file_name(&self.file);
         let absent = || {
-            let dir = with.parent().unwrap_or(Path::new("")).display();
+            let dir = slashed(with.parent().unwrap_or(Path::new("")));
             format!("no {} in {dir}, which {}", self.file, self.what)
         };
         Some(&with)
@@ -275,7 +276,7 @@ impl Engine {
             what,
             ..
         } = self;
-        let mut all: Vec<String> = looked.iter().map(|x| x.display().to_string()).collect();
+        let mut all: Vec<String> = looked.iter().map(|x| slashed(x)).collect();
         if is_own {
             all.push("a directory on PATH".to_string());
         }
@@ -321,7 +322,7 @@ struct Places {
 impl Places {
     fn of_command() -> Places {
         let own = std::env::current_exe().ok();
-        let linked = own.as_ref().and_then(|x| x.canonicalize().ok());
+        let linked = own.as_ref().and_then(|x| real(x).ok());
         let dirs = [own, linked].into_iter().flatten();
         let mut beside: Vec<_> = dirs
             .filter_map(|x| Some(x.parent()?.to_path_buf()))

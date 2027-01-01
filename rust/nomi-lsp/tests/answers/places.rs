@@ -1,6 +1,7 @@
 //! The questions about a place, whose answers come from the checked program.
 
 use nomi_lsp::uri;
+use nomi_project::files::slashed;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -172,7 +173,7 @@ impl Names {
             return Value::Null;
         }
         let text = answer["contents"]["value"].as_str().unwrap_or_default();
-        let root = self.root.display().to_string();
+        let root = slashed(&self.root);
         let text = text.replace(&format!("{root}/"), "").replace(&root, ".");
         let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
         let text = text.replace(&nomi_project::clean_path(repository), "<root>");

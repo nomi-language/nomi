@@ -32,6 +32,7 @@ use nomi_check::known::Item;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_image::{FuncId, Image};
+use nomi_project::files::slashed;
 use nomi_syntax::ast::{Node, NodeKind, Visibility};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
@@ -211,7 +212,7 @@ impl<'c> Copy<'c> {
                 let name = beside.with_file_name(format!("{NAME}.nomi"));
                 let package = sources[entry].package.clone();
                 let file = sources.add(&package, NAME, "").map_err(|x| x.to_string())?;
-                names.insert(file, name.display().to_string());
+                names.insert(file, slashed(&name));
                 (file, Some(module))
             }
         };

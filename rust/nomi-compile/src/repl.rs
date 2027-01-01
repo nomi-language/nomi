@@ -44,6 +44,7 @@ use nomi_check::known::Item;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
+use nomi_project::files::slashed;
 use nomi_syntax::complete::is_complete;
 use nomi_syntax::highlight;
 use nomi_syntax::token::Pos;
@@ -316,7 +317,7 @@ impl Session {
             all.collect::<Vec<&Diagnostic>>(),
             &names,
         );
-        let root = self.root.display().to_string();
+        let root = slashed(&self.root);
         let setting = Setting {
             names: &names,
             paths: &names,

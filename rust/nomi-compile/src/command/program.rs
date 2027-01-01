@@ -14,6 +14,7 @@ use nomi_effects::{host_roots, main_roots, Cases, Edge, Reach, Roots, Walk};
 use nomi_host::is_colored;
 use nomi_image::{FuncId, Image, StrId, SymbolId};
 use nomi_locale::Selection;
+use nomi_project::files::slashed;
 use nomi_syntax::ast::{FuncDef, NodeKind};
 use nomi_syntax::token::Pos;
 
@@ -138,7 +139,7 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
 /// `loaded`, whose `host fn`s the host that loads it is to answer.
 pub fn checked_for_a_host(loaded: Loaded) -> Result<Checked, Unmade> {
     CHECKED.fetch_add(1, Ordering::Relaxed);
-    let paths = names(&loaded, &|x| x.display().to_string());
+    let paths = names(&loaded, &|x| slashed(x));
     let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
     let misplaced = entry.map(|x| misplaced(&loaded, x)).unwrap_or_default();
     match check(&loaded.sources, &paths) {
@@ -196,7 +197,7 @@ impl Checked {
         } = self;
         let names = names(&loaded, name);
         let manifest = loaded.manifest.as_deref();
-        let root = loaded.root.display().to_string();
+        let root = slashed(&loaded.root);
         let setting = Setting {
             names: &names,
             paths: &paths,

@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use nomi_cache::disk::names;
 
 use crate::manifest;
-use crate::paths::{absolute, below};
+use crate::paths::{absolute, below, plain};
+
+pub use crate::paths::slashed;
 
 /// The directory that the imports of `file` are looked up from: the nearest
 /// one above it with a `nomi.toml`, else the nearest with a `main.nomi`, else
@@ -69,6 +71,11 @@ pub fn whole(path: &Path) -> PathBuf {
     absolute(path)
 }
 
+/// The path of the file that `path` leads to, with no link in it.
+pub fn real(path: &Path) -> io::Result<PathBuf> {
+    fs::canonicalize(path).map(plain)
+}
+
 /// `dir` and the slash path `path` below it, each `..` taken out by its text.
 pub fn joined(dir: &Path, path: &str) -> PathBuf {
     below(dir, path)
@@ -77,13 +84,12 @@ pub fn joined(dir: &Path, path: &str) -> PathBuf {
 /// `path` as a message spells it: from the working directory when it is below
 /// that, and else as it is.
 pub fn shown(path: &Path) -> String {
-    let here = std::env::current_dir().unwrap_or_default();
-    let path = match path.strip_prefix(here) {
+    let path = match path.strip_prefix(absolute(Path::new(""))) {
         Ok(below) if below.as_os_str().is_empty() => Path::new("."),
         Ok(below) => below,
         Err(_) => path,
     };
-    path.display().to_string()
+    slashed(path)
 }
 
 /// Each `.nomi` file below the directory `dir`, a directory's in the place of

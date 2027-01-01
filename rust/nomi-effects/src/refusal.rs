@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use nomi_project::files::slashed;
 use nomi_project::manifest::FILE;
 use nomi_text::quote::quote;
 
@@ -306,7 +307,7 @@ impl Program<'_> {
         };
         let path = of.root.join(FILE);
         let path = path.strip_prefix(&self.project.own().root).unwrap_or(&path);
-        path.display().to_string()
+        slashed(path)
     }
 }
 

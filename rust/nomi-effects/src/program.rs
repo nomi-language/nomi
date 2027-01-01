@@ -2,11 +2,12 @@
 //! the package that each is charged to.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use nomi_image::{FuncId, Image};
+use nomi_project::files::slashed;
 use nomi_project::manifest::{Effects, OwnEffects};
 use nomi_project::{Package, Project, Settings};
 
@@ -305,14 +306,6 @@ impl<'a> Program<'a> {
         out.dedup();
         out
     }
-}
-
-fn slashed(path: &Path) -> String {
-    let names = path.components().filter_map(|x| match x {
-        Component::Normal(x) => Some(x.to_string_lossy()),
-        _ => None,
-    });
-    names.collect::<Vec<_>>().join("/")
 }
 
 /// The module that the file at `path` in its package is.

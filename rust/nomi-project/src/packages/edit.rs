@@ -14,7 +14,7 @@ use super::remote::{self, Kind, Tags};
 use super::{table, Change, Session};
 use crate::graph::{Dependency, Graph};
 use crate::manifest::{self, Needs, Requirement};
-use crate::paths::{self, absolute, from_to, is_same};
+use crate::paths::{self, absolute, from_to, is_same, slashed};
 use crate::problem::Problem;
 use crate::version::{
     self, commit_problem, compare, is_commit, is_prerelease, is_version, line, Id, Release,
@@ -110,7 +110,7 @@ impl Edits {
         act: impl FnOnce(&mut Vec<Requirement>) -> Result<(), String>,
     ) -> Result<(), Problem> {
         let path = root.join(manifest::FILE);
-        let at = path.display();
+        let at = slashed(&path);
         let settings = &session.settings;
         let text = std::fs::read_to_string(&path);
         let text = text.map_err(|why| Problem::Other(format!("open {at}: {why}")))?;
@@ -199,7 +199,7 @@ fn put(entries: &mut Vec<Requirement>, mut entry: Requirement) -> Result<(), Str
 fn needed(root: &Path, session: &Session) -> Result<Needs, Problem> {
     match Needs::load(root, &session.settings)? {
         Some(needs) => Ok(needs),
-        None => other(format!("no nomi.toml in {}", root.display())),
+        None => other(format!("no nomi.toml in {}", slashed(root))),
     }
 }
 

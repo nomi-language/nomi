@@ -15,7 +15,7 @@ use nomi_lsp::library::Library;
 use nomi_lsp::position::{Lines, Position};
 use nomi_lsp::rpc::{notification, request};
 use nomi_lsp::uri;
-use nomi_project::files;
+use nomi_project::files::{self, slashed};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -107,7 +107,7 @@ impl Server {
         let path = self.path(path);
         let text = fs::read(&path).map_err(|why| {
             let did = if path.is_dir() { "read" } else { "open" };
-            format!("{did} {}: {}", path.display(), nomi_host::words(&why))
+            format!("{did} {}: {}", slashed(&path), nomi_host::words(&why))
         })?;
         Ok((path, text))
     }
@@ -122,7 +122,7 @@ impl Server {
         let library = self.library();
         let (path, text) = self.read(&file)?;
         let text = String::from_utf8(text);
-        let text = text.map_err(|_| format!("{} is not UTF-8", path.display()))?;
+        let text = text.map_err(|_| format!("{} is not UTF-8", slashed(&path)))?;
         let uri = uri::of(&path);
         let mut held = self.language.lock().unwrap_or_else(PoisonError::into_inner);
         let start = || Language::start(library.clone(), &self.options.root);
@@ -195,7 +195,7 @@ fn locations(found: Value) -> Result<Value, String> {
         };
         let (start, end) = (pos("start")?, pos("end")?);
         Some(json!({
-            "file": path.to_string_lossy(),
+            "file": slashed(&path),
             "line": start.line,
             "col": start.col,
             "end_line": end.line,

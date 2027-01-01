@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use nomi_check::source::Sources;
+use nomi_project::files::real;
 
 use crate::view::View;
 
@@ -54,7 +55,7 @@ impl Library {
             PathBuf::from,
         );
         let named = format!("{name}.nomi");
-        let own = tree.canonicalize().map(|x| x.join(&named)).ok();
+        let own = real(&tree).map(|x| x.join(&named)).ok();
         if let Some(own) = own.filter(|x| fs::read(x).is_ok_and(|x| x == text.as_bytes())) {
             return Some(own);
         }

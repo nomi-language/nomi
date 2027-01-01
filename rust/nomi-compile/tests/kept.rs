@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use nomi_compile::command::{check::check, programs_checked, test::test, Ended};
+use nomi_project::files::{real, slashed};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -46,7 +47,7 @@ impl Package {
     /// how many programs it checks.
     fn does(&self, command: fn(&[String]) -> Ended, flags: &[&str]) -> (Ended, usize) {
         let mut args: Vec<String> = flags.iter().map(|x| x.to_string()).collect();
-        args.push(self.0.display().to_string());
+        args.push(slashed(&self.0));
         let before = programs_checked();
         let ended = command(&args);
         (ended, programs_checked() - before)
@@ -55,7 +56,7 @@ impl Package {
 
 #[test]
 fn a_program_that_is_the_same_is_not_checked_again() -> std::io::Result<()> {
-    let dir = std::env::temp_dir().canonicalize()?;
+    let dir = real(&std::env::temp_dir())?;
     let dir = dir.join(format!("nomi-kept-{}", std::process::id()));
     let home = dir.join("home");
     for name in ["HOME", "LocalAppData"] {

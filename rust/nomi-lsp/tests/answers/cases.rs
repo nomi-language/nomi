@@ -29,6 +29,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nomi_lsp::library::Library;
+use nomi_project::files::real;
 use serde_json::{json, Value};
 
 use crate::sources::{self, Answer, Corrections, Input};
@@ -108,7 +109,7 @@ fn parts(text: &str) -> Vec<&str> {
 /// What the server says to every question of each of `programs`, by their kind.
 fn all_answers(programs: &[Input]) -> Result<Vec<BTreeMap<String, String>>, Failed> {
     let library = Arc::new(Library::load());
-    let temp = std::env::temp_dir().canonicalize()?;
+    let temp = real(&std::env::temp_dir())?;
     static TIMES: AtomicUsize = AtomicUsize::new(0);
     let time = TIMES.fetch_add(1, Ordering::Relaxed);
     let temp = temp.join(format!("nomi-lsp-cases-{}-{time}", std::process::id()));

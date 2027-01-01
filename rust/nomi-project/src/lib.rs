@@ -22,6 +22,15 @@
 //! Every problem is a [`Problem`], in the words of the `nomi` command, and
 //! names the command that helps when one does.
 //!
+//! # Paths as text
+//!
+//! What Nomi prints, records or sends has `/` between the names of a path on
+//! every system, so a message is the same text on each. [`files::slashed`]
+//! writes one so, and [`files::shown`] writes it from the working directory.
+//! Every crate that prints a path asks one of the two. [`files::real`] is the
+//! file that a path leads to, for a comparison. It has no `\\?\`, which Windows
+//! starts such a path with, and no path to the same file is equal to it.
+//!
 //! # What is not done
 //!
 //! A load fetches nothing. A package that is not in the cache is in

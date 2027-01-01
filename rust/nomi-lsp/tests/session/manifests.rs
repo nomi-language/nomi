@@ -1,6 +1,8 @@
 //! What a manifest does to the files of its package, and packages that the
 //! cache has and has not.
 
+use nomi_project::files::slashed;
+
 use super::*;
 
 fn open_manifest(session: &mut Session, uri: &str, text: &str) {
@@ -29,7 +31,7 @@ fn a_manifest_that_stops_its_package() {
         session.open(&folder.uri(path), text);
     }
     session.rest();
-    let at = format!("{}:3: {why}", folder.0.join("nomi.toml").display());
+    let at = format!("{}:3: {why}", slashed(&folder.0.join("nomi.toml")));
     for (path, _) in &files[1..] {
         let found = session.last(&folder.uri(path));
         assert!(
@@ -99,8 +101,8 @@ fn a_workspace_that_stops_its_members() {
         session.rest();
         let path = folder.0.join("nomi-workspace.toml");
         let at = match line {
-            0 => format!("{}: {why}", path.display()),
-            _ => format!("{}:{}: {why}", path.display(), line + 1),
+            0 => format!("{}: {why}", slashed(&path)),
+            _ => format!("{}:{}: {why}", slashed(&path), line + 1),
         };
         let found = session.last(&at_main);
         assert!(matches!(&found[..], [(0, x)] if x.starts_with(&at)), "{found:?}");
@@ -146,7 +148,7 @@ fn a_workspace_that_loses_a_member() {
     session.on_disk(&[(&uri, 2)]);
     session.rest();
     let path = folder.0.join("app/nomi.toml");
-    let at = format!("{}:1: this package is under the workspace", path.display());
+    let at = format!("{}:1: this package is under the workspace", slashed(&path));
     let found = session.last(&at_main);
     assert!(
         matches!(&found[..], [(0, x)] if x.starts_with(&at)),
