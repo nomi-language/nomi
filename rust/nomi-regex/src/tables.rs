@@ -1,7 +1,7 @@
 //! Unicode classes and case orbits. The table is committed and nothing in the
 //! tree writes it (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! They are Go's unicode package's: go1.27.0, Unicode 17.0.0.
+//! They are of Unicode 17.0.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 

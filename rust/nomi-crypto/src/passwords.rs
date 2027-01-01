@@ -54,8 +54,8 @@ const MIN_COST: i64 = 4;
 const MAX_COST: i64 = 31;
 const DEFAULT_COST: i64 = 10;
 
-/// The lengths of a stored hash's salt and hash, and of the shortest one Go
-/// reads.
+/// The lengths of a stored hash's salt and hash, and of the shortest one that
+/// is read.
 const SALT_TEXT: usize = 22;
 const HASH_TEXT: usize = 31;
 const SHORTEST: usize = 59;
@@ -88,7 +88,7 @@ pub fn bcrypt_hash(
 pub fn bcrypt_verify(password: &[u8], stored: &str) -> Result<bool, String> {
     let stored = Stored::parse(stored.as_bytes())?;
     let hash = bcrypt(password, stored.cost, stored.salt)?;
-    // Go compares what a stored hash has room for, so bytes past it do not
+    // What a stored hash has room for is compared, so bytes past it do not
     // count.
     let Some(kept) = stored.hash.get(..HASH_TEXT) else {
         return Ok(false);
@@ -115,6 +115,7 @@ struct Stored<'a> {
 }
 
 impl Stored<'_> {
+    /// A version below 2 is read too.
     fn parse(text: &[u8]) -> Result<Stored<'_>, String> {
         if text.len() < SHORTEST {
             return Err(
@@ -140,7 +141,7 @@ impl Stored<'_> {
     }
 }
 
-/// Two bytes as `strconv.Atoi` reads them, a sign and a digit too.
+/// Two bytes as a number: a sign and a digit too.
 fn two_digits(text: &[u8]) -> Result<i64, String> {
     let digit = |byte: u8| byte.is_ascii_digit().then(|| i64::from(byte - b'0'));
     let number = match (text[0], digit(text[0]), digit(text[1])) {

@@ -2,8 +2,8 @@
 //!
 //! Decoding is exact: the output, each failure and its reason, how many bytes
 //! a stream took, and the size of each piece a [`Decoder`] answers. Encoding
-//! is held by round trip, since the compressor is `miniz_oxide`'s and finds
-//! other matches than Go's. A gzip or zlib header and its checksum are exact.
+//! is held by round trip, since which matches are found is `miniz_oxide`'s
+//! choice. A gzip or zlib header and its checksum are exact.
 //!
 //! [`Decoder`] and [`Encoder`] are the streams (`host.reader`, `host.writer`
 //! and `host.encoding_reader`). Neither reads or writes anything: the caller
@@ -297,9 +297,9 @@ impl Decoder {
         }
     }
 
-    /// What Go's own reader of the format says of how the stream failed, which
-    /// is what an HTTP client shows of a body. `None` when it has not, or when
-    /// that is the source's to say.
+    /// What a reader of the format says of how the stream failed, which is what
+    /// an HTTP client shows of a body. `None` when it has not, or when that is
+    /// the source's to say.
     pub fn says(&self) -> Option<String> {
         let Some(Stop::Fault(fault)) = self.outcome else {
             return None;
@@ -377,7 +377,7 @@ impl Decoder {
         let limit = i128::from(max) + 1;
         let mut out = Vec::new();
         if limit <= 0 {
-            // Go reads the header before it looks at the limit.
+            // The header is read before the limit is looked at.
             let result = match self.part {
                 Part::Header => self.read_header(),
                 _ => Ok(()),
@@ -428,7 +428,7 @@ fn gzip_member(input: &mut Input) -> Result<Header, Stop> {
         if !present {
             return Ok(text);
         }
-        // Go reads the text and the NUL after it into 512 bytes.
+        // The text and the NUL after it have 512 bytes at most.
         for _ in 0..512 {
             let byte = input.byte()?;
             crc.update(&[byte]);

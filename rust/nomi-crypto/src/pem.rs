@@ -1,4 +1,4 @@
-//! PEM as Go's `encoding/pem` reads and writes it.
+//! PEM, read and written.
 
 use crate::base64;
 
