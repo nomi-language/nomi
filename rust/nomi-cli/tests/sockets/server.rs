@@ -561,6 +561,25 @@ fn a_server_answers_with_a_handler() {
     );
 }
 
+/// No cancel stopped such a handler, so its client hears that it trapped, with
+/// `request_timeout` and without, and so does whoever reads standard error.
+#[test]
+fn a_handler_that_awaits_a_canceled_task_is_a_500_and_the_server_goes_on() {
+    let source = include_str!("programs/canceled_await.nomi");
+    let ran = Program::run("canceled_await.nomi", source).end();
+    let want = "500 Internal Server Error\n\n200 on\n".repeat(2);
+    assert_eq!(text(&ran.stdout), want);
+    let trap = "nomi: background task trapped: task canceled: \
+                the handler of an HTTP request awaited a task that was canceled";
+    let said = text(&ran.stderr);
+    let traps: Vec<&str> = said.lines().collect();
+    assert!(
+        traps.len() == 2 && traps.iter().all(|line| line.starts_with(trap)),
+        "{said}"
+    );
+    assert!(ran.status.success());
+}
+
 /// Past `request_timeout` a handler is stopped and its client told, on a server
 /// of the program and on one of a test. Writing the answer is not counted.
 #[test]
