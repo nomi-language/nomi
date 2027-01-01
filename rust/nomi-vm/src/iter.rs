@@ -6,7 +6,7 @@
 //! (`terminal.rs`).
 
 use nomi_image::{FuncId, Iter, IterDomain, IterOp};
-use nomi_rt::{members, Elements, Fault, Halt, List, Seq, SeqKind, Shared, Step, Value, Values};
+use nomi_rt::{members, Fault, Halt, List, Map, Seq, SeqKind, Shared, Step, Value, Values};
 
 use crate::frame::{Paused, Temps};
 use crate::known::{pipeline, Known};
@@ -108,11 +108,10 @@ fn view(over: IterDomain) -> Option<SeqKind> {
 /// How many elements a List, a Vector, a Map or a Set has.
 pub(crate) fn length(value: &Value) -> Option<usize> {
     match value {
+        Value::List(xs) => Some(xs.len()),
+        Value::Vector(xs) => Some(xs.len()),
         Value::Map(map) => Some(map.len()),
-        value => match value.as_record() {
-            Some(set) => members(set).map(|items| items.len()),
-            None => Elements::of(value).map(|items| items.len()),
-        },
+        value => members(value.as_record()?).map(Map::len),
     }
 }
 
@@ -254,12 +253,14 @@ impl Drive {
     }
 
     /// Goes on with what the terminal came to after its function.
+    #[inline(always)]
     fn taken(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Next, Halt> {
         let out = self.took(cx, took)?;
         self.go(cx, out)
     }
 
     /// Goes on with what the terminal came to with an element.
+    #[inline(always)]
     fn took(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Out, Halt> {
         match took {
             Took::More => {

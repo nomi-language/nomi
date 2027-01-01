@@ -796,6 +796,38 @@ fn a_range_is_walked_by_steps() {
     assert_eq!(lines(&out), want);
 }
 
+/// A callback of one join makes another, and a short text comes after a long
+/// one.
+#[test]
+fn joins_keep_their_texts_apart() {
+    let mut b = Build::new();
+    let inner = b.symbol("inner");
+    let join = |f: &mut Body<'_>, seq: Temp, separator: &str| {
+        let separator = f.text(separator);
+        f.iter(IterOp::Join, IterDomain::Seq, &[seq, separator])
+    };
+    b.func(inner, 1, false, |f| {
+        let texts = f.list(&[Temp(1), Temp(1), Temp(1)]);
+        let texts = f.iter(IterOp::View, IterDomain::List, &[texts]);
+        let joined = join(f, texts, "-");
+        f.ret(joined);
+    });
+    let long = "long".repeat(100);
+    let out = b.printed(|f| {
+        let texts = [&*long, "a", "", "bc"].map(|text| f.text(text));
+        for texts in [&texts[..], &texts[1..], &texts[1..2], &[]] {
+            let texts = f.list(texts);
+            let texts = f.iter(IterOp::View, IterDomain::List, &[texts]);
+            let inner = f.function(inner, false, &[]);
+            let texts = f.iter(IterOp::Map, IterDomain::Seq, &[texts, inner]);
+            let joined = join(f, texts, "+");
+            f.show(joined);
+        }
+    });
+    let all = format!("{long}-{long}-{long}+a-a-a+--+bc-bc-bc");
+    assert_eq!(lines(&out), [&*all, "a-a-a+--+bc-bc-bc", "a-a-a", ""]);
+}
+
 /// Equal elements keep their order both ways.
 #[test]
 fn a_sort_is_stable() {
@@ -891,7 +923,7 @@ fn changed(op: IterOp, over: IterDomain, held: bool) -> (usize, Option<i64>) {
     };
     let after = places(&items);
     let same = after.iter().zip(&before).filter(|(a, b)| a == b);
-    let first = |items: Value| match Elements::of(&items)?.next()?.as_record()?.fields() {
+    let first = |items: Value| match Elements::of(items).ok()?.next()?.as_record()?.fields() {
         [Value::Int(n)] => n.as_i64(),
         _ => None,
     };

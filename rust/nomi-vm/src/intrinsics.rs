@@ -299,15 +299,13 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         },
         "List.contains?" | "Vector.contains?" => |cx, _, args| {
             let [items, sought] = two(args)?;
-            let items = Elements::of(&items).ok_or_else(|| refused(&[items]))?;
+            let items = Elements::of(items).map_err(|items| refused(&[items]))?;
             cx.start(Contains::new(items, sought))
         },
-        "List.compare" | "Vector.compare" => |cx, _, args| match &args[..] {
-            [a, b, comparator] => match (Elements::of(a), Elements::of(b)) {
-                (Some(a), Some(b)) => cx.start(Lexical::new(a, b, comparator.clone())),
-                _ => Err(refused(&args)),
-            },
-            _ => Err(refused(&args)),
+        "List.compare" | "Vector.compare" => |cx, _, args| {
+            let [a, b, comparator] = <[Value; 3]>::try_from(args).map_err(|args| refused(&args))?;
+            let of = |items| Elements::of(items).map_err(|items| refused(&[items]));
+            cx.start(Lexical::new(of(a)?, of(b)?, comparator))
         },
         "Vector.length" => |_, _, args| match &args[..] {
             [Value::Vector(xs)] => size(xs.len()),
