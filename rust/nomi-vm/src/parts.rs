@@ -2,7 +2,7 @@
 
 use nomi_image::{Func, Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
 use nomi_rt::{
-    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Shared, Step, Str,
+    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Shape, Shared, Step, Str,
     TypeDesc, Value, VariantShape,
 };
 
@@ -23,10 +23,9 @@ pub(crate) struct Projection {
     place: Option<Place>,
 }
 
-/// Where the records of one descriptor and tag keep a part.
+/// Where the records of one shape keep a part.
 struct Place {
-    of: Shared<TypeDesc>,
-    tag: usize,
+    of: Shape,
     at: usize,
 }
 
@@ -58,8 +57,8 @@ impl Place {
             }
             _ => return None,
         };
-        let of = desc.clone();
-        Some(Place { of, tag, at })
+        let of = Shape::new(desc.clone(), tag)?;
+        Some(Place { of, at })
     }
 }
 
@@ -129,23 +128,25 @@ pub(crate) fn project(
     takes: bool,
     temps: &mut Temps<'_>,
 ) -> Result<Value, Halt> {
-    let proj = &reading.proj;
+    let subject = reading.proj.subj;
+    if let Some(Place { of, at }) = &reading.place {
+        if let Some(field) = temps.field_of(subject, of, *at, takes)? {
+            return Ok(field);
+        }
+    }
     match part(program, reading, temps)? {
-        Part::Field(at) if takes => temps.take_field(proj.subj, at),
-        Part::Field(at) => temps.field(proj.subj, at),
+        Part::Field(at) => {
+            let field = temps.field(subject, at, takes)?;
+            field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
+        }
         Part::Made(value) => Ok(value),
     }
 }
 
-#[inline]
+/// Finds the part of a subject that is not of the shape its static type says.
 fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
-    let Projection { proj, name, place } = reading;
+    let Projection { proj, name, .. } = reading;
     let subject = temps.get(proj.subj)?;
-    if let (Some(place), Value::Record(record)) = (place, subject) {
-        if record.is_of(&place.of, place.tag) {
-            return Ok(Part::Field(place.at));
-        }
-    }
     let refuse = || wrong(proj.kind, subject);
     let beyond = || Halt::malformed(format!("{:?} past the end of {subject:?}", proj.kind));
     let index = usize::try_from(proj.idx);
@@ -227,8 +228,8 @@ fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Pa
 fn enum_field(subject: &Value, name: &str) -> Option<Value> {
     let holder = match subject.as_variant() {
         Some(record) if record.variant_desc()?.shape == VariantShape::Fields => record,
-        Some(record) => record.payload()?.as_record().filter(|r| is_struct(r))?,
-        None => subject.as_record().filter(|r| is_struct(r))?,
+        Some(record) => record.payload()?.as_record().filter(is_struct)?,
+        None => subject.as_record().filter(is_struct)?,
     };
     holder.field_named(name).cloned()
 }
@@ -263,10 +264,10 @@ fn payload(program: &Program, reading: &Projection, subject: &Value) -> Result<P
 
 /// A variant's payload as one value. That of a variant with named fields is
 /// a struct named after the variant.
-pub(crate) fn whole_payload(record: &Record) -> Option<Value> {
+pub(crate) fn whole_payload(record: Record) -> Option<Value> {
     match record.payload() {
         Some(payload) => Some(payload.clone()),
-        None => record.payload_struct().map(Value::from),
+        None => record.payload_struct(),
     }
 }
 

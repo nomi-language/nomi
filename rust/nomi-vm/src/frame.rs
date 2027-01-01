@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Record, Shared, Value, Values, Vector};
+use nomi_rt::{Halt, List, Record, Shape, Shared, Value, Values, Vector};
 
 use crate::again::Move;
 use crate::assertion::{Trace, Verdict};
@@ -256,7 +256,7 @@ impl End {
 /// function value it was called by kept.
 pub(crate) struct Function {
     pub(crate) func: FuncId,
-    pub(crate) kept: Option<Shared<Record>>,
+    pub(crate) kept: Option<Shared<Value>>,
 }
 
 impl Function {
@@ -741,33 +741,44 @@ impl Temps<'_> {
         }
     }
 
-    /// A field of the record the operand is, moved out of the record at the
-    /// record's last use when nothing else holds it.
-    pub(crate) fn field(&mut self, operand: Temp, at: usize) -> Result<Value, Halt> {
-        let field = match Operand::of(operand) {
-            Operand::Last(_) => match self.take(operand)? {
-                Value::Record(record) => record.into_field(at),
-                _ => None,
-            },
-            _ => {
-                let record = self.get(operand)?.as_record();
-                record.and_then(|record| record.fields().get(at).cloned())
-            }
-        };
-        field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
+    /// The field at `at` of the record the operand is, when it is a record of
+    /// this shape. `takes` is as for [`Temps::field`].
+    pub(crate) fn field_of(
+        &mut self,
+        operand: Temp,
+        shape: &Shape,
+        at: usize,
+        takes: bool,
+    ) -> Result<Option<Value>, Halt> {
+        match self.get(operand)?.as_record() {
+            Some(record) if record.is_of(shape) => self.field(operand, at, takes),
+            _ => Ok(None),
+        }
     }
 
-    /// A field of the record the operand is, which nothing reads there again:
-    /// moved out of the record when nothing else holds it.
-    pub(crate) fn take_field(&mut self, operand: Temp, at: usize) -> Result<Value, Halt> {
-        if let Operand::Cell(cell) = Operand::of(operand) {
-            if let Some(Some(Value::Record(record))) = self.cells.get_mut(cell) {
-                if let Some(field) = Record::take(record, at) {
-                    return Ok(field);
+    /// The field at `at` of the record the operand is. When nothing else holds
+    /// the record, it is moved out at the record's last use, and when it
+    /// `takes` the field, which nothing reads there again.
+    #[inline(always)]
+    pub(crate) fn field(
+        &mut self,
+        operand: Temp,
+        at: usize,
+        takes: bool,
+    ) -> Result<Option<Value>, Halt> {
+        match Operand::of(operand) {
+            Operand::Last(_) => return Ok(Record::into_field(self.take(operand)?, at)),
+            Operand::Cell(cell) if takes => {
+                if let Some(Some(record)) = self.cells.get_mut(cell) {
+                    if let Some(field) = Record::take(record, at) {
+                        return Ok(Some(field));
+                    }
                 }
             }
+            _ => {}
         }
-        self.field(operand, at)
+        let record = self.get(operand)?.as_record();
+        Ok(record.and_then(|record| record.fields().get(at).map(Value::another)))
     }
 
     #[inline]

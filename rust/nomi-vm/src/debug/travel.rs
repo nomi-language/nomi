@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use nomi_host::HostFn;
 use nomi_image::{Pos, StmtKind};
-use nomi_rt::{Equality, Halt, Step, Str, Value, Values};
+use nomi_rt::{Equality, Halt, Record, Step, Str, Value, Values};
 
 use super::marks::{base, Mark};
 use super::Reason;
@@ -227,9 +227,11 @@ fn holds(handles: &[Value], handle: &Value) -> bool {
 fn handles(value: &Value, see: &mut impl FnMut(&Value)) {
     match value {
         Value::Handle(_) => see(value),
-        Value::Record(record) => record.fields().iter().for_each(|part| handles(part, see)),
         Value::List(items) => items.iter().for_each(|item| handles(item, see)),
-        _ => {}
+        value => {
+            let parts = value.as_record().map_or(&[][..], Record::fields);
+            parts.iter().for_each(|part| handles(part, see));
+        }
     }
 }
 

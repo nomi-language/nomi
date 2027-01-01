@@ -367,11 +367,12 @@ pub(crate) async fn boot(
         return Ok(Err(result));
     }
     let app = whole_payload(record);
-    let app = app.as_ref().and_then(Value::as_record).filter(|app| {
-        let kind = app.desc().kind;
-        matches!(kind, RecordKind::Struct | RecordKind::Anon)
+    let app = app.filter(|app| {
+        let kind = app.as_record().map(|app| app.desc().kind);
+        matches!(kind, Some(RecordKind::Struct | RecordKind::Anon))
     });
-    line.world.publish(Some(app.ok_or_else(malformed)?.clone()));
+    line.world
+        .publish(Some(Shared::new(app.ok_or_else(malformed)?)));
     Ok(Ok(()))
 }
 
@@ -399,7 +400,7 @@ fn startup(line: &MainLine) -> Result<Value, Halt> {
 
 /// What an `Err` holds.
 fn error(result: &Value) -> Result<Value, Stop> {
-    let payload = result.as_variant().and_then(|r| whole_payload(r));
+    let payload = result.as_variant().and_then(whole_payload);
     payload.ok_or_else(|| Stop::Halt(Halt::malformed("an Err of nothing")))
 }
 

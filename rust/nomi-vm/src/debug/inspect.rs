@@ -120,12 +120,15 @@ impl Inspected {
                 None => "Iter",
             },
             Value::Handle(handle) => short_type_name(handle.type_name()),
-            Value::Record(record) => match record.desc().kind {
-                RecordKind::Tuple => "Tuple",
-                RecordKind::Anon => "Record",
-                _ => &record.desc().short,
-            },
             Value::Skip | Value::Stop(_) => "Value",
+            value => match value.as_record().map(Record::desc) {
+                Some(desc) => match desc.kind {
+                    RecordKind::Tuple => "Tuple",
+                    RecordKind::Anon => "Record",
+                    _ => &desc.short,
+                },
+                None => "Value",
+            },
         };
         name.to_owned()
     }
@@ -192,12 +195,14 @@ impl Inspected {
             Value::Vector(items) => items.len(),
             Value::Map(map) => map.len(),
             Value::Seq(seq) => seq.source().map_or(0, |s| self.of(s).len()),
-            Value::Record(record) => match (members(record), named_tuple(record)) {
-                (Some(members), _) => members.len(),
-                (_, Some(items)) => items.fields().len(),
-                _ => record.fields().len(),
+            value => match value.as_record() {
+                Some(record) => match (members(record), named_tuple(record)) {
+                    (Some(members), _) => members.len(),
+                    (_, Some(items)) => items.fields().len(),
+                    _ => record.fields().len(),
+                },
+                None => 0,
             },
-            _ => 0,
         }
     }
 
@@ -251,7 +256,10 @@ impl Inspected {
                 Some(source) => self.of(source).children(start, count),
                 None => Vec::new(),
             },
-            Value::Record(record) => {
+            value => {
+                let Some(record) = value.as_record() else {
+                    return Vec::new();
+                };
                 if let Some(members) = members(record) {
                     let member = |i| Some(child(at(i), members.entry(i)?.0));
                     return range.filter_map(member).collect();
@@ -261,13 +269,12 @@ impl Inspected {
                 let field = |i| Some(child(field_name(record, i), record.fields().get(i)?));
                 range.filter_map(field).collect()
             }
-            _ => Vec::new(),
         }
     }
 }
 
 /// What a program reads a record's field by.
-fn field_name(record: &Record, at: usize) -> String {
+fn field_name(record: Record<'_>, at: usize) -> String {
     let desc = record.desc();
     let fields = match (desc.kind, record.variant_desc()) {
         (RecordKind::Tuple, _) => {
@@ -287,7 +294,7 @@ fn field_name(record: &Record, at: usize) -> String {
 
 /// The tuple that a named tuple holds, whose items a program reads as the
 /// named tuple's own.
-fn named_tuple(record: &Record) -> Option<&Shared<Record>> {
+fn named_tuple(record: Record<'_>) -> Option<Record<'_>> {
     match (record.desc().kind, record.fields()) {
         (RecordKind::Distinct, [inner]) => {
             let inner = inner.unboxed().as_record()?;
@@ -336,7 +343,7 @@ mod tests {
     }
 
     fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Value::from(Record::new(Shared::new(desc), fields).unwrap())
+        Record::new(Shared::new(desc), fields).unwrap()
     }
 
     #[test]
@@ -401,7 +408,7 @@ mod tests {
         let desc = Shared::new(desc);
         let shape = |tag, fields: Vec<Value>| {
             let record = Record::variant(desc.clone(), tag, fields).unwrap();
-            inspected(&Value::from(record))
+            inspected(&record)
         };
         assert!(shape(0, vec![]).is_empty());
         assert_eq!(names(&shape(1, vec![int(5)])), ["0 = 5"]);

@@ -271,7 +271,7 @@ fn every_script_of_file_operations_agrees() {
 /// An answer's text, or its number when it is kept: a handle, or a name made
 /// up at random.
 fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
-    let variant = |r: &&Shared<Record>| r.variant_of(RESULT).is_some();
+    let variant = |r: &Record| r.variant_of(RESULT).is_some();
     let held = match value.as_variant().filter(variant) {
         Some(record) if record.variant_of(RESULT) == Some("Err") => None,
         Some(record) => record.payload(),
@@ -716,13 +716,13 @@ fn record(name: &str, names: Option<Layout>, fields: Vec<Value>) -> Option<Value
             }
         };
         let desc = TypeDesc::enumeration(name.into(), none, vec![variant]);
-        return Record::variant(Shared::new(desc), 0, fields).map(Value::from);
+        return Record::variant(Shared::new(desc), 0, fields);
     }
     let desc = match names {
         Some(layout) => TypeDesc::structure(name.into(), none, layout),
         None => TypeDesc::distinct(name.into(), none, false),
     };
-    Record::new(Shared::new(desc), fields).map(Value::from)
+    Record::new(Shared::new(desc), fields)
 }
 
 /// A Map whose keys are Strings, which no impl takes part in.
@@ -764,7 +764,15 @@ fn text(value: &Value) -> String {
             let entries: Vec<String> = map.iter().map(entry).collect();
             format!("{{{}}}", entries.join(","))
         }
-        Value::Record(record) => {
+        Value::Handle(handle) => {
+            let name = handle.type_name();
+            let seen = made(observer(name), std::slice::from_ref(value));
+            format!("h{name}({})", seen.as_ref().map_or_else(String::new, text))
+        }
+        other => {
+            let Some(record) = other.as_record() else {
+                return format!("{other:?}");
+            };
             let mut name = record.desc().name.to_string();
             if record.desc().kind == RecordKind::Enum {
                 name.push('#');
@@ -778,11 +786,5 @@ fn text(value: &Value) -> String {
             }
             format!("r{name}({})", fields.join(","))
         }
-        Value::Handle(handle) => {
-            let name = handle.type_name();
-            let seen = made(observer(name), std::slice::from_ref(value));
-            format!("h{name}({})", seen.as_ref().map_or_else(String::new, text))
-        }
-        other => format!("{other:?}"),
     }
 }

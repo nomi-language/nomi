@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use nomi_host::Locales;
 use nomi_image::{FuncId, Image};
-use nomi_rt::{Halt, Record, Shared, Value};
+use nomi_rt::{Halt, Shared, Value};
 
 use crate::debug::{Debugger, Inspected};
 use crate::drive::Drive;
@@ -33,7 +33,7 @@ pub struct Standing {
     /// The program, until its run is over.
     world: Weak<World>,
     /// The app fields in force.
-    app: Option<Shared<Record>>,
+    app: Option<Shared<Value>>,
 }
 
 impl fmt::Debug for Standing {
