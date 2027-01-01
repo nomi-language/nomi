@@ -209,6 +209,8 @@
 //! actor's. A caller that leaves cancels that token alone: the function stops
 //! and runs what it deferred, and the actor goes on with the state it had. A
 //! cancel of the actor itself is no answer to the call, and leaves through it.
+//! Any other cancel that ends the function is of a task that it awaited. None of
+//! its own is there to end, so its caller is told that it trapped.
 //!
 //! # Deadlock
 //!
