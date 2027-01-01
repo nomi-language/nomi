@@ -1,10 +1,8 @@
 // `==` and `!=` over containers whose element is a distinct over a tuple.
 //
-// The element is a record the VM compares with rt.Equal, so the container
-// comparison is structural except where the element's type has a
-// hand-written Equatable, which vm/keys.go consults at any depth. `Tag`
-// below has one, and its answers differ from structural equality, so a
-// comparison that skipped the impl prints a different line.
+// Two elements are compared by their type's own `Equatable`, at any depth.
+// `Tag` below has one written by hand, and it answers other than comparing the
+// parts does, so a comparison that skipped it prints a different line.
 import std::io
 
 type Pair (Int, String) end

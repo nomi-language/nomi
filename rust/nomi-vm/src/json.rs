@@ -3,7 +3,7 @@
 use std::fmt::{self, Write as _};
 
 /// A JSON value. An object keeps its members in order. It writes itself on
-/// one line, with the escapes of Go's `encoding/json`.
+/// one line, with U+2028 and U+2029 escaped as control characters are.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Json {
     Null,

@@ -1,27 +1,12 @@
 import std::io
 
-// Map patterns in `case`, in all three spellings, plus the four rules that are
-// each a wrong answer if missed.
+// Map patterns in `case`, in all three spellings.
 //
-// A map pattern is PARTIAL: it names the keys it cares about and says nothing
-// about the rest, which is the opposite of a list pattern whose arity is part of
-// the match. So there is no size test anywhere in the lowering, and `two_of`
-// below matches a three-key map on two keys to pin that.
-//
-// The part that cannot be argued in prose is ORDER-INDEPENDENCE. `Map` is a
-// persistent hash trie whose iteration order depends on how it was built, so
-// a lowering that WALKED entries instead of PROBING them could answer
-// correctly for one insertion order and wrongly for another, and one fixture
-// built one way could not tell the two apart. `forward` and `backward` hold
-// the same three bindings inserted in opposite orders, and `two_of` must give
-// one answer for both.
-//
-// The keys are EXPRESSIONS, not literals: `computed` reads a local bound
-// outside the `case` and adds to it, and `by_pair` / `by_color` / `by_id`
-// use a tuple, an enum variant and a distinct as keys. Each is exercised with
-// a key built FRESH in the
-// pattern rather than with the bound name, so a lowering that compared by
-// address rather than structurally fails on the answer.
+// A map pattern names the keys it needs and says nothing of the others: `two_of`
+// matches a map of three keys by two. `forward` and `backward` hold the same
+// three bindings, inserted in opposite orders, and match alike. A key is an
+// expression: `computed` adds to a local, and `by_pair`, `by_color` and `by_id`
+// build a tuple, a variant and a distinct type in the pattern.
 type Kvs Map<String, Int> end
 
 enum Color
@@ -90,22 +75,14 @@ fn main()
     io.print("nested = ${nested({"data" => {"k" => 42}})}")
     io.print("nested miss = ${nested({"data" => {"other" => 42}})}")
 
-    // The VARIANT literal-attach PATTERN spelling, dotted and qualified. The
-    // construction side stays in CALL form here, not because the attach form is
-    // refused — attach.go lowers it, and testdata/typed_attach.nomi is where the
-    // two forms are compared — but so this fixture keeps testing only patterns.
+    // A variant's pattern, dotted and qualified. typed_attach.nomi compares the
+    // two ways to build the value.
     io.print("variant = ${variant(JV.Obj({"a" => JV.Num(1)}))}")
     io.print("variant nested = ${variant(JV.Obj({"a" => JV.Obj({"b" => JV.Num(7)})}))}")
     io.print("variant other = ${variant(JV.Num(9))}")
 
-    // The three MAP-DISTINCT spellings. Flat and call-form are literal-attach; the
-    // call form is an enum pattern whose payload is an anonymous map pattern, so
-    // those two reach the same code by different routes. The BARE form has no
-    // type prefix at all: checker.go unwraps a map-distinct scrutinee to its
-    // inner MapType unconditionally, so the runtime has to unwrap it too rather
-    // than gate the unwrap on the type prefix. A runtime that gated it would
-    // answer no-match silently, which only an output comparison sees, so the
-    // bare form is checked here against its golden record.
+    // The three spellings for a type over a map: with the type's name, as a call,
+    // and as a bare map pattern.
     kv = Kvs({"a" => 1, "b" => 2})
     io.print("distinct flat = ${distinct_flat(kv)}")
     io.print("distinct call = ${distinct_call(kv)}")
@@ -204,9 +181,8 @@ fn distinct_call(kv: Kvs) -> String
     end
 end
 
-// No type prefix at all, against a map-distinct scrutinee. The `_` arm is what
-// would make a wrong unwrap SILENT: the arm above would simply never win, and
-// nothing would report it.
+// A bare map pattern over a type that wraps a map. The `_` arm answers when the
+// value is not unwrapped.
 fn distinct_bare(kv: Kvs) -> String
     case kv
         {"a" => v} -> "bare a=${v}"
