@@ -244,7 +244,9 @@ pub struct Record<'a> {
 
 impl<'a> Record<'a> {
     /// A record that is no enum's, from one value for each field, or `None`
-    /// when they do not fit `desc`.
+    /// when they do not fit `desc`. The answer is the value, since a `Record`
+    /// only reads one.
+    #[allow(clippy::new_ret_no_self)]
     pub fn new(desc: Shared<TypeDesc>, fields: impl Into<Values>) -> Option<Value> {
         match desc.kind {
             RecordKind::Enum => None,

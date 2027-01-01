@@ -354,7 +354,7 @@ mod tests {
         };
         let of = |variant, field| {
             let desc = TypeDesc::enumeration("m.Shape".into(), Str::default(), vec![variant]);
-            Value::from(Record::variant(Shared::new(desc), 0, vec![field]).unwrap())
+            Record::variant(Shared::new(desc), 0, vec![field]).unwrap()
         };
         let fields = of(VariantDesc::fields("Rect".into(), layout), int(1));
         let payload = structure("m.Rect", &[("w", int(1))]);

@@ -462,7 +462,7 @@ mod tests {
         let shape = TypeDesc::enumeration("m.Shape".into(), Str::default(), vec![fields]);
         let at = Record::variant(Shared::new(shape), 0, vec![one, a]).unwrap();
         let want = k.mix(k.mix(text("Shape"), text("At")), sum("At"));
-        assert_eq!(hash_of(at.into()), want);
+        assert_eq!(hash_of(at), want);
         assert_eq!(
             hash_of(Value::Bool(true)),
             k.mix(text("Bool"), text("True"))
@@ -496,8 +496,7 @@ mod tests {
             Str::default(),
             variants,
         ));
-        let shape =
-            |tag, payload| Value::from(Record::variant(shape.clone(), tag, payload).unwrap());
+        let shape = |tag, payload| Record::variant(shape.clone(), tag, payload).unwrap();
         let list = |xs: Vec<Value>| Value::List(List::onto(xs, List::EMPTY));
         let [a, b] = ["a", "b"].map(Value::string);
         let yes = Value::Bool(true);

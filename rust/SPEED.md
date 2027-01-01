@@ -24,7 +24,7 @@ the least of each is compared.
 | Towers | 48% | 12% | `Temps::all` 7, dropping a `Value` 6, `Arc::make_mut` 4, `Plan::run` 4, native calls 3, `Search::run` 3 |
 | n-body | 33% | 16% | `parts::project` 13, freeing the values of a record 9, `Plan::run` 4, dropping a `Value` 3, `follow` 2, `Drive::resume` 1 |
 | spectral-norm | 37% | 7% | `Machine::enter` 6, `Pipeline::go` 5, dropping a `Value` 4, `settle` 4, `Drive::go` 3, `follow` 3 |
-| k-nucleotide | 12% | 17% | `Pipeline::go` 6, dropping a `Value` 5, `Find::step` 4, `Machine::enter` 3, `Drive::resume` 3, copying a `Value` 3 |
+| k-nucleotide | 10% | 26% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, freeing the values of a record 3, `Machine::enter` 2, `Drive::go` 2, `Drive::resume` 2 |
 | pidigits | 2% | 5% | `scalar_mul` 36, adding 24, moving memory 19, subtracting 8, shifting 4 |
 | fannkuch-redux | 44% | 19% | dropping a `Value` 7, `Plan::run` 5, `owns_more` 5, `release::add` 3, `parts::matches` 3 |
 | reverse-complement | 17% | 14% | `Pipeline::go` 9, `parts::matches` 8, comparing texts 7, `Machine::enter` 5, writing 4, `follow` 3 |
