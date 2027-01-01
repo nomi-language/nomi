@@ -686,11 +686,12 @@ mod tests {
             "import std::io\n\nfn main()\n  io.print(\"before\")\n  unreachable \"n\"\nend\n",
             "line 5: unreachable: n",
         );
-        // An Exit is a failure whatever its status is.
-        err(
-            "import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n  Err(Exit{code: 0, message: \"m\"})\nend\n",
-            "m",
-        );
+        // A status of 0 is success, however the program came to it.
+        let exits = |code: u8| {
+            format!("import\n  std::io\n  std::process.Exit\nend\n\nfn main() -> Result<Unit, Exit>\n  io.print(\"before\")\n  Err(Exit{{code: {code}, message: \"m\"}})\nend\n")
+        };
+        ok(&exits(0), "before\n");
+        err(&exits(1), "m");
         disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");
         let source = Runs::Source("import helper\n\nfn main()\n  _ = dbg helper.one()\nend\n");
         match Toolchain.run(disk.root(), source, &Texts::new()) {

@@ -422,12 +422,15 @@ pub enum Body
     /// A `multipart/form-data` form; sent with its `Content-Type` and
     /// boundary unless the request sets one.
     Multipart List<FormPart>
-    /// A stream, read once: a request's body as a server receives it.
+    /// A stream, read once: a request's body as a server receives it. A
+    /// response whose stream fails is given up, as one of `Produce` is.
     Stream Reader
     /// A response body a function writes as the client reads it, for
     /// streaming and server-sent events: what it writes is sent each time
     /// the writer passes bytes on, at `Writer.flush` or when its buffer
-    /// fills. A server's response only; a request refuses it.
+    /// fills. An `Err` from the function gives the response up, so its client
+    /// does not take what was sent for all of it: the client's read fails. A
+    /// server's response only; a request refuses it.
     Produce (io.Writer) -> Result<Unit, io.Error>
 
     /// A `Reader` over the body.
@@ -2667,7 +2670,9 @@ end
 /// `timeout` middleware. The response a handler returns is written after,
 /// with no bound but `write_timeout`, so a long download or a WebSocket
 /// outlives `request_timeout`. The request's task is stopped when the
-/// client goes away. A handler that traps sends a 500.
+/// client goes away. A handler that traps, as one does that awaits a
+/// canceled task, sends a 500, and the trap is reported on standard error.
+/// A trap in a `Body.Produce` function gives up the response it began.
 ///
 /// A handler has a request's path and headers as Strings, so the server
 /// answers a request in which one is not UTF-8 itself, with `400 Bad Request`.
@@ -2696,7 +2701,7 @@ fn accept(listener: Listener, handler: Handler, scope: ConcurrentScope) -> Unit
 end
 
 fn answer(listener: Listener, incoming: host.Incoming, handler: Handler) -> Unit
-    defer host.finish(incoming, [])
+    defer host.finish(incoming, None)
 
     host.run_request(incoming, fn ->
         Ok(request) = request_of(incoming) else
@@ -2801,7 +2806,7 @@ fn respond(incoming: host.Incoming, response: Response) -> Unit
             on_connection(connection)
         end
 
-        return host.finish(incoming, [])
+        return
     end
 
     case response.body
@@ -2818,9 +2823,9 @@ fn respond(incoming: host.Incoming, response: Response) -> Unit
                 response.full_duplex,
             )
 
-            _ = produce(writer)
+            produced = produce(writer)
             _ = io.Writer.close(writer)
-            host.finish(incoming, flat(response.trailers))
+            if produced is Ok(_) then host.finish(incoming, Some(flat(response.trailers)))
 
         .Empty ->
             _ = host.respond(
