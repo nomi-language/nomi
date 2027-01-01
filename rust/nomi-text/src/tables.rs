@@ -1,8 +1,8 @@
 //! Unicode tables. The table is committed and nothing in the tree writes it
 //! (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! The categories and the normalization data are of Unicode 17.0.0, the
-//! grapheme cluster properties of Unicode 15.0.0.
+//! The categories are of Unicode 17.0.0, and so is the normalization data. The
+//! grapheme cluster properties are of Unicode 15.0.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 
