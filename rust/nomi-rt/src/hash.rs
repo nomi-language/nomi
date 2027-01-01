@@ -1,7 +1,8 @@
-//! The process's hash key, and the hash of a Decimal.
+//! The process's hash key, the hash of a Decimal, and the index that finds a
+//! value by its hash.
 
 use std::collections::hash_map::RandomState;
-use std::hash::BuildHasher;
+use std::hash::{BuildHasher, Hasher};
 use std::sync::OnceLock;
 
 use nomi_num::Decimal;
@@ -18,6 +19,33 @@ pub fn hash_key() -> &'static HashKey {
             HashKey::from_seed(random.hash_one(0), random.hash_one(1))
         }
     })
+}
+
+/// Mixes a value's hash once more, for an index by hash: the hash of an Int is
+/// its bits, whose order a program's input can decide.
+#[derive(Clone, Default)]
+pub(crate) struct Remix(u64);
+
+impl BuildHasher for Remix {
+    type Hasher = Remix;
+
+    fn build_hasher(&self) -> Remix {
+        Remix::default()
+    }
+}
+
+impl Hasher for Remix {
+    fn write_u64(&mut self, hash: u64) {
+        self.0 = hash_key().mix(self.0, hash);
+    }
+
+    fn write(&mut self, octets: &[u8]) {
+        self.write_u64(hash_key().string(octets));
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
 }
 
 /// A Decimal's hash under `key`, alike for equal Decimals of any scale.

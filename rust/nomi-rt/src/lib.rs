@@ -95,7 +95,8 @@
 //! A structural hash is keyed by [`hash_key`], which each process picks at
 //! random as it starts, so nobody outside can choose keys that collide.
 //! `NOMI_HASH_SEED` fixes it. So a hash is not the same in two runs, and what a
-//! compiler works out ahead of a run may read none.
+//! compiler works out ahead of a run may read none. An Int's own hash is its
+//! bits, so the index of a [`Map`] mixes the key into every hash once more.
 //!
 //! # How a run ends early
 //!

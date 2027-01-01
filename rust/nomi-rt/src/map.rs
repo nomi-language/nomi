@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use crate::hash::Remix;
 use crate::value::{release, Value};
 use crate::Shared;
 
@@ -25,7 +26,7 @@ struct Window {
 struct Table {
     entries: Vec<Entry>,
     /// The last entry of each hash.
-    last: HashMap<u64, usize>,
+    last: HashMap<u64, usize, Remix>,
 }
 
 #[derive(Clone)]
