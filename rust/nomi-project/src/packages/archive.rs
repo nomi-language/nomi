@@ -8,14 +8,14 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Component, Path};
 
 use nomi_cache::hex;
 use nomi_crypto::compress::{Decoder, Format, Step};
 use nomi_text::quote::quote;
 
 use crate::cache::Entry;
-use crate::paths::clean;
+use crate::paths::{clean, slashed};
 
 /// The most octets that the files of an archive may have.
 const MOST: u64 = 4 << 30;
@@ -94,14 +94,19 @@ impl Archive {
             if rest.is_empty() {
                 continue;
             }
-            let leaves = rest.starts_with('/') || rest == ".." || rest.starts_with("../");
+            // A name such as `C:a` is of another directory to Windows.
+            let is_below = matches!(
+                Path::new(rest).components().next(),
+                Some(Component::Normal(_))
+            );
+            let leaves = !is_below || rest.starts_with("../");
             if leaves || clean(rest) != rest || rest.contains(['\\', '\0', '\n']) {
                 return Err(format!(
                     "the archive holds {whole}, a path that escapes its directory"
                 ));
             }
             let path = into.join(rest);
-            let failed = |why| format!("write {}: {why}", path.display());
+            let failed = |why| format!("write {}: {why}", slashed(&path));
             let sum = match header.kind {
                 b'5' => {
                     fs::create_dir_all(&path).map_err(failed)?;

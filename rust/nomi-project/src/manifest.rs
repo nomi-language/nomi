@@ -226,7 +226,7 @@ fn read(path: &Path, settings: &Settings) -> Result<Option<String>, Problem> {
     match settings.text(path) {
         Ok(text) => Ok(Some(text)),
         Err(why) if why.kind() == ErrorKind::NotFound => Ok(None),
-        Err(why) => Err(Problem::Other(format!("read {}: {why}", path.display()))),
+        Err(why) => Err(Problem::Other(format!("read {}: {why}", paths::slashed(path)))),
     }
 }
 

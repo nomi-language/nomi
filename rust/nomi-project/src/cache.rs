@@ -18,6 +18,7 @@ use nomi_cache::{
 };
 
 use crate::manifest;
+use crate::paths::slashed;
 use crate::version::Release;
 
 /// The variable that names the cache's directory.
@@ -136,7 +137,7 @@ impl Place {
 
     /// The commit that the list names, and the entries.
     fn read(&self) -> Result<(String, Vec<Entry>), String> {
-        let at = self.list.display();
+        let at = slashed(&self.list);
         let text = fs::read(&self.list).map_err(|why| format!("open {at}: {why}"))?;
         let text = String::from_utf8_lossy(&text);
         let mut commit = "";
@@ -207,11 +208,11 @@ pub(crate) fn install(
         let sum = sum.as_deref().unwrap_or("link");
         list.push_str(&format!("{sum} {path}\n"));
     }
-    let said = |why| format!("write {}: {why}", place.list.display());
+    let said = |why| format!("write {}: {why}", slashed(&place.list));
     disk::replace(&place.list, list.as_bytes(), PRIVATE).map_err(said)?;
     match fs::rename(made, &place.tree) {
         Err(why) if !place.tree.is_dir() => {
-            Err(format!("rename to {}: {why}", place.tree.display()))
+            Err(format!("rename to {}: {why}", slashed(&place.tree)))
         }
         _ => Ok(()),
     }
@@ -231,7 +232,7 @@ fn remove_incomplete(cache: &Path, package: &Release) -> Result<(), String> {
     // Windows refuses the rename for as long as another process reads a file
     // of the tree.
     let until = Instant::now() + Duration::from_secs(2);
-    let failed = |why| format!("remove {}: {why}", place.tree.display());
+    let failed = |why| format!("remove {}: {why}", slashed(&place.tree));
     loop {
         let why = match fs::rename(&place.tree, &aside) {
             Ok(()) => return disk::remove_tree(&aside).map_err(failed),

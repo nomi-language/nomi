@@ -6,7 +6,7 @@ use nomi_cache::disk::names;
 
 use super::{edit, fetch, reselect, Session};
 use crate::manifest::{self, Needs, Requirement};
-use crate::paths::{absolute, below, from_to};
+use crate::paths::{absolute, below, from_to, slashed};
 use crate::problem::listed;
 use crate::version::{compare, is_version, line_rule};
 use crate::workspace::{self, Workspace};
@@ -134,7 +134,7 @@ impl Command<'_> {
         let path = below(&here, &path.to_string_lossy());
         match path.starts_with(&here) {
             true => from_to(&here, &path),
-            false => path.display().to_string(),
+            false => slashed(&path),
         }
     }
 

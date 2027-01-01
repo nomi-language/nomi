@@ -1,0 +1,38 @@
+//! A path as Nomi writes it.
+
+/// A path of Windows with `/` between its names, which Windows reads too, and
+/// without the `\\?\` that it starts the whole path of a file with. Nothing
+/// that starts so can have a `/` in it.
+pub fn slashed(path: &str) -> String {
+    let plain = path.strip_prefix(r"\\?\").and_then(|rest| {
+        let mut start = rest.chars();
+        match (start.next(), start.next()) {
+            (Some(drive), Some(':')) if drive.is_ascii_alphabetic() => Some(rest.to_string()),
+            _ => rest.strip_prefix(r"UNC\").map(|x| format!(r"\\{x}")),
+        }
+    });
+    plain.as_deref().unwrap_or(path).replace('\\', "/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_has_one_separator() {
+        for (path, want) in [
+            ("", ""),
+            (r"a\b/c", "a/b/c"),
+            (r"C:\a\b", "C:/a/b"),
+            (r"C:\", "C:/"),
+            (r"\\?\C:\a\b", "C:/a/b"),
+            (r"\\?\UNC\host\share\a", "//host/share/a"),
+            (r"\\host\share\a", "//host/share/a"),
+            // One that has no other name.
+            (r"\\?\Volume{0}\a", "//?/Volume{0}/a"),
+            (r"\\?\é:\a", "//?/é:/a"),
+        ] {
+            assert_eq!(slashed(path), want);
+        }
+    }
+}

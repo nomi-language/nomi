@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use nomi_text::quote::quote;
 
 use crate::lines;
+use crate::paths::slashed;
 use crate::version::{is_commit, Release};
 use crate::Settings;
 
@@ -92,7 +93,7 @@ impl Problem {
             }
             Problem::Unlisted { manifest, .. } => {
                 let said = self.to_string();
-                let place = format!("{}:1: ", manifest.display());
+                let place = format!("{}:1: ", slashed(manifest));
                 let message = said.strip_prefix(&place).unwrap_or(&said);
                 one(manifest, Some(1), message.to_string())
             }
@@ -136,8 +137,8 @@ impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Problem::Manifest { path, line, message } => match line {
-                Some(line) => write!(f, "{}:{line}: {message}", path.display()),
-                None => write!(f, "{}: {message}", path.display()),
+                Some(line) => write!(f, "{}:{line}: {message}", slashed(path)),
+                None => write!(f, "{}: {message}", slashed(path)),
             },
             Problem::TooOld {
                 package,
@@ -156,8 +157,8 @@ impl fmt::Display for Problem {
             } => write!(
                 f,
                 "{}:1: this package is under the workspace {}, which does not list it; add {} to its members, or to its exclude if it keeps a nomi.lock of its own",
-                manifest.display(),
-                workspace.display(),
+                slashed(manifest),
+                slashed(workspace),
                 quote(entry.as_bytes())
             ),
             Problem::Other(why) => f.write_str(why),
@@ -178,7 +179,7 @@ pub fn listed(names: &[String]) -> String {
 /// fetched one is not the reader's to edit.
 impl fmt::Display for Reached {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let (entry, by) = (&self.entry, self.by.display());
+        let (entry, by) = (&self.entry, slashed(&self.by));
         if self.is_member {
             let entry = quote(entry.as_bytes());
             return write!(f, "; members entry {entry} of {by} names this package");
