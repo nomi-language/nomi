@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nomi_rt::{Halt, Opaque, Shared};
+use nomi_rt::{Bytes, Halt, Opaque, Shared};
 use nomi_text::{codepoint, quote};
 
 use crate::http::{answer_redirect, is_token, split_address, status_text};
@@ -17,7 +17,7 @@ pub(crate) struct Answered {
     pub(crate) status: i64,
     /// By their canonical names.
     pub(crate) headers: BTreeMap<String, Vec<String>>,
-    pub(crate) body: Vec<u8>,
+    pub(crate) body: Bytes,
 }
 
 impl Answered {
@@ -25,7 +25,7 @@ impl Answered {
         Answered {
             status,
             headers: BTreeMap::new(),
-            body: Vec::new(),
+            body: Bytes::from(&[][..]),
         }
     }
 
@@ -45,29 +45,31 @@ impl Answered {
         self.headers.remove("Content-Length");
         self.set("Content-Type", "text/plain; charset=utf-8");
         self.set("X-Content-Type-Options", "nosniff");
-        self.body = format!("{why}\n").into();
+        self.body = Bytes::from(format!("{why}\n").as_bytes());
         self
     }
 
-    /// `answer`, the status, the body, and its headers' names and values.
-    pub(crate) fn flat(self) -> Result<Vec<String>, Halt> {
-        let mut out = vec!["answer".into(), self.status.to_string(), utf8(self.body)?];
+    /// `answer`, the status, and its headers' names and values, beside the
+    /// body.
+    pub(crate) fn flat(self) -> Flat {
+        let mut out = vec!["answer".into(), self.status.to_string()];
         for (name, values) in self.headers {
             for value in values {
                 out.extend([name.clone(), value]);
             }
         }
-        Ok(out)
+        (out, self.body)
     }
 }
 
+/// An answer as it crosses to a program.
+pub(crate) type Flat = (Vec<String>, Bytes);
+
 /// What is answered for a request whose URL does not read.
-pub(crate) fn bad_target() -> Vec<String> {
-    vec![
-        "answer".into(),
-        "400".into(),
-        "invalid request URL\n".into(),
-    ]
+pub(crate) fn bad_target() -> Flat {
+    let mut answer = Answered::new(400);
+    answer.body = Bytes::from(&b"invalid request URL\n"[..]);
+    answer.flat()
 }
 
 /// A part of a pattern's path.
@@ -565,14 +567,9 @@ impl Mux {
     }
 
     /// What there is for a request: `match`, the pattern's place, the pattern
-    /// and what its wildcards stand for, or `answer` and what the router
+    /// and what its wildcards stand for, with no body, or what the router
     /// answers itself.
-    pub(crate) fn route(
-        &self,
-        method: &str,
-        host: &str,
-        target: &str,
-    ) -> Result<Vec<String>, Halt> {
+    pub(crate) fn route(&self, method: &str, host: &str, target: &str) -> Result<Flat, Halt> {
         let Ok(url) = Url::parse(target.as_bytes(), false) else {
             return Ok(bad_target());
         };
@@ -583,7 +580,7 @@ impl Mux {
         if url.request_uri() == b"*" {
             let mut answer = Answered::new(400);
             answer.set("Connection", "close");
-            return answer.flat();
+            return Ok(answer.flat());
         }
         let escaped = utf8(url.escaped_path())?;
         let path = if connects {
@@ -601,7 +598,8 @@ impl Mux {
         if slashed || path != escaped {
             let to = path + if slashed { "/" } else { "" };
             let to = utf8(Url::of_path(&to, &url.raw_query).format())?;
-            return answer_redirect(method, target, Vec::new(), &to, &307i64.into());
+            let status = 307i64.into();
+            return Ok(answer_redirect(method, target, Vec::new(), &to, &status));
         }
         if let Some((index, values)) = self.find(named, method, &path) {
             let pattern = &self.patterns[index];
@@ -615,7 +613,7 @@ impl Mux {
             for (name, value) in names.filter(|name| !name.is_empty()).zip(values) {
                 out.extend([name.clone(), utf8(value)?]);
             }
-            return Ok(out);
+            return Ok((out, Bytes::from(&[][..])));
         }
         let mut allowed = BTreeSet::new();
         for host in self.hosts(asked) {
@@ -630,11 +628,11 @@ impl Mux {
             allowed.insert("HEAD".into());
         }
         if allowed.is_empty() {
-            return Answered::new(404).error(404, "404 page not found").flat();
+            return Ok(Answered::new(404).error(404, "404 page not found").flat());
         }
         let mut answer = Answered::new(405);
         let allowed: Vec<String> = allowed.into_iter().collect();
         answer.set("Allow", allowed.join(", "));
-        answer.error(405, status_text(405)).flat()
+        Ok(answer.error(405, status_text(405)).flat())
     }
 }

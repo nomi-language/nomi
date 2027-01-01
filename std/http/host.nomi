@@ -256,15 +256,15 @@ host fn check_pattern(pattern: String) -> String
 host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
 
 /// Matches a request as the mux's `ServeHTTP` does: `["match", index, pattern,
-/// name, value, ...]`, or `["answer", status, body, name, value, ...]` for a
-/// response the mux makes itself. Headers come sorted by name, each name's
-/// values in order.
-host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
+/// name, value, ...]` and no bytes, or `["answer", status, name, value, ...]`
+/// and the body for a response the mux makes itself. Headers come sorted by
+/// name, each name's values in order.
+host fn route(mux: Mux, method: String, host: String, target: String) -> (List<String>, Bytes)
 
 /// The answer with a file's content, for `data` named `name`, modified at
 /// `modified` nanoseconds (negative for unknown), with the response headers
-/// `set` (name and value alternating) in place first: `["answer", status, body,
-/// name, value, ...]`.
+/// `set` (name and value alternating) in place first: `["answer", status, name,
+/// value, ...]` and the body.
 host fn answer_content(
     method:   String,
     target:   String,
@@ -273,7 +273,7 @@ host fn answer_content(
     modified: Int,
     set:      List<String>,
     data:     Bytes,
-) -> List<String>
+) -> (List<String>, Bytes)
 
 /// A redirect to `to`, as `answer_content` returns.
 host fn answer_redirect(
@@ -282,7 +282,7 @@ host fn answer_redirect(
     headers: List<String>,
     to:      String,
     status:  Int,
-) -> List<String>
+) -> (List<String>, Bytes)
 
 /// The text HTTP has for an instant in nanoseconds.
 host fn format_time(nanos: Int) -> String

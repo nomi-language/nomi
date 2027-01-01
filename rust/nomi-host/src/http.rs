@@ -9,7 +9,7 @@ use nomi_zones::civil::Naive;
 
 use crate::digest::sha1;
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
-use crate::router::{bad_target, Answered};
+use crate::router::{bad_target, Answered, Flat};
 use crate::url::Url;
 use crate::value::Tried;
 use crate::{fault, html, layout, path, text};
@@ -479,15 +479,16 @@ pub(crate) fn answer_redirect(
     _headers: Vec<&str>,
     to: &str,
     status: &Int,
-) -> Result<Vec<String>, Halt> {
+) -> Flat {
     let Ok(from) = Url::parse(target.as_bytes(), false) else {
-        return Ok(bad_target());
+        return bad_target();
     };
     let to = resolve(&from, to);
     let mut answer = Answered::new(status.saturated());
     if method == "GET" {
         let (to, text) = (html::escape(&to), status_text(answer.status));
-        answer.body = format!("<a href=\"{to}\">{text}</a>.\n\n").into();
+        let body = format!("<a href=\"{to}\">{text}</a>.\n\n");
+        answer.body = Bytes::from(body.as_bytes());
     }
     if matches!(method, "GET" | "HEAD") {
         answer.set("Content-Type", "text/html; charset=utf-8");

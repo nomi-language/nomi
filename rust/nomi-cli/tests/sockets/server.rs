@@ -4,7 +4,7 @@
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
 
-use crate::support::{nomi, prints, says, soon, text, Peer, Program, Wire};
+use crate::support::{command, nomi, prints, says, soon, text, Peer, Program, Wire};
 
 const SERVER: &str = include_str!("programs/server.nomi");
 
@@ -489,6 +489,41 @@ fn a_file_server_answers_from_the_files_of_a_sandbox() {
         "404 text/plain; charset=utf-8 - 404 page not found",
     ] {
         assert!(got.contains(line), "{line}\n{got}");
+    }
+}
+
+/// The octets of a picture are no text, and reach a client as they are.
+#[test]
+fn a_file_server_answers_with_the_octets_of_a_file() {
+    let picture = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\xff\xfe\x80";
+    let command = command(
+        "run",
+        "pictures.nomi",
+        include_str!("programs/pictures.nomi"),
+    );
+    let files = command.get_current_dir().unwrap();
+    std::fs::write(files.join("a.png"), picture).unwrap();
+    let mut program = Program::start(command);
+    let mut wire = Wire::open(&program.line());
+    for (headers, status, octets) in [
+        ("", "200 OK", &picture[..]),
+        (
+            "Range: bytes=16-18\r\n",
+            "206 Partial Content",
+            b"\xff\xfe\x80",
+        ),
+        ("", "200 OK", picture),
+    ] {
+        wire.send(format!("GET /a.png HTTP/1.1\r\nHost: x\r\n{headers}\r\n"));
+        let head = wire.head();
+        for line in [
+            format!("HTTP/1.1 {status}"),
+            format!("Content-Length: {}", octets.len()),
+            "Content-Type: image/png".to_owned(),
+        ] {
+            assert!(head.lines().any(|got| got == line), "{line}\n{head}");
+        }
+        assert_eq!(wire.octets(octets.len()), octets, "{head}");
     }
 }
 
