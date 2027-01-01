@@ -3275,9 +3275,7 @@ fn route_wildcards(text: String) -> List<(String, Bool, Int)>
     path = route_path(text)
     start = String.length(text) - String.length(path)
 
-    (_, found) = Iter.reduce(String.split(path, "/"), (start, []), fn acc, segment ->
-        (at, found) = acc
-
+    (_, found) = Iter.reduce(String.split(path, "/"), (start, []), fn (at, found), segment ->
         found =
             case wildcard_of(segment)
                 Some((name, rest)) -> [..found, (name, rest, at)]
@@ -3303,17 +3301,18 @@ fn param_fields(spelling: String) -> Option<List<(String, String)>>
 
     body = String.slice(spelling, 1, String.length(spelling) - 1)
 
-    (parts, last, _) = Iter.reduce(String.to_codepoints(body), ([], "", 0), fn acc, cp ->
-        (parts, current, depth) = acc
-        c = Codepoint.to_string(cp)
+    (parts, last, _) =
+        String.to_codepoints(body)
+        |> Iter.reduce(([], "", 0), fn (parts, current, depth), cp ->
+            c = Codepoint.to_string(cp)
 
-        case c
-            "<" or "(" or "{"   -> (parts, current + c, depth + 1)
-            ">" or ")" or "}"   -> (parts, current + c, depth - 1)
-            "," when depth == 0 -> ([..parts, current], "", depth)
-            _                   -> (parts, current + c, depth)
-        end
-    end)
+            case c
+                "<" or "(" or "{"   -> (parts, current + c, depth + 1)
+                ">" or ")" or "}"   -> (parts, current + c, depth - 1)
+                "," when depth == 0 -> ([..parts, current], "", depth)
+                _                   -> (parts, current + c, depth)
+            end
+        end)
 
     [..parts, last]
     |> Iter.map(fn part ->

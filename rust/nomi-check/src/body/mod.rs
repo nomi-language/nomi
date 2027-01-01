@@ -285,13 +285,6 @@ enum OpenCall {
     Beside,
 }
 
-/// The names a pattern binds, whose types the rest of the body may decide.
-struct Bound {
-    locals: Vec<LocalId>,
-    /// Whether the pattern stands before `=`.
-    destructures: bool,
-}
-
 /// What a test, a pattern or a value proves of a local, for the rest of the
 /// scope around it.
 struct Narrowed {
@@ -378,7 +371,9 @@ struct Body<'a> {
     defined: Vec<LocalId>,
     /// The calls whose value a `_` takes.
     discarded: Vec<Site<'a>>,
-    bound: Vec<Bound>,
+    /// The names that the patterns of `if`s and arms bind, whose types the
+    /// rest of the body may decide.
+    bound: Vec<LocalId>,
     /// What the function returns, when that is known.
     ret: Ty,
     boundary: Boundary,
@@ -572,10 +567,8 @@ impl<'a> Checker<'_, 'a> {
 
     fn finish(&mut self) {
         let file = self.file();
-        for bound in std::mem::take(&mut self.body.bound) {
-            for local in bound.locals {
-                self.undecided(local, bound.destructures);
-            }
+        for local in std::mem::take(&mut self.body.bound) {
+            self.undecided(local);
         }
         self.undetermined();
         let (open, asked) = self.open_steps();
@@ -654,19 +647,18 @@ impl<'a> Checker<'_, 'a> {
         (calls, places)
     }
 
-    /// Reports a name a pattern bound whose type nothing in the body decided.
-    fn undecided(&mut self, local: LocalId, destructures: bool) {
+    /// Reports a name that the pattern of a test bound, where nothing in the
+    /// body decided its type.
+    fn undecided(&mut self, local: LocalId) {
         let of = &self.program().locals[local];
         let (name, pos) = (of.name, of.pos);
         let Some(ty) = of.ty.filter(|_| !is_discard(self.text(name))) else {
             return;
         };
-        let ty = self.resolved(ty);
-        let how = match (matches!(self.kind(ty), TypeKind::Var(_)), destructures) {
-            (true, _) => Undecided::Alone,
-            (false, true) if self.wholly_open(ty) => Undecided::Destructured,
-            _ => return,
-        };
+        if !self.is_var(ty) {
+            return;
+        }
+        let how = Undecided::Alone;
         let found = Diagnostic::new(self.file(), pos, Problem::Undecided { name, how });
         if !self
             .late
@@ -689,22 +681,16 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// [`Checker::pattern`], whose names are reported when the body ends
-    /// without a type for them.
-    fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
-        let before = self.body.defined.len();
-        self.bound_once(pattern);
-        self.pattern(pattern, ty);
+    /// The names that patterns bound since `before`, a length of
+    /// `Body::defined`, each once.
+    fn bound_since(&self, before: usize) -> Vec<LocalId> {
         let mut locals: Vec<LocalId> = Vec::new();
         for &local in &self.body.defined[before..] {
             if !locals.contains(&local) {
                 locals.push(local);
             }
         }
-        self.body.bound.push(Bound {
-            locals,
-            destructures,
-        });
+        locals
     }
 
     /// The body that what is being checked leaves. None where nothing does,

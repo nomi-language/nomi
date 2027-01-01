@@ -166,14 +166,14 @@ impl Parse<Error> for Uuid
 
         if count != 36 then return Err(Error.Length{length: count})
 
-        (_, high, low, failure) = Iter.reduce(codepoints, (0, 0, 0, None), fn acc, cp ->
-            (index, high, low, failure) = acc
-
-            case failure
-                Some(_) -> acc
-                None    -> read_char(high, low, index, cp)
-            end
-        end)
+        (_, high, low, failure) =
+            codepoints
+            |> Iter.reduce((0, 0, 0, None), fn (index, high, low, failure), cp ->
+                case failure
+                    Some(_) -> (index, high, low, failure)
+                    None    -> read_char(high, low, index, cp)
+                end
+            end)
 
         case failure
             Some(e) -> Err(e)

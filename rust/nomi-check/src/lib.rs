@@ -137,8 +137,10 @@
 //!
 //! Errors are in the order they are found, and `check` then sorts them by file
 //! and by stage. The order is part of what is printed, so the walk of a body
-//! keeps it: what is checked first is said first. A name a pattern binds whose
-//! type nothing decides is reported at the end of its file.
+//! keeps it: what is checked first is said first. A name that a statement binds,
+//! by itself or by a pattern, has its type settled when the statement ends, and
+//! is reported there when it is not. One that an `if` or an arm binds may have
+//! its type from the rest of the body, and is reported at the end of its file.
 //!
 //! # Diagnostic codes
 //!

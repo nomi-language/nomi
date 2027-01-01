@@ -138,9 +138,6 @@ analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2e
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0834cdd2 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
 parser/parser/TestInterfaceMethodWhereClause@7c43934e :: Go is wrong: the value of a default is refused at the name of its function
 parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: Go is wrong: the value of a default is refused at the name of its function
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: Go is wrong: an unused imported variant is not said where another of its enum has the short form

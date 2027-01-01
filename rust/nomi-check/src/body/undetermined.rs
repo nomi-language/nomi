@@ -92,7 +92,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn is_var(&mut self, ty: TypeId) -> bool {
+    pub(super) fn is_var(&mut self, ty: TypeId) -> bool {
         let ty = self.resolved(ty);
         matches!(self.kind(ty), TypeKind::Var(_))
     }

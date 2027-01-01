@@ -48175,12 +48175,12 @@ A test --all --timeout 0 main.nomi
 E 0
 N 10
 H 6f898ac61240d9a00769a68fad3ac8c3ccdbb3f60e4b8a9a2738c118775900c9
-S -- main.nomi 3816 --
+S -- main.nomi 3829 --
 S //# A binding whose pattern can fail, `Pattern = value else { ... }`: the else
 S //# leaves, or supplies a fallback for the pattern's payload.
 S
 S test "an else arm's return ends the case"
-S     Ok(n) = Err("e") else
+S     Ok(n) = Err<Int, String>("e") else
 S         Err(_) -> return
 S     end
 S

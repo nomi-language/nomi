@@ -352,9 +352,9 @@ locally determined.
 - A binding is refused only when its type is wholly unknown: `xs = []`,
   `x = None`. `x = Ok(42)` is accepted as a
   `Result<Int, E>` whose error type is fixed later.
-- A destructuring binding is refused when a name it binds still has a
-  wholly unknown type once the file is checked: `(a, b) = (None, 1)` is an
-  error unless a later use of `a` fixes its type.
+- A destructuring binding follows the same rule for each name it binds:
+  `(a, b) = (None, 1)` is an error at `a`, and a later use of `a` does not
+  fix its type.
 - Type arguments work on any call, constructors included: `Some<Int>(42)`,
   `Json.decode_as<List<Int>>(text)`.
 - A lambda bound with no annotation, `f = fn x -> x`, is
@@ -548,6 +548,11 @@ The second line would tell the compiler that `m` maps `String` to `Int`.
 Nomi rejects the first line anyway, so that someone reading from the top
 knows what `m` is without looking ahead. The fix is an annotation or a type
 argument, as in [Type annotations](#type-annotations).
+
+The same holds for the names a pattern binds: `(a, b) = (None, 1)` is an error
+at `a`. When a fold starts from a tuple such as `([], 0)`, take the tuple apart
+in the lambda's parameter, `fn (found, n), x ->`. A parameter's type comes from
+the whole call, so this needs no annotation.
 
 Most lines in a function body need no annotation. You write types at
 signatures, and on the few bindings whose type the line itself doesn't show.

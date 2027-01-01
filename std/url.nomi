@@ -526,8 +526,7 @@ impl CheckedLiteral<Display, Url> for Url
         (_, refused) = Iter.reduce(Iter.with_index(statics), (
             Place.InScheme,
             None,
-        ), fn acc, (i, s) ->
-            (place, refused) = acc
+        ), fn (place, refused), (i, s) ->
             after = place_after(place, s)
 
             refused =

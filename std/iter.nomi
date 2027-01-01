@@ -725,9 +725,7 @@ impl Iter<T>
     //! assert Iter.partition([1, 2, 3, 4], fn n -> n > 2) == ([3, 4], [1, 2])
     //
     pub fn partition<T>(source: Iter<T>, f: (T) -> Bool) -> (List<T>, List<T>)
-        state = reduce(source, ([], []), fn state, item ->
-            (ts, fs) = state
-
+        state = reduce(source, ([], []), fn (ts, fs), item ->
             if f(item) then
                 ([item, ..ts], fs)
             else

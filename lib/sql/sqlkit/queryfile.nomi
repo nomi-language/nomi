@@ -431,9 +431,7 @@ fn parameters(
 
     params = try parsed
 
-    (_, twice) = Iter.reduce(params, ([], None), fn acc, p ->
-        (seen, twice) = acc
-
+    (_, twice) = Iter.reduce(params, ([], None), fn (seen, twice), p ->
         if Iter.contains?(seen, p.name) and twice == None then
             (seen, Some(p))
         else
@@ -454,8 +452,7 @@ end
 // each piece with the index it starts at.
 fn split(chars: Vector<String>, from: Int, to: Int) -> List<(Int, String)>
     (pieces, start, _) = Iter.reduce(Iter.from(from)
-    |> Iter.take(Int.max(to - from, 0)), ([], from, 0), fn acc, i ->
-        (pieces, start, depth) = acc
+    |> Iter.take(Int.max(to - from, 0)), ([], from, 0), fn (pieces, start, depth), i ->
         c = at(chars, i)
 
         if c == "," and depth == 0 then
@@ -465,7 +462,7 @@ fn split(chars: Vector<String>, from: Int, to: Int) -> List<(Int, String)>
         else if c == ")" or c == ">" or c == "]" or c == "}" then
             (pieces, start, depth - 1)
         else
-            acc
+            (pieces, start, depth)
         end
     end)
 

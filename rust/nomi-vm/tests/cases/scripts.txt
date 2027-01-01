@@ -3981,9 +3981,9 @@ seen
 |stopped: step at dbg.nomi:4:5, line false, functions []
 |frame: twice dbg.nomi:4:5
 |  n: Int = (Int) 1, bound at dbg.nomi:3:10
-|frame: Iter.map iter.nomi:1422:15 native
-|frame: Iter<Int>.sum iter.nomi:1422:15
-|  source: Iter<Int> = (Iter) <iter>, bound at iter.nomi:1421:19
+|frame: Iter.map iter.nomi:1420:15 native
+|frame: Iter<Int>.sum iter.nomi:1420:15
+|  source: Iter<Int> = (Iter) <iter>, bound at iter.nomi:1419:19
 |frame: main dbg.nomi:17:17
 |  f: (Int) -> Int = (Function) <func: <lambda>>, bound at dbg.nomi:13:5
 |  y: Int = (Int) 5, bound at dbg.nomi:14:5

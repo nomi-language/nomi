@@ -16508,7 +16508,7 @@ A run tuple_coerce_and_pattern.nomi
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
-S -- tuple_coerce_and_pattern.nomi 3965 --
+S -- tuple_coerce_and_pattern.nomi 3942 --
 S // Two gaps that turned out to be one shape each, and the answers that pin them.
 S //
 S // # `untyped:` — an UNTYPED LITERAL nested inside a tuple
@@ -16558,9 +16558,7 @@ S     io.print("untyped: argument ${take_pair((7, []))}")
 S
 S     // Position 3: an `Iter.reduce` SEED, which is where this was found. The
 S     // accumulator is (Int, List<Int>) and the seed is written (0, []).
-S     taken = Iter.reduce([10, 20, 30, 40], (0, []), fn state, x ->
-S         (count, acc) = state
-S
+S     taken = Iter.reduce([10, 20, 30, 40], (0, []), fn (count, acc), x ->
 S         if count >= 2 then
 S             break (count, acc)
 S         else
