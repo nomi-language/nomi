@@ -44,17 +44,21 @@
 //! # What a program can reach
 //!
 //! A program has the files, the clock and the network of the process, as `nomi
-//! run` gives them. [`Options::allow_std`] has the load refuse one that can
+//! run` gives them, but for what the build leaves out. [`Options::allow_std`] has the load refuse one that can
 //! reach more of std than it is allowed, before any of it runs. What a
 //! program asks of the application itself is a `host fn` that it declares, and
 //! [`Options::answers`] gives the function that answers them.
 //!
 //! # Features
 //!
-//! Both are on by default.
+//! All are on by default, and a build links only what it asks for.
 //!
 //! - `compiler` has [`compile`] and [`compile_texts`], and links the compiler
 //!   and the source of std.
+//! - `net` has sockets, TLS and HTTP over them. Without it a program that opens
+//!   or listens for a connection is answered an error that says that this build
+//!   has no sockets, as a WASI program is, and one that starts TLS over a
+//!   connection in memory stops.
 //! - `wasmtime` runs the WebAssembly modules of `std::wasm`. It makes machine
 //!   code as the program runs, which iOS forbids. Without it a program that
 //!   compiles a module stops with an error that says so.

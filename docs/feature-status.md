@@ -223,7 +223,7 @@ Not yet implemented:
 - [ ] `host type` field access and Nomi-side construction.
 - A Rust program loads and calls a Nomi program through the crate `nomi-embed`, which compiles source or takes a `.nomic` file, and a program in another language through the wasip1 reactor.
   - [ ] `nomi-embed` passes values as the text of JSON only.
-  - [ ] No build of `nomi-embed` for iOS is checked.
+  - [ ] `nomi-embed` builds for iOS (`aarch64-apple-ios`), without its features and with `compiler` and `net`. No CI job builds it there, and it was never linked into an app or run on a device.
 - [ ] A host that answers a program's `host fn`s receives JSON values only: it cannot call back a Nomi function value or hold an opaque `host type` or a stream. Such a `host fn` is answered by nothing, and the load refuses the program.
 - [ ] `nomi check`, `nomi run` and `nomi test` refuse a program that declares a `host fn` of its own, which only a program that embeds it answers; `nomi build --no-vm` and a reactor build admit one.
 - [ ] The reactor loads compiled programs (`.nomic`) only; it cannot compile source text.

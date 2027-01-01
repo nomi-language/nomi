@@ -6,9 +6,11 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["compiler", "wasmtime"]
+default = ["compiler", "net", "wasmtime"]
 # Compiles programs from their source.
 compiler = ["dep:nomi-compile"]
+# Gives a program the network: sockets, TLS and HTTP.
+net = ["nomi-vm/net", "nomi-compile?/net"]
 # Runs the modules of `std::wasm`, which makes machine code as the program runs.
 wasmtime = ["nomi-vm/wasmtime", "nomi-compile?/wasmtime"]
 

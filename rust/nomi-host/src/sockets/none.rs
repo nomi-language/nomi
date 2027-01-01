@@ -1,4 +1,5 @@
-//! The sockets of a system that has none. `none_here` is why, and `sockets` answers
+//! The sockets of an engine that has none: a module in WebAssembly, or one that
+//! is built without the feature `net`. `none_here` is why, and `sockets` answers
 //! it before it makes one, so nothing else here is ever reached.
 
 use std::io::{Error, ErrorKind};
@@ -12,11 +13,14 @@ use crate::connection::Wire;
 
 /// Why there are none.
 pub(super) fn none_here() -> Option<&'static str> {
-    Some(match nomi_wasm::is_on_page() {
-        true => {
+    Some(match (cfg!(target_family = "wasm"), nomi_wasm::is_on_page()) {
+        (true, true) => {
             "a WebAssembly program in a browser has no sockets: it cannot listen for or open connections"
         }
-        false => "a WASI program has no sockets: it cannot listen for or open connections",
+        (true, false) => "a WASI program has no sockets: it cannot listen for or open connections",
+        (false, _) => {
+            "this build of the engine has no sockets: it cannot listen for or open connections"
+        }
     })
 }
 
@@ -44,6 +48,25 @@ pub(super) fn listen(_: SocketAddr, _: Before) -> Called<TcpListener> {
 }
 
 pub(super) fn datagrams(_: SocketAddr, _: Before) -> Called<UdpSocket> {
+    socket()
+}
+
+#[cfg(unix)]
+pub(super) fn reach_unix(
+    _: &str,
+    _: Option<&str>,
+    _: Before,
+) -> Called<std::os::unix::net::UnixStream> {
+    socket()
+}
+
+#[cfg(unix)]
+pub(super) fn listen_unix(_: &str, _: Before) -> Called<std::os::unix::net::UnixListener> {
+    socket()
+}
+
+#[cfg(unix)]
+pub(super) fn datagrams_unix(_: &str, _: Before) -> Called<std::os::unix::net::UnixDatagram> {
     socket()
 }
 

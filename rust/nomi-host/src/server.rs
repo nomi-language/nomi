@@ -429,7 +429,7 @@ impl Server {
     }
 
     /// Serves HTTP/2 on a connection.
-    fn host(&self, line: &Shared<Line>) -> Stage {
+    fn host(&self, line: &Shared<Line>) -> Result<Stage, Halt> {
         let rules = &self.rules;
         let hosting = Hosting::new(
             line.clone(),
@@ -438,8 +438,8 @@ impl Server {
             rules.headers,
             rules.answers_options,
             self.keeps_alive.clone(),
-        );
-        Stage::Shares(hosting, Vec::new(), Vec::new())
+        )?;
+        Ok(Stage::Shares(hosting, Vec::new(), Vec::new()))
     }
 
     /// Hands a request to the program.
@@ -754,7 +754,7 @@ impl Server {
                     let is_http2 = line.tls.as_ref().is_some_and(|facts| facts.is_http2());
                     held.line = line;
                     match is_http2 {
-                        true => Went::On(self.host(&held.line)),
+                        true => Went::On(self.host(&held.line)?),
                         false if self.rules.speaks[0] => Went::On(self.first()),
                         false => Went::Over,
                     }
@@ -767,7 +767,7 @@ impl Server {
                     Came::Request(request) if self.starts_http2(&line, &waiting, request) => {
                         let start = b"PRI * HTTP/2.0\r\n\r\n";
                         line.unread(&[&start[..], &waiting.inbox.held].concat());
-                        return Ok(Went::On(self.host(&line)));
+                        return Ok(Went::On(self.host(&line)?));
                     }
                     Came::Nothing => {}
                     _ if !self.rules.speaks[0] => return Ok(Went::Over),
