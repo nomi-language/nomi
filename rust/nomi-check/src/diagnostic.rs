@@ -364,6 +364,10 @@ pub enum Problem {
         /// Whether it is in an item of a list, whose other items could say.
         in_item: bool,
     },
+    /// A value whose member is read.
+    UntypedValue {
+        value: Box<str>,
+    },
     WhereNamesUnknown {
         context: Box<str>,
         name: Name,
@@ -2167,6 +2171,7 @@ impl Problem {
             Problem::UntypedParam { name, .. } => {
                 format!("cannot infer type for parameter {}", text(name))
             }
+            Problem::UntypedValue { value } => format!("cannot infer type for `{value}`"),
             Problem::WhereNamesUnknown { context, name } => format!(
                 "{context}: `where` names unknown type variable `{}`",
                 text(name)

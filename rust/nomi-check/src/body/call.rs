@@ -681,7 +681,7 @@ impl<'a> Checker<'_, 'a> {
             return Applied::default();
         }
         if let (Some(item), [left, right]) = (operator, args) {
-            return self.operator_call(item, pos, &callee, [left, right], (&said, want));
+            return self.operator_call(item, (at, pos), &callee, [left, right], (&said, want));
         }
         let called = callee
             .decl
@@ -808,6 +808,7 @@ impl<'a> Checker<'_, 'a> {
         }
         self.body.patch = patch;
         self.settle(&mut opening, &callee, ret, want);
+        self.settle_waits();
         self.unnamed_instance(&callee);
         let mut through = callee.through.clone();
         if let Some(through) = &mut through {

@@ -1,0 +1,131 @@
+// A member read before the type of its value is known. Each fold starts from
+// `None`, so its callback reads the state before it says what the state holds.
+import
+    std::duration.Duration
+    std::instant.Instant
+    std::io
+end
+
+struct Size
+    width:  Int
+    height: Int
+end
+
+struct Item
+    name:  String
+    count: Int
+    size:  Size
+    scale: (Int) -> Int
+end
+
+struct Box<T>
+    item: T
+end
+
+enum Shape
+    Circle {id: Int, radius: Int}
+    Square {id: Int, side: Int}
+end
+
+fn item(name: String, count: Int) -> Item
+    Item{
+        name:,
+        count:,
+        size:  Size{width: count, height: count * 10},
+        scale: fn n -> n * 2,
+    }
+end
+
+test "a field of the state is what the callback makes it"
+    (last, total) = Iter.reduce([item("a", 1), item("b", 2), item("c", 3)], (
+        None,
+        0,
+    ), fn (found, n), one ->
+        (Some(one), n + Option.with_default(Option.map(found, fn p -> p.count), 0))
+    end)
+
+    assert total == 3
+    assert Option.map(last, fn p -> p.name) == Some("c")
+end
+
+test "what reads the field prints it"
+    last = Iter.reduce([item("a", 1), item("b", 2)], None, fn found, one ->
+        io.inspect(Option.map(found, fn p -> p.count))
+        Some(one)
+    end)
+
+    assert Option.map(last, fn p -> p.count) == Some(2)
+end
+
+test "a field of a field, and a call of a field"
+    (_, seen) = Iter.reduce([item("a", 1), item("b", 2)], (None, []), fn (found, seen), one ->
+        (Some(one), [
+            ..seen,
+            (
+                Option.map(found, fn p -> p.size.height),
+                Option.map(found, fn p -> p.scale(p.count)),
+            ),
+        ])
+    end)
+
+    assert seen == [(None, None), (Some(10), Some(2))]
+end
+
+test "a field of a generic struct, and one that every variant has"
+    (_, boxed) = Iter.reduce([1, 2], (None, []), fn (found, seen), n ->
+        (Some(Box{item: n}), [..seen, Option.map(found, fn b -> b.item + 1)])
+    end)
+
+    shapes = [Shape.Circle{id: 7, radius: 1}, Shape.Square{id: 8, side: 1}]
+
+    (_, ids) = Iter.reduce(shapes, (None, []), fn (found, seen), shape ->
+        (Some(shape), [..seen, Option.map(found, fn s -> s.id)])
+    end)
+
+    assert boxed == [None, Some(2)]
+    assert ids == [None, Some(7)]
+end
+
+test "operators on fields"
+    (_, seen) = Iter.reduce([item("a", 1), item("b", 2)], (None, []), fn (found, seen), one ->
+        (Some(one), [
+            ..seen,
+            (
+                Option.map(found, fn p -> (p.count + p.size.height + 1) * 2 - p.size.width),
+                Option.map(found, fn p -> p.name + "!"),
+                Option.map(found, fn p -> Divide.divide(p.size.height, 3)),
+                Option.map(found, fn p -> p.count < one.count and not (p.name == "b")),
+            ),
+        ])
+    end)
+
+    assert seen == [
+        (None,     None,       None,    None),
+        (Some(23), Some("a!"), Some(3), Some(True)),
+    ]
+end
+
+test "a field that is shown as an interface"
+    (_, seen) = Iter.reduce([item("a", 1), item("b", 2)], (None, []), fn (found, seen), one ->
+        (Some(one), [..seen, Option.with_default(Option.map(found, fn p -> shown(p.count)), "")])
+    end)
+
+    assert seen == ["", "<1>"]
+end
+
+fn shown(x: Display) -> String
+    "<${x}>"
+end
+
+test "an operator gives what its impl says"
+    start = Instant.now()
+
+    (_, gaps) = Iter.reduce([start, start + Duration.seconds(2)], (
+        None,
+        [],
+    ), fn (found, seen), at ->
+        (Some(at), [..seen, Option.map(found, fn t -> t - t)])
+    end)
+
+    assert gaps == [None, Some(Duration.seconds(0))]
+end

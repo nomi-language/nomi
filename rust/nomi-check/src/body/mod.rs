@@ -61,6 +61,7 @@ mod this;
 mod undetermined;
 mod unfit;
 mod unwrap;
+mod waits;
 
 use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
@@ -88,6 +89,7 @@ use crate::types::TypeKind;
 use self::answers::{Answers, Mark};
 use self::aside::{Patch, ReadPath};
 use self::syntax::is_literal;
+use self::waits::Wait;
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -301,6 +303,7 @@ struct Marks {
     steps: Mark,
     parts: Mark,
     labels: Mark,
+    waits: Mark,
 }
 
 /// A point that a trial goes back to.
@@ -359,8 +362,8 @@ struct Body<'a> {
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The values that an interface's function is called for.
     receivers: HashSet<NodeId>,
-    /// Every `must` and `try`, with which it is and what it gives.
-    unwraps: HashMap<NodeId, (&'static str, TypeId)>,
+    /// What is checked once a type it turns on is known.
+    waits: Answers<NodeId, Wait<'a>>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
     /// What the lambdas in a literal's items take, as far as the other items
@@ -443,7 +446,7 @@ impl Body<'_> {
             steps: Answers::default(),
             ranges: HashMap::default(),
             receivers: HashSet::default(),
-            unwraps: HashMap::default(),
+            waits: Answers::default(),
             callbacks: HashMap::default(),
             peers: HashMap::default(),
             tested: HashMap::default(),
@@ -492,7 +495,7 @@ impl<'a> Body<'a> {
         self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
         self.receivers = std::mem::take(&mut other.receivers);
-        self.unwraps = std::mem::take(&mut other.unwraps);
+        self.waits = std::mem::take(&mut other.waits);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
@@ -567,6 +570,8 @@ impl<'a> Checker<'_, 'a> {
 
     fn finish(&mut self) {
         let file = self.file();
+        self.settle_waits();
+        self.assume(None);
         for local in std::mem::take(&mut self.body.bound) {
             self.undecided(local);
         }
@@ -749,6 +754,7 @@ impl<'a> Checker<'_, 'a> {
             steps: self.body.steps.mark(),
             parts: self.body.parts.mark(),
             labels: self.body.labels.mark(),
+            waits: self.body.waits.mark(),
         }
     }
 
@@ -769,6 +775,7 @@ impl<'a> Checker<'_, 'a> {
         self.body.steps.back_to(point.marks.steps);
         self.body.parts.back_to(point.marks.parts);
         self.body.labels.back_to(point.marks.labels);
+        self.body.waits.back_to(point.marks.waits);
         self.program().diagnostics.truncate(point.problems);
     }
 

@@ -82,6 +82,14 @@
 //! type with the variables replaced. The module's doc tells its two kinds of
 //! variable apart.
 //!
+//! A rule may meet a value whose type is still a variable: the callback of a
+//! fold that starts from `None` reads the state before it says what the state
+//! holds. A member of such a value, and an operator with such a left operand,
+//! wait (`body::waits`). Each has a variable of its own until the call around
+//! it has solved its type parameters or the body ends. Then the code that
+//! checks a known type checks it and records what it records there. What
+//! stays open is an error (`body::undetermined`).
+//!
 //! # Impls
 //!
 //! An impl is one record wherever it comes from: a block, the functions in a

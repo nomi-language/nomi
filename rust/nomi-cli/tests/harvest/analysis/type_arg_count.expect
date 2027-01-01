@@ -1494,7 +1494,7 @@ C TestTypeArgCount_RejectedAtTheUse@87738682
 A check main.nomi
 E 1
 N 0
-H 46dbbfa1e74fdeb8192b25376c0ffccd6179b38a8e2f73e4289ed4207c7c91ba
+H 01aab14757d255e7add6d33f8e442215ce2e82e41ccb2a81765bde2c53fdead0
 S -- main.nomi 517 --
 S import std::duration.Duration
 S
@@ -1556,13 +1556,6 @@ T   --> main.nomi:50:15
 T    |
 T 50 |     g = fn s: S<Int> -> s.x
 T    |               ^
-T
-T error: return type mismatch: expected Int, got Unit
-T   --> main.nomi:51:5
-T    |
-T 51 |     g(S{x: 1})
-T    |     ^^^^^^^^^^
-T    = note: the return type is declared here: main.nomi:49:11
 T
 C TestTypeArgCount_RejectedAtTheUse@881e92ca
 A check main.nomi

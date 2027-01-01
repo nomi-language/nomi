@@ -1,7 +1,7 @@
 //! Operators, and the pipe.
 
 use nomi_syntax::ast::{
-    self, Binary, Head, If, Is, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary,
+    self, Binary, Head, If, Is, Lambda, Node, NodeId, NodeKind, Span, Syntax, Tap, Unary,
 };
 use nomi_syntax::token::Pos;
 
@@ -30,6 +30,7 @@ use super::ranges::literal_range;
 use super::syntax::{
     argument, holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
 };
+use super::waits::Wait;
 use super::{Checker, Ty};
 use crate::related::Beside;
 use crate::source::Extent;
@@ -60,8 +61,10 @@ fn interface_of(op: &str) -> Option<Item> {
 }
 
 /// An operator's use: `a / b`, or `Divide.divide(a, b)`.
-struct Operation<'a> {
-    pos: Pos,
+#[derive(Clone, Copy)]
+pub(super) struct Operation<'a> {
+    pub at: NodeId,
+    pub pos: Pos,
     interface: Item,
     /// What is called, when it is written as a call.
     call: Option<&'a Node>,
@@ -235,16 +238,9 @@ impl<'a> Checker<'_, 'a> {
         let (Some(have), Some(right)) = (left, right) else {
             return left;
         };
-        let (mut left, mut right) = (self.base(have), self.base(right));
-        if left != right {
-            let has_subtype = |c: &mut Self, ty| c.without_subtypes(ty) != ty;
-            if has_subtype(self, left) || has_subtype(self, right) {
-                if let Some(joined) = self.subtype_join(left, right) {
-                    (left, right) = (joined, joined);
-                }
-            }
-        }
+        let (left, right) = self.operand_types(have, right);
         let of = Operation {
+            at: node.head.id,
             pos: node.head.pos,
             interface: interface_of(x.op.0)?,
             call: None,
@@ -263,11 +259,26 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
+    /// The types that the operands `left` and `right` are added or divided
+    /// as: what both are, where they hold subtypes.
+    pub(super) fn operand_types(&mut self, left: TypeId, right: TypeId) -> (TypeId, TypeId) {
+        let (left, right) = (self.base(left), self.base(right));
+        if left != right {
+            let has_subtype = |c: &mut Self, ty| c.without_subtypes(ty) != ty;
+            if has_subtype(self, left) || has_subtype(self, right) {
+                if let Some(joined) = self.subtype_join(left, right) {
+                    return (joined, joined);
+                }
+            }
+        }
+        (left, right)
+    }
+
     /// `Divide.divide(a, b)`, which is `a / b`.
     pub(super) fn operator_call(
         &mut self,
         item: Item,
-        pos: Pos,
+        (at, pos): (NodeId, Pos),
         callee: &Callee<'a>,
         args: [&Arg<'a>; 2],
         (said, want): (&[(ParamId, TypeId)], Ty),
@@ -295,6 +306,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let (have, other) = (self.base(have), self.base(other));
         let of = Operation {
+            at,
             pos,
             interface: item,
             call: callee.func,
@@ -449,17 +461,21 @@ impl<'a> Checker<'_, 'a> {
 
     /// What an operator gives for a `left` and a `right`, and the impl it is
     /// by.
-    fn operator(
+    pub(super) fn operator(
         &mut self,
         of: &Operation<'a>,
         left: TypeId,
         right: TypeId,
         want: Ty,
     ) -> (Ty, Option<Through>) {
-        let left = self.resolved(left);
+        let mut left = self.resolved(left);
         let Some(interface) = self.known(of.interface) else {
             return (None, None);
         };
+        if self.is_var(left) && !self.is_awaited(left) {
+            self.attempt(Mode::Same, left, right);
+            left = self.resolved(left);
+        }
         let through = |args: [TypeId; 2], by: Option<ImplId>| {
             let through = Through {
                 interface,
@@ -469,9 +485,17 @@ impl<'a> Checker<'_, 'a> {
             };
             Some(through)
         };
-        if let TypeKind::Var(_) = self.kind(left) {
-            self.attempt(Mode::Same, left, right);
-            return (Some(left), through([left, left], None));
+        if self.is_var(left) {
+            let gives = self.hole();
+            let wait = Wait::Operator {
+                of: *of,
+                left,
+                right,
+                want,
+                gives,
+            };
+            self.body.waits.set(of.at, wait);
+            return (Some(gives), through([right, gives], None));
         }
         if let Some(args) = self.arguments_of(interface, left) {
             let &[operand, out] = &args[..] else {
@@ -1149,7 +1173,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn returned_by(&mut self, lambda: Ty) -> Ty {
-        self.func_of(lambda).map(|f| f.ret)
+        self.func_of(lambda).and_then(|f| self.if_known(f.ret))
     }
 
     fn stage_type(&mut self, given: Ty, ret: Ty) -> FuncType {
