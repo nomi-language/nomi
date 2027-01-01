@@ -316,7 +316,7 @@ fn an_update_computed_from_the_field_it_replaces_takes_the_field() {
     let mut b = Build::new();
     let names = grows(&mut b, |_, _| {}, |_, _| {});
     let (marked, printed) = grown(b, names);
-    assert_eq!(marked, "takes 1 2 2! c 3 3! 1! 4 4!");
+    assert_eq!(marked, "takes 1 2 2! c 3 1! 3! 4 4!");
     assert_eq!(printed, format!("{GROWN}{GROWN}{KEPT}"));
 }
 

@@ -65,7 +65,7 @@ pub(crate) fn shaped(groups: &Value, shape: &str, regex: Shared<Pattern>) -> Res
             let (names, values): (Vec<_>, Vec<_>) = fields.into_iter().unzip();
             let desc = TypeDesc::anonymous(names.into_iter().map(Str::from).collect());
             let made = Record::new(Shared::new(desc), values);
-            made.map(Value::from).ok_or_else(wrong)
+            made.ok_or_else(wrong)
         }
         _ => Err(wrong()),
     }

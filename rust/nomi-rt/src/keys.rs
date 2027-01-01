@@ -20,21 +20,21 @@ pub trait KeyHooks {
 
     /// The impl that compares values of `record`'s type, when the program
     /// wrote one. A box is asked about by its own name.
-    fn equal_body(&self, record: &Record) -> Result<Option<Self::Body>, Halt>;
+    fn equal_body(&self, record: Record) -> Result<Option<Self::Body>, Halt>;
 
     /// The impl that hashes them.
-    fn hash_body(&self, record: &Record) -> Result<Option<Self::Body>, Halt>;
+    fn hash_body(&self, record: Record) -> Result<Option<Self::Body>, Halt>;
 }
 
 /// The impls of a program that wrote none.
 impl KeyHooks for () {
     type Body = std::convert::Infallible;
 
-    fn equal_body(&self, _: &Record) -> Result<Option<Self::Body>, Halt> {
+    fn equal_body(&self, _: Record) -> Result<Option<Self::Body>, Halt> {
         Ok(None)
     }
 
-    fn hash_body(&self, _: &Record) -> Result<Option<Self::Body>, Halt> {
+    fn hash_body(&self, _: Record) -> Result<Option<Self::Body>, Halt> {
         Ok(None)
     }
 }
@@ -195,7 +195,7 @@ impl Hashing {
     }
 
     /// Hashes a record by its shape, leaving its parts pending.
-    fn record(&mut self, r: &Record) {
+    fn record(&mut self, r: Record) {
         let desc = r.desc();
         let Some(v) = r.variant_desc() else {
             match desc.kind {
@@ -228,7 +228,7 @@ impl Hashing {
     }
 
     /// Folds the fields in order into the hash that comes next.
-    fn fold(&mut self, r: &Record) {
+    fn fold(&mut self, r: Record) {
         for field in r.fields().iter().rev() {
             self.pending.push(Pending::Mix);
             self.pending.push(Pending::Value(field.clone()));
@@ -236,7 +236,7 @@ impl Hashing {
     }
 
     /// A name and the sum of the named fields, whose order does not count.
-    fn fields(&mut self, r: &Record, short: &str) {
+    fn fields(&mut self, r: Record, short: &str) {
         let names = &r.layout().fields;
         for (name, field) in names.iter().zip(r.fields()).rev() {
             self.pending.push(Pending::Add);
@@ -418,7 +418,7 @@ mod tests {
     }
 
     fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
-        Record::new(desc.into(), fields).unwrap().into()
+        Record::new(desc.into(), fields).unwrap()
     }
 
     /// The folds, written out.
@@ -462,7 +462,7 @@ mod tests {
         let shape = TypeDesc::enumeration("m.Shape".into(), Str::default(), vec![fields]);
         let at = Record::variant(Shared::new(shape), 0, vec![one, a]).unwrap();
         let want = k.mix(k.mix(text("Shape"), text("At")), sum("At"));
-        assert_eq!(hash_of(at.into()), want);
+        assert_eq!(hash_of(at), want);
         assert_eq!(
             hash_of(Value::Bool(true)),
             k.mix(text("Bool"), text("True"))
@@ -496,8 +496,7 @@ mod tests {
             Str::default(),
             variants,
         ));
-        let shape =
-            |tag, payload| Value::from(Record::variant(shape.clone(), tag, payload).unwrap());
+        let shape = |tag, payload| Record::variant(shape.clone(), tag, payload).unwrap();
         let list = |xs: Vec<Value>| Value::List(List::onto(xs, List::EMPTY));
         let [a, b] = ["a", "b"].map(Value::string);
         let yes = Value::Bool(true);
@@ -605,10 +604,10 @@ mod tests {
         struct Named;
         impl KeyHooks for Named {
             type Body = &'static str;
-            fn equal_body(&self, r: &Record) -> Result<Option<&'static str>, Halt> {
+            fn equal_body(&self, r: Record) -> Result<Option<&'static str>, Halt> {
                 Ok((*r.desc().name == *"m.Id").then_some("equal"))
             }
-            fn hash_body(&self, _: &Record) -> Result<Option<&'static str>, Halt> {
+            fn hash_body(&self, _: Record) -> Result<Option<&'static str>, Halt> {
                 Ok(None)
             }
         }

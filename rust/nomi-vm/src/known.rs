@@ -266,8 +266,10 @@ fn type_name(source: &Value) -> Option<&str> {
         Value::Float(_) => Some("Float"),
         Value::Bool(_) => Some("Bool"),
         Value::String(_) => Some("String"),
-        Value::Record(r) => matches!(r.desc().kind, RecordKind::Struct | RecordKind::Distinct)
-            .then(|| short_type_name(&r.desc().name)),
-        _ => None,
+        value => {
+            let desc = value.as_record()?.desc();
+            matches!(desc.kind, RecordKind::Struct | RecordKind::Distinct)
+                .then(|| short_type_name(&desc.name))
+        }
     }
 }

@@ -10,6 +10,7 @@ use nomi_num::float;
 use nomi_text::literal::string_literal;
 
 use crate::desc::{short_type_name, RecordKind, VariantDesc, VariantShape};
+use crate::record::sizes;
 use crate::{members, Elements, Function, Halt, Map, Record, Step, Str, Value};
 
 /// The name a Bytes value's impls are recorded under.
@@ -236,8 +237,10 @@ impl<At: Clone> Rendering<At> {
                     .push(Pending::Entries(m.clone(), 0, key, value));
                 Ok(())
             }
-            Value::Record(r) => {
-                self.record(hooks, r, at);
+            sizes!(pattern!()) => {
+                if let Some(r) = value.as_record() {
+                    self.record(hooks, r, at);
+                }
                 Ok(())
             }
         };
@@ -254,7 +257,7 @@ impl<At: Clone> Rendering<At> {
         }
     }
 
-    fn record<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: &Record, at: &At) {
+    fn record<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: Record, at: &At) {
         let desc = r.desc();
         if let Some(v) = r.variant_desc() {
             self.variant(hooks, r, v, at);
@@ -282,13 +285,7 @@ impl<At: Clone> Rendering<At> {
         }
     }
 
-    fn variant<H: RenderHooks<At = At>>(
-        &mut self,
-        hooks: &H,
-        r: &Record,
-        v: &VariantDesc,
-        at: &At,
-    ) {
+    fn variant<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: Record, v: &VariantDesc, at: &At) {
         let part = |field: Option<&str>| {
             let variant = &v.name;
             hooks.part(at, Part::Payload { variant, field })
@@ -319,11 +316,10 @@ impl<At: Clone> Rendering<At> {
     /// The arguments of a declared type's call form. A payload written as a
     /// tuple of its parts is those parts.
     fn call<H: RenderHooks<At = At>>(&mut self, hooks: &H, payload: &Value, spread: bool, at: At) {
-        match payload {
-            Value::Record(t) if spread && t.desc().kind == RecordKind::Tuple => {
-                self.slots(hooks, t, &at);
-            }
-            _ => {
+        let is_spread = |t: &Record| spread && t.desc().kind == RecordKind::Tuple;
+        match payload.as_record().filter(is_spread) {
+            Some(parts) => self.slots(hooks, parts, &at),
+            None => {
                 self.out.push('(');
                 self.pending.push(Pending::Text(")"));
                 self.pending.push(Pending::Value(payload.clone(), at));
@@ -331,7 +327,7 @@ impl<At: Clone> Rendering<At> {
         }
     }
 
-    fn slots<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: &Record, at: &At) {
+    fn slots<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: Record, at: &At) {
         self.out.push('(');
         self.pending.push(Pending::Text(")"));
         for (i, field) in r.fields().iter().enumerate().rev() {
@@ -343,7 +339,7 @@ impl<At: Clone> Rendering<At> {
         }
     }
 
-    fn named(&mut self, r: &Record, at: impl Fn(&str) -> At) {
+    fn named(&mut self, r: Record, at: impl Fn(&str) -> At) {
         self.out.push('{');
         self.pending.push(Pending::Text("}"));
         let mut fields: Vec<(&Str, &Value)> = r.layout().fields.iter().zip(r.fields()).collect();
@@ -389,7 +385,7 @@ mod tests {
     }
 
     fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
-        Record::new(desc.into(), fields).unwrap().into()
+        Record::new(desc.into(), fields).unwrap()
     }
 
     fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {
@@ -503,7 +499,7 @@ mod tests {
         ];
         let shape = TypeDesc::enumeration("m.Shape".into(), Str::default(), variants);
         let shape = Shared::new(shape);
-        let variant = |tag, fields| Record::variant(shape.clone(), tag, fields).unwrap().into();
+        let variant = |tag, fields| Record::variant(shape.clone(), tag, fields).unwrap();
         let rect: Value = variant(0, vec![int(2), int(1)]);
         assert_eq!(text(Leaves::Row, &rect), "Rect{a: 1, b: 2}");
         let held: Value = variant(1, vec![point]);
@@ -516,7 +512,7 @@ mod tests {
         let desc = Shared::new(TypeDesc::distinct("m.W".into(), Str::default(), false));
         let mut value = int(1);
         for _ in 0..200_000 {
-            value = Record::new(desc.clone(), vec![value]).unwrap().into();
+            value = Record::new(desc.clone(), vec![value]).unwrap();
         }
         assert_eq!(text(Leaves::Debug, &value).len(), 200_000 * 3 + 1);
     }

@@ -149,18 +149,17 @@ fn erased_body(program: &Program, value: &Value) -> Result<Option<FuncId>, Halt>
     let sym = match boxed.and_then(|r| displays.get(&*r.desc().name)) {
         Some(&sym) => Some(sym),
         None => match value.unboxed() {
-            Value::Record(r) => match r.desc().kind {
-                RecordKind::Boxed => return Err(missing()),
-                RecordKind::Tuple | RecordKind::Anon => None,
-                _ => impl_of(displays, r),
-            },
             Value::Bytes(_) => Some(*displays.get(BYTES).ok_or_else(missing)?),
             Value::Handle(handle) => {
                 let display = displays.get(handle.type_name());
                 Some(*display.ok_or_else(missing)?)
             }
             Value::Unit | Value::Function(_) => return Err(missing()),
-            _ => None,
+            value => match value.as_record().map(|r| (r, r.desc().kind)) {
+                Some((_, RecordKind::Boxed)) => return Err(missing()),
+                None | Some((_, RecordKind::Tuple | RecordKind::Anon)) => None,
+                Some((r, _)) => impl_of(displays, r),
+            },
         },
     };
     sym.map(|sym| program.resolve(sym)).transpose()

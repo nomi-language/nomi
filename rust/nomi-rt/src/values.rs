@@ -5,9 +5,9 @@ use std::ops::{Deref, DerefMut};
 
 use crate::Value;
 
-/// The fields of a record, the captures of a function, or the operands of a
-/// sequence or an intrinsic. Most have four values or fewer, and those take
-/// no memory of their own.
+/// The captures of a function, the operands of a sequence or an intrinsic, or
+/// the values that a record is made from. Most have four values or fewer, and
+/// those take no memory of their own.
 #[derive(Clone, Default)]
 pub enum Values {
     #[default]

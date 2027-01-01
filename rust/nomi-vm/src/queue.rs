@@ -114,8 +114,8 @@ impl Queue {
     /// Puts a value of a feed's at once, unless that very value has not been
     /// taken since it was put before, or the queue is closed.
     pub(crate) fn feed(&self, world: &World, value: Value) {
-        let is_it = |waiting: &Value| match (waiting, &value) {
-            (Value::Record(waiting), Value::Record(value)) => Shared::ptr_eq(waiting, value),
+        let is_it = |waiting: &Value| match (waiting.as_record(), value.as_record()) {
+            (Some(waiting), Some(value)) => waiting.same(value),
             _ => false,
         };
         let mut line = locked(&self.line);

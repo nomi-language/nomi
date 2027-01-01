@@ -96,7 +96,7 @@ fn cell(operand: Temp) -> Option<usize> {
 fn update(link: &Link) -> Option<(usize, &[Change])> {
     let Link::Make(plan) = link else { return None };
     match &**plan {
-        Plan::Update(base, changes) => Some((cell(*base)?, changes)),
+        Plan::Update(base, changes, _) => Some((cell(*base)?, changes)),
         _ => None,
     }
 }
@@ -194,12 +194,12 @@ struct Reads<'a> {
 
 impl Reads<'_> {
     /// Adds what `reader` reads: each cell and every field of the record in
-    /// it. Of the last operand it reads none of the fields in `spared`.
-    fn read<R>(&mut self, reader: &mut R, operands: impl Fn(&mut R, &mut See), mut spared: &[Str]) {
+    /// it. Of the first operand it reads none of the fields in `spared`.
+    fn read<R>(&mut self, reader: &mut R, operands: impl Fn(&mut R, &mut See), spared: &[Str]) {
         let mut reads = Vec::new();
         operands(reader, &mut |operand| reads.push((cell(*operand), false)));
-        for (cell, is_last) in reads.iter_mut().rev() {
-            let spared = std::mem::take(&mut spared);
+        for (at, (cell, is_last)) in reads.iter_mut().enumerate().rev() {
+            let spared = if at == 0 { spared } else { &[] };
             let Some(cell) = *cell else { continue };
             *is_last = self.needed.add(cell);
             for (name, place) in self.fields.of(cell) {
@@ -222,7 +222,7 @@ impl Reads<'_> {
     /// Adds what a step reads.
     fn link(&mut self, link: &mut Link) {
         let Some((record, field)) = self.fields.read(self.program, link) else {
-            // An update reads the record last.
+            // An update reads the record first.
             let names =
                 |changes: &[Change]| changes.iter().map(|c| c.name.clone()).collect::<Vec<_>>();
             let spared = update(link).map(|(_, changes)| names(changes));

@@ -7,10 +7,11 @@ use std::sync::LazyLock;
 
 use nomi_num::{Decimal, Int};
 
-use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
+use crate::desc::RecordKind;
 use crate::handle::Handle;
 use crate::list::List;
 use crate::map::Map;
+use crate::record::{sizes, Record, Stored};
 use crate::seq::Seq;
 use crate::stack::Stack;
 use crate::values::Values;
@@ -34,8 +35,17 @@ pub enum Value {
     List(List),
     Vector(Vector),
     Map(Map),
-    /// A std Set and a std Range are records too ([`crate::Prelude`]).
-    Record(Shared<Record>),
+    // A struct, anonymous record, tuple, variant, distinct or box, which
+    // [`Value::as_record`] reads. A std Set and a std Range are records too
+    // ([`crate::Prelude`]). There is a kind for each size of room a record has
+    // for its fields, which is how it is one piece of memory.
+    Record2(Shared<Stored<[Value; 2]>>),
+    Record4(Shared<Stored<[Value; 4]>>),
+    Record8(Shared<Stored<[Value; 8]>>),
+    Record16(Shared<Stored<[Value; 16]>>),
+    Record32(Shared<Stored<[Value; 32]>>),
+    /// A record of more fields, which are a second piece.
+    RecordMany(Shared<Stored<Vec<Value>>>),
     Function(Shared<Function>),
     /// An `Iter<T>` whose elements are made when something asks for them.
     Seq(Shared<Seq>),
@@ -62,7 +72,7 @@ impl Str {
 
     /// `==`, which takes one look when both are references to one string.
     #[inline(always)]
-    fn is(&self, other: &Str) -> bool {
+    pub(crate) fn is(&self, other: &Str) -> bool {
         self.same(other) || **self == **other
     }
 }
@@ -162,144 +172,9 @@ pub struct Function {
     pub recursive: bool,
     /// What the body takes last.
     pub captures: Values,
-    /// The app fields its body reads, when it keeps the ones in force where
-    /// it was made.
-    pub app: Option<Shared<Record>>,
-}
-
-/// A struct, anonymous record, tuple, variant, distinct or box.
-///
-/// A record always fits its descriptor: [`Record::new`] and
-/// [`Record::variant`] make no other.
-#[derive(Clone)]
-pub struct Record {
-    desc: Shared<TypeDesc>,
-    tag: usize,
-    fields: Values,
-}
-
-impl Record {
-    /// A record that is no enum's, from one value for each field, or `None`
-    /// when they do not fit `desc`.
-    pub fn new(desc: Shared<TypeDesc>, fields: impl Into<Values>) -> Option<Record> {
-        let fields = fields.into();
-        let fits = desc.kind != RecordKind::Enum && desc.layout.fields.len() == fields.len();
-        fits.then_some(Record {
-            desc,
-            tag: 0,
-            fields,
-        })
-    }
-
-    /// The variant `tag` of an enum, or `None` when `desc` has no such
-    /// variant or it carries another number of fields.
-    pub fn variant(
-        desc: Shared<TypeDesc>,
-        tag: usize,
-        fields: impl Into<Values>,
-    ) -> Option<Record> {
-        let fields = fields.into();
-        let fits = desc
-            .variants
-            .get(tag)
-            .is_some_and(|v| v.layout.fields.len() == fields.len());
-        fits.then_some(Record { desc, tag, fields })
-    }
-
-    pub fn desc(&self) -> &TypeDesc {
-        &self.desc
-    }
-
-    /// Whether it is a variant `tag` of the type that `desc` describes, or a
-    /// record of it, whose tag is 0. False says only that its descriptor is
-    /// another one.
-    #[inline(always)]
-    pub fn is_of(&self, desc: &Shared<TypeDesc>, tag: usize) -> bool {
-        Shared::ptr_eq(&self.desc, desc) && self.tag == tag
-    }
-
-    pub fn fields(&self) -> &[Value] {
-        &self.fields
-    }
-
-    /// The variant this is of, or `None` for a record that is no enum's.
-    pub fn variant_desc(&self) -> Option<&VariantDesc> {
-        self.desc.variants.get(self.tag)
-    }
-
-    /// The variant's name when this is a variant of the enum `name`, a
-    /// qualified name.
-    pub fn variant_of(&self, name: &str) -> Option<&str> {
-        let variant = self.variant_desc()?;
-        (*self.desc.name == *name).then_some(&variant.name)
-    }
-
-    /// Whether this is the variant `variant` of the enum `of`, a qualified
-    /// name. `near` is the tag the caller expects that variant to have, and
-    /// where it does, its name says what this one is not.
-    #[inline(always)]
-    pub fn is_variant(&self, of: &Str, variant: &Str, near: usize) -> bool {
-        let variants = &self.desc.variants;
-        self.desc.name.is(of)
-            && match variants.get(near) {
-                Some(v) if v.name.is(variant) => self.tag == near,
-                _ => variants.get(self.tag).is_some_and(|v| v.name.is(variant)),
-            }
-    }
-
-    /// The names of the fields this value holds.
-    pub fn layout(&self) -> &Layout {
-        self.variant_desc().map_or(&self.desc.layout, |v| &v.layout)
-    }
-
-    pub fn field_named(&self, name: &str) -> Option<&Value> {
-        self.fields.get(self.layout().index_of(name)?)
-    }
-
-    /// The one payload of a positional or embedded variant.
-    pub fn payload(&self) -> Option<&Value> {
-        match self.variant_desc()?.shape {
-            VariantShape::Positional | VariantShape::Embedded => self.fields.first(),
-            VariantShape::Bare | VariantShape::Fields => None,
-        }
-    }
-
-    /// The whole payload of a variant with named fields, as the struct named
-    /// after the variant.
-    pub fn payload_struct(&self) -> Option<Record> {
-        let desc = self.variant_desc()?.payload.clone()?;
-        Record::new(desc, self.fields.clone())
-    }
-
-    /// The fields to change in place, and their names. A record that
-    /// something else holds is copied first.
-    #[inline(always)]
-    pub fn to_change(this: &mut Shared<Record>) -> (&Layout, &mut [Value]) {
-        let Record { desc, tag, fields } = Shared::make_mut(this);
-        let variant = desc.variants.get(*tag);
-        (variant.map_or(&desc.layout, |v| &v.layout), fields)
-    }
-
-    /// The field at `at` of a record that nothing else holds, which has Unit
-    /// in its place from here on. `None` when something else does.
-    pub fn take(this: &mut Shared<Record>, at: usize) -> Option<Value> {
-        let record = Shared::get_mut(this)?;
-        record.fields.get_mut(at).map(std::mem::take)
-    }
-
-    /// The field at `at`, moved out of a record that nothing else holds.
-    pub fn into_field(mut self: Shared<Record>, at: usize) -> Option<Value> {
-        match Shared::get_mut(&mut self) {
-            Some(record) => record.fields.get_mut(at).map(std::mem::take),
-            None => self.fields.get(at).cloned(),
-        }
-    }
-}
-
-impl From<Record> for Value {
-    fn from(record: Record) -> Value {
-        Value::Record(Shared::new(record))
-    }
+    /// The application struct whose fields its body reads, when it keeps the
+    /// one in force where it was made.
+    pub app: Option<Shared<Value>>,
 }
 
 impl Value {
@@ -335,37 +210,29 @@ impl Value {
         }
     }
 
-    pub fn as_record(&self) -> Option<&Shared<Record>> {
-        match self {
-            Value::Record(r) => Some(r),
-            _ => None,
-        }
-    }
-
     /// The struct of the declared type `name`, a qualified name.
-    pub fn as_struct(&self, name: &str) -> Option<&Shared<Record>> {
+    pub fn as_struct(&self, name: &str) -> Option<Record<'_>> {
         self.as_record()
-            .filter(|r| r.desc.kind == RecordKind::Struct && *r.desc.name == *name)
+            .filter(|r| r.desc().kind == RecordKind::Struct && *r.desc().name == *name)
     }
 
     /// The record of an enum's variant.
-    pub fn as_variant(&self) -> Option<&Shared<Record>> {
-        self.as_record().filter(|r| r.desc.kind == RecordKind::Enum)
+    pub fn as_variant(&self) -> Option<Record<'_>> {
+        self.as_record()
+            .filter(|r| r.desc().kind == RecordKind::Enum)
     }
 
     /// The value a box holds, or the value itself.
     pub fn unboxed(&self) -> &Value {
-        match self {
-            Value::Record(r) if r.desc.kind == RecordKind::Boxed => {
-                r.fields.first().unwrap_or(self)
-            }
-            _ => self,
-        }
+        let boxed = self
+            .as_record()
+            .filter(|r| r.desc().kind == RecordKind::Boxed);
+        boxed.and_then(|r| r.fields().first()).unwrap_or(self)
     }
 
     pub fn is_boxed(&self) -> bool {
         self.as_record()
-            .is_some_and(|r| r.desc.kind == RecordKind::Boxed)
+            .is_some_and(|r| r.desc().kind == RecordKind::Boxed)
     }
 
     /// What kind of value this is, for a message about a malformed image.
@@ -386,13 +253,14 @@ impl Value {
             Value::Seq(_) => "sequence",
             Value::Skip | Value::Stop(_) => "control signal",
             Value::Handle(_) => "handle",
-            Value::Record(r) => match r.desc.kind {
-                RecordKind::Struct => "struct",
-                RecordKind::Anon => "anonymous record",
-                RecordKind::Tuple => "tuple",
-                RecordKind::Enum => "variant",
-                RecordKind::Distinct => "distinct",
-                RecordKind::Boxed => "box",
+            sizes!(pattern!()) => match self.as_record().map(|r| r.desc().kind) {
+                Some(RecordKind::Struct) => "struct",
+                Some(RecordKind::Anon) => "anonymous record",
+                Some(RecordKind::Tuple) => "tuple",
+                Some(RecordKind::Enum) => "variant",
+                Some(RecordKind::Distinct) => "distinct",
+                Some(RecordKind::Boxed) => "box",
+                None => "record",
             },
         }
     }
@@ -444,11 +312,10 @@ impl Value {
             Value::List(xs) => xs.is_last_holder(),
             Value::Vector(xs) => xs.is_last_holder(),
             Value::Map(m) => m.is_last_holder(),
-            Value::Record(r) => Shared::strong_count(r) == 1 && !r.fields.is_empty(),
             Value::Function(f) => Shared::strong_count(f) == 1 && f.holds_values(),
             Value::Seq(s) => Shared::strong_count(s) == 1,
             Value::Handle(h) => h.is_last_holder(),
-            _ => false,
+            _ => self.is_last_of_fields(),
         }
     }
 }
@@ -462,9 +329,11 @@ impl fmt::Debug for Value {
             Value::Int(n) => write!(f, "{n}"),
             Value::Float(x) => write!(f, "{x}"),
             Value::String(s) => write!(f, "{s:?}"),
-            Value::Record(r) => write!(f, "<{} {}>", self.kind(), r.desc.name.deref()),
             Value::Handle(handle) => write!(f, "{handle:?}"),
-            _ => write!(f, "<{}>", self.kind()),
+            _ => match self.as_record() {
+                Some(r) => write!(f, "<{} {}>", self.kind(), &*r.desc().name),
+                None => write!(f, "<{}>", self.kind()),
+            },
         }
     }
 }
@@ -499,11 +368,6 @@ fn release_all(mut left: Stack<Value>) {
             }
             Value::Vector(xs) => add(&mut left, xs.into_last_items().unwrap_or_default().into()),
             Value::Map(m) => add(&mut left, m.into_last_parts().unwrap_or_default().into()),
-            Value::Record(r) => {
-                if let Some(mut r) = Shared::into_inner(r) {
-                    add(&mut left, std::mem::take(&mut r.fields));
-                }
-            }
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
                     let [captures, app] = f.take_values();
@@ -517,7 +381,32 @@ fn release_all(mut left: Stack<Value>) {
                 }
             }
             Value::Handle(h) => add(&mut left, h.into_last_values().into()),
-            _ => {}
+            record => sizes!(of_any_size!(
+                record,
+                r => if let Some(r) = Shared::into_inner(r) {
+                    r.empty(|fields| keep_all(&mut left, fields));
+                },
+                {}
+            )),
+        }
+    }
+}
+
+/// Frees the fields of a record that nothing holds.
+pub(crate) fn release_from(fields: &mut [Value]) {
+    let mut left = Stack::default();
+    keep_all(&mut left, fields);
+    if !left.is_empty() {
+        release_all(left);
+    }
+}
+
+/// [`add`] of a record's fields, which have Unit in their place after.
+#[inline(always)]
+fn keep_all(left: &mut Stack<Value>, fields: &mut [Value]) {
+    for field in fields {
+        if !field.is_plain() {
+            keep(left, std::mem::take(field));
         }
     }
 }
@@ -525,10 +414,15 @@ fn release_all(mut left: Stack<Value>) {
 /// Frees those that hold nothing more, and leaves the others for later.
 #[inline(always)]
 fn add(left: &mut Stack<Value>, values: Values) {
-    values.each(|value| match value.owns_more() {
+    values.each(|value| keep(left, value));
+}
+
+#[inline(always)]
+fn keep(left: &mut Stack<Value>, value: Value) {
+    match value.owns_more() {
         true => left.push(value),
         false => value.free(),
-    });
+    }
 }
 
 impl Function {
@@ -538,7 +432,8 @@ impl Function {
 
     /// What it captured, and the app fields it keeps.
     fn take_values(&mut self) -> [Values; 2] {
-        let app = self.app.take().map(|app| [Value::Record(app)].into());
+        let app = self.app.take().and_then(Shared::into_inner);
+        let app = app.map(|app| [app].into());
         [std::mem::take(&mut self.captures), app.unwrap_or_default()]
     }
 }
@@ -553,17 +448,10 @@ impl Drop for Function {
     }
 }
 
-impl Drop for Record {
-    fn drop(&mut self) {
-        if !self.fields.is_empty() {
-            release(std::mem::take(&mut self.fields));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::TypeDesc;
 
     #[test]
     fn a_value_takes_two_words() {
@@ -572,67 +460,17 @@ mod tests {
     }
 
     #[test]
-    fn a_record_fits_its_descriptor() {
-        let point = Shared::new(TypeDesc::structure(
-            "m.Point".into(),
-            Str::default(),
-            Layout {
-                fields: vec!["x".into(), "y".into()],
-            },
-        ));
-        assert!(Record::new(point.clone(), vec![Value::Unit]).is_none());
-        assert!(Record::variant(point.clone(), 0, vec![]).is_none());
-        let p = Record::new(
-            point,
-            vec![Value::Int(1i64.into()), Value::Int(2i64.into())],
-        );
-        let p = Shared::new(p.expect("two fields fit"));
-        let to_five = |p: &mut Shared<Record>| {
-            Record::to_change(p).1[1] = Value::Int(5i64.into());
-        };
-        let mut q = p.clone();
-        to_five(&mut q);
-        assert_eq!(format!("{:?}", q.field_named("y")), "Some(5)");
-        assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
-        assert!(q.field_named("z").is_none());
-        assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(2)");
-        assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
-        let at = Shared::as_ptr(&p);
-        let mut p = p;
-        to_five(&mut p);
-        assert_eq!(Shared::as_ptr(&p), at);
-        assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(5)");
-        assert!(p.into_field(2).is_none());
-    }
-
-    #[test]
-    fn a_field_is_taken_only_from_a_record_with_one_holder() {
-        let mut p = Shared::new(
-            Record::new(
-                TypeDesc::tuple(2),
-                [1i64, 2].map(|n| Value::Int(n.into())).to_vec(),
-            )
-            .unwrap(),
-        );
-        let other = p.clone();
-        assert!(Record::take(&mut p, 0).is_none());
-        assert_eq!(format!("{:?}", other.fields()), "[1, 2]");
-        drop(other);
-        assert_eq!(format!("{:?}", Record::take(&mut p, 0)), "Some(1)");
-        assert_eq!(format!("{:?}", p.fields()), "[<Unit>, 2]");
-        assert!(Record::take(&mut p, 2).is_none());
-    }
-
-    #[test]
     fn a_deep_value_is_freed_without_deep_calls() {
-        let desc = Shared::new(TypeDesc::distinct("m.Wrap".into(), Str::default(), false));
-        let mut value = Value::Unit;
-        for _ in 0..1_000_000 {
-            value = Record::new(desc.clone(), vec![value])
-                .expect("one field fits")
-                .into();
+        for fields in [1, 32, 33] {
+            let desc = TypeDesc::tuple(fields);
+            let mut value = Value::Unit;
+            for _ in 0..1_000_000 {
+                let mut all = vec![Value::Unit; fields];
+                all[fields / 2] = value;
+                value = Record::new(desc.clone(), all).expect("the fields fit");
+            }
+            drop(value);
         }
-        drop(value);
         let mut value = Value::Unit;
         for _ in 0..1_000_000 {
             let mut wrap = Function::default();
