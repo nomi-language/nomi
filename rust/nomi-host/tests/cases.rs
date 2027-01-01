@@ -465,7 +465,9 @@ const DOTS_OF_LINK: &str = "the same in the path that a link holds";
 const MADE_BEFORE: &str = "a link that was made before the directory it leads to";
 const HELD: &str = "a directory that an open handle is in";
 
-/// The operations whose last name is not followed when it is a link.
+/// The operations whose last name is not followed when it is a link. One of them
+/// does when it makes the directories above too, `create_dir`: a link to a
+/// directory is one that is there.
 const OF_LINKS: [&str; 8] = [
     "link_metadata",
     "read_link",
@@ -543,7 +545,9 @@ fn is_of_what_is_held(
 /// leads nowhere.
 fn why_found_elsewhere(name: &str, args: &[Value]) -> Option<&'static str> {
     let (here, paths) = paths_of(name, args)?;
-    let follows = !OF_LINKS.iter().any(|x| name.ends_with(x));
+    let has_parents =
+        name.ends_with("create_dir") && matches!(args.last(), Some(Value::Bool(true)));
+    let follows = has_parents || !OF_LINKS.iter().any(|x| name.ends_with(x));
     let whys = paths.iter();
     let whys = whys.filter_map(|path| why_elsewhere(&here, path, follows, 0));
     // One that is of the path itself goes before one that is of a link's.
@@ -618,7 +622,10 @@ fn a_path_that_windows_reads_otherwise_is_known() {
             panic!("no files");
         };
         let args = args.iter().map(|x| Value::string((*x).to_owned()));
-        let args: Vec<Value> = std::iter::once(here).chain(args).collect();
+        // With the directories above it.
+        let parents = (name == "fs/host.create_dir").then_some(Value::Bool(true));
+        let args = std::iter::once(here).chain(args).chain(parents);
+        let args: Vec<Value> = args.collect();
         let why = why_found_elsewhere(name, &args);
         let done = find(name).unwrap().call(&mut program, &args);
         assert!(matches!(done, Ok(Reply::Value(_))), "{name}");
@@ -636,6 +643,7 @@ fn a_path_that_windows_reads_otherwise_is_known() {
         ("create_symlink", &["site/d", "../out"], None),
         ("open", &["site/d/../a"], Some(DOTS)),
         ("open", &["site/in"], Some(DOTS_OF_LINK)),
+        ("create_dir", &["site/in"], Some(DOTS_OF_LINK)),
         ("open", &["site/in/../a"], Some(DOTS)),
         ("rename", &["site/in/b", "site/d/../a"], Some(DOTS)),
         ("read_link", &["site/in"], None),
