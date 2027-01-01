@@ -268,7 +268,7 @@ Not yet implemented:
 - [ ] Windows (amd64): no release has a build for it, and no CI job runs there. `nomi build --target windows/amd64` needs an engine that you built. What is missing:
   - The tests of `nomi` were run there by hand, on a debug build. The tests that need what this list says is missing are left out there.
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
-  - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
+  - `fs.disk_usage` is `Unsupported`.
   - No test stops a program from the console there: to send Ctrl-Break to another process needs `GenerateConsoleCtrlEvent`.
   - A kill reaches the program alone and not those that it started, since Windows sends no signal to a process group.
   - The engine reads no key at a time from a console and does not know its size, and answers no `system.memory`. A program that reaches one stops as not supported yet.

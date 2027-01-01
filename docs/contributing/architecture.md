@@ -196,6 +196,8 @@ here does not cover.
   for (the machine's name, a terminal's modes, a file's times, users and groups,
   network interfaces, the lock on a part of a file), and `listenfd` takes the
   sockets that a service manager opened.
+- On Windows, `winapi-util` has what the standard library has no call for (the
+  machine's name, the number of a file), and `file-guard` the lock on a part of a file.
 - `tree-sitter` parses with the grammar, and `cc` compiles it, in the tests of
   `nomi-repo` alone.
 

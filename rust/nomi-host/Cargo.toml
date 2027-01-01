@@ -59,7 +59,10 @@ rustix = { version = "1.1", default-features = false, features = ["std", "event"
 # What says the number of a file and how many names it has on Windows, and
 # whether it is one: the standard library has no stable call for either. tokio
 # has the system say when a program ends, for which the standard library blocks.
+# `file-guard` locks a part of a file. It makes the calls that would be
+# `unsafe` here.
 [target.'cfg(windows)'.dependencies]
+file-guard = "0.2"
 tokio = { version = "1", default-features = false, features = ["process"] }
 winapi-util = "0.1.11"
 
