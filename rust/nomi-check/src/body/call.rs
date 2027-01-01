@@ -636,22 +636,27 @@ impl<'a> Checker<'_, 'a> {
             let call = Some(call);
             return Applied { ty, call };
         }
+        let before = self.program().diagnostics.len();
+        let said = self.type_args((at, pos), &callee, type_args);
+        let misled = self.program().diagnostics.len() - before;
         let mut own = args.to_vec();
         if let [head, rest @ ..] = &mut own[..] {
             if head.piped && head.checked.is_none() && !callee.builds {
-                head.checked = Some(self.pipe_head(&callee, head.node, rest, want));
+                let said = said.as_deref().unwrap_or_default();
+                head.checked = Some(self.pipe_head(&callee, said, head.node, rest, want));
+                // What is wrong with the head is said first.
+                self.program().diagnostics[before..].rotate_left(misled);
             }
         }
         let args = &own[..];
         self.prefer_operator(&mut callee, args.len());
-        let before = self.program().diagnostics.len();
-        let Some(said) = self.type_args((at, pos), &callee, type_args) else {
-            // How many arguments a stage takes is said first.
+        let Some(said) = said else {
+            // So is how many arguments a stage takes.
             if args.first().is_some_and(|x| x.piped) {
-                let counted = self.program().diagnostics.len() - before;
+                let from = self.program().diagnostics.len() - misled;
                 let slots = self.place(&callee, args);
                 self.count(at, &callee, args, &slots);
-                self.program().diagnostics[before..].rotate_left(counted);
+                self.program().diagnostics[from..].rotate_left(misled);
             }
             self.arguments(args);
             return Applied::default();
@@ -708,12 +713,7 @@ impl<'a> Checker<'_, 'a> {
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
-        for (param, ty) in said {
-            if let Some(at) = opening.params.iter().position(|x| *x == param) {
-                self.unify(Mode::Same, opening.vars[at], ty);
-                opening.written[at] = true;
-            }
-        }
+        self.say(&mut opening, &said);
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
@@ -1276,15 +1276,38 @@ impl<'a> Checker<'_, 'a> {
         is(self, ty)
     }
 
+    /// Solves the parameters of a call that its type arguments say.
+    fn say(&mut self, opening: &mut Opening, said: &[(ParamId, TypeId)]) {
+        for &(param, ty) in said {
+            if let Some(at) = opening.params.iter().position(|x| *x == param) {
+                self.unify(Mode::Same, opening.vars[at], ty);
+                opening.written[at] = true;
+            }
+        }
+    }
+
     /// The type of the value a pipe passes, which is checked before the call
-    /// is: for what the call's place makes of its parameter when it cannot
-    /// say by itself, or else for the parameter as it is declared.
-    fn pipe_head(&mut self, callee: &Callee<'a>, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
+    /// is: for its parameter when the type arguments say it whole, for what
+    /// the call's place makes of it when the value cannot say by itself, or
+    /// else for the parameter as it is declared.
+    fn pipe_head(
+        &mut self,
+        callee: &Callee<'a>,
+        said: &[(ParamId, TypeId)],
+        node: &'a Node,
+        rest: &[Arg<'a>],
+        want: Ty,
+    ) -> Ty {
         let Some(&declared) = callee.ty.params.first() else {
             return self.expr(node);
         };
-        let opening = self.opening(&callee.params);
+        let mut opening = self.opening(&callee.params);
+        self.say(&mut opening, said);
         let param = self.open_type(&opening, declared);
+        let param = self.resolved(param);
+        if !self.any_var(param, &opening.vars) {
+            return self.expr_as(node, param);
+        }
         if let Some(want) = want.filter(|&x| needs_type(node) && self.concrete(Some(x))) {
             let ret = self.open_type(&opening, callee.ty.ret);
             let mut exact = Vec::new();

@@ -253,6 +253,18 @@ fn members_of_a_declaration_stand_on_lines_of_their_own() {
     }
 }
 
+/// The specification's limit: a chain counts as it is parsed, a level for each
+/// operator.
+#[test]
+fn a_chain_has_a_thousand_terms() {
+    let once = |terms: usize| format!("once total: Int = {}1\n", "1 + ".repeat(terms - 1));
+    assert!(parse_all(&lex(once(1000).as_bytes())).is_ok());
+    let errors = parse_all(&lex(once(1001).as_bytes())).expect_err("too deep");
+    let said: Vec<_> = errors.iter().map(|x| &*x.message).collect();
+    let want = "code deeper than 1000 levels; move a part of it into a binding or a function";
+    assert_eq!(said, [want]);
+}
+
 /// A body that is too deep says so once, where it is, and not at each
 /// statement below.
 #[test]

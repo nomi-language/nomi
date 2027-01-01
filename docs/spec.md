@@ -5884,10 +5884,16 @@ write a `BigInt` argument as its digits, so `9007199254740993` arrives as
 
 Expressions, patterns and types nest at most 256 levels deep. Blocks,
 parentheses, list, vector, set, map, tuple and struct literals, lambdas, `if`
-bodies, unary operators, interpolations and type arguments each add a level. A
-chain of binary operators, `|>` stages or `else if` arms does not. Deeper
-nesting is a parse error at the first token past the limit: `nesting deeper
-than 256 levels; move the inner part into a binding or a function`.
+bodies, unary operators, interpolations and type arguments each add a level.
+Deeper nesting is a parse error: `nesting deeper than 256 levels; move the
+inner part into a binding or a function`.
+
+The tree of a declaration is at most 1,000 levels deep, and a chain counts as
+it is parsed: `a + b + c` is `(a + b) + c`, so each binary operator, `|>` stage
+and `else if` arm of a chain is a level. `once total: Int = 1 + 1 + ...` takes
+1,000 terms, and one of 1,001 is a parse error: `code deeper than 1000 levels;
+move a part of it into a binding or a function`. A declaration past either
+limit has one error.
 
 ### Evaluation order
 
@@ -6578,9 +6584,9 @@ of its own takes the implementor as its one type argument
 that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
 argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
-`Add.add<Float>(1.5, 2.5)` is a Float, and so is `Add.add<Float>(1, 2)`,
-whose literals take the type the type argument names (§3 *Number literals
-by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
+`Add.add<Float>(1.5, 2.5)` is a Float, and so are `Add.add<Float>(1, 2)` and
+`1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
+(§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
 expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
