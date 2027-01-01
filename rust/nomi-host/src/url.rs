@@ -1,15 +1,13 @@
 //! std's `url/host`: a URL read, written, joined and resolved, and a query's
 //! escapes.
 //!
-//! A `Url` crosses as a list of its parts ([`Url::of`]). An unescaped part
-//! may hold any bytes. A String is UTF-8, so a part that is not is
-//! `Unsupported`.
+//! A `Url` crosses as a list of its parts ([`Url::of`]). Each is a String, so
+//! text with an escape that is not UTF-8 is no URL.
 
 use nomi_rt::Halt;
 use nomi_text::quote::quote;
 
 use crate::fault;
-use crate::text::utf8;
 use crate::value::Tried;
 
 /// What is written escaped, each kind with characters of its own that need
@@ -39,15 +37,15 @@ impl Within {
     }
 }
 
-fn escape(s: &[u8], within: Within) -> Vec<u8> {
-    let mut out = Vec::with_capacity(s.len());
-    for &b in s {
+fn escape(s: &str, within: Within) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
         if within.takes(b) {
-            out.push(b);
+            out.push(char::from(b));
         } else if b == b' ' && within == Within::Query {
-            out.push(b'+');
+            out.push('+');
         } else {
-            out.extend(format!("%{b:02X}").bytes());
+            out.push_str(&format!("%{b:02X}"));
         }
     }
     out
@@ -59,6 +57,8 @@ enum Bad {
     Escape(Vec<u8>),
     /// A character no host name has.
     Host(u8),
+    /// What the escapes stand for is not UTF-8.
+    Text,
 }
 
 impl Bad {
@@ -66,13 +66,14 @@ impl Bad {
         match self {
             Bad::Escape(text) => format!("invalid URL escape {}", quote(text)),
             Bad::Host(b) => format!("invalid character {} in host name", quote(&[*b])),
+            Bad::Text => "the unescaped text is not valid UTF-8".into(),
         }
     }
 }
 
-fn unescape(s: &[u8], within: Within) -> Result<Vec<u8>, Bad> {
+fn unescape(s: &str, within: Within) -> Result<String, Bad> {
     let mut out = Vec::with_capacity(s.len());
-    let mut rest = s;
+    let mut rest = s.as_bytes();
     while let Some((&b, tail)) = rest.split_first() {
         let host = matches!(within, Within::Host | Within::Zone);
         if b == b'%' {
@@ -100,11 +101,11 @@ fn unescape(s: &[u8], within: Within) -> Result<Vec<u8>, Bad> {
         out.push(if space { b' ' } else { b });
         rest = tail;
     }
-    Ok(out)
+    String::from_utf8(out).map_err(|_| Bad::Text)
 }
 
 /// A path or a part of one unescaped, or as it was when it does not unescape.
-pub(crate) fn unescaped_segment(s: &[u8]) -> Vec<u8> {
+pub(crate) fn unescaped_segment(s: &str) -> String {
     unescape(s, Within::Segment).unwrap_or_else(|_| s.into())
 }
 
@@ -118,9 +119,9 @@ fn hex_byte(text: &[u8]) -> Option<u8> {
 }
 
 /// `s` up to the first `at`, and what is after it.
-fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
-    match s.iter().position(|&b| b == at) {
-        Some(i) => (&s[..i], Some(&s[i + 1..])),
+fn cut(s: &str, at: char) -> (&str, Option<&str>) {
+    match s.split_once(at) {
+        Some((before, after)) => (before, Some(after)),
         None => (s, None),
     }
 }
@@ -128,18 +129,18 @@ fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
 /// A URL in its parts.
 #[derive(Clone, Default)]
 pub(crate) struct Url {
-    pub(crate) scheme: Vec<u8>,
-    pub(crate) opaque: Vec<u8>,
+    pub(crate) scheme: String,
+    pub(crate) opaque: String,
     /// The name, and the password when there is one.
-    pub(crate) user: Option<(Vec<u8>, Option<Vec<u8>>)>,
-    pub(crate) host: Vec<u8>,
-    pub(crate) path: Vec<u8>,
+    pub(crate) user: Option<(String, Option<String>)>,
+    pub(crate) host: String,
+    pub(crate) path: String,
     /// The path as it was escaped, when that is not how [`escape`] does it.
-    raw_path: Vec<u8>,
+    raw_path: String,
     force_query: bool,
-    pub(crate) raw_query: Vec<u8>,
-    pub(crate) fragment: Vec<u8>,
-    raw_fragment: Vec<u8>,
+    pub(crate) raw_query: String,
+    pub(crate) fragment: String,
+    raw_fragment: String,
     omit_host: bool,
 }
 
@@ -172,9 +173,9 @@ impl Url {
     }
 
     /// One that is a path, escaped already, and a query.
-    pub(crate) fn of_path(escaped: &str, query: &[u8]) -> Url {
+    pub(crate) fn of_path(escaped: &str, query: &str) -> Url {
         let mut url = Url {
-            path: unescaped_segment(escaped.as_bytes()),
+            path: unescaped_segment(escaped),
             raw_query: query.into(),
             ..Url::default()
         };
@@ -182,11 +183,11 @@ impl Url {
         url
     }
 
-    fn parts(self) -> Result<Vec<String>, Halt> {
-        let flag = |set: bool| if set { b"1".to_vec() } else { Vec::new() };
+    fn parts(self) -> Vec<String> {
+        let flag = |set: bool| if set { "1".to_owned() } else { String::new() };
         let has_user = self.user.is_some();
         let (user, password) = self.user.unwrap_or_default();
-        let parts: [Vec<u8>; PARTS] = [
+        let parts: [String; PARTS] = [
             self.scheme,
             self.opaque,
             flag(has_user),
@@ -202,13 +203,13 @@ impl Url {
             self.raw_fragment,
             flag(self.omit_host),
         ];
-        parts.into_iter().map(utf8).collect()
+        parts.into()
     }
 
     /// Reads a URL. A `request`'s is absolute or begins with `/`, and has no
     /// fragment.
-    pub(crate) fn parse(s: &[u8], request: bool) -> Result<Url, String> {
-        let (s, fragment) = if request { (s, None) } else { cut(s, b'#') };
+    pub(crate) fn parse(s: &str, request: bool) -> Result<Url, String> {
+        let (s, fragment) = if request { (s, None) } else { cut(s, '#') };
         let mut url = Url::parse_reference(s, request)?;
         if let Some(fragment) = fragment {
             url.fragment = unescape(fragment, Within::Fragment).map_err(|e| e.message())?;
@@ -219,26 +220,26 @@ impl Url {
         Ok(url)
     }
 
-    fn parse_reference(s: &[u8], request: bool) -> Result<Url, String> {
-        if s.iter().any(u8::is_ascii_control) {
+    fn parse_reference(s: &str, request: bool) -> Result<Url, String> {
+        if s.bytes().any(|b| b.is_ascii_control()) {
             return Err("net/url: invalid control character in URL".into());
         }
         if s.is_empty() && request {
             return Err("empty url".into());
         }
         let mut url = Url::default();
-        if s == b"*" {
+        if s == "*" {
             url.path = s.into();
             return Ok(url);
         }
         let (scheme, rest) = split_scheme(s)?;
         url.scheme = scheme.to_ascii_lowercase();
         let schemed = !scheme.is_empty();
-        let (rest, query) = cut(rest, b'?');
+        let (rest, query) = cut(rest, '?');
         // A question mark with nothing after it is kept.
-        url.force_query = query.is_some_and(<[u8]>::is_empty);
+        url.force_query = query.is_some_and(str::is_empty);
         url.raw_query = query.unwrap_or_default().into();
-        if !rest.starts_with(b"/") {
+        if !rest.starts_with('/') {
             if schemed {
                 url.opaque = rest.into();
                 return Ok(url);
@@ -246,150 +247,148 @@ impl Url {
             if request {
                 return Err("invalid URI for request".into());
             }
-            if cut(rest, b'/').0.contains(&b':') {
+            if cut(rest, '/').0.contains(':') {
                 return Err("first path segment in URL cannot contain colon".into());
             }
         }
         let mut path = rest;
-        let hosted = schemed || !request && !rest.starts_with(b"///");
-        if let Some(rest) = rest.strip_prefix(b"//").filter(|_| hosted) {
-            let end = rest.iter().position(|&b| b == b'/').unwrap_or(rest.len());
+        let hosted = schemed || !request && !rest.starts_with("///");
+        if let Some(rest) = rest.strip_prefix("//").filter(|_| hosted) {
+            let end = rest.find('/').unwrap_or(rest.len());
             let (authority, after) = rest.split_at(end);
             url.set_authority(authority)?;
             path = after;
-        } else if schemed && rest.starts_with(b"/") {
+        } else if schemed && rest.starts_with('/') {
             url.omit_host = true;
         }
         url.set_path(path).map_err(|e| e.message())?;
         Ok(url)
     }
 
-    fn set_authority(&mut self, authority: &[u8]) -> Result<(), String> {
-        let Some(at) = authority.iter().rposition(|&b| b == b'@') else {
+    fn set_authority(&mut self, authority: &str) -> Result<(), String> {
+        let Some((user, host)) = authority.rsplit_once('@') else {
             self.host = parse_host(&self.scheme, authority)?;
             return Ok(());
         };
-        self.host = parse_host(&self.scheme, &authority[at + 1..])?;
-        let user = &authority[..at];
-        let valid = |b: &u8| b.is_ascii_alphanumeric() || b"-._:~!$&'()*+,;=%@".contains(b);
-        if !user.iter().all(valid) {
+        self.host = parse_host(&self.scheme, host)?;
+        let valid = |b: u8| b.is_ascii_alphanumeric() || b"-._:~!$&'()*+,;=%@".contains(&b);
+        if !user.bytes().all(valid) {
             return Err("net/url: invalid userinfo".into());
         }
         let read = |s| unescape(s, Within::User).map_err(|e| e.message());
-        let (name, password) = cut(user, b':');
+        let (name, password) = cut(user, ':');
         self.user = Some((read(name)?, password.map(read).transpose()?));
         Ok(())
     }
 
     /// Takes a path that is escaped already.
-    fn set_path(&mut self, escaped: &[u8]) -> Result<(), Bad> {
+    fn set_path(&mut self, escaped: &str) -> Result<(), Bad> {
         self.path = unescape(escaped, Within::Path)?;
         let usual = escape(&self.path, Within::Path) == escaped;
-        self.raw_path = if usual { &[] } else { escaped }.into();
+        self.raw_path = if usual { "" } else { escaped }.into();
         Ok(())
     }
 
-    pub(crate) fn escaped_path(&self) -> Vec<u8> {
+    pub(crate) fn escaped_path(&self) -> String {
         let escaped = still_escapes(&self.raw_path, &self.path, Within::Path);
         // A path that is only a star is a request to a server as a whole.
         escaped.unwrap_or_else(|| match &self.path[..] {
-            b"*" => b"*".into(),
+            "*" => "*".into(),
             path => escape(path, Within::Path),
         })
     }
 
-    fn escaped_fragment(&self) -> Vec<u8> {
+    fn escaped_fragment(&self) -> String {
         still_escapes(&self.raw_fragment, &self.fragment, Within::Fragment)
             .unwrap_or_else(|| escape(&self.fragment, Within::Fragment))
     }
 
-    pub(crate) fn format(&self) -> Vec<u8> {
-        let mut out = Vec::new();
+    pub(crate) fn format(&self) -> String {
+        let mut out = String::new();
         if !self.scheme.is_empty() {
-            out.extend(&self.scheme);
-            out.push(b':');
+            out.push_str(&self.scheme);
+            out.push(':');
         }
         if self.opaque.is_empty() {
             self.write_place(&mut out);
         } else {
-            out.extend(&self.opaque);
+            out.push_str(&self.opaque);
         }
         self.write_query(&mut out);
         if !self.fragment.is_empty() {
-            out.push(b'#');
-            out.extend(self.escaped_fragment());
+            out.push('#');
+            out.push_str(&self.escaped_fragment());
         }
         out
     }
 
     /// Writes the host, who asks it, and the path.
-    fn write_place(&self, out: &mut Vec<u8>) {
+    fn write_place(&self, out: &mut String) {
         let placed = !self.host.is_empty() || self.user.is_some();
         let omitted = self.omit_host && !placed;
         if placed || !self.scheme.is_empty() && !omitted && !self.path.is_empty() {
-            out.extend(b"//");
+            out.push_str("//");
         }
         if let Some((name, password)) = &self.user {
-            out.extend(escape(name, Within::User));
+            out.push_str(&escape(name, Within::User));
             if let Some(password) = password {
-                out.push(b':');
-                out.extend(escape(password, Within::User));
+                out.push(':');
+                out.push_str(&escape(password, Within::User));
             }
-            out.push(b'@');
+            out.push('@');
         }
-        out.extend(escape(&self.host, Within::Host));
+        out.push_str(&escape(&self.host, Within::Host));
         let path = self.escaped_path();
         let mut path = &path[..];
         // A path that begins with two slashes would read as a host, one with
         // a colon as a scheme, and one with no slash as more of the host.
-        if omitted && path.starts_with(b"//") {
-            out.extend(b"%2F");
+        if omitted && path.starts_with("//") {
+            out.push_str("%2F");
             path = &path[1..];
         }
-        if !path.is_empty() && !path.starts_with(b"/") && !self.host.is_empty() {
-            out.push(b'/');
+        if !path.is_empty() && !path.starts_with('/') && !self.host.is_empty() {
+            out.push('/');
         }
-        if out.is_empty() && cut(path, b'/').0.contains(&b':') {
-            out.extend(b"./");
+        if out.is_empty() && cut(path, '/').0.contains(':') {
+            out.push_str("./");
         }
-        out.extend(path);
+        out.push_str(path);
     }
 
-    fn write_query(&self, out: &mut Vec<u8>) {
+    fn write_query(&self, out: &mut String) {
         if self.force_query || !self.raw_query.is_empty() {
-            out.push(b'?');
-            out.extend(&self.raw_query);
+            out.push('?');
+            out.push_str(&self.raw_query);
         }
     }
 
-    pub(crate) fn request_uri(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        if self.opaque.starts_with(b"//") {
-            out.extend(&self.scheme);
-            out.push(b':');
+    pub(crate) fn request_uri(&self) -> String {
+        let mut out = String::new();
+        if self.opaque.starts_with("//") {
+            out.push_str(&self.scheme);
+            out.push(':');
         }
         if self.opaque.is_empty() {
-            out.extend(self.escaped_path());
+            out.push_str(&self.escaped_path());
         } else {
-            out.extend(&self.opaque);
+            out.push_str(&self.opaque);
         }
         if out.is_empty() {
-            out.push(b'/');
+            out.push('/');
         }
         self.write_query(&mut out);
         out
     }
 
     /// The host's name, out of its brackets, and its port.
-    pub(crate) fn host_and_port(&self) -> (&[u8], &[u8]) {
+    pub(crate) fn host_and_port(&self) -> (&str, &str) {
         let host = &self.host[..];
-        let colon = host.iter().rposition(|&b| b == b':');
-        let colon = colon.filter(|&i| is_port(&host[i..]));
+        let colon = host.rfind(':').filter(|&i| is_port(&host[i..]));
         let (host, port) = match colon {
             Some(i) => (&host[..i], &host[i + 1..]),
-            None => (host, &[][..]),
+            None => (host, ""),
         };
-        let inner = host.strip_prefix(b"[").and_then(|h| h.strip_suffix(b"]"));
+        let inner = host.strip_prefix('[').and_then(|h| h.strip_suffix(']'));
         (inner.unwrap_or(host), port)
     }
 
@@ -400,16 +399,16 @@ impl Url {
             url.scheme = self.scheme.clone();
         }
         let placed = !reference.host.is_empty() || reference.user.is_some();
-        let set = |url: &mut Url, path: Vec<u8>| {
+        let set = |url: &mut Url, path: String| {
             // The path was escaped by this module, so it unescapes.
             let _ = url.set_path(&path);
         };
         if !reference.scheme.is_empty() || placed {
-            set(&mut url, resolve_path(&reference.escaped_path(), b""));
+            set(&mut url, resolve_path(&reference.escaped_path(), ""));
             return url;
         }
         if !reference.opaque.is_empty() {
-            url.path = Vec::new();
+            url.path = String::new();
             return url;
         }
         if reference.path.is_empty() {
@@ -436,29 +435,28 @@ impl Url {
     /// that does not unescape leaves the path as it was.
     fn join(mut self, segments: &[&str]) -> Url {
         let path = self.escaped_path();
-        let rooted = path.starts_with(b"/");
-        let mut all = if rooted { Vec::new() } else { b"/".to_vec() };
-        all.extend(path);
+        let rooted = path.starts_with('/');
+        let mut all = if rooted { path } else { format!("/{path}") };
         for segment in segments {
-            all.push(b'/');
-            all.extend(segment.bytes());
+            all.push('/');
+            all.push_str(segment);
         }
-        let mut kept: Vec<&[u8]> = Vec::new();
-        for segment in all.split(|&b| b == b'/') {
+        let mut kept: Vec<&str> = Vec::new();
+        for segment in all.split('/') {
             match segment {
-                b"" | b"." => {}
-                b".." => drop(kept.pop()),
+                "" | "." => {}
+                ".." => drop(kept.pop()),
                 _ => kept.push(segment),
             }
         }
-        let mut joined = if rooted { b"/".to_vec() } else { Vec::new() };
-        joined.extend(kept.join(&b'/'));
+        let mut joined = if rooted { "/" } else { "" }.to_owned();
+        joined.push_str(&kept.join("/"));
         let ends = match segments.last() {
             Some(last) => last.ends_with('/'),
-            None => all.ends_with(b"/"),
+            None => all.ends_with('/'),
         };
-        if ends && !joined.ends_with(b"/") {
-            joined.push(b'/');
+        if ends && !joined.ends_with('/') {
+            joined.push('/');
         }
         let mut url = self.clone();
         if url.set_path(&joined).is_ok() {
@@ -469,72 +467,66 @@ impl Url {
 }
 
 /// `raw` when it is still a way to escape `plain`.
-fn still_escapes(raw: &[u8], plain: &[u8], within: Within) -> Option<Vec<u8>> {
+fn still_escapes(raw: &str, plain: &str, within: Within) -> Option<String> {
     // More than `escape` leaves alone may stand as it is.
-    let valid = |&b: &u8| b"!$&'()*+,;=:@[]%".contains(&b) || within.takes(b);
+    let valid = |b: u8| b"!$&'()*+,;=:@[]%".contains(&b) || within.takes(b);
     let same = !raw.is_empty()
-        && raw.iter().all(valid)
+        && raw.bytes().all(valid)
         && unescape(raw, within).is_ok_and(|unescaped| unescaped == plain);
     same.then(|| raw.into())
 }
 
 /// The scheme before the first colon, when what is there is one.
-fn split_scheme(s: &[u8]) -> Result<(&[u8], &[u8]), String> {
-    let in_scheme = |&b: &u8| b.is_ascii_alphanumeric() || b"+-.".contains(&b);
-    let end = s.iter().position(|b| !in_scheme(b)).unwrap_or(s.len());
-    if s.get(end) != Some(&b':') {
-        return Ok((b"", s));
-    }
-    match s[0] {
-        b':' => Err("missing protocol scheme".into()),
-        first if first.is_ascii_alphabetic() => Ok((&s[..end], &s[end + 1..])),
-        _ => Ok((b"", s)),
+fn split_scheme(s: &str) -> Result<(&str, &str), String> {
+    let in_scheme = |c: char| c.is_ascii_alphanumeric() || "+-.".contains(c);
+    match s.split_once(':') {
+        Some((scheme, rest)) if scheme.chars().all(in_scheme) => match scheme.chars().next() {
+            None => Err("missing protocol scheme".into()),
+            Some(first) if first.is_ascii_alphabetic() => Ok((scheme, rest)),
+            Some(_) => Ok(("", s)),
+        },
+        _ => Ok(("", s)),
     }
 }
 
 /// Whether this is nothing, or a colon and any number of digits.
-fn is_port(s: &[u8]) -> bool {
-    match s.split_first() {
-        None => true,
-        Some((&colon, digits)) => colon == b':' && digits.iter().all(u8::is_ascii_digit),
-    }
+fn is_port(s: &str) -> bool {
+    let digits = s.strip_prefix(':');
+    s.is_empty() || digits.is_some_and(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn check_port(s: &[u8]) -> Result<(), String> {
+fn check_port(s: &str) -> Result<(), String> {
     if is_port(s) {
         Ok(())
     } else {
-        Err(format!("invalid port {} after host", quote(s)))
+        Err(format!("invalid port {} after host", quote(s.as_bytes())))
     }
 }
 
-fn parse_host(scheme: &[u8], host: &[u8]) -> Result<Vec<u8>, String> {
+fn parse_host(scheme: &str, host: &str) -> Result<String, String> {
     let read = |s, within| unescape(s, within).map_err(|e| e.message());
-    match host.iter().rposition(|&b| b == b'[') {
+    match host.rfind('[') {
         Some(0) => {}
         Some(_) => return Err("invalid IP-literal".into()),
         None => {
-            let mut colons = (0..host.len()).filter(|&i| host[i] == b':');
-            if let Some(first) = colons.next() {
+            if let Some(first) = host.find(':') {
                 // A web address has one colon. Another scheme's may have more.
-                let web = matches!(scheme, b"http" | b"https");
-                let last = colons.next_back().filter(|_| !web);
+                let web = matches!(scheme, "http" | "https");
+                let last = host.rfind(':').filter(|_| !web);
                 check_port(&host[last.unwrap_or(first)..])?;
             }
             return read(host, Within::Host);
         }
     }
-    let close = host.iter().rposition(|&b| b == b']');
-    let close = close.ok_or("missing ']' in host")?;
+    let close = host.rfind(']').ok_or("missing ']' in host")?;
     let (address, port) = (&host[1..close], &host[close + 1..]);
     check_port(port)?;
     let port = read(port, Within::Host)?;
-    let zone = address.windows(3).position(|w| w == b"%25");
-    let (address, zone) = address.split_at(zone.unwrap_or(address.len()));
+    let (address, zone) = address.split_at(address.find("%25").unwrap_or(address.len()));
     let mut address = read(address, Within::Host)?;
-    address.extend(read(zone, Within::Zone)?);
-    check_address(&address)?;
-    Ok([b"[", &address[..], b"]", &port].concat())
+    address.push_str(&read(zone, Within::Zone)?);
+    check_address(address.as_bytes())?;
+    Ok(format!("[{address}]{port}"))
 }
 
 /// Checks that `s` is an IPv6 address, with a zone or without. The error says
@@ -594,8 +586,9 @@ pub(crate) fn check_ipv4(s: &[u8]) -> Result<(), Wrong<'_>> {
 
 fn check_ipv6(whole: &[u8]) -> Result<(), Wrong<'_>> {
     const BYTES: usize = 16;
-    let (mut s, zone) = cut(whole, b'%');
-    if zone.is_some_and(<[u8]>::is_empty) {
+    let zone = whole.iter().position(|&b| b == b'%');
+    let mut s = &whole[..zone.unwrap_or(whole.len())];
+    if zone.is_some_and(|at| at + 1 == whole.len()) {
         return Err(("zone must be a non-empty string", b""));
     }
     let mut ellipsis = false;
@@ -664,44 +657,44 @@ fn check_ipv6(whole: &[u8]) -> Result<(), Wrong<'_>> {
 
 /// `reference`'s path from `base`'s, without `.` and `..` (RFC 3986, 5.2.4).
 /// Both are escaped.
-fn resolve_path(base: &[u8], reference: &[u8]) -> Vec<u8> {
+fn resolve_path(base: &str, reference: &str) -> String {
     let full = match reference {
-        [] => base.to_vec(),
-        [b'/', ..] => reference.to_vec(),
+        "" => base.to_owned(),
+        _ if reference.starts_with('/') => reference.to_owned(),
         _ => {
-            let directory = base.iter().rposition(|&b| b == b'/').map_or(0, |i| i + 1);
+            let directory = base.rfind('/').map_or(0, |i| i + 1);
             [&base[..directory], reference].concat()
         }
     };
     if full.is_empty() {
         return full;
     }
-    let mut out = b"/".to_vec();
+    let mut out = "/".to_owned();
     let mut first = true;
-    let mut last: &[u8] = b"";
-    for segment in full.split(|&b| b == b'/') {
+    let mut last = "";
+    for segment in full.split('/') {
         last = segment;
         match segment {
-            b"." => first = false,
-            b".." => {
-                let parent = out[1..].iter().rposition(|&b| b == b'/');
+            "." => first = false,
+            ".." => {
+                let parent = out[1..].rfind('/');
                 out.truncate(parent.map_or(1, |i| i + 1));
                 first = out.len() == 1;
             }
             _ => {
                 if !first {
-                    out.push(b'/');
+                    out.push('/');
                 }
-                out.extend(segment);
+                out.push_str(segment);
                 first = false;
             }
         }
     }
-    if matches!(last, b"." | b"..") {
-        out.push(b'/');
+    if matches!(last, "." | "..") {
+        out.push('/');
     }
     // The slash the walk began with, when the path has its own.
-    if out.get(1) == Some(&b'/') {
+    if out.starts_with("//") {
         out.remove(0);
     }
     out
@@ -709,16 +702,16 @@ fn resolve_path(base: &[u8], reference: &[u8]) -> Vec<u8> {
 
 // The host functions.
 
-pub(crate) fn escape_query(s: &str) -> Result<String, Halt> {
-    utf8(escape(s.as_bytes(), Within::Query))
+pub(crate) fn escape_query(s: &str) -> String {
+    escape(s, Within::Query)
 }
 
-pub(crate) fn escape_segment(s: &str) -> Result<String, Halt> {
-    utf8(escape(s.as_bytes(), Within::Segment))
+pub(crate) fn escape_segment(s: &str) -> String {
+    escape(s, Within::Segment)
 }
 
-pub(crate) fn escape_fragment(s: &str) -> Result<String, Halt> {
-    utf8(escape(s.as_bytes(), Within::Fragment))
+pub(crate) fn escape_fragment(s: &str) -> String {
+    escape(s, Within::Fragment)
 }
 
 pub(crate) fn unescape_query(s: &str) -> Tried<String, String> {
@@ -730,77 +723,70 @@ pub(crate) fn unescape_segment(s: &str) -> Tried<String, String> {
 }
 
 fn unescape_text(s: &str, within: Within) -> Tried<String, String> {
-    Tried(match unescape(s.as_bytes(), within) {
-        Ok(bytes) => {
-            String::from_utf8(bytes).map_err(|_| "the unescaped text is not valid UTF-8".into())
-        }
-        Err(Bad::Escape(text)) => Err(format!("invalid percent escape {}", quote(&text))),
-        Err(bad) => Err(bad.message()),
-    })
-}
-
-pub(crate) fn parse(s: &str, request: bool) -> Result<Tried<Vec<String>, String>, Halt> {
-    let url = Url::parse(s.as_bytes(), request);
-    Ok(Tried(match url {
-        Ok(url) => Ok(url.parts()?),
-        Err(why) => Err(why),
+    Tried(unescape(s, within).map_err(|bad| match bad {
+        Bad::Escape(text) => format!("invalid percent escape {}", quote(&text)),
+        bad => bad.message(),
     }))
 }
 
+pub(crate) fn parse(s: &str, request: bool) -> Tried<Vec<String>, String> {
+    Tried(Url::parse(s, request).map(Url::parts))
+}
+
 pub(crate) fn format(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.format())
+    Ok(Url::of(parts)?.format())
 }
 
 /// The URL as text, with `xxxxx` for its password.
 pub(crate) fn redacted(parts: Vec<&str>) -> Result<String, Halt> {
     let mut url = Url::of(parts)?;
     if let Some((_, Some(password))) = &mut url.user {
-        *password = b"xxxxx".into();
+        *password = "xxxxx".into();
     }
-    utf8(url.format())
+    Ok(url.format())
 }
 
 pub(crate) fn escaped_path(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.escaped_path())
+    Ok(Url::of(parts)?.escaped_path())
 }
 
 pub(crate) fn escaped_fragment(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.escaped_fragment())
+    Ok(Url::of(parts)?.escaped_fragment())
 }
 
 pub(crate) fn request_uri(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.request_uri())
+    Ok(Url::of(parts)?.request_uri())
 }
 
 pub(crate) fn hostname(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.host_and_port().0.into())
+    Ok(Url::of(parts)?.host_and_port().0.into())
 }
 
 pub(crate) fn port(parts: Vec<&str>) -> Result<String, Halt> {
-    utf8(Url::of(parts)?.host_and_port().1.into())
+    Ok(Url::of(parts)?.host_and_port().1.into())
 }
 
 pub(crate) fn resolve(base: Vec<&str>, reference: Vec<&str>) -> Result<Vec<String>, Halt> {
-    Url::of(base)?.resolve(&Url::of(reference)?).parts()
+    Ok(Url::of(base)?.resolve(&Url::of(reference)?).parts())
 }
 
 pub(crate) fn join(parts: Vec<&str>, segments: Vec<&str>) -> Result<Vec<String>, Halt> {
-    Url::of(parts)?.join(&segments).parts()
+    Ok(Url::of(parts)?.join(&segments).parts())
 }
 
 /// A query's pairs, and the first thing wrong with it. A pair that is wrong
 /// is left out.
-fn read_query(query: &str) -> (Vec<Vec<u8>>, Option<String>) {
+fn read_query(query: &str) -> (Vec<String>, Option<String>) {
     let (mut pairs, mut wrong) = (Vec::new(), None);
-    for pair in query.as_bytes().split(|&b| b == b'&') {
-        if pair.contains(&b';') {
+    for pair in query.split('&') {
+        if pair.contains(';') {
             wrong.get_or_insert_with(|| "invalid semicolon separator in query".into());
             continue;
         }
         if pair.is_empty() {
             continue;
         }
-        let (key, value) = cut(pair, b'=');
+        let (key, value) = cut(pair, '=');
         let read = |s| unescape(s, Within::Query);
         match read(key).and_then(|key| Ok([key, read(value.unwrap_or_default())?])) {
             Ok(pair) => pairs.extend(pair),
@@ -813,8 +799,8 @@ fn read_query(query: &str) -> (Vec<Vec<u8>>, Option<String>) {
 }
 
 /// The keys and values of a query, each key before its value.
-pub(crate) fn query_pairs(query: &str) -> Result<Vec<String>, Halt> {
-    read_query(query).0.into_iter().map(utf8).collect()
+pub(crate) fn query_pairs(query: &str) -> Vec<String> {
+    read_query(query).0
 }
 
 /// The first thing wrong with a query, or "".
@@ -822,17 +808,17 @@ pub(crate) fn query_error(query: &str) -> String {
     read_query(query).1.unwrap_or_default()
 }
 
-pub(crate) fn query_encode(pairs: Vec<&str>) -> Result<String, Halt> {
-    let mut out = Vec::new();
+pub(crate) fn query_encode(pairs: Vec<&str>) -> String {
+    let mut out = String::new();
     for pair in pairs.as_chunks::<2>().0 {
         if !out.is_empty() {
-            out.push(b'&');
+            out.push('&');
         }
-        out.extend(escape(pair[0].as_bytes(), Within::Query));
-        out.push(b'=');
-        out.extend(escape(pair[1].as_bytes(), Within::Query));
+        out.push_str(&escape(pair[0], Within::Query));
+        out.push('=');
+        out.push_str(&escape(pair[1], Within::Query));
     }
-    utf8(out)
+    out
 }
 
 #[cfg(test)]
@@ -842,7 +828,7 @@ mod tests {
     /// RFC 3986, 5.4.
     #[test]
     fn resolves_the_rfcs_examples() {
-        let base = Url::parse(b"http://a/b/c/d;p?q", false).unwrap();
+        let base = Url::parse("http://a/b/c/d;p?q", false).unwrap();
         for (reference, want) in [
             ("g:h", "g:h"),
             ("g", "http://a/b/c/g"),
@@ -855,15 +841,21 @@ mod tests {
             ("../../../g", "http://a/g"),
             ("g/../h", "http://a/b/c/h"),
         ] {
-            let reference = Url::parse(reference.as_bytes(), false).unwrap();
-            let got = String::from_utf8(base.resolve(&reference).format());
-            assert_eq!(got.as_deref(), Ok(want));
+            let reference = Url::parse(reference, false).unwrap();
+            assert_eq!(base.resolve(&reference).format(), want);
         }
     }
 
     #[test]
-    fn a_part_that_is_no_utf_8_is_not_answered() {
-        let halt = parse("/%ff", false).err();
-        assert!(matches!(halt, Some(Halt::Unsupported(_))), "{halt:?}");
+    fn a_part_that_is_no_utf_8_makes_no_url() {
+        for text in ["/%ff", "//%ff/", "//%c3@a/", "/#a%80b"] {
+            let why = Url::parse(text, false).err();
+            let want = "the unescaped text is not valid UTF-8";
+            assert_eq!(why.as_deref(), Some(want), "{text}");
+        }
+        assert_eq!(Url::parse("/%c3%a9", true).unwrap().path, "/é");
+        let (pairs, wrong) = read_query("a=1&b=%ff&%ff=2&c=3");
+        assert_eq!(pairs, ["a", "1", "c", "3"]);
+        assert!(wrong.is_some_and(|why| why.contains("not valid UTF-8")));
     }
 }

@@ -2669,6 +2669,11 @@ end
 /// outlives `request_timeout`. The request's task is stopped when the
 /// client goes away. A handler that traps sends a 500.
 ///
+/// A handler has a request's path and headers as Strings, so the server
+/// answers a request in which one is not UTF-8 itself, with `400 Bad Request`.
+/// The query comes as it was sent, and `Query.parse` is an `Err` for one that
+/// does not read.
+///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as `Listener.shutdown` does. The
 /// requests it took run to their end, for up to the server's
@@ -3517,8 +3522,8 @@ pub opaque struct Router
     /// `None` when none does.
     pub fn find(router: Router, request: Request) -> Option<String>
         case Router.route(router, request)
-            ["match", _, pattern, ..] -> Some(pattern)
-            _                         -> None
+            (["match", _, pattern, ..], _) -> Some(pattern)
+            _                              -> None
         end
     end
 
@@ -3528,7 +3533,7 @@ pub opaque struct Router
     /// parameters do not parse from the request's path is a 404 too.
     pub fn serve(router: Router, request: Request) -> Response
         case Router.route(router, request)
-            ["match", index, pattern, ..values] ->
+            (["match", index, pattern, ..values], _) ->
                 handler =
                     String.to_int(index) |> Option.flat_map(fn i -> Iter.get(router.handlers, i))
 
@@ -3543,18 +3548,8 @@ pub opaque struct Router
                     None           -> Response.not_found()
                 end
 
-            ["answer", code, body, ..headers] ->
-                Response{
-                    status: Status(
-                        String.to_int(code)
-                        |> Option.with_default(500)
-                    ),
-                    headers: Headers(pairs(headers)),
-                    body:    Body.Text(body),
-                }
-
-            _ ->
-                Response{status: Status.internal_server_error}
+            made ->
+                from_parts(made)
         end
     end
 
@@ -3563,7 +3558,7 @@ pub opaque struct Router
         fn request -> Router.serve(router, request)
     end
 
-    fn route(router: Router, request: Request) -> List<String>
+    fn route(router: Router, request: Request) -> (List<String>, Bytes)
         host.route(
             router.mux,
             Method.text(request.method),
@@ -3573,9 +3568,10 @@ pub opaque struct Router
     end
 end
 
-fn from_parts(parts: List<String>) -> Response
-    case parts
-        ["answer", code, body, ..headers] ->
+// The response of an answer that the machine made, its parts and its body.
+fn from_parts(made: (List<String>, Bytes)) -> Response
+    case made
+        (["answer", code, ..headers], body) ->
             answer = Headers(pairs(headers))
 
             status = Status(
@@ -3588,11 +3584,11 @@ fn from_parts(parts: List<String>) -> Response
             length = Headers.get(answer, "Content-Length") |> Option.flat_map(String.to_int)
 
             case length
-                Some(n) when body == "" and n > 0 ->
+                Some(n) when Bytes.length(body) == 0 and n > 0 ->
                     Response{status:, headers: answer, body: Body.Empty, content_length: Some(n)}
 
                 _ ->
-                    Response{status:, headers: answer, body: Body.Text(body)}
+                    Response{status:, headers: answer, body: Body.Bytes(body)}
             end
 
         _ ->

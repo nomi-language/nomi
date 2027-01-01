@@ -8,14 +8,13 @@ use nomi_text::quote::quote;
 use crate::http::{canonical_key, is_token};
 use crate::text;
 
-/// A block of headers in the order they came, by their canonical names. A
-/// value need not be UTF-8.
-pub(crate) type Block = Vec<(String, Vec<u8>)>;
+/// A block of headers in the order they came, by their canonical names.
+pub(crate) type Block = Vec<(String, String)>;
 
 /// The values of one name.
-pub(crate) fn values<'a>(block: &'a Block, name: &'a str) -> impl Iterator<Item = &'a [u8]> {
+pub(crate) fn values<'a>(block: &'a Block, name: &'a str) -> impl Iterator<Item = &'a str> {
     let named = block.iter().filter(move |header| header.0 == name);
-    named.map(|header| &header.1[..])
+    named.map(|header| &*header.1)
 }
 
 /// Why a block of headers is not read.
@@ -102,24 +101,22 @@ pub(crate) fn read_block(rest: &mut &[u8], room: Room) -> Result<Block, BadBlock
             }
         }
         let malformed = || BadBlock::line(" line", &line);
-        let mut parts = line.splitn(2, |&b| b == b':');
-        let name = parts.next().unwrap_or_default();
-        let value = parts.next().ok_or_else(malformed)?;
-        let name = std::str::from_utf8(name).map_err(|_| malformed())?;
+        // A program has a header as a String.
+        let text = std::str::from_utf8(&line).map_err(|_| malformed())?;
+        let (name, value) = text.split_once(':').ok_or_else(malformed)?;
         if !is_token(&name.replace(' ', "-")) {
             return Err(malformed());
         }
-        if value.iter().any(|&b| !in_value(b)) {
+        if !value.bytes().all(in_value) {
             // The text has the canonical name.
-            let line = [canonical_key(name).as_bytes(), b":", value].concat();
-            return Err(BadBlock::line(" line", &line));
+            let line = format!("{}:{value}", canonical_key(name));
+            return Err(BadBlock::line(" line", line.as_bytes()));
         }
         if block.len() as i64 >= room.headers {
             return Err(BadBlock::TooLarge);
         }
         let name = canonical_key(name);
-        let blanks = value.iter().take_while(|&&b| b == b' ' || b == b'\t');
-        let value = &value[blanks.count()..];
+        let value = value.trim_start_matches([' ', '\t']);
         if !block.iter().any(|header| header.0 == name) {
             octets -= name.len() as i64 + ENTRY;
         }
@@ -127,7 +124,7 @@ pub(crate) fn read_block(rest: &mut &[u8], room: Room) -> Result<Block, BadBlock
         if octets < 0 {
             return Err(BadBlock::TooLarge);
         }
-        block.push((name, value.to_vec()));
+        block.push((name, value.to_owned()));
     }
 }
 

@@ -129,7 +129,7 @@ impl Flight {
         match self.never {}
     }
 
-    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
+    pub(crate) fn trailers(&self) -> Vec<String> {
         match self.never {}
     }
 }
@@ -244,7 +244,7 @@ impl Arrives for Stream {
         match *self {}
     }
 
-    fn trailers(&self) -> Result<Vec<String>, Halt> {
+    fn trailers(&self) -> Vec<String> {
         match *self {}
     }
 

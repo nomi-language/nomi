@@ -73,13 +73,13 @@ impl Named {
 
     fn proxy(&self, url: &Url, host: &str, port: &str) -> Result<Option<Shared<Url>>, String> {
         let proxy = match &url.scheme[..] {
-            b"https" => &self.https,
-            b"http" if self.http.is_some() && self.is_cgi => {
+            "https" => &self.https,
+            "http" if self.http.is_some() && self.is_cgi => {
                 let why = "refusing to use HTTP_PROXY value in CGI environment; \
                            see golang.org/s/cgihttpproxy";
                 return Err(why.into());
             }
-            b"http" => &self.http,
+            "http" => &self.http,
             _ => &None,
         };
         let is_used = proxy.is_some() && !is_excepted(&self.except, host, port);
@@ -92,7 +92,7 @@ fn named(proxy: &str) -> Option<Shared<Url>> {
     if proxy.is_empty() {
         return None;
     }
-    let parse = |url: &str| Url::parse(url.as_bytes(), false).ok();
+    let parse = |url: &str| Url::parse(url, false).ok();
     let is_whole = |url: &Url| !url.scheme.is_empty() && !url.host.is_empty();
     let url = match parse(proxy) {
         Some(url) if is_whole(&url) => Some(url),
@@ -164,14 +164,14 @@ fn is_within(ip: IpAddr, net: IpAddr, bits: u32) -> bool {
 }
 
 pub(crate) fn is_socks(proxy: &Url) -> bool {
-    matches!(&proxy.scheme[..], b"socks5" | b"socks5h")
+    matches!(&proxy.scheme[..], "socks5" | "socks5h")
 }
 
 /// The header that says who asks, of the user in a URL.
 pub(crate) fn basic(url: &Url) -> Option<String> {
     let (name, password) = url.user.as_ref()?;
     let password = password.as_deref().unwrap_or_default();
-    let who = base64_encode(&[name, password].join(&b':'), true);
+    let who = base64_encode(format!("{name}:{password}").as_bytes(), true);
     Some(format!("Basic {who}"))
 }
 
@@ -221,7 +221,7 @@ impl Tunnel {
         }
         let headers: Vec<&str> = headers.iter().map(String::as_str).collect();
         let mut url = Url::default();
-        url.opaque = to.as_bytes().to_vec();
+        url.opaque = to.to_owned();
         let out = Outgoing {
             method: "CONNECT",
             headers: &headers,
@@ -330,7 +330,7 @@ impl Tunnel {
 struct Socks {
     host: String,
     port: String,
-    user: Option<(Vec<u8>, Option<Vec<u8>>)>,
+    user: Option<(String, Option<String>)>,
     step: Step,
     /// How many octets the proxy answers next.
     need: usize,
@@ -422,7 +422,8 @@ impl Socks {
                         let (Ok(named @ 1..), Ok(length)) = lengths else {
                             return Err("invalid username/password".to_owned());
                         };
-                        let octets = [&[1, named], &name[..], &[length], password].concat();
+                        let octets =
+                            [&[1, named], name.as_bytes(), &[length], password.as_bytes()].concat();
                         (self.step, self.need) = (Step::Knows, 2);
                         Ok(Next::Sends(octets))
                     }
@@ -528,7 +529,7 @@ mod tests {
 
     #[test]
     fn a_variable_names_a_proxy_by_url_or_host() {
-        let url = |proxy: &str| named(proxy).map(|url| String::from_utf8(url.format()).unwrap());
+        let url = |proxy: &str| named(proxy).map(|url| url.format());
         assert_eq!(url("a.com:3128").unwrap(), "http://a.com:3128");
         assert_eq!(url("socks5://a.com").unwrap(), "socks5://a.com");
         assert_eq!(url(""), None);
@@ -537,7 +538,7 @@ mod tests {
             is_cgi: true,
             ..Named::default()
         };
-        let to = Url::parse(b"http://b.com/", false).ok().unwrap();
+        let to = Url::parse("http://b.com/", false).unwrap();
         let why = http.proxy(&to, "b.com", "80").err().unwrap();
         assert!(why.starts_with("refusing to use HTTP_PROXY"), "{why}");
     }

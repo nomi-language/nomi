@@ -7,7 +7,7 @@ use nomi_rt::{Halt, Shared, Value};
 use nomi_text::quote;
 
 use crate::incoming::{next, Incoming, Pieces, Progress, Stop, Text, MALFORMED};
-use crate::text::{column, utf8};
+use crate::text::column;
 use crate::text_tables::{XML_NAME, XML_NAME_START};
 use crate::value::Answer;
 use crate::{argument, class, Acting, Reply};
@@ -162,7 +162,8 @@ impl Pieces for Tokens {
                 kind: MALFORMED,
                 line: at.line,
                 column: self.source.column(at),
-                message: utf8(message)?,
+                // It may quote what it found, which need not be UTF-8.
+                message: String::from_utf8_lossy(&message).into_owned(),
             }),
         })
     }
@@ -215,6 +216,7 @@ impl Tokens {
                 return Err(self.source.wrong(why));
             };
             let wrong = |why: String| Wrong::At(place, why.into());
+            let read = |text| String::from_utf8(text).map_err(|_| wrong("invalid UTF-8".into()));
             let (kind, part) = match raw {
                 Raw::Start(name, attributes) => {
                     let parts = self.start(name, attributes).map_err(wrong)?;
@@ -227,17 +229,17 @@ impl Tokens {
                 Raw::Text(text) if !self.open.is_empty() => (TEXT, vec![text]),
                 Raw::Text(text) if text.bytes().all(is_space) => continue,
                 Raw::Text(_) => return Err(wrong("text outside the root element".into())),
-                Raw::Comment(text) => (COMMENT, vec![utf8(text)?]),
+                Raw::Comment(text) => (COMMENT, vec![read(text)?]),
                 Raw::Instruction(target, _) if target == "xml" && first => continue,
                 Raw::Instruction(target, _) if target.eq_ignore_ascii_case("xml") => {
                     let why = "an XML declaration must be the first thing in the document";
                     return Err(wrong(why.into()));
                 }
-                Raw::Instruction(target, text) => (INSTRUCTION, vec![target, utf8(text)?]),
+                Raw::Instruction(target, text) => (INSTRUCTION, vec![target, read(text)?]),
                 Raw::Directive(text) => {
                     self.check_doctype(&text)
                         .map_err(|why| Wrong::At(place, why))?;
-                    (DOCTYPE, vec![utf8(text)?])
+                    (DOCTYPE, vec![read(text)?])
                 }
             };
             return Ok(Some((kind, vec![part])));

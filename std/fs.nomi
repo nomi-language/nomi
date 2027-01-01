@@ -1383,7 +1383,8 @@ pub fn create_symlink(path: String, target: String) -> Result<Unit, Error>
 end
 
 /// The target of the symlink at `path`, as it was written. Something that
-/// is not a symlink is `Other` with the code `EINVAL`.
+/// is not a symlink is `Other` with the code `EINVAL`, and a target that is
+/// not UTF-8 is `InvalidPath`.
 ///
 /// ```nomi
 /// release = try fs.read_link("current")

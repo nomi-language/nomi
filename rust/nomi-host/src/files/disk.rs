@@ -550,7 +550,11 @@ impl Backend for Disk {
         let target = self.at(&self.native(path)?, Slash::Directory, |place| {
             place.read_link()
         });
-        said(target.map_err(|fault| self.failure(READLINK, path, &fault))?)
+        let target = target.map_err(|fault| self.failure(READLINK, path, &fault))?;
+        String::from_utf8(target).map_err(|_| IoError::InvalidPath {
+            path: path.into(),
+            reason: "the target is not UTF-8",
+        })
     }
 
     fn set_mode(&self, path: &str, mode: u32) -> Did<()> {
@@ -665,6 +669,21 @@ mod tests {
     use std::fs;
 
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_target_that_is_not_utf_8_is_an_error() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = std::env::temp_dir().join(format!("nomi-target-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = std::ffi::OsStr::from_bytes(b"a\xff");
+        std::os::unix::fs::symlink(target, dir.join("link")).unwrap();
+        let read = Disk::whole(dir.to_str()).read_link("link");
+        let is_refused = matches!(&read, Err(IoError::InvalidPath { path, reason })
+            if path.to_string() == "link" && *reason == "the target is not UTF-8");
+        assert!(is_refused, "{read:?}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     /// What Linux says of `open("a/", O_CREAT)` is that it is a directory.
     #[test]

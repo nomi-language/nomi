@@ -2,11 +2,11 @@
 //! the ranges it asks for, or that the client has it already.
 
 use nomi_num::Int;
-use nomi_rt::Halt;
+use nomi_rt::Bytes;
 
 use crate::encoding::hex_encode;
 use crate::http::{format_time, headers, parse_time, trim, Headers};
-use crate::router::{bad_target, Answered};
+use crate::router::{bad_target, Answered, Flat};
 use crate::sniff;
 use crate::url::Url;
 
@@ -285,10 +285,10 @@ pub(crate) fn answer(
     name: &str,
     modified: &Int,
     set: Vec<&str>,
-    data: &[u8],
-) -> Result<Vec<String>, Halt> {
-    if Url::parse(target.as_bytes(), false).is_err() {
-        return Ok(bad_target());
+    data: &Bytes,
+) -> Flat {
+    if Url::parse(target, false).is_err() {
+        return bad_target();
     }
     let modified = modified.saturated();
     let asked = Asked {
@@ -350,16 +350,16 @@ pub(crate) fn answer(
     let ranges = if whole { Vec::new() } else { ranges };
     let mut length = data.len();
     match &ranges[..] {
-        [] => answer.body = data.into(),
+        [] => answer.body = data.clone(),
         &[range] => {
             answer.set("Content-Range", place(range, data.len()));
-            answer.body = data[range.0..range.0 + range.1].into();
+            answer.body = Bytes::from(&data[range.0..range.0 + range.1]);
         }
         ranges => {
             let (boundary, body) = parts(data, ranges, answer.get("Content-Type"));
             let kind = format!("multipart/byteranges; boundary={boundary}");
             answer.set("Content-Type", kind);
-            answer.body = body;
+            answer.body = Bytes::from(&body[..]);
         }
     }
     if !ranges.is_empty() {
@@ -371,7 +371,7 @@ pub(crate) fn answer(
         answer.set("Content-Length", length.to_string());
     }
     if method == "HEAD" {
-        answer.body.clear();
+        answer.body = Bytes::from(&[][..]);
     }
     answer.flat()
 }
@@ -384,27 +384,31 @@ mod tests {
     #[test]
     fn several_ranges_are_parts_of_one_body() {
         let asked = vec!["Range", "bytes=0-0, 3-"];
-        let answer = answer(
+        let (answer, got) = answer(
             "GET",
             "/",
             asked,
             "a.txt",
             &Int::from(-1i64),
             Vec::new(),
-            b"hello",
+            &Bytes::from(&b"hello\xff"[..]),
         );
-        let answer = answer.unwrap();
         let kind = answer[answer.len() - 1].clone();
         let boundary = kind
             .strip_prefix("multipart/byteranges; boundary=")
             .unwrap();
         assert_eq!(boundary.len(), 60);
-        let part = |range, data| {
+        let part = |range, data: &[u8]| {
             let kind = "text/plain; charset=utf-8";
-            format!("--{boundary}\r\nContent-Range: bytes {range}/5\r\nContent-Type: {kind}\r\n\r\n{data}\r\n")
+            let head = format!(
+                "--{boundary}\r\nContent-Range: bytes {range}/6\r\nContent-Type: {kind}\r\n\r\n"
+            );
+            [head.as_bytes(), data, b"\r\n"].concat()
         };
-        let body = part("0-0", "h") + &part("3-4", "lo") + &format!("--{boundary}--\r\n");
-        assert_eq!(answer[1..3], ["206".to_owned(), body.clone()]);
-        assert_eq!(answer[6], body.len().to_string());
+        let end = format!("--{boundary}--\r\n").into_bytes();
+        let body = [part("0-0", b"h"), part("3-5", b"lo\xff"), end].concat();
+        assert_eq!(answer[1], "206");
+        assert_eq!(got[..], body[..]);
+        assert_eq!(answer[5], body.len().to_string());
     }
 }

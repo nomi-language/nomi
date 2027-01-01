@@ -41,7 +41,7 @@ use nomi_zones::civil::Naive;
 use crate::ask::{begin, repeat, Away, Operation, Outside, Turn, Waiting as Listed, Wants};
 use crate::connection::{answer, deadline, wall_clock, Conn, Line, Put, Way};
 use crate::http::{headers_wire, status_text};
-use crate::http1::{flat, is_host, read_request, text, Bad, Decoder, Request};
+use crate::http1::{flat, is_host, read_request, Bad, Decoder, Request};
 use crate::http2::{Hosting, Limits, Stream};
 use crate::inbox::{Arrives, Body, Inbox};
 use crate::io_error::{Did, CLOSED};
@@ -581,11 +581,11 @@ impl Server {
     }
 
     fn is_preface(request: &Request) -> bool {
-        request.method == "PRI" && request.head.version == (2, 0) && request.target == b"*"
+        request.method == "PRI" && request.head.version == (2, 0) && request.target == "*"
     }
 
     /// Why a request that is read is not served.
-    fn refuses(request: &Request, hosts: &[Vec<u8>]) -> Option<Vec<u8>> {
+    fn refuses(request: &Request, hosts: &[String]) -> Option<Vec<u8>> {
         let is_preface = Server::is_preface(request);
         if request.head.version.0 != 1 && !is_preface {
             return Some(bad(505, ": unsupported protocol version"));
@@ -614,20 +614,18 @@ impl Server {
             return Ok(Stage::Leaves(Some(Put::new(line, why))));
         }
         let head = &request.head;
-        let first = |name| match values(&head.headers, name).next() {
-            Some(value) => text(value),
-            None => Ok(String::new()),
-        };
-        let expect = first("Expect")?;
-        let continues = has_word(&expect, "100-continue");
+        let first = |name| values(&head.headers, name).next().unwrap_or_default();
+        let expect = first("Expect");
+        let continues = has_word(expect, "100-continue");
         let expects = continues && head.version >= (1, 1) && head.length != 0;
         let asked = Asked {
             is_head: request.method == "HEAD",
             version: head.version,
             connection: match head.closes && head.version >= (1, 1) {
-                true => "close".to_owned(),
-                false => first("Connection")?,
-            },
+                true => "close",
+                false => first("Connection"),
+            }
+            .to_owned(),
             length: head.length,
             expects,
         };
@@ -650,7 +648,7 @@ impl Server {
             response.begin(417, closes);
             return Ok(Stage::Answers(Box::new(response)));
         }
-        let is_options = request.method == "OPTIONS" && request.target == b"*";
+        let is_options = request.method == "OPTIONS" && request.target == "*";
         if self.rules.answers_options && is_options {
             let nothing = ["Content-Length", "0"].map(str::to_owned).to_vec();
             response.begin(200, nothing);
@@ -1617,17 +1615,17 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             answer(())
         },
         "http/host.in_method" => |_, a| answer(&*incoming(a)?.request.method),
-        "http/host.in_host" => |_, a| answer(text(&incoming(a)?.request.host)?),
+        "http/host.in_host" => |_, a| answer(&*incoming(a)?.request.host),
         "http/host.in_remote" => |_, a| answer(incoming(a)?.line.remote.text()),
-        "http/host.in_target" => |_, a| answer(text(&incoming(a)?.request.target)?),
+        "http/host.in_target" => |_, a| answer(&*incoming(a)?.request.target),
         "http/host.in_protocol" => |_, a| {
             let (major, minor) = incoming(a)?.request.head.version;
             answer(vec![major, minor])
         },
-        "http/host.in_headers" => |_, a| answer(flat(&incoming(a)?.request.head.headers)?),
+        "http/host.in_headers" => |_, a| answer(flat(&incoming(a)?.request.head.headers)),
         "http/host.in_trailers" => |_, a| {
             let incoming = incoming(a)?;
-            let trailers = locked(&incoming.body).trailers()?;
+            let trailers = locked(&incoming.body).trailers();
             answer(trailers)
         },
         "http/host.in_content_length" => |_, a| answer(incoming(a)?.request.head.length),

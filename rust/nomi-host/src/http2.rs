@@ -43,6 +43,7 @@ use bytes::Bytes;
 use h2::{Ping, PingPong, Reason, SendStream};
 use http::header::{HeaderMap, HeaderName, HeaderValue};
 use nomi_rt::Shared;
+use nomi_text::quote::quote;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::ask::Outside;
@@ -360,10 +361,18 @@ fn pairs(flat: &[String]) -> impl Iterator<Item = (&str, &str)> {
     pairs.iter().map(|pair| (&*pair[0], &*pair[1]))
 }
 
-/// The headers that came, by the names that programs know.
-fn block(fields: &HeaderMap) -> Block {
+/// The headers that came, by the names that programs know, or why a program has
+/// none of them: a value that is not UTF-8 is no String.
+fn block(fields: &HeaderMap) -> Result<Block, String> {
     let named = |(name, value): (&HeaderName, &HeaderValue)| {
-        (canonical_key(name.as_str()), value.as_bytes().to_vec())
+        let name = canonical_key(name.as_str());
+        match std::str::from_utf8(value.as_bytes()) {
+            Ok(value) => Ok((name, value.to_owned())),
+            Err(_) => {
+                let value = quote(value.as_bytes());
+                Err(format!("the header {name} is not UTF-8: {value}"))
+            }
+        }
     };
     fields.iter().map(named).collect()
 }
@@ -372,7 +381,6 @@ fn block(fields: &HeaderMap) -> Block {
 fn length(headers: &Block) -> Option<i64> {
     let mut said = crate::mime::values(headers, "Content-Length");
     let one = said.next().filter(|_| said.next().is_none())?;
-    let one = std::str::from_utf8(one).ok()?;
     let is_number = one.bytes().all(|b| b.is_ascii_digit());
     one.parse().ok().filter(|_| is_number)
 }
