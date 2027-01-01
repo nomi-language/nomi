@@ -13593,6 +13593,29 @@ does
 |end
 |
 |
+== watch in dist/watch: run --watch main.nomi ~ one ~ put broken.txt words.nomi ~ error ~ put two.txt words.nomi ~ number two ~ stop
+does
+|one
+|[]
+|number two
+|[]
+|
+|(stderr)
+|words.nomi changed; running again
+|error: unterminated string; close it with "
+| --> words.nomi:2:5
+|  |
+|2 |     "one
+|  |     ^^^^
+|words.nomi changed; running again
+|
+|(status Some(130))
+|(left dist/watch/words.nomi)
+|pub fn word() -> String
+|    "number two"
+|end
+|
+|
 == watch in dist/watch/endless: run --watch waits.nomi ~ ready ~ put quick.txt waits.nomi ~ running again ~ hello ~ stop
 does
 |ready

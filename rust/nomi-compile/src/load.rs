@@ -290,7 +290,8 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
 }
 
 /// The files that the program in `entry` loads beside it, as far as its
-/// project and its text can be read.
+/// project and its text can be read. One that none of its text can be read of is
+/// among them.
 pub fn beside(entry: &Path) -> Vec<PathBuf> {
     let reading = Reading::of_disk();
     let Ok(mut walk) = Walk::new(&[entry.to_path_buf()], &reading) else {
@@ -302,10 +303,6 @@ pub fn beside(entry: &Path) -> Vec<PathBuf> {
             continue;
         };
         let nodes = parse_sound(&lex(text.as_bytes()));
-        // One that nothing is read of is taken for no file.
-        if nodes.is_empty() {
-            continue;
-        }
         walk.follow(&nodes, next.package);
         if next.path != entry {
             out.push(next.path);

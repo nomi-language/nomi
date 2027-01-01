@@ -258,6 +258,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/watch/words.nomi", "pub fn word() -> String\n    \"one\"\nend\n"),
     ("dist/watch/two.txt", "pub fn word() -> String\n    \"number two\"\nend\n"),
     ("dist/watch/torn.txt", "pub fn two() -> Int\n    2\nend\n\npub fn word() -> String\n    \"one\n"),
+    ("dist/watch/broken.txt", "pub fn word() -> String\n    \"one\n"),
     ("dist/starts/main_string.nomi", starts::MAIN_STRING),
     ("dist/starts/main_display.nomi", starts::MAIN_DISPLAY),
     ("dist/starts/main_debug.nomi", starts::MAIN_DEBUG),
