@@ -1410,8 +1410,9 @@ button.nomi-copy > svg + svg {
 /* A list item that ends with a block, most often a paragraph, has space
    under it. Starlight's own rule for this selects the list with :has(),
    which is slow in WebKit, and the build removes it (withoutListHas,
-   astro.config.mjs). */
-.sl-markdown-content li > :last-child:not(a, strong, em, del, span, input, code, br, script, ol, ul, :where(.not-content *)) {
+   astro.config.mjs). A widget's own lists, such as its tree of files, are
+   not the page's. */
+.sl-markdown-content li > :last-child:not(a, strong, em, del, span, input, code, br, script, ol, ul, :where(.not-content *), :where(.nomi-interactive *)) {
   margin-bottom: 1.25rem;
 }
 
