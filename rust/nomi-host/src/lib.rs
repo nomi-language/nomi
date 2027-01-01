@@ -300,8 +300,8 @@ pub use server::stop_with;
 pub use streams::{standard_input_came, Buffer, Got, Reader};
 pub use system::{arch, os, words};
 pub use terminal::{
-    columns, input_is_ready, is_colored, is_terminal, raw_mode, restore as restore_terminal,
-    standard_input, suspend, Held,
+    columns, input_is_ready, is_colored, is_terminal, raw_mode, reopen,
+    restore as restore_terminal, standard_input, suspend, unread, Held,
 };
 pub use wasm::keep_modules_in;
 pub use width::width as display_width;

@@ -32,12 +32,6 @@ pub(crate) const MOST: usize = 1 << 20;
 /// What the operating system reads for a [`Buffer`]. A read that would wait may
 /// fail with `WouldBlock` instead, and is made again later.
 pub(crate) trait Input: Read + Send {
-    /// Whether it is not read again once a read of it has met its end. A file
-    /// is, since it may have grown.
-    fn ends_for_good(&self) -> bool {
-        false
-    }
-
     /// What a read that failed with `WouldBlock` waits for. One that never
     /// does has nothing to say of it.
     fn wait(&self, _: &mut dyn Context) -> Wants {
@@ -49,20 +43,8 @@ pub(crate) trait Input: Read + Send {
     }
 }
 
-/// Standard input, whose end is for good.
-struct Standing(Box<dyn Read + Send>);
-
-impl Read for Standing {
-    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
-        self.0.read(into)
-    }
-}
-
-impl Input for Standing {
-    fn ends_for_good(&self) -> bool {
-        true
-    }
-}
+/// A standard input.
+impl Input for Box<dyn Read + Send> {}
 
 /// Where the bytes a [`Buffer`] does not hold come from.
 enum Source {
@@ -81,7 +63,8 @@ impl Source {
         match self {
             // What a program makes ends once.
             Source::Held | Source::Program(_) => true,
-            Source::Machine(input) => input.ends_for_good(),
+            // A file may have grown. What is at its end for good says so again.
+            Source::Machine(_) => false,
             // It knows whether there can be more.
             Source::Stage(_) => false,
         }
@@ -175,9 +158,10 @@ impl Buffer {
         }
     }
 
-    /// A program's standard input.
+    /// A program's standard input. A read after its end asks `input` again,
+    /// which answers that it is at its end for as long as it is.
     pub fn standard_input(input: Box<dyn Read + Send>) -> Buffer {
-        Buffer::new(STANDARD, &[], Source::Machine(Box::new(Standing(input))))
+        Buffer::new(STANDARD, &[], Source::Machine(Box::new(input)))
     }
 
     /// Standard input that is this text.
@@ -853,16 +837,6 @@ mod tests {
         let want = [Some("a"), Some("b"), None, Some("c"), None, Some("de")];
         assert_eq!(lines.each_ref().map(Option::as_deref), want);
         assert!(!input.has_some(), "it has to ask");
-    }
-
-    #[test]
-    fn the_end_of_standard_input_is_for_good() {
-        let mut input = slow(&["a", "", "b"]);
-        assert_eq!(octets(input.line()).as_deref(), Some(&b"a"[..]));
-        assert!(input.has_some(), "it has its end");
-        assert_eq!(octets(input.line()), None);
-        assert_eq!(octets(input.chunk(1)), None);
-        assert!(input.has_some(), "it has its end still");
     }
 
     /// What the function of a reader made with `from_fn` is asked for.
