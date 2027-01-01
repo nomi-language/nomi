@@ -6,7 +6,7 @@
 records 1
 declared-cases 0
 failing 0
-C TestDbg_AMultiLineStringReadsAsItsLiteral@49f1fa42
+C a_multi_line_string_reads_as_its_literal@49f1fa42
 A run dbg_shapes.nomi
 E 0
 N 0

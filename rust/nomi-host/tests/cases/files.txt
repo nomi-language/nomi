@@ -3490,7 +3490,7 @@
 {"name":"io.File.read_at","args":["@1","i12","i1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Writer.flush","args":["@2"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.File.position","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.rename","args":["@0","s'd'","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
+{"name":"fs/host.rename","args":["@0","s'd'","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
 {"name":"fs/host.lock","args":["@1","i0","i5","i18446744073709551616","rduration.Duration(i1000000)"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.create_dir","args":["@0","s'/ROOT/é/d/a'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/é/d'))"}
 {"name":"io.File.write","args":["@1","b'one\r\ntwo\n\nthree'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -3795,7 +3795,7 @@
 {"name":"fs/host.link_metadata","args":["@0","s'a/..'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/..'))"}
 {"name":"io.Writer.write","args":["@1","b'x'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.size","args":["@2"],"want":"rresults.Result#Ok(i1)"}
-{"name":"fs/host.write","args":["@0","s'd/missing/../e'","b''","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/missing/../e'))"}
+{"name":"fs/host.write","args":["@0","s'd/missing/../e'","b''","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/missing/..'))"}
 {"name":"io.File.size","args":["@2"],"want":"rresults.Result#Ok(i1)"}
 {"name":"io.File.read_at","args":["@2","i100","i100000"],"want":"rresults.Result#Ok(roption.Option#None())"}
 {"name":"io.file_read","args":["@2","i100000"],"want":"rresults.Result#Ok(roption.Option#None())"}
@@ -3965,7 +3965,7 @@
 {"name":"fs/host.link_metadata","args":["@0","s'./b//..//e'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'./b//..//e'))"}
 {"name":"fs/host.open_file","args":["@0","s'l'","i0"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'l'))"}
 {"name":"fs/host.create_symlink","args":["@0","s'd/a/l'","s'missing'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/a'))"}
-{"name":"fs/host.write","args":["@0","s'd/b.txt/../l'","b'one\r\ntwo\n\nthree'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b.txt/../l'))"}
+{"name":"fs/host.write","args":["@0","s'd/b.txt/../l'","b'one\r\ntwo\n\nthree'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b.txt/..'))"}
 {"name":"fs/host.sync_dir","args":["@0","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
 {"name":"fs/host.list","args":["@0","s'b.txt/a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b.txt/a'))"}
 {"name":"fs/host.read_text","args":["@0","s'a'"],"want":"rresults.Result#Ok(s'first\nsecond')"}
@@ -5522,7 +5522,7 @@
 {"name":"io.Writer.flush","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.open_file","args":["@0","s'.'","i0"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'.'))"}
 {"name":"fs/host.metadata","args":["@0","s'a'"],"want":"rresults.Result#Ok([roption.Option#Some(i0),roption.Option#Some(i0),roption.Option#Some(~),roption.Option#Some(i420),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(i1),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~)])"}
-{"name":"fs/host.remove","args":["@0","s'd/..'"],"want":"rresults.Result#Err(rio.Error#DirectoryNotEmpty(s'd/..'))"}
+{"name":"fs/host.remove","args":["@0","s'd/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'remove',s'd/..',s'EINVAL'))"}
 {"name":"io.Writer.write","args":["@1","b''"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.write","args":["@0","s'b/e'","b'\xff\xfe'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b'))"}
 {"name":"io.Writer.close","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -6392,7 +6392,7 @@
 {"name":"fs/host.set_mode","args":["@0","s'b'","i1048576"],"want":"rresults.Result#Err(rio.Error#Other(s'chmod',s'b',s'EINVAL'))"}
 {"name":"fs/host.remove","args":["@0","s'a/d'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/d'))"}
 {"name":"fs/host.read_link","args":["@0","s'd/b'"],"want":"rresults.Result#Err(rio.Error#Other(s'readlink',s'd/b',s'EINVAL'))"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"name":"fs/host.remove","args":["@0","s'../work/d'"],"want":"rresults.Result#Err(rio.Error#DirectoryNotEmpty(s'../work/d'))"}
 {"name":"fs/host.create_dir","args":["@0","s'd/a/é'","ttrue"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.metadata","args":["@0","s'a'"],"want":"rresults.Result#Ok([roption.Option#Some(i0),roption.Option#Some(i12),roption.Option#Some(~),roption.Option#Some(i493),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(i1),roption.Option#Some(~),roption.Option#Some(~),roption.Option#None(),roption.Option#None()])"}
@@ -7502,7 +7502,7 @@
 {"name":"fs/host.sandbox_fail","args":["@0","s'/work/d'","i3","rio.Error#Closed()","i2"],"want":"u"}
 {"name":"fs/host.open","args":["@0","s'../work/d'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'../work/d'))"}
 {"name":"fs/host.create_link","args":["@0","s'l'","s'/work/missing/e'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/work/missing/e'))"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.list","args":["@0","s'd'"],"want":"rresults.Result#Ok([s'fb'])"}
 {"name":"fs/host.create_symlink","args":["@0","s'd'","s'b'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.list","args":["@0","s'./l'"],"want":"rresults.Result#Ok([s'fb'])"}
@@ -7730,13 +7730,13 @@
 {"name":"io.read_up_to","args":["@1","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.close","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.close","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.sync_dir","args":["@0","s'l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Reader.close","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"name":"io.Reader.read_all_text","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -7804,7 +7804,7 @@
 {"name":"io.read_up_to","args":["@1","i100000"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.link_metadata","args":["@0","s'/work/d/e'"],"want":"rresults.Result#Ok([roption.Option#Some(i0),roption.Option#Some(i0),roption.Option#Some(~),roption.Option#Some(i420),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(i1),roption.Option#Some(~),roption.Option#Some(~),roption.Option#None(),roption.Option#None()])"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@1","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -8797,7 +8797,7 @@
 {"name":"fs/host.write","args":["@0","s'/work/missing'","b''","i0"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.rename","args":["@0","s'./a//b.txt//e'","s'é/e/'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'./a//b.txt//e'))"}
 {"name":"fs/host.open","args":["@0","s'missing/d/é'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'missing/d/é'))"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.touch","args":["@0","s'a'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.set_mode","args":["@0","s'l'","i18446744073709551616"],"want":"rresults.Result#Err(rio.Error#Other(s'chmod',s'l',s'EINVAL'))"}
 {"name":"fs/host.open","args":["@0","s'.'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'.'))"}
@@ -9037,7 +9037,7 @@
 {"name":"io.File.write","args":["@1","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.lock","args":["@1","i0","i18446744073709551616","i100","rduration.Duration(i1000000)"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.write","args":["@0","s'missing/b/b'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/b'))"}
-{"name":"fs/host.copy","args":["@0","s'/work/a'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'/work/a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
 {"name":"io.file_read","args":["@3","i100"],"want":"rresults.Result#Ok(roption.Option#None())"}
 {"name":"io.File.size","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.create","args":["@0","s'missing/b/b'","i3"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/b'))"}
@@ -9552,7 +9552,7 @@
 {"name":"fs/host.open","args":["@0","s'l/a/missing'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'l/a/missing'))"}
 {"name":"fs/host.read_text","args":["@0","s''"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'',s'the path is empty'))"}
 {"name":"fs/host.rename","args":["@0","s'e/e/é'","s'/work/a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'e/e/é'))"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.open","args":["@0","s'd'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'd'))"}
 {"name":"fs/host.list","args":["@0","s'd'"],"want":"rresults.Result#Ok([s'fa',s'fb'])"}
 {"name":"fs/host.open_file","args":["@0","s'd/b'","i1"],"want":"@1"}
@@ -10039,7 +10039,7 @@
 {"name":"fs/host.read","args":["@0","s'a/l/a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/l/a'))"}
 {"name":"io.File.write","args":["@1","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.write","args":["@2","b'é漢'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"io.File.read_at","args":["@1","i18446744073709551616","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.open","args":["@0","s'd/b'"],"want":"@3"}
 {"name":"io.Reader.read_all_text","args":["@3"],"want":"rresults.Result#Err(rio.Error#InvalidText(s'd/b',i15))"}
@@ -10806,7 +10806,7 @@
 {"name":"fs/host.create_dir","args":["@0","s'l'","ttrue"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.metadata","args":["@0","s'l/d'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/d'))"}
 {"name":"fs/host.create_symlink","args":["@0","s'a'","s'd/a'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"script":"sandbox"}
 {"name":"fs/host.new_sandbox","args":["s'/work'","{s'a':b'first\nsecond',s'/work/d/b':b'b'}","[s'e']","{s'l':s'd'}"],"want":"@0"}
 {"name":"fs/host.read","args":["@0","s'missing/d/d'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/d/d'))"}
@@ -10901,7 +10901,7 @@
 {"name":"fs/host.set_mode","args":["@0","s'b'","i384"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b'))"}
 {"name":"fs/host.open_file","args":["@0","s'a/l'","i0"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/l'))"}
 {"name":"fs/host.create_dir","args":["@0","s'd'","ttrue"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create_dir","args":["@0","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
 {"name":"fs/host.remove","args":["@0","s''"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'',s'the path is empty'))"}
 {"name":"fs/host.read","args":["@0","s'a'"],"want":"rresults.Result#Ok(b'first\nsecond')"}
 {"name":"fs/host.create_dir","args":["@0","s'b/é/a'","ttrue"],"want":"rresults.Result#Ok(u)"}
@@ -11118,7 +11118,7 @@
 {"name":"io.File.close","args":["@1"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Writer.flush","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.file_read","args":["@3","i100000"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
 {"name":"io.File.close","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.sync","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.write","args":["@3","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -12641,7 +12641,7 @@
 {"script":"sandbox"}
 {"name":"fs/host.new_sandbox","args":["s'/work'","{s'a':b'first\nsecond',s'/work/d/b':b'b'}","[s'e']","{s'l':s'd'}"],"want":"@0"}
 {"name":"fs/host.sandbox_fail","args":["@0","s'/work/a'","i7","rio.Error#ReadOnly(s'told')","i1"],"want":"u"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.write","args":["@0","s'd'","b'é漢'","i2"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'd'))"}
 {"name":"fs/host.read_text","args":["@0","s'/work/d/l'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/work/d/l'))"}
 {"name":"fs/host.set_times","args":["@0","s'd'","roption.Option#Some(i-5000000001)","roption.Option#Some(i1234567891234567891)"],"want":"rresults.Result#Ok(u)"}
@@ -13109,7 +13109,7 @@
 {"name":"fs/host.metadata","args":["@3","s'/work/l/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/work/l/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Writer.write_text","args":["@1","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@2","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.copy","args":["@0","s'b'","s'b'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'b'","s'b'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'b',s'the source and the target are the same file'))"}
 {"name":"io.Reader.copy_to","args":["@2","@4"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Writer.write","args":["@1","b'one\r\ntwo\n\nthree'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.copy_to","args":["@2","@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -13137,7 +13137,7 @@
 {"name":"fs/host.read","args":["@0","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
 {"name":"fs/host.set_mode","args":["@0","s'é'","i0"],"want":"rresults.Result#Err(rio.Error#NotFound(s'é'))"}
 {"name":"fs/host.open_file","args":["@0","s'd'","i2"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'd'))"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.write","args":["@0","s'b.txt'","b'one\r\ntwo\n\nthree'","i3"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.link_metadata","args":["@0","s'a/d/a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/d/a'))"}
 {"name":"fs/host.list","args":["@0","s'e/d/l'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'e/d/l'))"}
@@ -13560,14 +13560,14 @@
 {"name":"fs/host.create_dir","args":["@1","s'd/a'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/a'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
-{"name":"fs/host.rename","args":["@1","s'd/b'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.rename","args":["@1","s'd/b'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'../out'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.rename","args":["@1","s'../a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
 {"name":"fs/host.open","args":["@1","s'up/in/l/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/in/l/..',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.link_metadata","args":["@1","s'/ROOT/site/file/up/..'"],"want":"rresults.Result#Ok([roption.Option#Some(i2),roption.Option#Some(i9),roption.Option#Some(~),roption.Option#Some(i493),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(i1),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~),roption.Option#Some(~)])"}
+{"name":"fs/host.link_metadata","args":["@1","s'/ROOT/site/file/up/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/file/up/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.set_mode","args":["@1","s'b.txt/a/é'","i493"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b.txt/a/é'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'a/../d'","s'e'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/../d'))"}
 {"name":"fs/host.open","args":["@1","s'l/d/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/d/'))"}
@@ -13843,7 +13843,7 @@
 {"name":"fs/host.read","args":["@1","s'd/in'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/in',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.File.write_at","args":["@3","i20","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Writer.flush","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.list","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Ok([s'la',s'lb',s'fb.txt',s'dback',s'ld',s'lfile',s'lhome',s'lin',s'll',s'lup'])"}
+{"name":"fs/host.list","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/up/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Writer.write_text","args":["@2","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.close","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.write","args":["@1","s'./../out'","b'ok \xc3'","i2"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'./../out',s'the path leads outside the directory it is confined to'))"}
@@ -14047,7 +14047,7 @@
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.owner_name","args":["@1","i0","tfalse"],"want":"roption.Option#None()"}
 {"name":"fs/host.remove_all","args":["@1","s'a/l/'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/l/'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/in/..'","s'a'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'/ROOT/site/in/..'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/in/..'","s'a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/in/..'))"}
 {"name":"fs/host.list","args":["@1","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
 {"name":"fs/host.write","args":["@1","s'a/up'","b'\xff\xfe'","i1"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/up'))"}
 {"name":"fs/host.set_times","args":["@1","s'a/b.txt/l'","roption.Option#Some(i-1)","roption.Option#Some(i-1)"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/b.txt/l'))"}
@@ -14113,7 +14113,7 @@
 {"name":"fs/host.write","args":["@1","s'd/a'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Reader.read_line","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_all_text","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@1","s'up/'","tfalse"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_dir","args":["@1","s'up/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'up/'))"}
 {"name":"io.Reader.read_line","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@2","i1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.link_metadata","args":["@1","s'd/d/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/d/d',s'the path leads outside the directory it is confined to'))"}
@@ -14301,7 +14301,7 @@
 {"name":"fs/host.create_symlink","args":["@0","s'site/a'","s'back'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.metadata","args":["@2","s'd/../../secret'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/../../secret'))"}
 {"name":"fs/host.write","args":["@1","s'in/d'","b''","i3"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'in/d'))"}
-{"name":"fs/host.open","args":["@1","s'/ROOT/site/missing/..'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'/ROOT/site/missing/..'))"}
+{"name":"fs/host.open","args":["@1","s'/ROOT/site/missing/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/missing/..'))"}
 {"name":"fs/host.open_file","args":["@1","s'b'","i0"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b'))"}
 {"name":"fs/host.read_link","args":["@1","s'missing/../é'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/../é'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
@@ -14397,7 +14397,7 @@
 {"name":"fs/host.write","args":["@1","s'l/a/..'","b''","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/a'))"}
 {"name":"fs/host.read_link","args":["@1","s'in'"],"want":"rresults.Result#Ok(s'd/../a')"}
 {"name":"fs/host.sync_dir","args":["@1","s'd/b'"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'd/b',s'ELOOP'))"}
-{"name":"fs/host.write","args":["@1","s'a/missing/../a'","b'\xff\xfe'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'a/missing/../a'))"}
+{"name":"fs/host.write","args":["@1","s'a/missing/../a'","b'\xff\xfe'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'a/missing/..'))"}
 {"name":"fs/host.read_text","args":["@1","s'missing'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
 {"name":"fs/host.open_file","args":["@1","s'/ROOT/site/d/d/../d'","i2"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'/ROOT/site/d/d/../d',s'ELOOP'))"}
 {"name":"fs/host.touch","args":["@1","s'../up/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../up/d',s'the path leads outside the directory it is confined to'))"}
@@ -14599,7 +14599,7 @@
 {"name":"fs/host.read","args":["@1","s'file/missing'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/missing',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read","args":["@1","s'missing/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.open_file","args":["@1","s'a\u{0}b'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a\u{0}b',s'the path holds a NUL byte'))"}
-{"name":"fs/host.copy","args":["@1","s'/ROOT/site/in/../file'","s'/ROOT/a/a/e'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/in/../file',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.copy","args":["@1","s'/ROOT/site/in/../file'","s'/ROOT/a/a/e'"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'/ROOT/site/in/../file',s'ELOOP'))"}
 {"script":"disk"}
 {"name":"fs/host.here","args":[],"want":"@0"}
 {"name":"fs/host.create_dir","args":["@0","s'd'","tfalse"],"want":"rresults.Result#Ok(u)"}
@@ -14675,7 +14675,7 @@
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
 {"name":"fs/host.remove","args":["@1","s'/ROOT/site/home'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/out/secret'","s'./b//l//..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/out/secret'","s'./b//l//..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'./b//l//..'))"}
 {"name":"fs/host.create","args":["@1","s'/ROOT/a'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'b/d'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b/d'))"}
 {"name":"fs/host.read_link","args":["@1","s'd'"],"want":"rresults.Result#Ok(s'../secret')"}
@@ -14794,7 +14794,7 @@
 {"name":"fs/host.create","args":["@1","s'/ROOT/site/../secret'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'in'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.open","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'/ROOT/site/up/..'))"}
+{"name":"fs/host.open","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/up/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'missing/l/../'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/l/../'))"}
 {"name":"fs/host.create","args":["@1","s'd'","i3"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.sync_dir","args":["@1","s'l/a/a/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l/a/a/..',s'the path leads outside the directory it is confined to'))"}
@@ -14900,7 +14900,7 @@
 {"name":"fs/host.read","args":["@1","s'b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b'))"}
 {"name":"fs/host.write","args":["@1","s'file/l/..'","b'é漢'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/l/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read_link","args":["@1","s'b/b/b.txt'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'b/b/b.txt'))"}
-{"name":"fs/host.rename","args":["@1","s'a/file/home'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.rename","args":["@1","s'a/file/home'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/file/home'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'up/file'","s'a\u{0}'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a\u{0}',s'the path holds a NUL byte'))"}
 {"name":"fs/host.list","args":["@1","s'/ROOT/site/d/a/home'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/d/a/home'))"}
 {"name":"fs/host.rename","args":["@1","s'a/d/d'","s'home'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/d/d'))"}
@@ -15109,8 +15109,8 @@
 {"name":"fs/host.create","args":["@1","s'home/d/'","i3"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/d/',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create","args":["@1","s'l'","i3"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l'))"}
 {"name":"fs/host.read","args":["@1","s'é/l/e/../l'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'é/l/e/../l'))"}
-{"name":"fs/host.create","args":["@1","s'/ROOT/site/a/..'","i0"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'/ROOT/site/a/..'))"}
-{"name":"fs/host.create_link","args":["@1","s'a'","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'/ROOT/site/up/..'))"}
+{"name":"fs/host.create","args":["@1","s'/ROOT/site/a/..'","i0"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/a/..'))"}
+{"name":"fs/host.create_link","args":["@1","s'a'","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/up/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create","args":["@1","s'missing'","i1"],"want":"@2"}
 {"name":"io.Writer.write","args":["@2","b'ok \xc3'"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Writer.close","args":["@2"],"want":"rresults.Result#Ok(u)"}
@@ -15119,7 +15119,7 @@
 {"name":"io.Writer.write","args":["@2","b'ok \xc3'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/../a/missing/home'","s'd'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../a/missing/home',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Writer.write","args":["@2","b''"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@1","s'd'","ttrue"],"want":"rresults.Result#Err(rio.Error#Other(s'mkdirat',s'd',s'ELOOP'))"}
+{"name":"fs/host.create_dir","args":["@1","s'd'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"io.Writer.write_text","args":["@2","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Writer.discard","args":["@2"],"want":"u"}
 {"name":"fs/host.read_text","args":["@1","s'/ROOT/site/../home'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../home',s'the path leads outside the directory it is confined to'))"}
@@ -15218,7 +15218,7 @@
 {"name":"fs/host.set_times","args":["@1","s'/ROOT/site/home/in/..'","roption.Option#None()","roption.Option#Some(i-5000000001)"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/home/in/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'/ROOT/site/home/in/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/home/in/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.set_mode","args":["@1","s'/ROOT/site/../secret'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.write","args":["@1","s'in/../file/up'","b''","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'in/../file/up',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.write","args":["@1","s'in/../file/up'","b''","i1"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'in/../file/up'))"}
 {"name":"fs/host.write","args":["@1","s'é/a'","b'ok \xc3'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'é'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'../missing'","s'/ROOT/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../missing',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.copy","args":["@1","s'é'","s'd/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'é'))"}
@@ -15469,7 +15469,7 @@
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.owner_name","args":["@1","i0","tfalse"],"want":"roption.Option#None()"}
 {"name":"fs/host.write","args":["@1","s'/ROOT/site/home'","b'one\r\ntwo\n\nthree'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/home',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'é/l'","s'/ROOT/site/missing/..'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'/ROOT/site/missing/..'))"}
+{"name":"fs/host.create_link","args":["@1","s'é/l'","s'/ROOT/site/missing/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/missing/..'))"}
 {"name":"fs/host.create_dir","args":["@1","s'file/d'","tfalse"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/d',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'in'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'in'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
@@ -15509,7 +15509,7 @@
 {"name":"fs/host.create_symlink","args":["@0","s'site/l'","s'back'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.open_file","args":["@1","s'../site/a'","i2"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../site/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_dir","args":["@1","s'missing/a/up'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/a'))"}
-{"name":"fs/host.create_dir","args":["@1","s'home/'","tfalse"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_dir","args":["@1","s'home/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'home/'))"}
 {"name":"fs/host.rename","args":["@1","s'/ROOT/site'","s'd'"],"want":"rresults.Result#Err(rio.Error#Other(s'renameat',s'd',s'EINVAL'))"}
 {"name":"fs/host.write","args":["@1","s'a'","b'\xff\xfe'","i0"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.read","args":["@1","s'l/../'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'l/../'))"}
@@ -15913,7 +15913,7 @@
 {"name":"fs/host.sync_dir","args":["@1","s'./d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.read","args":["@1","s'/ROOT/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'file/missing/home/'","s'a/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/missing/home/',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/a/a/d'","s'home/home/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/a/a/d',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/a/a/d'","s'home/home/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/home/up',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.copy","args":["@1","s'a'","s'd'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_link","args":["@1","s'./a'","s'../site/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../site/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'/ROOT/site/../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
@@ -16056,7 +16056,7 @@
 {"name":"fs/host.rename","args":["@1","s'/ROOT/site/up'","s'a/up/../missing'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/up/../missing'))"}
 {"name":"fs/host.open","args":["@1","s'd/../'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read","args":["@1","s'up/../a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/../a',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/l/../missing'","s'd'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/l/../missing'","s'd'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/..'))"}
 {"name":"fs/host.rename","args":["@1","s'b'","s'home/d/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/d/d',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.touch","args":["@1","s'..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read_link","args":["@1","s'e/d/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'e/d/b'))"}
@@ -16069,7 +16069,7 @@
 {"name":"fs/host.owner_name","args":["@1","i-1","ttrue"],"want":"roption.Option#None()"}
 {"name":"fs/host.set_times","args":["@1","s'd/file/file'","roption.Option#Some(i1600000000000000000)","roption.Option#Some(i1600000000000000000)"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/file/file',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'd/file/file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/file/file',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.read","args":["@1","s'missing/l/home'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'missing/l/home',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.read","args":["@1","s'missing/l/home'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/l/home'))"}
 {"name":"fs/host.write","args":["@1","s'/ROOT/site/l'","b'ok \xc3'","i2"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'back'"],"want":"rresults.Result#Ok(u)"}
@@ -16122,7 +16122,7 @@
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/l'","s'../secret'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.read","args":["@1","s'd'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'd'))"}
-{"name":"fs/host.rename","args":["@1","s'a/../d'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.rename","args":["@1","s'a/../d'","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a/../d',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.set_owner","args":["@1","s'/ROOT/missing/a/e'","i1099511627776","i1099511627776","ttrue"],"want":"rresults.Result#Err(rio.Error#Other(s'chown',s'/ROOT/missing/a/e',s'EINVAL'))"}
 {"name":"fs/host.owner_name","args":["@1","i18446744073709551616","tfalse"],"want":"roption.Option#None()"}
 {"name":"fs/host.list","args":["@1","s'/ROOT/site/../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
@@ -16358,7 +16358,7 @@
 {"name":"io.Reader.read_all","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.remove_all","args":["@0","s'site/a'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/a'","s'../out'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.rename","args":["@1","s'../a'","s'/ROOT/sites'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/sites',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.rename","args":["@1","s'../a'","s'/ROOT/sites'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../a',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.read_up_to","args":["@3","i100000"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.file_read","args":["@2","i1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@3","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -16371,7 +16371,7 @@
 {"name":"io.File.read_at","args":["@2","i18446744073709551616","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.read_at","args":["@2","i12","i100000"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.File.position","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.read","args":["@1","s'/ROOT/site/d/../up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/d/../up',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.read","args":["@1","s'/ROOT/site/d/../up'"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'/ROOT/site/d/../up',s'ELOOP'))"}
 {"name":"io.File.sync","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@3","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -16464,7 +16464,7 @@
 {"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/../secret'","s'up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.write","args":["@1","s'd/l'","b'é漢'","i2"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'd/l'))"}
 {"name":"fs/host.read_link","args":["@1","s'd/file/..'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'd/file/..'))"}
-{"name":"fs/host.open","args":["@1","s'/ROOT/site/home/..'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'/ROOT/site/home/..'))"}
+{"name":"fs/host.open","args":["@1","s'/ROOT/site/home/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/home/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.rename","args":["@1","s'/ROOT/out/secret'","s'missing/home'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read_link","args":["@1","s'l/in/../'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l/in/../',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'a/../missing'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'a/../missing'))"}
@@ -16605,7 +16605,7 @@
 {"name":"fs/host.set_mode","args":["@1","s'a/..'","i493"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/out/secret'","s'/ROOT/site/l/in/in'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/out/secret'","s'/ROOT/site/l/in/in'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/l/in/in',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'a'","s'd/a'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.read_link","args":["@1","s'/ROOT/site'"],"want":"rresults.Result#Err(rio.Error#Other(s'readlinkat',s'/ROOT/site',s'EINVAL'))"}
 {"name":"fs/host.link_metadata","args":["@1","s'd/b'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/b'))"}
@@ -16614,7 +16614,7 @@
 {"name":"fs/host.read_text","args":["@1","s'home/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'd/../up/a/'","s'd/../../out'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../up/a/',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.set_mode","args":["@1","s'in'","i2541"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'in',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/d/file/..'","s'up'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'/ROOT/site/d/file/..'))"}
+{"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/d/file/..'","s'up'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/d/file'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
 {"name":"fs/host.set_mode","args":["@1","s'/ROOT/site/l'","i1048576"],"want":"rresults.Result#Err(rio.Error#Other(s'chmod',s'/ROOT/site/l',s'EINVAL'))"}
@@ -16865,7 +16865,7 @@
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'in'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.write","args":["@1","s'.'","b'é漢'","i3"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'.'))"}
-{"name":"fs/host.read_link","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'readlinkat',s'/ROOT/site/up/..',s'EINVAL'))"}
+{"name":"fs/host.read_link","args":["@1","s'/ROOT/site/up/..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/up/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'in'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.open","args":["@1","s'd'"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'd',s'ELOOP'))"}
@@ -17469,7 +17469,7 @@
 {"name":"fs/host.write","args":["@1","s'd'","b''","i3"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.read_link","args":["@1","s'd/l/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/l/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.open","args":["@1","s'l/d'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/d'))"}
-{"name":"fs/host.open_file","args":["@1","s'/ROOT/site/l/../up/missing'","i2"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/l/../up/missing',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.open_file","args":["@1","s'/ROOT/site/l/../up/missing'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/../up'))"}
 {"name":"fs/host.remove","args":["@1","s'in/up/missing'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'in/up/missing',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.sync_dir","args":["@1","s'../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.open","args":["@1","s'missing/up'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/up'))"}
@@ -17604,7 +17604,7 @@
 {"name":"io.Writer.write","args":["@2","b'\xff\xfe'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.rename","args":["@1","s'./../out'","s'home/home/../file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'./../out',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
-{"name":"fs/host.remove","args":["@1","s'/ROOT/site/a/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'removeat',s'/ROOT/site/a/..',s'EINVAL'))"}
+{"name":"fs/host.remove","args":["@1","s'/ROOT/site/a/..'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/a/..'))"}
 {"name":"io.Writer.write","args":["@2","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.sync_dir","args":["@1","s'/ROOT/site/l'"],"want":"rresults.Result#Ok(u)"}
 {"script":"disk"}
@@ -17893,7 +17893,7 @@
 {"name":"fs/host.owner_name","args":["@1","i0","tfalse"],"want":"roption.Option#None()"}
 {"name":"fs/host.create","args":["@1","s'file'","i2"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_link","args":["@1","s'/ROOT/site/up/l'","s'file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/up/l',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/d/l/e'","s'missing/file/d/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/d/l/e',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/d/l/e'","s'missing/file/d/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/file/d/'))"}
 {"name":"fs/host.read","args":["@1","s'd/a'"],"want":"rresults.Result#Ok(b'site/d/a')"}
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/l'","s'../secret'"],"want":"rresults.Result#Ok(u)"}
@@ -18110,7 +18110,7 @@
 {"name":"fs/host.open","args":["@1","s'up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'site/d'))"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'../secret'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'site/d'))"}
-{"name":"fs/host.create","args":["@1","s'd/../in'","i1"],"want":"@2"}
+{"name":"fs/host.create","args":["@1","s'in'","i1"],"want":"@2"}
 {"name":"io.Writer.write","args":["@2","b'ok \xc3'"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Writer.discard","args":["@2"],"want":"u"}
 {"name":"io.Writer.write_text","args":["@2","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -18123,7 +18123,7 @@
 {"name":"fs/host.rename","args":["@1","s'/ROOT/site/l'","s'l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Writer.write_text","args":["@3","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.read","args":["@1","s'up/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/up',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.copy","args":["@1","s'd/../../secret'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../../secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.copy","args":["@1","s'd/../../secret'","s'a'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'd/../../secret'))"}
 {"name":"io.Writer.close","args":["@3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.read_text","args":["@1","s'..'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'..',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Writer.discard","args":["@2"],"want":"u"}
@@ -18206,7 +18206,7 @@
 {"name":"fs/host.create_symlink","args":["@0","s'site/a'","s'in'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.write","args":["@1","s'file/missing/..'","b'\xff\xfe'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/missing/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read","args":["@1","s'd'"],"want":"rresults.Result#Err(rio.Error#IsADirectory(s'd'))"}
-{"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/l/l/a/..'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_symlink","args":["@1","s'/ROOT/site/l/l/a/..'","s'a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/l/a'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'in'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.set_owner","args":["@1","s'file'","i18446744073709551616","i1099511627776","tfalse"],"want":"rresults.Result#Err(rio.Error#Other(s'chown',s'file',s'EINVAL'))"}
@@ -18268,7 +18268,7 @@
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'../out'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.link_metadata","args":["@1","s'/ROOT/site/../up/missing/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../up/missing/up',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.write","args":["@1","s'd/'","b''","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/missing/d/d'","s'home/d/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/missing/d/d',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/missing/d/d'","s'home/d/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/d/',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'd/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/d',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.open_file","args":["@1","s'd/up/../home'","i2"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/up/../home',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'..'","s'file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'..',s'the path leads outside the directory it is confined to'))"}
@@ -18285,7 +18285,7 @@
 {"name":"fs/host.metadata","args":["@1","s'a/../'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'a/../'))"}
 {"name":"fs/host.create_dir","args":["@1","s'a/b.txt/missing'","ttrue"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.read_text","args":["@1","s'd/../../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../../secret',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.write","args":["@1","s'/ROOT/site/file/in/..'","b'one\r\ntwo\n\nthree'","i1"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.write","args":["@1","s'/ROOT/site/file/in/..'","b'one\r\ntwo\n\nthree'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/file/in/..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.read_link","args":["@1","s'd/../../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'/ROOT/out/secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/out/secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
@@ -18296,7 +18296,7 @@
 {"name":"fs/host.open","args":["@1","s'up/up/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/up/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.set_owner","args":["@1","s'a/l'","i1099511627776","i-1","tfalse"],"want":"rresults.Result#Err(rio.Error#Other(s'chown',s'a/l',s'EINVAL'))"}
 {"name":"fs/host.owner_name","args":["@1","i18446744073709551616","ttrue"],"want":"roption.Option#None()"}
-{"name":"fs/host.sync_dir","args":["@1","s'/ROOT/site/file/up'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/file/up'))"}
+{"name":"fs/host.sync_dir","args":["@1","s'/ROOT/site/file/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/file/up',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/l'","s'in'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.read_link","args":["@1","s'../site/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../site/a',s'the path leads outside the directory it is confined to'))"}
@@ -18429,7 +18429,7 @@
 {"name":"fs/host.list","args":["@1","s'../a/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../a/d',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'../a/missing/in'","s'e'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../a/missing/in',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.within","args":["@1","s'/ROOT/site/file/d/d'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/file/d/d',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.rename","args":["@1","s'd/b'","s'/ROOT/site/../a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../a',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.rename","args":["@1","s'd/b'","s'/ROOT/site/../a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/b',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.rename","args":["@1","s'..'","s'b'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'..',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.create","args":["@1","s'../secret'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'in/l/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'in/l/',s'the path leads outside the directory it is confined to'))"}
@@ -18641,7 +18641,7 @@
 {"name":"io.read_up_to","args":["@2","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.create_dir","args":["@1","s''","ttrue"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'',s'the path is empty'))"}
 {"name":"io.read_up_to","args":["@2","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/secret'","s'e/l/missing'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/secret'","s'e/l/missing'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'e/l/missing'))"}
 {"name":"io.Reader.read_all_text","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_line","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.write","args":["@1","s'missing/d'","b'é漢'","i0"],"want":"rresults.Result#Ok(u)"}
@@ -18728,8 +18728,8 @@
 {"name":"fs/host.within","args":["@0","s'site'"],"want":"@1"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.owner_name","args":["@1","i0","tfalse"],"want":"roption.Option#None()"}
-{"name":"fs/host.set_times","args":["@1","s'/ROOT/site/l/../file'","roption.Option#Some(i-5000000001)","roption.Option#Some(i1600000000000000000)"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/l/../file',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.metadata","args":["@1","s'/ROOT/site/l/../file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/l/../file',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.set_times","args":["@1","s'/ROOT/site/l/../file'","roption.Option#Some(i-5000000001)","roption.Option#Some(i1600000000000000000)"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/../file'))"}
+{"name":"fs/host.metadata","args":["@1","s'/ROOT/site/l/../file'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/../file'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'a/missing/l/'","s'e'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/missing/l/'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/l'","s'in'"],"want":"rresults.Result#Ok(u)"}
@@ -18774,12 +18774,12 @@
 {"name":"fs/host.open_file","args":["@1","s'a'","i0"],"want":"@3"}
 {"name":"io.Reader.read_all","args":["@2"],"want":"rresults.Result#Ok(b'')"}
 {"name":"io.File.read_at","args":["@3","i12","i3"],"want":"rresults.Result#Ok(roption.Option#None())"}
-{"name":"fs/host.rename","args":["@1","s'/ROOT/site/l/..'","s'd/l/home/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/l'))"}
+{"name":"fs/host.rename","args":["@1","s'/ROOT/site/l/..'","s'd/l/home/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/l/..'))"}
 {"name":"io.File.position","args":["@3"],"want":"rresults.Result#Ok(i0)"}
 {"name":"io.Reader.close","args":["@2"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.lock","args":["@3","i1","i100","i5","rduration.Duration(i1000000)"],"want":"rresults.Result#Ok(ttrue)"}
 {"name":"io.Reader.read_all","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@1","s'up/'","tfalse"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_dir","args":["@1","s'up/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'up/'))"}
 {"name":"io.File.read_at","args":["@3","i100","i100000"],"want":"rresults.Result#Ok(roption.Option#None())"}
 {"name":"io.read_up_to","args":["@2","i100"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@2","i1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -18862,7 +18862,7 @@
 {"name":"io.Reader.read_line","args":["@2"],"want":"rresults.Result#Ok(roption.Option#None())"}
 {"name":"io.Reader.close","args":["@2"],"want":"rresults.Result#Ok(u)"}
 {"name":"io.Reader.read_line","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.create_dir","args":["@1","s'home/'","tfalse"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_dir","args":["@1","s'home/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'home/'))"}
 {"name":"io.Reader.close","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.read_all_text","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@2","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -19170,7 +19170,7 @@
 {"name":"fs/host.create","args":["@1","s'/ROOT/site/d/home/a'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/d/home'))"}
 {"name":"fs/host.write","args":["@1","s'missing/a/a/..'","b'ok \xc3'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/a/a'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'../site/a'","s'../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../site/a',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'in/l/../in'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'in/l/../in'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'in/l/../in'))"}
 {"name":"fs/host.read","args":["@1","s'd/a'"],"want":"rresults.Result#Ok(b'site/d/a')"}
 {"name":"fs/host.read_link","args":["@1","s'l/missing'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/missing'))"}
 {"name":"fs/host.remove_all","args":["@0","s'site/l'"],"want":"rresults.Result#Ok(u)"}
@@ -19471,7 +19471,7 @@
 {"name":"fs/host.read_text","args":["@1","s'./l//d//a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'./l//d//a'))"}
 {"name":"fs/host.create_dir","args":["@1","s'up/d/'","ttrue"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/d/',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.remove_all","args":["@1","s'e/missing/é/'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'home/../'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'home/../'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/../',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'/ROOT/site/missing/home/home/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/missing/home/home/..'))"}
 {"name":"fs/host.set_owner","args":["@1","s'file/missing'","i1099511627776","i1099511627776","ttrue"],"want":"rresults.Result#Err(rio.Error#Other(s'chown',s'file/missing',s'EINVAL'))"}
 {"name":"fs/host.owner_name","args":["@1","i-1","ttrue"],"want":"roption.Option#None()"}
@@ -19482,7 +19482,7 @@
 {"name":"fs/host.write","args":["@1","s'a/a/e'","b'x'","i3"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/a/e'))"}
 {"name":"fs/host.read","args":["@1","s'missing/..'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.write","args":["@1","s'l/a'","b'one\r\ntwo\n\nthree'","i3"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l'))"}
-{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'd/'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
+{"name":"fs/host.create_link","args":["@1","s'/ROOT/site/../secret'","s'd/'"],"want":"rresults.Result#Err(rio.Error#PermissionDenied(s'd/'))"}
 {"name":"fs/host.rename","args":["@1","s'a/missing/a'","s'b'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/missing/a'))"}
 {"name":"fs/host.set_mode","args":["@0","s'/ROOT/site'","i493"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.make_temp","args":["@1","ttrue"],"want":"@2"}
@@ -19618,7 +19618,7 @@
 {"name":"fs/host.touch","args":["@1","s'./l//a//a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'./l//a/'))"}
 {"name":"fs/host.set_times","args":["@1","s'../secret'","roption.Option#Some(i-5000000001)","roption.Option#Some(i1234567891234567891)"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.metadata","args":["@1","s'../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../secret',s'the path leads outside the directory it is confined to'))"}
-{"name":"fs/host.create","args":["@1","s'up/../d/file'","i1"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'up/../d/file',s'ELOOP'))"}
+{"name":"fs/host.create","args":["@1","s'up/../d/file'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'up/../d/file',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.write","args":["@1","s'../missing/d/in'","b'hello\nworld\n'","i0"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'../missing/d/in',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.current_dir","args":["@1"],"want":"rresults.Result#Ok(s'/ROOT/site')"}
 {"name":"fs/host.temp_dir","args":["@1"],"want":"s'/TMP'"}
@@ -19631,7 +19631,7 @@
 {"name":"fs/host.rename","args":["@1","s'in'","s'/ROOT/site/../secret'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../secret',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.list","args":["@1","s'l/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'l/'))"}
 {"name":"fs/host.metadata","args":["@1","s'd'"],"want":"rresults.Result#Err(rio.Error#Other(s'statat',s'd',s'ELOOP'))"}
-{"name":"fs/host.touch","args":["@1","s'/ROOT/site/d/..'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.touch","args":["@1","s'/ROOT/site/d/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'chtimesat',s'/ROOT/site/d/..',s'ELOOP'))"}
 {"name":"fs/host.read_text","args":["@1","s''"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'',s'the path is empty'))"}
 {"name":"fs/host.within","args":["@1","s'd/a'"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'd/a',s'ELOOP'))"}
 {"name":"fs/host.create_symlink","args":["@1","s'..'","s'file'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'..',s'the path leads outside the directory it is confined to'))"}
@@ -20435,7 +20435,7 @@
 {"name":"fs/host.read_text","args":["@1","s'd/file'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'd/file'))"}
 {"name":"fs/host.open","args":["@1","s'file/missing'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'file/missing',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.write","args":["@1","s'/ROOT/site/d/file'","b'x'","i0"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.write","args":["@1","s'/ROOT/site/a/..'","b''","i3"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'/ROOT/site/a/..'))"}
+{"name":"fs/host.write","args":["@1","s'/ROOT/site/a/..'","b''","i3"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/a/..'))"}
 {"name":"fs/host.read_link","args":["@1","s'd'"],"want":"rresults.Result#Err(rio.Error#Other(s'readlinkat',s'd',s'EINVAL'))"}
 {"name":"fs/host.open_file","args":["@1","s'in/d'","i2"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'in/d'))"}
 {"name":"fs/host.read","args":["@1","s'é/d/a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'é/d/a'))"}
@@ -20664,7 +20664,7 @@
 {"name":"io.Reader.read_all","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.remove_all","args":["@0","s'site/d'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'site/d'","s'in'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create","args":["@1","s'home/../d/a'","i1"],"want":"rresults.Result#Err(rio.Error#Other(s'openat',s'home/../d/a',s'ELOOP'))"}
+{"name":"fs/host.create","args":["@1","s'home/../d/a'","i1"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'home/../d/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Reader.read_all_text","args":["@2"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.set_mode","args":["@0","s'/ROOT/site'","i493"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.make_temp","args":["@1","ttrue"],"want":"@3"}
@@ -20849,9 +20849,9 @@
 {"name":"fs/host.write","args":["@0","s'd/b'","b'b'","i0"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'l'","s'd'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_symlink","args":["@0","s'f'","s'a'"],"want":"rresults.Result#Ok(u)"}
-{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
-{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b'))"}
-{"name":"fs/host.create_dir","args":["@0","s'f'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'f'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
+{"name":"fs/host.create_dir","args":["@0","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
+{"name":"fs/host.create_dir","args":["@0","s'f'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'f'))"}
 {"name":"fs/host.create_dir","args":["@0","s'a/x'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/x'))"}
 {"name":"fs/host.create_dir","args":["@0","s'd'","ttrue"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_dir","args":["@0","s'l'","ttrue"],"want":"rresults.Result#Ok(u)"}
@@ -20867,7 +20867,30 @@
 {"name":"fs/host.rename","args":["@0","s'd'","s'e'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'e'))"}
 {"name":"fs/host.rename","args":["@0","s'e'","s'd'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.rename","args":["@0","s'd'","s'd'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
-{"name":"fs/host.rename","args":["@0","s'd'","s'./d'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_dir","args":["@0","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a/'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@0","s'l/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.create_dir","args":["@0","s'a/.'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/.'))"}
+{"name":"fs/host.rename","args":["@0","s'a'","s'l/'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.rename","args":["@0","s'd'","s'l/'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.rename","args":["@0","s'd'","s'l'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'l'))"}
+{"name":"fs/host.rename","args":["@0","s'd'","s'd/.'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/.'))"}
+{"name":"fs/host.rename","args":["@0","s'd/.'","s'x'"],"want":"rresults.Result#Err(rio.Error#Other(s'rename',s'x',s'EINVAL'))"}
+{"name":"fs/host.remove","args":["@0","s'd/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'remove',s'd/..',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@0","s'd/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'd/..',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@0","s'./'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'./',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@0","s'd/.'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'd/.',s'EINVAL'))"}
+{"name":"fs/host.within","args":["@0","s'a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_symlink","args":["@0","s'n'","s'none'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_dir","args":["@0","s'n'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n'))"}
+{"name":"fs/host.create_dir","args":["@0","s'n/'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n/'))"}
+{"name":"fs/host.create_dir","args":["@0","s'n/x'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n/x'))"}
+{"name":"fs/host.remove_all","args":["@0","s'n/'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.link_metadata","args":["@0","s'n'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'n'))"}
+{"name":"fs/host.create_symlink","args":["@0","s'n'","s'e'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.remove_all","args":["@0","s'n/'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.list","args":["@0","s'e'"],"want":"rresults.Result#Ok([])"}
+{"name":"fs/host.rename","args":["@0","s'd'","s'./d'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'./d'))"}
 {"name":"fs/host.rename","args":["@0","s'd'","s'missing/x'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
 {"name":"fs/host.rename","args":["@0","s'a'","s'missing/x'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
 {"name":"fs/host.rename","args":["@0","s'a'","s'd/b/x'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'd/b/x'))"}
@@ -20898,7 +20921,7 @@
 {"name":"fs/host.remove","args":["@0","s'a/../a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/../a'))"}
 {"name":"fs/host.remove_all","args":["@0","s'a/../a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/../a'))"}
 {"name":"fs/host.write","args":["@0","s'missing/../new'","b'x'","i0"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
-{"name":"fs/host.write","args":["@0","s'missing/../new'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/../new'))"}
+{"name":"fs/host.write","args":["@0","s'missing/../new'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.write","args":["@0","s'missing/../new'","b'x'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.write","args":["@0","s'missing/../new'","b'x'","i3"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.open_file","args":["@0","s'missing/../new'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
@@ -20964,7 +20987,7 @@
 {"name":"fs/host.create_symlink","args":["@1","s'f'","s'a'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_dir","args":["@1","s'a'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a'))"}
 {"name":"fs/host.create_dir","args":["@1","s'd/b'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/b'))"}
-{"name":"fs/host.create_dir","args":["@1","s'f'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'f'))"}
+{"name":"fs/host.create_dir","args":["@1","s'f'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'f'))"}
 {"name":"fs/host.create_dir","args":["@1","s'a/x'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/x'))"}
 {"name":"fs/host.create_dir","args":["@1","s'd'","ttrue"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.create_dir","args":["@1","s'l'","ttrue"],"want":"rresults.Result#Ok(u)"}
@@ -20974,13 +20997,40 @@
 {"name":"fs/host.create_dir","args":["@1","s'l'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l'))"}
 {"name":"fs/host.create_dir","args":["@1","s'a/x'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/x'))"}
 {"name":"fs/host.create_dir","args":["@1","s'missing/x'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
-{"name":"fs/host.create_dir","args":["@1","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@1","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
 {"name":"fs/host.rename","args":["@1","s'a'","s'd'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.rename","args":["@1","s'a'","s'e'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'e'))"}
-{"name":"fs/host.rename","args":["@1","s'a'","s'e/'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'e/'))"}
+{"name":"fs/host.rename","args":["@1","s'a'","s'e/'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'e/'))"}
 {"name":"fs/host.rename","args":["@1","s'd'","s'e'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'e'))"}
 {"name":"fs/host.rename","args":["@1","s'e'","s'd'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
 {"name":"fs/host.rename","args":["@1","s'd'","s'd'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd'))"}
+{"name":"fs/host.create_dir","args":["@1","s'a/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@1","s'a/'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'a/'))"}
+{"name":"fs/host.create_dir","args":["@1","s'l/'","tfalse"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.create_dir","args":["@1","s'a/.'","ttrue"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/.'))"}
+{"name":"fs/host.rename","args":["@1","s'a'","s'l/'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.rename","args":["@1","s'd'","s'l/'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'l/'))"}
+{"name":"fs/host.rename","args":["@1","s'd'","s'l'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'l'))"}
+{"name":"fs/host.rename","args":["@1","s'd'","s'd/.'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'd/.'))"}
+{"name":"fs/host.rename","args":["@1","s'd/.'","s'x'"],"want":"rresults.Result#Err(rio.Error#Other(s'renameat',s'x',s'EINVAL'))"}
+{"name":"fs/host.remove","args":["@1","s'd/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'removeat',s'd/..',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@1","s'd/..'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'd/..',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@1","s'./'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'./',s'EINVAL'))"}
+{"name":"fs/host.remove_all","args":["@1","s'd/.'"],"want":"rresults.Result#Err(rio.Error#Other(s'RemoveAll',s'd/.',s'EINVAL'))"}
+{"name":"fs/host.within","args":["@1","s'a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a'))"}
+{"name":"fs/host.create_symlink","args":["@1","s'n'","s'none'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_dir","args":["@1","s'n'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n'))"}
+{"name":"fs/host.create_dir","args":["@1","s'n/'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n/'))"}
+{"name":"fs/host.create_dir","args":["@1","s'n/x'","ttrue"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'n/x'))"}
+{"name":"fs/host.remove_all","args":["@1","s'n/'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.link_metadata","args":["@1","s'n'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'n'))"}
+{"name":"fs/host.create_symlink","args":["@1","s'n'","s'e'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.remove_all","args":["@1","s'n/'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.list","args":["@1","s'e'"],"want":"rresults.Result#Ok([])"}
+{"name":"fs/host.read","args":["@1","s'/ROOT/site/a/'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'/ROOT/site/a/'))"}
+{"name":"fs/host.read","args":["@1","s'/ROOT/site/missing/../a'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'/ROOT/site/missing/../a'))"}
+{"name":"fs/host.read","args":["@1","s'/ROOT/site/d/../a'"],"want":"rresults.Result#Ok(b'a')"}
+{"name":"fs/host.read","args":["@1","s'/ROOT/site/../site/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/site/../site/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"fs/host.rename","args":["@1","s'd'","s'./d'"],"want":"rresults.Result#Err(rio.Error#AlreadyExists(s'./d'))"}
 {"name":"fs/host.rename","args":["@1","s'd'","s'missing/x'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
 {"name":"fs/host.rename","args":["@1","s'a'","s'missing/x'"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing'))"}
@@ -21013,7 +21063,7 @@
 {"name":"fs/host.remove","args":["@1","s'a/../a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/../a'))"}
 {"name":"fs/host.remove_all","args":["@1","s'a/../a'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/../a'))"}
 {"name":"fs/host.write","args":["@1","s'missing/../new'","b'x'","i0"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
-{"name":"fs/host.write","args":["@1","s'missing/../new'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/../new'))"}
+{"name":"fs/host.write","args":["@1","s'missing/../new'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.write","args":["@1","s'missing/../new'","b'x'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.write","args":["@1","s'missing/../new'","b'x'","i3"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
 {"name":"fs/host.open_file","args":["@1","s'missing/../new'","i2"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/..'))"}
@@ -21069,3 +21119,31 @@
 {"name":"fs/host.rename","args":["@1","s'e'","s'd'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.list","args":["@1","s'd'"],"want":"rresults.Result#Ok([s'dd'])"}
 {"name":"fs/host.list","args":["@1","s'd/d'"],"want":"rresults.Result#Ok([s'fb'])"}
+{"script":"disk"}
+{"name":"fs/host.here","args":[],"want":"@0"}
+{"name":"fs/host.create_dir","args":["@0","s'd'","tfalse"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.write","args":["@0","s'a'","b'text'","i0"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_link","args":["@0","s'h'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_symlink","args":["@0","s'l'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_symlink","args":["@0","s'd/up'","s'../l'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'./a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'./a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'./a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'd/../a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'/ROOT/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'h'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'h',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'h'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'l'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'l'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'l'","s'l'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'h'","s'd/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/up',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'a/'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/'))"}
+{"name":"fs/host.rename","args":["@0","s'a'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.read","args":["@0","s'a'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'h'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'l'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'b'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'b'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.read","args":["@0","s'a'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'b'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'h'"],"want":"rresults.Result#Ok(b'text')"}

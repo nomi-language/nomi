@@ -359,6 +359,43 @@ fn an_input_of_a_session_reads_what_is_typed() {
     pty.exits(0);
 }
 
+/// Ctrl-D ends the input of the program that reads it and of no other, and each
+/// line that is typed ahead goes to what reads next.
+#[test]
+fn each_input_of_a_session_reads_from_an_open_terminal() {
+    let dir = directory("open", &[]);
+    let mut pty = Pty::start(&dir, &[], &[]);
+    for (prompt, line) in [
+        (">>", "import std::io"),
+        (">>", "fn twice() -> List<Result<Option<String>, io.Error>>"),
+        ("..", "io.print(\"asks\")"),
+        ("..", "[io.read_line(), io.read_line()]"),
+        ("..", "end"),
+        (">>", "twice()"),
+    ] {
+        pty.shows(prompt);
+        pty.types(&format!("{line}\r"));
+    }
+    pty.shows("asks");
+    pty.is_as_it_was();
+    pty.types("\x04");
+    pty.shows("[Ok(None), Ok(None)]");
+    pty.shows(">>");
+    // All of it is there before the first line runs.
+    pty.types("twice()\rAda\rBob\r20 + 3\rtwice()\rCyd\rDan\r40 + 2\r");
+    for text in [
+        r#"[Ok(Some("Ada")), Ok(Some("Bob"))]"#,
+        "23",
+        r#"[Ok(Some("Cyd")), Ok(Some("Dan"))]"#,
+        "42",
+        ">>",
+    ] {
+        pty.shows(text);
+    }
+    pty.types("\x04");
+    pty.exits(0);
+}
+
 #[test]
 fn ctrl_c_at_a_prompt_ends_a_session() {
     let dir = directory("prompt", &[]);

@@ -23,7 +23,7 @@ use crate::files::Lock;
 use crate::io_error::{Did, IoError};
 
 pub(in crate::files) use super::posix::{
-    after, clean, current_dir, id, info, is_rooted, join, kind, make_dirs, make_private_dir, names,
+    after, clean, current_dir, id, info, is_rooted, join, kind, make_private_dir, names,
     permissions, read_at, slashed, sync, temp_dir, write_at, Entered, Errno, Place, Stat,
 };
 pub(super) use std::os::unix::ffi::{OsStrExt, OsStringExt};

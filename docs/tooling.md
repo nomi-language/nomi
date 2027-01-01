@@ -180,8 +180,8 @@ it everywhere. A type an earlier input declared takes its functions from
 `Point` again would make a new type.
 
 At a terminal, a program that an input runs reads what you type until it
-ends. Ctrl-D typed to it ends the standard input of the rest of the
-session's programs. At an empty prompt, Ctrl-D ends the session. Where
+ends, text pasted after the input too. Ctrl-D typed to it ends its
+standard input. At an empty prompt, Ctrl-D ends the session. Where
 the inputs come from a file or a pipe (`nomi < inputs.txt`), the programs
 they run have an empty standard input.
 

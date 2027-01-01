@@ -132,6 +132,9 @@ trait Backend: Send + Sync {
     fn remove_all(&self, path: &str) -> Did<()>;
     fn rename(&self, from: &str, to: &str) -> Did<()>;
     fn info(&self, path: &str, follow: bool) -> Did<Info>;
+    /// Whether both paths lead to one file, whatever names it has. They do not
+    /// when one leads to nothing. A sandbox notes no operation for it.
+    fn is_same_file(&self, a: &str, b: &str) -> bool;
     fn symlink(&self, path: &str, target: &str) -> Did<()>;
     fn read_link(&self, path: &str) -> Did<String>;
     fn set_mode(&self, path: &str, mode: u32) -> Did<()>;
@@ -289,6 +292,18 @@ const LINK: Word = ["link", "linkat"];
 const CHOWN: Word = ["chown", "chownat"];
 const LCHOWN: Word = ["lchown", "lchownat"];
 
+/// What is left of an absolute path after the directory it is confined to, as it
+/// is written, or `None` when it does not start with that directory.
+fn inside(path: &str, is_root: impl Fn(&str) -> bool) -> Option<&str> {
+    let slashes = path.match_indices('/').map(|(at, _)| at + 1);
+    let mut ends = slashes.chain([path.len()]);
+    let end = ends.find(|&end| is_root(&path[..end]))?;
+    match path[end..].trim_start_matches('/') {
+        "" => Some("."),
+        inside => Some(inside),
+    }
+}
+
 /// The error of a path that leaves the directory it is confined to.
 fn escapes(path: &str) -> IoError {
     IoError::InvalidPath {
@@ -311,6 +326,20 @@ fn parent_of(path: &str) -> Option<&str> {
         0 => Some("/"),
         slash => Some(&path[..slash]),
     }
+}
+
+/// A path without the slashes at its end, but for the one that is all of it.
+fn unslashed(path: &str) -> &str {
+    match path.trim_end_matches('/') {
+        "" => path,
+        name => name,
+    }
+}
+
+/// Whether the last name of a path is `.` or `..`. No operation removes or moves
+/// a directory by such a name.
+fn is_dot(path: &str) -> bool {
+    matches!(unslashed(path).rsplit('/').next(), Some("." | ".."))
 }
 
 /// std's `File`: a file, and the place its next read or write is at.
@@ -444,7 +473,15 @@ fn finish(mut sink: Box<dyn Sink>, written: Did<()>) -> Did<()> {
 
 fn copy(files: &dyn Backend, now: i64, from: &str, to: &str) -> Did<()> {
     let mut input = files.open(from)?;
-    let copied = files.create(to, WriteMode::Replace).and_then(|mut sink| {
+    // Opening the target empties it, and with it a source that is the same file.
+    let target = match files.is_same_file(from, to) {
+        true => Err(IoError::InvalidPath {
+            path: to.into(),
+            reason: "the source and the target are the same file",
+        }),
+        false => files.create(to, WriteMode::Replace),
+    };
+    let copied = target.and_then(|mut sink| {
         let mut chunk = vec![0; CHUNK];
         let written = loop {
             match input.read(&mut chunk) {

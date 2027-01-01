@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use nomi_compile::command::{say, Ended};
 use nomi_compile::repl::{lines, run, Session, BANNER};
-use nomi_host::{columns, input_is_ready, raw_mode, standard_input, suspend, Held};
+use nomi_host::{columns, input_is_ready, raw_mode, reopen, standard_input, suspend, unread, Held};
 use nomi_vm::{write_standard, Standard};
 
 use crate::system::home;
@@ -49,6 +49,8 @@ pub fn repl(args: &[String]) -> Ended {
     let mut editor = Editor::new(history);
     run(&mut session, |goes_on| {
         let prompt = if goes_on { ".. " } else { ">> " };
+        // A Ctrl-D was for the program that ran.
+        reopen();
         let mut terminal = Standing { raw: raw_mode() };
         if terminal.raw.is_none() {
             // The terminal's own editing is all there is.
@@ -65,15 +67,20 @@ pub fn repl(args: &[String]) -> Ended {
 }
 
 /// What is typed for an input's program. A read never waits for it, since one
-/// that its program gave up would take what is typed at the next prompt.
+/// that its program gave up would take what is typed at the next prompt. It has
+/// a line at most, as what comes after may be for that prompt.
 struct Typed(Box<dyn Read + Send>);
 
 impl Read for Typed {
     fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
-        match input_is_ready(Duration::ZERO) {
-            true => self.0.read(into),
-            false => Err(ErrorKind::WouldBlock.into()),
+        if !input_is_ready(Duration::ZERO) {
+            return Err(ErrorKind::WouldBlock.into());
         }
+        let count = self.0.read(into)?;
+        let end = into[..count].iter().position(|&octet| octet == b'\n');
+        let line = end.map_or(count, |end| end + 1);
+        unread(&into[line..count]);
+        Ok(line)
     }
 }
 

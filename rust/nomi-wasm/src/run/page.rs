@@ -248,6 +248,14 @@ impl Module {
             Err(why) => Now::Over(Err(Failed::Uninstantiated(why))),
         }
     }
+
+    /// Why an instance was not made. The start function runs last, and fails as
+    /// in any call.
+    fn uninstantiated(&self, why: String) -> Failed {
+        let runs = self.contents.starts && self.contents.outside.is_none();
+        let trap = Trap::known_of_page(&why).filter(|_| runs);
+        trap.map_or(Failed::Uninstantiated(why), Failed::Trap)
+    }
 }
 
 // --- Calls ----------------------------------------------------------------
@@ -410,8 +418,8 @@ impl Waits {
                 }
                 None => Err(Failed::Uninstantiated("it has no number".to_owned())),
             },
-            (Err(why), None) => Err(Failed::Uninstantiated(why)),
             (Err(_), _) if stopped => Err(Failed::Stopped),
+            (Err(why), None) => Err(self.talk.module.uninstantiated(why)),
             (Err(why), _) => Err(Failed::Trap(Trap::of_page(&why))),
         })
     }

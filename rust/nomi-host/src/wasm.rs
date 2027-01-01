@@ -623,10 +623,6 @@ impl Work {
             }
             Now::Over(Ok((live, results))) => return self.over(cx, live, &results),
             Now::Over(Err(Failed::Uninstantiated(why))) => {
-                // An import that its start function called is what failed.
-                if let Some(trap) = self.trap.take() {
-                    return Ok(self.refuse(None, failed("trapped", &trap)));
-                }
                 let why = format!("the module cannot be instantiated: {why}");
                 return Ok(self.refuse(None, mismatch(why)));
             }

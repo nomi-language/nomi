@@ -125,9 +125,10 @@ impl<'a> Place<'a> {
         }
     }
 
-    /// Whether both have the same name.
-    pub(in crate::files) fn is_named_as(&self, other: &Place) -> bool {
-        self.name == other.name
+    /// The last name.
+    fn last(&self) -> &[u8] {
+        let mut names = self.name.split(|&octet| octet == b'/');
+        names.rfind(|name| !name.is_empty()).unwrap_or_default()
     }
 
     /// What a link here leads to, or `None` when none is here.
@@ -197,7 +198,7 @@ impl<'a> Place<'a> {
         let dir = self.open(How::Read)?;
         match kind(&fstat(&dir)?) {
             Kind::Directory => Ok(dir.into()),
-            _ => Err(Fault::no_directory().into()),
+            _ => Err(Errno::NOTDIR.into()),
         }
     }
 
@@ -368,21 +369,13 @@ fn unmoved(error: Errno, from: &Place, to: &Place) -> Errno {
         Err(Stop::Fault(Fault::Os(error))) => error.kind() == ErrorKind::NotADirectory,
         Err(_) => false,
     };
-    let mut names = from.name.split(|&octet| octet == b'/');
-    let last = names.rfind(|name| !name.is_empty());
     // macOS says the same of a `.`, which may not be moved anywhere.
-    let may_move = !matches!(last, Some(b"." | b".."));
+    let may_move = !matches!(from.last(), b"." | b"..");
     let is_directory = || from.stat(false).is_ok_and(|x| kind(&x) == Kind::Directory);
     match error == Errno::INVAL && may_move && is_directory() && in_the_way() {
         true => Errno::NOTDIR,
         false => error,
     }
-}
-
-/// Makes a directory of the whole disk with those above it, but for the ones
-/// that are there.
-pub(in crate::files) fn make_dirs(path: &str) -> Io<()> {
-    system::builder(0o755).recursive(true).create(path)
 }
 
 /// Makes a directory that is this user's alone.
@@ -486,7 +479,7 @@ mod tests {
             ("d", "d/file/", Errno::NOTDIR, Some(At::NotADirectory)),
             ("d", "d/c/file", Errno::NOTDIR, Some(At::NotADirectory)),
             ("d", "d/link", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d", "d/nowhere", Errno::NOTDIR, Some(At::NotFound)),
+            ("d", "d/nowhere", Errno::NOTDIR, Some(At::NotADirectory)),
             ("d", "d/new", Errno::INVAL, None),
             ("d", "d/c/new", Errno::INVAL, None),
             // What is no directory is not moved into itself.

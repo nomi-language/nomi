@@ -19,9 +19,9 @@ use nomi_rt::{Halt, Shared, Str};
 
 use super::beneath::{ends_in_slash, Fault, Root, Slash, Stop};
 use super::{
-    escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, Word, WriteMode, CHMOD, CHOWN,
-    CHTIMES, LCHOWN, LINK, LSTAT, MKDIR, NO_TEMP_DIR, OPEN, READLINK, REMOVE, REMOVE_ALL, RENAME,
-    STAT, SYMLINK,
+    escapes, inside, is_dot, parent_of, unslashed, Access, Backend, Info, Kind, Lock, Opened, Word,
+    WriteMode, CHMOD, CHOWN, CHTIMES, LCHOWN, LINK, LSTAT, MKDIR, NO_TEMP_DIR, OPEN, READLINK,
+    REMOVE, REMOVE_ALL, RENAME, STAT, SYMLINK,
 };
 use crate::io_error::{At, Did, IoError};
 use crate::random;
@@ -90,12 +90,10 @@ impl Disk {
         match self {
             Disk::Whole(Some(cwd)) if !path.is_empty() => Ok(system::join(cwd, &native)),
             Disk::Under(root) if system::is_rooted(&native) => {
-                let whole = system::clean(&native);
-                match system::after(root.path.trim_end_matches('/'), &whole) {
-                    Some("" | "/") => Ok(".".to_owned()),
-                    Some(rest) if rest.starts_with('/') => Ok(rest[1..].to_owned()),
-                    _ => Err(escapes(path)),
-                }
+                let is_root =
+                    |path: &str| system::after(&root.path, &system::clean(path)) == Some("");
+                let inside = inside(&native, is_root);
+                inside.map(str::to_owned).ok_or_else(|| escapes(path))
             }
             _ => Ok(native.into_owned()),
         }
@@ -126,6 +124,12 @@ impl Disk {
         self.at(native, Slash::Directory, |place| place.stat(follow))
     }
 
+    /// Whether two native paths have the same device and the same number on it.
+    fn are_one(&self, a: &str, b: &str, follow: bool) -> bool {
+        let id = |native| system::id(&self.stat(native, follow).ok()?);
+        id(a).is_some_and(|a| id(b) == Some(a))
+    }
+
     fn open_as(&self, native: &str, how: How) -> Result<File, Fault> {
         self.at(native, Slash::Directory, |place| place.open(how))
     }
@@ -138,19 +142,58 @@ impl Disk {
         self.at(native, Slash::Directory, |place| system::chmod(place, mode))
     }
 
+    /// A slash after the name asks for nothing that is not asked for already, so
+    /// whatever is there is in the way.
+    fn make_dir(&self, native: &str) -> Result<(), Fault> {
+        let made = |place: &Place| Ok(place.make_dir()?);
+        self.at(unslashed(native), Slash::Directory, made)
+    }
+
+    /// Makes a directory and those above it, but for the ones that are there. A
+    /// link will do for one when it leads to a directory. One that leads to
+    /// nothing is not to have it made.
+    fn make_dirs(&self, native: &str) -> Result<(), Fault> {
+        let make = |native: &str| match self.make_dir(native) {
+            Err(fault) if !fault.is_missing() => match self.stat(native, true) {
+                Ok(info) if is_dir(&info) => Ok(()),
+                Err(Fault::Escapes) => Err(Fault::Escapes),
+                _ => Err(fault),
+            },
+            made => made,
+        };
+        let (mut at, mut below) = (native, Vec::new());
+        while let Err(fault) = make(at) {
+            let above = parent_of(at).filter(|_| fault.is_missing());
+            below.push(at);
+            at = above.ok_or(fault)?;
+        }
+        below.into_iter().rev().try_for_each(make)
+    }
+
+    /// Whether a directory that is at `from` and at `to` has two names, as it has
+    /// where a letter and its capital are one. A `.` is none, and nor is that of a
+    /// link that a slash is after.
+    fn has_two_names(&self, from: &str, to: &str) -> bool {
+        let [from, to] = [from, to].map(unslashed);
+        let last = |path: &str| path.rfind('/').map_or(0, |at| at + 1);
+        let is_named = !is_dot(from) && !is_dot(to) && from[last(from)..] != to[last(to)..];
+        is_named && self.are_one(from, to, false)
+    }
+
     /// No rename goes over a directory, even an empty one.
     fn rename_at(&self, from: &str, to: &str) -> Result<(), Fault> {
+        let (source, target) = (from, to);
         self.at(from, Slash::Directory, |from| {
             let renamed = self.at(to, Slash::DirectoryToBe, |to| {
+                let is_there = to.stat(false).is_ok_and(|info| is_dir(&info));
+                if is_there && !self.has_two_names(source, target) {
+                    return Err(Errno::EXIST.into());
+                }
+                if is_dot(source) {
+                    return Err(Errno::INVAL.into());
+                }
                 if to.slash && !is_dir(&from.stat(false)?) {
                     return Err(Errno::NOTDIR.into());
-                }
-                if let Some(there) = to.stat(false).ok().filter(is_dir) {
-                    let here = from.stat(false)?;
-                    let same = system::id(&here) == system::id(&there);
-                    if from.is_named_as(to) || !same {
-                        return Err(Errno::EXIST.into());
-                    }
                 }
                 from.rename_to(to)
             });
@@ -190,16 +233,19 @@ impl Disk {
 
     /// Whether the first thing that is at a path or above it is no directory.
     fn not_a_directory(&self, path: &str) -> bool {
+        // A link is no directory, and a slash after it asks for what it leads to.
+        let mut follow = path.ends_with('/');
         let mut at = Some(path.trim_end_matches('/')).filter(|at| !at.is_empty());
         while let Some(path) = at {
             let Ok(native) = self.native(path) else {
                 return true;
             };
-            match self.stat(&native, true) {
+            match self.stat(&native, follow) {
                 Ok(info) => return !is_dir(&info),
                 Err(fault) if !fault.is_missing() => return true,
                 Err(_) => at = parent_of(path).filter(|&above| above != path),
             }
+            follow = true;
         }
         false
     }
@@ -243,7 +289,7 @@ impl Disk {
         let mut tries = 0;
         loop {
             let name = u64::from_le_bytes(random::drawn()?);
-            let temporary = system::clean(&format!("{dir}.{base}.tmp-{name:x}"));
+            let temporary = format!("{dir}.{base}.tmp-{name:x}");
             match self.open_as(&temporary, How::Temporary) {
                 Ok(file) => {
                     return Ok(Beside {
@@ -321,9 +367,9 @@ impl Sink for Beside {
         let (disk, file) = (&self.disk, &self.file);
         file.did("sync", file.file.sync_all())?;
         let set = disk.chmod(temporary, self.mode);
-        set.map_err(|fault| disk.plain(CHMOD, &file.name, &fault.unsaid()))?;
+        set.map_err(|fault| disk.plain(CHMOD, &file.name, &fault))?;
         let renamed = disk.rename_at(temporary, &self.native);
-        renamed.map_err(|fault| disk.plain(RENAME, &file.name, &fault.unsaid()))?;
+        renamed.map_err(|fault| disk.plain(RENAME, &file.name, &fault))?;
         self.temporary = None;
         Ok(())
     }
@@ -453,54 +499,36 @@ impl Backend for Disk {
 
     fn create_dir(&self, path: &str, parents: bool) -> Did<()> {
         let native = &self.native(path)?;
-        let made = match (self, parents) {
-            (Disk::Under(root), true) => root.make_dirs(native),
-            (Disk::Under(root), false) => root.make_dir(native),
-            (Disk::Whole(_), false) => {
-                let made = Place::whole(native).make_dir();
-                made.map_err(Fault::from)
-            }
-            (Disk::Whole(_), true) => {
-                if self.stat(native, true).is_ok_and(|info| !is_dir(&info)) {
-                    return Err(IoError::at(At::NotADirectory, path));
-                }
-                system::make_dirs(native).map_err(Fault::from)
-            }
-        };
-        made.map_err(|fault| match parents {
-            true => self.failure(MKDIR, path, &fault),
-            false => self.making(MKDIR, path, &fault),
-        })
+        match parents {
+            true => self
+                .make_dirs(native)
+                .map_err(|fault| self.failure(MKDIR, path, &fault)),
+            false => self
+                .make_dir(native)
+                .map_err(|fault| self.making(MKDIR, path, &fault)),
+        }
     }
 
     fn remove(&self, path: &str) -> Did<()> {
-        let removed = self.remove_at(&self.native(path)?);
+        let native = &*self.native(path)?;
+        let removed = match is_dot(native) {
+            true => self
+                .stat(native, false)
+                .and_then(|_| Err(Errno::INVAL.into())),
+            false => self.remove_at(native),
+        };
         removed.map_err(|fault| self.failure(REMOVE, path, &fault))
     }
 
     fn remove_all(&self, path: &str) -> Did<()> {
         let native = &*self.native(path)?;
-        let name = match native.trim_end_matches('/') {
-            "" => native,
-            name => name,
-        };
-        // The dot is looked for before a slash is taken off here, and after it
-        // under a directory.
-        let last = match self {
-            Disk::Whole(_) => native,
-            Disk::Under(_) => name,
-        };
-        if last == "." || last.ends_with("/.") {
+        if is_dot(native) && self.stat(native, false).is_ok() {
             return Err(IoError::of("RemoveAll", path, &Errno::INVAL.into()));
         }
-        let tree = || self.at(name, Slash::Directory, |place| place.remove_all());
-        let removed = match self {
-            Disk::Whole(_) => match self.remove_at(native) {
-                Err(fault) if !fault.is_missing() => tree(),
-                removed => removed,
-            },
-            Disk::Under(_) => tree(),
-        };
+        // A link is removed and not followed, whether or not a slash is after it.
+        let removed = self.at(unslashed(native), Slash::Directory, |place| {
+            place.remove_all()
+        });
         match removed {
             Err(fault) if !fault.is_missing() => Err(self.failure(REMOVE_ALL, path, &fault)),
             _ => Ok(()),
@@ -508,10 +536,10 @@ impl Backend for Disk {
     }
 
     fn rename(&self, from: &str, to: &str) -> Did<()> {
-        let [source, target] = [self.native(from)?, self.native(to)?];
+        let source = self.native(from)?;
         let there = self.stat(&source, false);
         there.map_err(|fault| self.failure(LSTAT, from, &fault))?;
-        let renamed = self.rename_at(&source, &target);
+        let renamed = self.rename_at(&source, &self.native(to)?);
         renamed.map_err(|fault| self.making(RENAME, to, &fault))
     }
 
@@ -520,6 +548,11 @@ impl Backend for Disk {
         let info = self.stat(&self.native(path)?, follow);
         let info = info.map_err(|fault| self.failure(word, path, &fault))?;
         Ok(system::info(info))
+    }
+
+    fn is_same_file(&self, a: &str, b: &str) -> bool {
+        let [a, b] = [a, b].map(|path| self.native(path).ok());
+        a.zip(b).is_some_and(|(a, b)| self.are_one(&a, &b, true))
     }
 
     fn symlink(&self, path: &str, target: &str) -> Did<()> {
@@ -559,12 +592,13 @@ impl Backend for Disk {
     }
 
     fn link(&self, path: &str, target: &str) -> Did<()> {
-        let [name, file] = [self.native(path)?, self.native(target)?];
+        let file = self.native(target)?;
         let info = self.stat(&file, false);
         let info = info.map_err(|fault| self.failure(LSTAT, target, &fault))?;
         if is_dir(&info) {
             return Err(IoError::at(At::PermissionDenied, target));
         }
+        let name = self.native(path)?;
         let made = self.at(&file, Slash::Directory, |file| {
             let made = self.at(&name, Slash::Directory, |name| file.link_at(name));
             Ok(made?)

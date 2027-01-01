@@ -20,9 +20,9 @@ use std::sync::{Mutex, MutexGuard};
 use nomi_rt::{Shared, Value};
 
 use super::{
-    escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, Word, WriteMode, CHMOD, CHOWN,
-    CHTIMES, LCHOWN, LINK, LSTAT, MKDIR, NO_TEMP_DIR, OPEN, READLINK, REMOVE, REMOVE_ALL, RENAME,
-    STAT, SYMLINK,
+    escapes, inside, is_dot, parent_of, unslashed, Access, Backend, Info, Kind, Lock, Opened, Word,
+    WriteMode, CHMOD, CHOWN, CHTIMES, LCHOWN, LINK, LSTAT, MKDIR, NO_TEMP_DIR, OPEN, READLINK,
+    REMOVE, REMOVE_ALL, RENAME, STAT, SYMLINK,
 };
 use crate::io_error::{At, Did, IoError};
 use crate::path::{base, clean, dir};
@@ -419,10 +419,7 @@ impl View {
         if !self.confined() {
             return Ok((named(path), "/".to_owned()));
         }
-        let whole = clean(path);
-        let inside = whole.strip_prefix(&*self.floor);
-        let inside = inside.filter(|rest| rest.is_empty() || rest.starts_with('/'));
-        let inside = inside.ok_or(Fault::Escapes)?;
+        let inside = inside(path, |path| clean(path) == self.floor).ok_or(Fault::Escapes)?;
         Ok((named(inside), self.floor.clone()))
     }
 
@@ -445,6 +442,8 @@ impl View {
         let (mut names, mut at) = self.names(path)?;
         let mut slash = path.ends_with('/');
         let mut links = 0;
+        // How many names are left after those that the first link led to.
+        let mut after_links = usize::MAX;
         while let Some(name) = names.pop() {
             if name == "." {
                 continue;
@@ -473,6 +472,7 @@ impl View {
                         }
                         at = "/".to_owned();
                     }
+                    after_links = after_links.min(names.len());
                     slash |= last && target.ends_with('/');
                     names.extend(named(target));
                 }
@@ -481,6 +481,10 @@ impl View {
                 }
                 None if !last && missing == Missing::MadeWithParents => {
                     drop(node);
+                    // What a link leads to is not made.
+                    if names.len() >= after_links {
+                        return Err(Fault::At(At::AlreadyExists));
+                    }
                     state.put(&next, Holds::Directory, 0o755);
                     at = next;
                 }
@@ -551,9 +555,15 @@ impl View {
         at.map_err(|why| self.making(state, path, why))
     }
 
-    /// Where something new goes.
+    /// Where something new goes. A directory goes there whether or not a slash is
+    /// after its name.
     fn vacant(&self, state: &mut State, word: Word, path: &str, missing: Missing) -> Did<String> {
-        let at = self.resolve(state, word, path, false, missing);
+        let name = match missing {
+            Missing::Refused => path,
+            Missing::Made | Missing::MadeWithParents => unslashed(path),
+        };
+        let at = self.walk(state, name, false, missing);
+        let at = at.map_err(|why| self.failure(word, path, why));
         let at = at.map_err(|why| self.making(state, path, why))?;
         match state.nodes.contains_key(&at) {
             true => Err(IoError::at(At::AlreadyExists, path)),
@@ -585,13 +595,6 @@ enum Missing {
 fn named(path: &str) -> Vec<String> {
     let names = path.split('/').filter(|name| !name.is_empty());
     names.rev().map(str::to_owned).collect()
-}
-
-/// Whether the last name of a path is that of the directory it is in, which no
-/// operation removes or moves.
-fn is_dot(path: &str) -> bool {
-    let path = path.trim_end_matches('/');
-    path == "." || path.ends_with("/.")
 }
 
 struct Reading {
@@ -842,7 +845,7 @@ impl Backend for View {
             }
             // It is written beside the other, under the cleaned path.
             let (above, _) = path.split_at(path.rfind('/').map_or(0, |at| at + 1));
-            let beside = clean(&format!("{above}.tmp"));
+            let beside = format!("{above}.tmp");
             let beside = self.walk(&mut state, &beside, false, Missing::Made);
             beside.map_err(|why| {
                 let why = self.failure(OPEN, path, why);
@@ -934,27 +937,21 @@ impl Backend for View {
 
     fn create_dir(&self, path: &str, parents: bool) -> Did<()> {
         let (mut state, _) = self.begin("create_dir", Act::Create, path)?;
-        if !parents {
-            let at = self.vacant(&mut state, MKDIR, path, Missing::Made)?;
-            state.put(&at, Holds::Directory, 0o755);
-            return Ok(());
-        }
-        let at = self.resolve(&mut state, MKDIR, path, false, Missing::MadeWithParents)?;
-        if !state.nodes.contains_key(&at) {
-            state.put(&at, Holds::Directory, 0o755);
-            return Ok(());
-        }
-        // Beneath a directory, a file is what a directory is not made over.
-        let is_link = |node: &Shares| matches!(locked(node).holds, Holds::Link(_));
-        let is_taken = self.confined() && !state.nodes.get(&at).is_some_and(is_link);
-        // A symlink will do when it leads to a directory. One that leads to
-        // nothing is not to have it made.
-        match self.find(&mut state, MKDIR, path, true) {
-            Ok(node) if locked(&node).is_dir() => Ok(()),
-            Ok(_) if is_taken => Err(IoError::at(At::AlreadyExists, path)),
-            Ok(_) => Err(IoError::at(At::NotADirectory, path)),
-            Err(why) if why.is(At::NotFound) => Err(IoError::at(At::AlreadyExists, path)),
-            Err(why) => Err(why),
+        let missing = match parents {
+            true => Missing::MadeWithParents,
+            false => Missing::Made,
+        };
+        match self.vacant(&mut state, MKDIR, path, missing) {
+            // A symlink will do when it leads to a directory. One that leads to
+            // nothing is not to have it made.
+            Err(why) if parents && why.is(At::AlreadyExists) => {
+                match self.walk(&mut state, path, true, Missing::Refused) {
+                    Ok(at) if state.is_dir(&at) == Some(true) => Ok(()),
+                    Err(Fault::Escapes) => Err(escapes(path)),
+                    _ => Err(why),
+                }
+            }
+            at => at.map(|at| drop(state.put(&at, Holds::Directory, 0o755))),
         }
     }
 
@@ -973,11 +970,7 @@ impl Backend for View {
 
     fn remove_all(&self, path: &str) -> Did<()> {
         let (mut state, _) = self.begin("remove_all", Act::Remove, path)?;
-        let name = match path.trim_end_matches('/') {
-            "" => path,
-            name => name,
-        };
-        let at = match self.walk(&mut state, name, false, Missing::Made) {
+        let at = match self.walk(&mut state, unslashed(path), false, Missing::Made) {
             Ok(at) if state.nodes.contains_key(&at) => at,
             Ok(_) | Err(Fault::At(At::NotFound)) => return Ok(()),
             Err(why) => return Err(self.failure(REMOVE_ALL, path, why)),
@@ -998,30 +991,20 @@ impl Backend for View {
         let mut state = self.memory.state();
         state.log.push(format!("rename {old} to {new}"));
         state.check(Act::Rename, &old)?;
-        let out = |path, why| self.failure(RENAME, path, why);
-        self.names(from).map_err(|why| out(from, why))?;
-        self.names(to).map_err(|why| out(to, why))?;
         let source = self.there(&mut state, LSTAT, from, false)?;
         let moved = View::lookup(&state, from, &source)?;
         let is_dir = locked(&moved).is_dir();
         let target = self.resolve(&mut state, RENAME, to, false, Missing::Made);
         let target = target.map_err(|why| self.making(&mut state, to, why))?;
         let there = state.nodes.get(&target);
-        if to.ends_with('/') && !is_dir && (there.is_none() || self.confined()) {
+        if to.ends_with('/') && !is_dir && there.is_none() {
             return Err(IoError::at(At::NotFound, to));
         }
-        let is_named_as = match self.confined() {
-            true => source == target,
-            false => from == to,
-        };
         match there {
-            // By another name it is the directory itself, which stays.
-            Some(there) if Shared::ptr_eq(there, &moved) && !(is_dir && is_named_as) => {
-                return Ok(());
-            }
             Some(there) if locked(there).is_dir() => {
                 return Err(IoError::at(At::AlreadyExists, to));
             }
+            Some(there) if Shared::ptr_eq(there, &moved) => return Ok(()),
             _ if source == self.floor || is_dot(from) => {
                 return Err(self.other(RENAME, to, "EINVAL"));
             }
@@ -1051,6 +1034,12 @@ impl Backend for View {
         let (mut state, _) = self.begin(word, Act::Metadata, path)?;
         let node = self.find(&mut state, operation, path, follow)?;
         Ok(state.info(&node))
+    }
+
+    fn is_same_file(&self, a: &str, b: &str) -> bool {
+        let mut state = self.memory.state();
+        let [a, b] = [a, b].map(|path| self.find(&mut state, STAT, path, true).ok());
+        a.zip(b).is_some_and(|(a, b)| Shared::ptr_eq(&a, &b))
     }
 
     fn symlink(&self, path: &str, target: &str) -> Did<()> {
@@ -1091,8 +1080,6 @@ impl Backend for View {
 
     fn link(&self, path: &str, target: &str) -> Did<()> {
         let (mut state, _) = self.begin("create_link", Act::Create, path)?;
-        let out = |why| self.failure(LINK, path, why);
-        self.names(path).map_err(out)?;
         let node = self.find(&mut state, LSTAT, target, false)?;
         if locked(&node).is_dir() {
             return Err(IoError::at(At::PermissionDenied, target));

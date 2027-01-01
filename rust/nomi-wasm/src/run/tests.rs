@@ -156,16 +156,34 @@ fn a_memory_has_all_that_32_bits_address() {
 }
 
 #[test]
-fn a_start_function_that_fails_leaves_a_trace() {
+fn a_start_function_fails_as_a_call_does() {
+    // (module (memory 1) (func ...) (start 0)), of a function with this body.
+    let starts = |body: &[u8]| {
+        let (size, all) = (body.len() as u8 + 1, body.len() as u8 + 3);
+        let head = b"\0asm\x01\0\0\0\x01\x04\x01\x60\0\0\x03\x02\x01\0\x05\x03\x01\0\x01\x08\x01\0";
+        [&head[..], &[10, all, 1, size, 0], body].concat()
+    };
+    let limit = |module: &[u8]| trap(compile(module).unwrap().instantiate(PAGE));
+    assert_eq!(limit(&starts(b"\0\x0b")), Trap::Unreachable);
+    let deep = Trap::Other("stack overflow".to_owned());
+    assert_eq!(limit(&starts(b"\x10\0\x0b")), deep);
+    // It asks for a page more, and dies.
+    let grows = starts(b"\x41\x01\x40\0\x1a\0\x0b");
+    assert_eq!(limit(&grows), Trap::MemoryLimit);
+    // No function runs in one whose data, at the end of its page, does not fit.
+    let data = b"\x0b\x0a\x01\0\x41\xff\xff\x03\x0b\x02aa";
+    let outside = [&starts(b"\0\x0b")[..], data].concat();
+    match compile(&outside).unwrap().instantiate(PAGE) {
+        Now::Over(Err(Failed::Uninstantiated(why))) => {
+            assert_eq!(why, "data[0]: out of bounds memory access")
+        }
+        _ => panic!("no reason"),
+    }
     let module = compile(STARTS).unwrap();
     let waits = called(module.instantiate(0));
     assert_eq!(waits.args, [3]);
-    let Now::Over(Err(Failed::Uninstantiated(why))) = waits.answer(None) else {
-        panic!("an instance");
-    };
-    let want = "start function[1] failed: std::wasm: an import failed (recovered by wazero)\n\
-                wasm stack trace:\n\tenv.ask(i32) i32\n\t.$1()";
-    assert_eq!(why, want);
+    let stopped = waits.answer(None);
+    assert!(matches!(stopped, Now::Over(Err(Failed::Stopped))));
     let waits = called(module.instantiate(0));
     over(waits.answer(Some(vec![0])));
 }

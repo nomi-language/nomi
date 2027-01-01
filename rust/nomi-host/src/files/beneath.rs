@@ -37,19 +37,6 @@ pub(super) enum Fault {
 }
 
 impl Fault {
-    /// That the directory to be confined to is none. It has no code.
-    pub(super) fn no_directory() -> Fault {
-        Fault::Step("open", Error::other("not a directory"))
-    }
-
-    /// This one without saying that the path leads out.
-    pub(super) fn unsaid(self) -> Fault {
-        match self {
-            Fault::Escapes => Fault::Os(Error::other("the path leads out")),
-            fault => fault,
-        }
-    }
-
     pub(super) fn is_missing(&self) -> bool {
         match self {
             Fault::Escapes => false,
@@ -104,17 +91,6 @@ impl Root {
         &self,
         path: &str,
         slash: Slash,
-        act: impl FnMut(&Place) -> Result<T, Stop>,
-    ) -> Result<T, Fault> {
-        self.search(path, slash, |place| place.enter(), act)
-    }
-
-    /// `at`, where `enter` opens each directory that the path goes through.
-    fn search<T>(
-        &self,
-        path: &str,
-        slash: Slash,
-        enter: impl Fn(&Place) -> Result<Entered, Stop>,
         mut act: impl FnMut(&Place) -> Result<T, Stop>,
     ) -> Result<T, Fault> {
         // The names that are left to find, the next one last. Those found are
@@ -130,6 +106,13 @@ impl Root {
                 return Err(Errno::NAMETOOLONG.into());
             }
             if name == b".." {
+                // A name is looked for in a directory that may be searched.
+                if let Some(dir) = &open {
+                    let here = Place::beneath(dir, b".", false).stat(false);
+                    if let Err(Stop::Fault(fault)) = here {
+                        return Err(fault);
+                    }
+                }
                 // The parent is not opened: the directory may have moved out
                 // since it was found.
                 restarts += 1;
@@ -154,7 +137,7 @@ impl Root {
                     Err(stop) => stop,
                 }
             } else {
-                match enter(&place) {
+                match place.enter() {
                     Ok(dir) => {
                         open = Some(dir);
                         found.push(name);
@@ -179,54 +162,6 @@ impl Root {
         }
         // A path has a name, and each time round leaves one or ends.
         Err(Errno::NOENT.into())
-    }
-
-    pub(super) fn make_dir(&self, path: &str) -> Result<(), Fault> {
-        self.at(path, Slash::DirectoryToBe, |place| Ok(place.make_dir()?))
-    }
-
-    /// Makes a directory and those above it, but for the ones that are there.
-    pub(super) fn make_dirs(&self, path: &str) -> Result<(), Fault> {
-        let opening = |stop| match stop {
-            Stop::Fault(Fault::Os(error)) => Fault::Step("openat", error).into(),
-            stop => stop,
-        };
-        let enter = |place: &Place| match place.enter() {
-            Err(Stop::Fault(fault)) if fault.is_missing() => {
-                match place.make_dir() {
-                    // Another may have made it since.
-                    Err(error) if error.kind() != ErrorKind::AlreadyExists => {
-                        return Err(error.into());
-                    }
-                    _ => {}
-                }
-                place.enter().map_err(opening)
-            }
-            entered => entered.map_err(opening),
-        };
-        self.search(path, Slash::DirectoryToBe, enter, |place| {
-            let made = place.make_dir();
-            let there = match &made {
-                Err(error) if error.kind() == ErrorKind::AlreadyExists => {
-                    place.stat(false).ok().map(|info| system::kind(&info))
-                }
-                _ => None,
-            };
-            match there {
-                Some(Kind::Directory) => Ok(()),
-                // A link will do when it leads to a directory. One that leads
-                // to nothing is not to have it made.
-                Some(Kind::Symlink) => {
-                    match self.at(path, Slash::Directory, |place| place.stat(true)) {
-                        Ok(info) if system::kind(&info) == Kind::Directory => Ok(()),
-                        Ok(_) => Err(Errno::NOTDIR.into()),
-                        Err(fault) if fault.is_missing() => Err(Errno::EXIST.into()),
-                        Err(fault) => Err(fault.unsaid().into()),
-                    }
-                }
-                _ => Ok(made?),
-            }
-        })
     }
 }
 

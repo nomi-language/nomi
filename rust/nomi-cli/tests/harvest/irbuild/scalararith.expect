@@ -6,7 +6,7 @@
 records 1
 declared-cases 4
 failing 0
-C TestScalarArith_TheWrittenOutSpellingAnswersAsTheOperator@81175dec
+C the_written_out_spelling_answers_as_the_operator@81175dec
 A test --all --timeout 0 scalar_operator_impls.nomi
 E 0
 N 4

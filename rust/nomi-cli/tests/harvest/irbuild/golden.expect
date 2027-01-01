@@ -6,7 +6,7 @@
 records 330
 declared-cases 445
 failing 75
-C TestIRGolden_RecordsMatchTheVM@004a8d61
+C lowering_001_control_test@004a8d61
 A check control_test.nomi
 E 1
 N 0
@@ -109,7 +109,7 @@ T 14 |   n % 2 == 0
 T    |     ^
 T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestIRGolden_RecordsMatchTheVM@00f72a49
+C lowering_002_main@00f72a49
 A run main.nomi
 E 0
 N 0
@@ -228,7 +228,7 @@ S
 T A12
 T written<5>
 T
-C TestIRGolden_RecordsMatchTheVM@0166b8ac
+C lowering_003_prelude_hash@0166b8ac
 A run prelude_hash.nomi
 E 0
 N 0
@@ -306,7 +306,7 @@ T piped none:   True
 T agree:        True
 T differ:       False
 T
-C TestIRGolden_RecordsMatchTheVM@0181577d
+C lowering_004_defaults@0181577d
 A run defaults.nomi
 E 0
 N 0
@@ -396,7 +396,7 @@ T following none = 1509
 T offset = 105
 T shadowed base = 1
 T
-C TestIRGolden_RecordsMatchTheVM@01f874e2
+C lowering_005_tuples@01f874e2
 A run tuples.nomi
 E 0
 N 0
@@ -505,7 +505,7 @@ T other
 T [(1, a), (2, b)]
 T seven=7 then []
 T
-C TestIRGolden_RecordsMatchTheVM@032640e8
+C lowering_006_bounded_depth_test@032640e8
 A test --all --timeout 0 bounded_depth_test.nomi
 E 0
 N 1
@@ -571,7 +571,7 @@ S
 T ok bounded_depth_test.nomi :: a bounded type parameter at depth is monomorphized per instantiation
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@03a0a69d
+C lowering_007_generic_mono@03a0a69d
 A test --all --timeout 0 generic_mono.nomi
 E 0
 N 7
@@ -745,7 +745,7 @@ T ok generic_mono.nomi :: a tuple return keeps the element type at each instanti
 T ok generic_mono.nomi :: the same instantiation reached twice is one function
 T test result: ok. 7 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@03d95cb8
+C lowering_008_inspect_through_list@03d95cb8
 A test --all --timeout 0 inspect_through_list.nomi
 E 1
 N 3
@@ -841,7 +841,7 @@ T       empty
 T         = Depot{bags: []}
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@04fcd536
+C lowering_009_case_ordering@04fcd536
 A run case_ordering.nomi
 E 0
 N 0
@@ -932,7 +932,7 @@ T wildcard
 T wildcard
 T medium
 T
-C TestIRGolden_RecordsMatchTheVM@05d485b5
+C lowering_010_calendar_civil_rungs@05d485b5
 A run calendar_civil_rungs.nomi
 E 0
 N 0
@@ -1127,7 +1127,7 @@ T zoned_micros = 2026-03-07T12:00:00.0015-05:00[America/New_York]
 T zoned_nanos = 2026-03-07T12:00:00.0000015-05:00[America/New_York]
 T zoned_sub = 2026-03-07T10:30:00-05:00[America/New_York]
 T
-C TestIRGolden_RecordsMatchTheVM@05dc4654
+C lowering_011_control_test@05dc4654
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -1155,7 +1155,7 @@ T FAIL control_test.nomi :: traps
 T   todo reached at control_test.nomi:11
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@06fdc3e3
+C lowering_012_rem_min_no_trap@06fdc3e3
 A run rem_min_no_trap.nomi
 E 0
 N 0
@@ -1178,7 +1178,7 @@ T before
 T 0
 T after
 T
-C TestIRGolden_RecordsMatchTheVM@09fe01de
+C lowering_013_generic_enum@09fe01de
 A run generic_enum.nomi
 E 0
 N 0
@@ -1249,7 +1249,7 @@ T 42
 T forty-two
 T 7
 T
-C TestIRGolden_RecordsMatchTheVM@0bfa6c22
+C lowering_014_struct_forms@0bfa6c22
 A run struct_forms.nomi
 E 0
 N 0
@@ -1351,7 +1351,7 @@ T 1q
 T {a: 1, a0: 2}
 T {a: 1, a0: 2}
 T
-C TestIRGolden_RecordsMatchTheVM@0bfa7165
+C lowering_015_dict_self_identity@0bfa7165
 A run dict_self_identity.nomi
 E 0
 N 0
@@ -1447,7 +1447,7 @@ T 4
 T 0
 T 84
 T
-C TestIRGolden_RecordsMatchTheVM@0ce3a631
+C lowering_016_control_test@0ce3a631
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -1482,7 +1482,7 @@ T   |    ^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@0e1f5d0b
+C lowering_017_two_instantiations_test@0e1f5d0b
 A test --all --timeout 0 two_instantiations_test.nomi
 E 0
 N 1
@@ -1548,7 +1548,7 @@ S
 T ok two_instantiations_test.nomi :: two instantiations of one impl block keep their own bindings
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@0f3cd0e7
+C lowering_018_tests_defined_as@0f3cd0e7
 A test --all --timeout 0 tests_defined_as.nomi
 E 1
 N 1
@@ -1570,7 +1570,7 @@ T     defined as:
 T       3 > 4
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@10f406cb
+C lowering_019_pattern_test@10f406cb
 A test --all --timeout 0 pattern_test.nomi
 E 1
 N 4
@@ -1662,7 +1662,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 2 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@12426ad2
+C lowering_020_fn_destructure_shapes@12426ad2
 A run fn_destructure_shapes.nomi
 E 0
 N 0
@@ -1868,7 +1868,7 @@ T lambda_anon = [102, 304]
 T lambda_tuple = [9, 17]
 T seeded = (3, 0)
 T
-C TestIRGolden_RecordsMatchTheVM@12443b6a
+C lowering_021_pattern_assert@12443b6a
 A test --all --timeout 0 pattern_assert.nomi
 E 1
 N 7
@@ -1968,7 +1968,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@13c24f8d
+C lowering_022_control_test@13c24f8d
 A test --all --timeout 0 control_test.nomi
 E 0
 N 3
@@ -2019,7 +2019,7 @@ T ok control_test.nomi :: a namespaced type's impl function
 T ok control_test.nomi :: a stdlib module's type-owned function
 T test result: ok. 3 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@1460cdf2
+C lowering_023_task_outcome@1460cdf2
 A run task_outcome.nomi
 E 0
 N 0
@@ -2227,7 +2227,7 @@ T qualified agrees = True
 T failed same = True
 T failed differ = False
 T
-C TestIRGolden_RecordsMatchTheVM@1514dcac
+C lowering_024_iter_reduce_seed@1514dcac
 A run iter_reduce_seed.nomi
 E 0
 N 0
@@ -2321,7 +2321,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C TestIRGolden_RecordsMatchTheVM@1530bf4a
+C lowering_025_control_test@1530bf4a
 A test --all --timeout 0 control_test.nomi
 E 0
 N 2
@@ -2351,7 +2351,7 @@ T ok control_test.nomi :: a local named testing
 T ok control_test.nomi :: std's testing once the local is out of scope
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@1547290e
+C lowering_026_generic_loop_break@1547290e
 A run generic_loop_break.nomi
 E 0
 N 0
@@ -2399,7 +2399,7 @@ T value
 T (1, 2)
 T 42
 T
-C TestIRGolden_RecordsMatchTheVM@1694dafa
+C lowering_027_block_local_types@1694dafa
 A run block_local_types.nomi
 E 0
 N 0
@@ -2521,7 +2521,7 @@ T 5
 T 42
 T 3 7
 T
-C TestIRGolden_RecordsMatchTheVM@16d769b2
+C lowering_028_control_test@16d769b2
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -2557,7 +2557,7 @@ T    |                ^^^^^^^^
 T    = help: did you mean `Range.contains?`?
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@189cc1f2
+C lowering_029_erased_element@189cc1f2
 A run erased_element.nomi
 E 0
 N 0
@@ -2689,7 +2689,7 @@ T 2/B/Qz
 T A/none
 T B/none
 T
-C TestIRGolden_RecordsMatchTheVM@1999f2f9
+C lowering_030_iter_adapter_ctrl@1999f2f9
 A run iter_adapter_ctrl.nomi
 E 0
 N 0
@@ -2925,7 +2925,7 @@ T map return is the element: [10, 20, 300, 40, 50]
 T nested fn early returns: 185
 T done
 T
-C TestIRGolden_RecordsMatchTheVM@19f7da0f
+C lowering_031_main@19f7da0f
 A run main.nomi
 E 0
 N 0
@@ -3063,7 +3063,7 @@ T 2
 T less
 T concrete(3)
 T
-C TestIRGolden_RecordsMatchTheVM@1c883554
+C lowering_032_pipe_keyword_stages@1c883554
 A run pipe_keyword_stages.nomi
 E 0
 N 0
@@ -3325,7 +3325,7 @@ T once kw = eq
 T lambda_early = [n1, seven, n9]
 T flag = True
 T
-C TestIRGolden_RecordsMatchTheVM@1d0a4a10
+C lowering_033_iface_default_sibling@1d0a4a10
 A run iface_default_sibling.nomi
 E 0
 N 0
@@ -3495,7 +3495,7 @@ T eval A
 T eval B
 T quiet:b | quiet:b! | quiet:b | <quiet:b!> | q1/q2
 T
-C TestIRGolden_RecordsMatchTheVM@1d2cf077
+C lowering_034_main@1d2cf077
 A run main.nomi
 E 0
 N 0
@@ -3643,7 +3643,7 @@ T match-here = e|w9|lnorigin
 T match-there = whole 9
 T local = mine
 T
-C TestIRGolden_RecordsMatchTheVM@1d2f94f3
+C lowering_035_impl_call_operand_row@1d2f94f3
 A test --all --timeout 0 impl_call_operand_row.nomi
 E 1
 N 7
@@ -3870,7 +3870,7 @@ T       day_value(Day.add(ten, four))
 T         = 14
 T test result: FAILED. 0 passed, 7 failed
 T
-C TestIRGolden_RecordsMatchTheVM@1d708ecb
+C lowering_036_main@1d708ecb
 A run main.nomi
 E 1
 N 0
@@ -3893,7 +3893,7 @@ T callback
 T --- stderr ---
 T line 8: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@1f1a1aeb
+C lowering_037_list_embeds@1f1a1aeb
 A run list_embeds.nomi
 E 0
 N 0
@@ -3966,7 +3966,7 @@ T 75 12 0 .
 T 75 12 0 .
 T 0 .
 T
-C TestIRGolden_RecordsMatchTheVM@1f273554
+C lowering_038_dotted_values@1f273554
 A run dotted_values.nomi
 E 0
 N 0
@@ -4107,7 +4107,7 @@ T differ = False
 T bare same = True
 T cross = False
 T
-C TestIRGolden_RecordsMatchTheVM@21493d4d
+C lowering_039_group_test@21493d4d
 A test --all --timeout 0 group_test.nomi
 E 1
 N 4
@@ -4221,7 +4221,7 @@ T   line 87: assertion failed
 T     assert drain() |> Iter.all_match?(fn m -> m == "y")
 T test result: FAILED. 2 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@22407567
+C lowering_040_calendar_default_arity@22407567
 A run calendar_default_arity.nomi
 E 0
 N 0
@@ -4271,7 +4271,7 @@ S
 S
 T defaulted = 2026-11-01T01:30:00-04:00[America/New_York]
 T
-C TestIRGolden_RecordsMatchTheVM@23b26643
+C lowering_041_iter_loop@23b26643
 A run iter_loop.nomi
 E 0
 N 0
@@ -4396,7 +4396,7 @@ T count 1
 T count 1
 T shadowed rebinding: 1 (outer count still 0)
 T
-C TestIRGolden_RecordsMatchTheVM@23bb448b
+C lowering_042_leftovers_test@23bb448b
 A test --all --timeout 0 leftovers_test.nomi
 E 1
 N 1
@@ -4465,7 +4465,7 @@ T    |                                                                     ^
 T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@24eb9466
+C lowering_043_case_once@24eb9466
 A run case_once.nomi
 E 0
 N 0
@@ -4511,7 +4511,7 @@ T n=7
 T built 500
 T huge
 T
-C TestIRGolden_RecordsMatchTheVM@254571c6
+C lowering_044_stdenum_json@254571c6
 A run stdenum_json.nomi
 E 0
 N 0
@@ -4723,7 +4723,7 @@ T items:2
 T named:1
 T empty
 T
-C TestIRGolden_RecordsMatchTheVM@259c6355
+C lowering_045_control_test@259c6355
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -4826,7 +4826,7 @@ T   circle tail
 T   shape tail
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@2603eb2c
+C lowering_046_control_test@2603eb2c
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -4851,7 +4851,7 @@ T       NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s))
 T         = ["a", "bb"]
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@279ac3e0
+C lowering_047_tests_fail@279ac3e0
 A test --all --timeout 0 tests_fail.nomi
 E 1
 N 1
@@ -4877,7 +4877,7 @@ T       double(3)
 T         = 6
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@27b6a8e2
+C lowering_048_sortscope_local@27b6a8e2
 A run sortscope_local.nomi
 E 0
 N 0
@@ -4965,7 +4965,7 @@ T lt True
 T ge False
 T compare Less
 T
-C TestIRGolden_RecordsMatchTheVM@28352429
+C lowering_049_impl_default@28352429
 A run impl_default.nomi
 E 0
 N 0
@@ -5050,7 +5050,7 @@ T [app|WARN] final default
 T [WARN] erased
 T [app|WARN] erased
 T
-C TestIRGolden_RecordsMatchTheVM@283f4f13
+C lowering_050_main@283f4f13
 A run main.nomi
 E 1
 N 0
@@ -5073,7 +5073,7 @@ T 5 |   acc / n
 T   |         ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@29d57a27
+C lowering_051_control_test@29d57a27
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -5119,7 +5119,7 @@ T 7 | impl Date
 T   | ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@29d7f0db
+C lowering_052_dict_std_bound@29d7f0db
 A run dict_std_bound.nomi
 E 0
 N 0
@@ -5217,7 +5217,7 @@ T 9m! / 9m?
 T e-f! / e-f?
 T 1m! & g-h!
 T
-C TestIRGolden_RecordsMatchTheVM@2a1a5cb0
+C lowering_053_main@2a1a5cb0
 A run main.nomi
 E 0
 N 0
@@ -5308,7 +5308,7 @@ S
 S
 T go = 0
 T
-C TestIRGolden_RecordsMatchTheVM@2bd838c6
+C lowering_054_main@2bd838c6
 A run main.nomi
 E 0
 N 0
@@ -5354,7 +5354,7 @@ T 7
 T 5
 T 99
 T
-C TestIRGolden_RecordsMatchTheVM@2ddbc06b
+C lowering_055_try_check_in_test@2ddbc06b
 A test --all --timeout 0 try_check_in_test.nomi
 E 1
 N 5
@@ -5463,7 +5463,7 @@ T       Err("negative -1")
 T ok try_check_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 2 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@2f815c5b
+C lowering_056_main@2f815c5b
 A run main.nomi
 E 0
 N 0
@@ -5522,7 +5522,7 @@ S
 S
 T eq = True
 T
-C TestIRGolden_RecordsMatchTheVM@306d0bc7
+C lowering_057_tail_callback_boundary@306d0bc7
 A run tail_callback_boundary.nomi
 E 0
 N 0
@@ -5581,7 +5581,7 @@ T reduce = 10
 T loop = 5
 T loop = 8
 T
-C TestIRGolden_RecordsMatchTheVM@30814ee0
+C lowering_058_map_pattern_key_class@30814ee0
 A run map_pattern_key_class.nomi
 E 0
 N 0
@@ -5769,7 +5769,7 @@ T later arm still matches:
 T   eval k
 T   answer = second arm yes
 T
-C TestIRGolden_RecordsMatchTheVM@33d393ff
+C lowering_059_main@33d393ff
 A run main.nomi
 E 0
 N 0
@@ -5965,7 +5965,7 @@ T app+prod+test
 T app-label|prod-label|test-label
 T app|prod|test
 T
-C TestIRGolden_RecordsMatchTheVM@33f6c7c8
+C lowering_060_dotted_distinct_shadow@33f6c7c8
 A test --all --timeout 0 dotted_distinct_shadow.nomi
 E 0
 N 2
@@ -6035,7 +6035,7 @@ T ok dotted_distinct_shadow.nomi :: a PascalCase impl function wins over a same-
 T ok dotted_distinct_shadow.nomi :: the namespaced type is still usable as a TYPE under the collision
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@34273644
+C lowering_061_lambda_defaults@34273644
 A run lambda_defaults.nomi
 E 0
 N 0
@@ -6177,7 +6177,7 @@ T unread: 3
 T unread: [2, 4]
 T unread: 103
 T
-C TestIRGolden_RecordsMatchTheVM@351fe449
+C lowering_062_untyped_equality_report@351fe449
 A test --all --timeout 0 untyped_equality_report.nomi
 E 1
 N 4
@@ -6260,7 +6260,7 @@ T       xs
 T         = [1, 2]
 T test result: FAILED. 1 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@35355b17
+C lowering_063_pattern_if@35355b17
 A run pattern_if.nomi
 E 0
 N 0
@@ -6429,7 +6429,7 @@ T 2
 T lambda:8/done
 T lambda:none/done
 T
-C TestIRGolden_RecordsMatchTheVM@35c93bf5
+C lowering_064_control_test@35c93bf5
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -6482,7 +6482,7 @@ T 7 | impl Date
 T   | ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@362bf489
+C lowering_065_nested_fn@362bf489
 A run nested_fn.nomi
 E 0
 N 0
@@ -6582,7 +6582,7 @@ T nested base wins = 6
 T adjust(100) = 130, offset = 40
 T factorial(5) = 120
 T
-C TestIRGolden_RecordsMatchTheVM@36ce23ff
+C lowering_066_main@36ce23ff
 A run main.nomi
 E 1
 N 0
@@ -6604,7 +6604,7 @@ T   |
 T 5 |   acc / must NonZeroInt.try_from(n)
 T   |                         ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@37cce6d0
+C lowering_067_impl_direct@37cce6d0
 A run impl_direct.nomi
 E 0
 N 0
@@ -6675,7 +6675,7 @@ T Rex says woof
 T Hello, Alice
 T Goodbye, Alice
 T
-C TestIRGolden_RecordsMatchTheVM@39172465
+C lowering_068_pipes@39172465
 A run pipes.nomi
 E 0
 N 0
@@ -6775,7 +6775,7 @@ T lambda = 42
 T piped into print
 T total = 6
 T
-C TestIRGolden_RecordsMatchTheVM@399d2ae7
+C lowering_069_case_zero_sized@399d2ae7
 A run case_zero_sized.nomi
 E 0
 N 0
@@ -6832,7 +6832,7 @@ T active
 T True
 T False
 T
-C TestIRGolden_RecordsMatchTheVM@39bf1eec
+C lowering_070_assert_subject_test@39bf1eec
 A test --all --timeout 0 assert_subject_test.nomi
 E 1
 N 5
@@ -6908,7 +6908,7 @@ T     refute find(1)
 T     actual: Some("Ada")
 T test result: FAILED. 2 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@3a572b67
+C lowering_071_main@3a572b67
 A run main.nomi
 E 0
 N 0
@@ -6951,7 +6951,7 @@ T svc
 T svc
 T 3
 T
-C TestIRGolden_RecordsMatchTheVM@3a8dd653
+C lowering_072_dbg_host_test@3a8dd653
 A test --all --timeout 0 dbg_host_test.nomi
 E 0
 N 1
@@ -6977,7 +6977,7 @@ T   "hi"
 T   dbg line 10: Json.to_dynamic(Json.String("four")) = "four"
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@3aaa4c90
+C lowering_073_main@3aaa4c90
 A run main.nomi
 E 1
 N 0
@@ -7001,7 +7001,7 @@ T 4 |  Divide.divide(20, zero)
 T   |                    ^^^^
 T   = help: `Divide.divide` divides by a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@3d4b1bce
+C lowering_074_main@3d4b1bce
 A run main.nomi
 E 0
 N 0
@@ -7068,7 +7068,7 @@ S
 T alpha = True
 T beta  = False
 T
-C TestIRGolden_RecordsMatchTheVM@4040a2af
+C lowering_075_normalize@4040a2af
 A test --all --timeout 0 normalize.nomi
 E 0
 N 3
@@ -7112,7 +7112,7 @@ T ok normalize.nomi :: the compatibility forms fold a ligature
 T ok normalize.nomi :: normalization changes the byte length of an equal-looking string
 T test result: ok. 3 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@42e0abbb
+C lowering_076_main@42e0abbb
 A run main.nomi
 E 1
 N 0
@@ -7136,7 +7136,7 @@ T   |
 T 5 |   10 / must NonZeroInt.try_from(n)
 T   |                        ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@4402c0d0
+C lowering_077_anon_recursive@4402c0d0
 A run anon_recursive.nomi
 E 0
 N 0
@@ -7165,7 +7165,7 @@ S
 S
 T declared
 T
-C TestIRGolden_RecordsMatchTheVM@44267376
+C lowering_078_case_adhoc@44267376
 A run case_adhoc.nomi
 E 0
 N 0
@@ -7237,7 +7237,7 @@ T test b
 T test c
 T d
 T
-C TestIRGolden_RecordsMatchTheVM@45a4298d
+C lowering_079_main@45a4298d
 A run main.nomi
 E 0
 N 0
@@ -7446,7 +7446,7 @@ T lab:0
 T things(0, 7)
 T arg:0
 T
-C TestIRGolden_RecordsMatchTheVM@4673df70
+C lowering_080_named_type_arith@4673df70
 A test --all --timeout 0 named_type_arith.nomi
 E 0
 N 5
@@ -7557,7 +7557,7 @@ T ok named_type_arith.nomi :: std/duration's package is pulled in transitively, 
 T   shifted = 105
 T test result: ok. 5 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@46cfb942
+C lowering_081_main@46cfb942
 A run main.nomi
 E 0
 N 0
@@ -7641,7 +7641,7 @@ T none
 T qualified none
 T trees = -x-
 T
-C TestIRGolden_RecordsMatchTheVM@46eab5de
+C lowering_082_iter_user_source@46eab5de
 A run iter_user_source.nomi
 E 0
 N 0
@@ -7775,7 +7775,7 @@ T True
 T False
 T True
 T
-C TestIRGolden_RecordsMatchTheVM@47283f16
+C lowering_083_main@47283f16
 A run main.nomi
 E 1
 N 0
@@ -7800,7 +7800,7 @@ T 5 |   10 / n
 T   |        ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@47b89034
+C lowering_084_recursive@47b89034
 A run recursive.nomi
 E 0
 N 0
@@ -7849,7 +7849,7 @@ S
 T depth = 2
 T weight = 5
 T
-C TestIRGolden_RecordsMatchTheVM@47e86a2e
+C lowering_085_prelude_fn@47e86a2e
 A test --all --timeout 0 prelude_fn.nomi
 E 0
 N 19
@@ -8121,7 +8121,7 @@ T ok prelude_fn.nomi :: Result.to_option discards the error value
 T ok prelude_fn.nomi :: the two conversions round-trip
 T test result: ok. 19 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@47f28bed
+C lowering_086_map_surface@47f28bed
 A run map_surface.nomi
 E 0
 N 0
@@ -8301,7 +8301,7 @@ T evaluating mode
 T ordered = localhost debug
 T nested = 8080
 T
-C TestIRGolden_RecordsMatchTheVM@47fa617d
+C lowering_087_main@47fa617d
 A run main.nomi
 E 0
 N 0
@@ -8367,7 +8367,7 @@ S
 T ping = 1
 T eq = True
 T
-C TestIRGolden_RecordsMatchTheVM@487b4b82
+C lowering_088_case_embeds@487b4b82
 A run case_embeds.nomi
 E 0
 N 0
@@ -8418,7 +8418,7 @@ T 27
 T 20
 T 0
 T
-C TestIRGolden_RecordsMatchTheVM@4a379fa5
+C lowering_089_group_test@4a379fa5
 A test --all --timeout 0 group_test.nomi
 E 0
 N 1
@@ -8471,7 +8471,7 @@ S
 T ok group_test.nomi :: spawn over a called scope / both tasks report
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@4ad7c9c1
+C lowering_090_iter_operand_report@4ad7c9c1
 A test --all --timeout 0 iter_operand_report.nomi
 E 1
 N 3
@@ -8559,7 +8559,7 @@ T       Iter.count(pair)
 T         = 2
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@4c1c3994
+C lowering_091_function_ref@4c1c3994
 A run function_ref.nomi
 E 0
 N 0
@@ -8760,7 +8760,7 @@ T contains value  = True
 T reversed         = False
 T fns[0](6)        = 12
 T
-C TestIRGolden_RecordsMatchTheVM@4c6bc627
+C lowering_092_vectors@4c6bc627
 A run vectors.nomi
 E 0
 N 0
@@ -9093,7 +9093,7 @@ T iter3 [6, 8]
 T iter filter 1
 T iter sort [1, 2, 3]
 T
-C TestIRGolden_RecordsMatchTheVM@4caf09e1
+C lowering_093_dotted_distinct@4caf09e1
 A test --all --timeout 0 dotted_distinct.nomi
 E 0
 N 4
@@ -9179,7 +9179,7 @@ T ok dotted_distinct.nomi :: a namespaced enum's variants keep the variant route
 T ok dotted_distinct.nomi :: the unwrap direction still reaches the inner scalar
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@4ccfce3b
+C lowering_094_compiler_hover@4ccfce3b
 A run compiler_hover.nomi
 E 0
 N 0
@@ -9356,7 +9356,7 @@ T parse_error = line 1, col 1: expected '}' in struct pattern
 T type_error = line 2, col 16: type mismatch: expected Int, got String
 T no_target = no hover target at line 4, col 1
 T
-C TestIRGolden_RecordsMatchTheVM@4d018148
+C lowering_095_identity@4d018148
 A run identity.nomi
 E 0
 N 0
@@ -9409,7 +9409,7 @@ S
 T label = here
 T heavier = 42
 T
-C TestIRGolden_RecordsMatchTheVM@4d31f4cb
+C lowering_096_predicate_names@4d31f4cb
 A run predicate_names.nomi
 E 0
 N 0
@@ -9514,7 +9514,7 @@ T describe = open
 T once = True
 T beat = True
 T
-C TestIRGolden_RecordsMatchTheVM@4f9fffa9
+C lowering_097_case_guards@4f9fffa9
 A run case_guards.nomi
 E 0
 N 0
@@ -9585,7 +9585,7 @@ T high 50
 T mid 7
 T low 1
 T
-C TestIRGolden_RecordsMatchTheVM@5077f495
+C lowering_098_result_widening@5077f495
 A run result_widening.nomi
 E 0
 N 0
@@ -9638,7 +9638,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C TestIRGolden_RecordsMatchTheVM@509a0208
+C lowering_099_stdkey_overloads@509a0208
 A run stdkey_overloads.nomi
 E 0
 N 0
@@ -9782,7 +9782,7 @@ T dur_mul = 6h
 T dur_div = 1h30m
 T inst = 4600
 T
-C TestIRGolden_RecordsMatchTheVM@50a0c757
+C lowering_100_lambda_return@50a0c757
 A run lambda_return.nomi
 E 0
 N 0
@@ -9840,7 +9840,7 @@ T wrapped(non-positive)
 T fn(outer(inner-positive))
 T fn(outer(inner-other))
 T
-C TestIRGolden_RecordsMatchTheVM@50d52e6d
+C lowering_101_struct_spread_deep@50d52e6d
 A run struct_spread_deep.nomi
 E 0
 N 0
@@ -10005,7 +10005,7 @@ T generic Inner{a: 9, b: 2}/old
 T origin Outer{inner: Inner{a: 1, b: 2}, k: 3}
 T other Outer{inner: Inner{a: 100, b: 200}, k: 40}
 T
-C TestIRGolden_RecordsMatchTheVM@5113f8bb
+C lowering_102_stdstruct_dynamic@5113f8bb
 A run stdstruct_dynamic.nomi
 E 0
 N 0
@@ -10117,7 +10117,7 @@ T display = decode error at user[3]: expected Int, got String
 T seg_display = Field(k)
 T empty.display = decode error at <root>: expected List, got Int
 T
-C TestIRGolden_RecordsMatchTheVM@519784e1
+C lowering_103_impl_existential@519784e1
 A run impl_existential.nomi
 E 0
 N 0
@@ -10202,7 +10202,7 @@ T Rex says woof
 T Whiskers says meow
 T n=42
 T
-C TestIRGolden_RecordsMatchTheVM@5325bda2
+C lowering_104_structs@5325bda2
 A run structs.nomi
 E 0
 N 0
@@ -10294,7 +10294,7 @@ T eval 100
 T eval 200
 T ordered = 100 200 2 1
 T
-C TestIRGolden_RecordsMatchTheVM@532906ab
+C lowering_105_main@532906ab
 A run main.nomi
 E 0
 N 0
@@ -10436,7 +10436,7 @@ T [T] again
 T P: twice/P: twice
 T [T] twice/[T] twice
 T
-C TestIRGolden_RecordsMatchTheVM@5350c6b8
+C lowering_106_lists@5350c6b8
 A run lists.nomi
 E 0
 N 0
@@ -10561,7 +10561,7 @@ T evaluating 2
 T evaluating 3
 T [1, 2, 3]
 T
-C TestIRGolden_RecordsMatchTheVM@540a271a
+C lowering_107_main@540a271a
 A run main.nomi
 E 1
 N 0
@@ -10588,7 +10588,7 @@ T 8 |   1 / n
 T   |       ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@55a496c2
+C lowering_108_fn_destructure@55a496c2
 A run fn_destructure.nomi
 E 0
 N 0
@@ -10674,7 +10674,7 @@ T plus = 42
 T twice = 42
 T weighted = 35
 T
-C TestIRGolden_RecordsMatchTheVM@56fed2ca
+C lowering_109_maps@56fed2ca
 A run maps.nomi
 E 0
 N 0
@@ -10867,7 +10867,7 @@ T evaluating k2
 T evaluating v2
 T order = {k1 => v1, k2 => v2}
 T
-C TestIRGolden_RecordsMatchTheVM@57def06e
+C lowering_110_main@57def06e
 A run main.nomi
 E 1
 N 0
@@ -10892,7 +10892,7 @@ T compare
 T --- stderr ---
 T line 9: `NonZeroInt.option_from(b - b)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@5891c454
+C lowering_111_main@5891c454
 A run main.nomi
 E 0
 N 0
@@ -10981,7 +10981,7 @@ T tripled(4) = 12
 T announced from a sibling file
 T main is done
 T
-C TestIRGolden_RecordsMatchTheVM@58ab7a01
+C lowering_112_pipe_assert_report@58ab7a01
 A test --all --timeout 0 pipe_assert_report.nomi
 E 1
 N 4
@@ -11066,7 +11066,7 @@ T       3 |> scaled(double(2 + 3))
 T         = 30
 T test result: FAILED. 0 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@5a93084a
+C lowering_113_entry@5a93084a
 A run entry.nomi
 E 0
 N 0
@@ -11120,7 +11120,7 @@ T n,a
 T b|x|y
 T True
 T
-C TestIRGolden_RecordsMatchTheVM@5aff0e4c
+C lowering_114_main@5aff0e4c
 A run main.nomi
 E 0
 N 0
@@ -11296,7 +11296,7 @@ T suffixed = ERR compiler.run_file entry point must omit .nomi
 T escaping = ERR compiler.run_file entry point must stay under the current project root
 T missing = True
 T
-C TestIRGolden_RecordsMatchTheVM@5bdd944e
+C lowering_115_check_project@5bdd944e
 A run check_project.nomi
 E 0
 N 0
@@ -11425,7 +11425,7 @@ T it names main: True
 T it names other: True
 T first diagnostic line is 1, col 12
 T
-C TestIRGolden_RecordsMatchTheVM@5c8620ae
+C lowering_116_erased_operand_row@5c8620ae
 A test --all --timeout 0 erased_operand_row.nomi
 E 1
 N 6
@@ -11581,7 +11581,7 @@ T       d
 T         = Dog{name: "Bo"}
 T test result: FAILED. 0 passed, 6 failed
 T
-C TestIRGolden_RecordsMatchTheVM@5d387b36
+C lowering_117_main@5d387b36
 A run main.nomi
 E 1
 N 0
@@ -11604,7 +11604,7 @@ T 0
 T --- stderr ---
 T line 5: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@5d80d30f
+C lowering_118_assert_boundary@5d80d30f
 A test --all --timeout 0 assert_boundary.nomi
 E 1
 N 6
@@ -11727,7 +11727,7 @@ T     defined as:
 T       assert 1 == 1
 T test result: FAILED. 4 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@5ddc858c
+C lowering_119_dictidentity@5ddc858c
 A run dictidentity.nomi
 E 0
 N 0
@@ -11821,7 +11821,7 @@ S
 T entry widget here
 T other widget 7
 T
-C TestIRGolden_RecordsMatchTheVM@5e4fb21c
+C lowering_120_try_in_test@5e4fb21c
 A test --all --timeout 0 try_in_test.nomi
 E 1
 N 7
@@ -11951,7 +11951,7 @@ T   after the lambda
 T ok try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@5e648f03
+C lowering_121_main@5e648f03
 A run main.nomi
 E 1
 N 0
@@ -11977,7 +11977,7 @@ T   |
 T 9 |   Int.compare(a / must NonZeroInt.try_from(b - b), b)
 T   |                                   ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@5ed8395c
+C lowering_122_unit_value@5ed8395c
 A test --all --timeout 0 unit_value.nomi
 E 1
 N 3
@@ -12023,7 +12023,7 @@ T       nothing()
 T         = Unit
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@5f1f3aa9
+C lowering_123_tests_operands@5f1f3aa9
 A test --all --timeout 0 tests_operands.nomi
 E 1
 N 21
@@ -12373,7 +12373,7 @@ T       m
 T         = Some(Point{x: 1, y: "two"})
 T test result: FAILED. 0 passed, 21 failed
 T
-C TestIRGolden_RecordsMatchTheVM@601bb62d
+C lowering_124_main@601bb62d
 A run main.nomi
 E 0
 N 0
@@ -12560,7 +12560,7 @@ T slot/b
 T slot/c
 T <[a][b][c]>
 T
-C TestIRGolden_RecordsMatchTheVM@601d1fa6
+C lowering_125_main@601d1fa6
 A run main.nomi
 E 1
 N 0
@@ -12580,7 +12580,7 @@ T 0
 T --- stderr ---
 T line 5: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@60a04c9b
+C lowering_126_main@60a04c9b
 A run main.nomi
 E 0
 N 0
@@ -12677,7 +12677,7 @@ T Tagged{name: "t", tags: [], at: None}
 T Tagged{name: "inferred", tags: [], at: None}
 T main
 T
-C TestIRGolden_RecordsMatchTheVM@60c5dcfb
+C lowering_127_tests_mixed@60c5dcfb
 A test --all --timeout 0 tests_mixed.nomi
 E 1
 N 3
@@ -12711,7 +12711,7 @@ T     assert 1 == 2
 T ok tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@63986968
+C lowering_128_tail_calls@63986968
 A run tail_calls.nomi
 E 0
 N 0
@@ -12783,7 +12783,7 @@ T sum = 1000
 T swap even = -5
 T swap odd = 5
 T
-C TestIRGolden_RecordsMatchTheVM@6447000f
+C lowering_129_stdlib_trap_host@6447000f
 A run stdlib_trap_host.nomi
 E 1
 N 0
@@ -12813,7 +12813,7 @@ T before
 T --- stderr ---
 T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
-C TestIRGolden_RecordsMatchTheVM@645f5cba
+C lowering_130_toml_use@645f5cba
 A run toml_use.nomi
 E 0
 N 0
@@ -12870,7 +12870,7 @@ T raw:y = 2
 T z = 3
 T "7" = "a \"b\""
 T
-C TestIRGolden_RecordsMatchTheVM@64b3ce19
+C lowering_131_struct_spread@64b3ce19
 A run struct_spread.nomi
 E 0
 N 0
@@ -12985,7 +12985,7 @@ T   (built)
 T once Point{x: 1, y: 6}
 T stacked Point{x: 11, y: 12}
 T
-C TestIRGolden_RecordsMatchTheVM@65872360
+C lowering_132_main@65872360
 A run main.nomi
 E 1
 N 0
@@ -13009,7 +13009,7 @@ T   |
 T 5 |   10 / must NonZeroInt.try_from(n)
 T   |                        ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@65e01ddb
+C lowering_133_main@65e01ddb
 A run main.nomi
 E 1
 N 0
@@ -13074,7 +13074,7 @@ T 6 |     fn beats(a: self, b: self) -> Bool where self: Comparable and Equatabl
 T   |        ^^^^^
 T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T
-C TestIRGolden_RecordsMatchTheVM@66da4682
+C lowering_134_main_test@66da4682
 A test --all --timeout 0 main_test.nomi
 E 1
 N 3
@@ -13128,7 +13128,7 @@ T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@682aa01d
+C lowering_135_control_test@682aa01d
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -13147,7 +13147,7 @@ S
 T ok control_test.nomi :: aliased owners
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@68c3cbc8
+C lowering_136_distinct_impl_equality@68c3cbc8
 A run distinct_impl_equality.nomi
 E 0
 N 0
@@ -13217,7 +13217,7 @@ T distinct diff: True
 T duration eq: True
 T duration ne: True
 T
-C TestIRGolden_RecordsMatchTheVM@69ca3611
+C lowering_137_distinct_tuple_and_container@69ca3611
 A run distinct_tuple_and_container.nomi
 E 0
 N 0
@@ -13336,7 +13336,7 @@ T coord-nested=3/4
 T keyed=one-two
 T keyed-miss=?
 T
-C TestIRGolden_RecordsMatchTheVM@6b895dbf
+C lowering_138_control_test@6b895dbf
 A test --all --timeout 0 control_test.nomi
 E 1
 N 3
@@ -13390,7 +13390,7 @@ T       Date.new(y)
 T         = Date{day: 1, month: 1, year: 2026}
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@6c158d2c
+C lowering_139_io_inspect_surfaces@6c158d2c
 A run io_inspect_surfaces.nomi
 E 0
 N 0
@@ -13496,7 +13496,7 @@ T None
 T {a: 1, a0: 2}
 T ["a", "b"]
 T
-C TestIRGolden_RecordsMatchTheVM@6c1cf15f
+C lowering_140_check_shape_report@6c1cf15f
 A test --all --timeout 0 check_shape_report.nomi
 E 1
 N 2
@@ -13546,7 +13546,7 @@ T     assert Ok(_) = testing.check(find_name(2))
 T     actual: Err(AssertionFailure{actual: Some("None"), binding: None, details: [], expression: "find_name(2)", keyword: "check", line: 34, reason: "check failed", subtests: [], values: []})
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@6c53797e
+C lowering_141_assertable_subject@6c53797e
 A test --all --timeout 0 assertable_subject.nomi
 E 1
 N 8
@@ -13812,7 +13812,7 @@ T         196   │   refute equals(3, 3)
 T ok assertable_subject.nomi :: a bound Assertable subject carries its defining expression
 T test result: FAILED. 4 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@6d2e1cc7
+C lowering_142_main@6d2e1cc7
 A run main.nomi
 E 0
 N 0
@@ -13890,7 +13890,7 @@ T twice via alias and qualified agree: True
 T has = True
 T qualified label = Grace
 T
-C TestIRGolden_RecordsMatchTheVM@6dd652b5
+C lowering_143_i6_std_named_arg_order@6dd652b5
 A run i6_std_named_arg_order.nomi
 E 0
 N 0
@@ -13961,7 +13961,7 @@ T eval Y
 T eval X
 T named-first=23:59:0
 T
-C TestIRGolden_RecordsMatchTheVM@6dd81b80
+C lowering_144_report_test@6dd81b80
 A test --all --timeout 0 report_test.nomi
 E 1
 N 2
@@ -14117,7 +14117,7 @@ T         = Inactive("holiday")
 T ok report_test.nomi :: a passing type-qualified sibling call reports nothing extra
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@714431ea
+C lowering_145_main@714431ea
 A run main.nomi
 E 0
 N 0
@@ -14272,7 +14272,7 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C TestIRGolden_RecordsMatchTheVM@72aab555
+C lowering_146_main@72aab555
 A run main.nomi
 E 0
 N 0
@@ -14415,7 +14415,7 @@ T [1, 4, 7]
 T False
 T [2, 4]
 T
-C TestIRGolden_RecordsMatchTheVM@73051165
+C lowering_147_debug_embeds@73051165
 A test --all --timeout 0 debug_embeds.nomi
 E 1
 N 6
@@ -14688,7 +14688,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@74e0a235
+C lowering_148_main@74e0a235
 A run main.nomi
 E 1
 N 0
@@ -14713,7 +14713,7 @@ T 5 |   10 / n
 T   |        ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@7581bf14
+C lowering_149_named_args@7581bf14
 A run named_args.nomi
 E 0
 N 0
@@ -14779,7 +14779,7 @@ T L0
 T aa/bb
 T xy/z
 T
-C TestIRGolden_RecordsMatchTheVM@75b5ec59
+C lowering_150_main@75b5ec59
 A run main.nomi
 E 0
 N 0
@@ -14907,7 +14907,7 @@ T geo nan:     True
 T local same:  True
 T local diff:  False
 T
-C TestIRGolden_RecordsMatchTheVM@76ff0237
+C lowering_151_arg_slots@76ff0237
 A run arg_slots.nomi
 E 0
 N 0
@@ -14979,7 +14979,7 @@ T pick full = 56
 T transform = 115
 T labeled = t:7
 T
-C TestIRGolden_RecordsMatchTheVM@772bb6fc
+C lowering_152_decimal@772bb6fc
 A test --all --timeout 0 decimal.nomi
 E 1
 N 14
@@ -15259,7 +15259,7 @@ T       right
 T         = 2.25d
 T test result: FAILED. 13 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@79c1d1c3
+C lowering_153_control_test@79c1d1c3
 A test --all --timeout 0 control_test.nomi
 E 1
 N 4
@@ -15323,7 +15323,7 @@ T       skip(n, scale: s, double)
 T         = 31
 T test result: FAILED. 2 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@7a1c6223
+C lowering_154_untyped_list_calls@7a1c6223
 A run untyped_list_calls.nomi
 E 0
 N 0
@@ -15381,7 +15381,7 @@ T mixed-r      [1, 2, 3]
 T discharged   True True True []
 T equal-both   True
 T
-C TestIRGolden_RecordsMatchTheVM@7b2b1a09
+C lowering_155_app_override_outlives_scope@7b2b1a09
 A run app_override_outlives_scope.nomi
 E 0
 N 0
@@ -15559,7 +15559,7 @@ T a list of tasks out of scope = handler-override
 T joined inside scope = handler-override
 T after the scope = root
 T
-C TestIRGolden_RecordsMatchTheVM@7b479156
+C lowering_156_virtual_clock@7b479156
 A test --all --timeout 0 virtual_clock.nomi
 E 0
 N 6
@@ -15665,7 +15665,7 @@ T ok virtual_clock.nomi :: back on the system clock / a tiny real sleep still wo
 T ok virtual_clock.nomi :: no clause / the real clock is the default
 T test result: ok. 6 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@7b8e0ba9
+C lowering_157_iter_test@7b8e0ba9
 A check iter_test.nomi
 E 1
 N 0
@@ -15724,7 +15724,7 @@ T 17 |   assert Iter.all_match(xs, fn x -> x % 2 == 0)
 T    |                                       ^
 T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
-C TestIRGolden_RecordsMatchTheVM@7cc5429d
+C lowering_158_report_test@7cc5429d
 A test --all --timeout 0 report_test.nomi
 E 1
 N 2
@@ -15816,7 +15816,7 @@ T         = 6
 T ok report_test.nomi :: a passing cross-file call reports nothing extra
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@7f8d6284
+C lowering_159_func_operand_row@7f8d6284
 A test --all --timeout 0 func_operand_row.nomi
 E 1
 N 6
@@ -15988,7 +15988,7 @@ T       run(t)
 T         = 6
 T test result: FAILED. 0 passed, 6 failed
 T
-C TestIRGolden_RecordsMatchTheVM@7f8dfc03
+C lowering_160_assertion_format@7f8dfc03
 A test --all --timeout 0 assertion_format.nomi
 E 1
 N 7
@@ -16161,7 +16161,7 @@ T   line 126: check failed
 T     check 1 == 2
 T test result: FAILED. 5 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@7f9dc917
+C lowering_161_variant_name_collision@7f9dc917
 A run variant_name_collision.nomi
 E 0
 N 0
@@ -16247,7 +16247,7 @@ T gear-default 7
 T gear-label top
 T signal-explicit 5
 T
-C TestIRGolden_RecordsMatchTheVM@8014cc20
+C lowering_162_pattern_test@8014cc20
 A test --all --timeout 0 pattern_test.nomi
 E 1
 N 2
@@ -16280,7 +16280,7 @@ T     assert Some(Shape.Circle(r)) = pick(0)
 T     actual: Some(Dot)
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@80849b66
+C lowering_163_closures@80849b66
 A run closures.nomi
 E 0
 N 0
@@ -16341,7 +16341,7 @@ T inner y = 900
 T outer(1) = 11
 T adder(3)(4) = 7
 T
-C TestIRGolden_RecordsMatchTheVM@820e6fc8
+C lowering_164_tests_with_main@820e6fc8
 A test --all --timeout 0 tests_with_main.nomi
 E 0
 N 1
@@ -16363,7 +16363,7 @@ S
 T ok tests_with_main.nomi :: the tests are what runs
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@822cc0b9
+C lowering_165_group_test@822cc0b9
 A test --all --timeout 0 group_test.nomi
 E 0
 N 2
@@ -16422,7 +16422,7 @@ T ok group_test.nomi :: virtual clock / a short-circuit cancels its siblings
 T ok group_test.nomi :: virtual clock / time passes in the bubble
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@82c8613b
+C lowering_166_group_test@82c8613b
 A test --all --timeout 0 group_test.nomi
 E 1
 N 6
@@ -16502,7 +16502,7 @@ T         = 1s
 T ok group_test.nomi :: option equality / text that is no number answers None
 T test result: FAILED. 2 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@82cc242b
+C lowering_167_tuple_coerce_and_pattern@82cc242b
 A run tuple_coerce_and_pattern.nomi
 E 0
 N 0
@@ -16612,7 +16612,7 @@ T untyped: keeps 9 [1, 2, 3]
 T pattern: a4=True b2=True
 T pattern: nested 21
 T
-C TestIRGolden_RecordsMatchTheVM@82dc2d66
+C lowering_168_main@82dc2d66
 A run main.nomi
 E 1
 N 0
@@ -16644,7 +16644,7 @@ T 8 |  io.print(Iter.is_empty(xs))
 T   |                ^^^^^^^^
 T   = help: did you mean `Iter.empty?`?
 T
-C TestIRGolden_RecordsMatchTheVM@83600a62
+C lowering_169_type_alias@83600a62
 A run type_alias.nomi
 E 0
 N 0
@@ -16718,7 +16718,7 @@ T row=disk:3
 T some=7
 T none=9
 T
-C TestIRGolden_RecordsMatchTheVM@83c6ec7a
+C lowering_170_tests_attached@83c6ec7a
 A test --all --timeout 0 tests_attached.nomi
 E 1
 N 4
@@ -16778,7 +16778,7 @@ T       failing()
 T         = 2
 T test result: FAILED. 3 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@84814f9e
+C lowering_171_generic_bare@84814f9e
 A run generic_bare.nomi
 E 0
 N 0
@@ -16852,7 +16852,7 @@ T 13
 T turbofish
 T 14
 T
-C TestIRGolden_RecordsMatchTheVM@849c0c0f
+C lowering_172_tests_inspect_vs_display@849c0c0f
 A test --all --timeout 0 tests_inspect_vs_display.nomi
 E 1
 N 1
@@ -16885,7 +16885,7 @@ T       xs
 T         = ["a", "b"]
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@849db237
+C lowering_173_tests_group@849db237
 A test --all --timeout 0 tests_group.nomi
 E 0
 N 7
@@ -16965,7 +16965,7 @@ T ok tests_group.nomi :: unit / a setup may answer Unit
 T ok tests_group.nomi :: a file-scope case stands beside a group
 T test result: ok. 7 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@8544d6c7
+C lowering_174_context_value_test@8544d6c7
 A check context_value_test.nomi
 E 1
 N 0
@@ -17049,7 +17049,7 @@ T   |
 T 5 | type Flag
 T   | ^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@858770e5
+C lowering_175_main@858770e5
 A run main.nomi
 E 1
 N 0
@@ -17076,7 +17076,7 @@ T 9 |   Int.compare(a / (b - b), b)
 T   |                   ^
 T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.option_from(...)`
 T
-C TestIRGolden_RecordsMatchTheVM@85c79420
+C lowering_176_try_boundary@85c79420
 A run try_boundary.nomi
 E 0
 N 0
@@ -17261,7 +17261,7 @@ T ok 30
 T outer body ran
 T err negative -1
 T
-C TestIRGolden_RecordsMatchTheVM@85d11621
+C lowering_177_ordering@85d11621
 A test --all --timeout 0 ordering.nomi
 E 1
 N 6
@@ -17384,7 +17384,7 @@ T   line 104: assertion failed
 T     assert Priority{level: 9} < Priority{level: 1}
 T test result: FAILED. 5 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@85d5747b
+C lowering_178_stdlib_trap_lambda@85d5747b
 A run stdlib_trap_lambda.nomi
 E 1
 N 0
@@ -17413,7 +17413,7 @@ T before
 T --- stderr ---
 T line 12: `NonZeroInt.option_from(divisor)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@872d7c06
+C lowering_179_list_std_boundary@872d7c06
 A run list_std_boundary.nomi
 E 0
 N 0
@@ -17472,7 +17472,7 @@ T |a|
 T h.e.y
 T []
 T
-C TestIRGolden_RecordsMatchTheVM@8766009c
+C lowering_180_list_methods@8766009c
 A run list_methods.nomi
 E 0
 N 0
@@ -17588,7 +17588,7 @@ T tail      Some([2, 3])
 T tail-1    Some([])
 T tail-0    None
 T
-C TestIRGolden_RecordsMatchTheVM@87ae3cbc
+C lowering_181_control_test@87ae3cbc
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -17610,7 +17610,7 @@ S
 T ok control_test.nomi :: the module-qualified spelling
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@87d916c7
+C lowering_182_main@87d916c7
 A run main.nomi
 E 0
 N 0
@@ -17663,7 +17663,7 @@ T label = a..z
 T label bare = m..n
 T equal = True
 T
-C TestIRGolden_RecordsMatchTheVM@8a0ccd59
+C lowering_183_iter_test@8a0ccd59
 A test --all --timeout 0 iter_test.nomi
 E 1
 N 6
@@ -17730,7 +17730,7 @@ T         = 5
 T ok iter_test.nomi :: a folded count in a subject
 T test result: FAILED. 3 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@8a7e7054
+C lowering_184_iter_reduce_ctrl@8a7e7054
 A run iter_reduce_ctrl.nomi
 E 0
 N 0
@@ -17838,7 +17838,7 @@ T return advances the accumulator: 3
 T break before the element keeps the fold so far: 9
 T done
 T
-C TestIRGolden_RecordsMatchTheVM@8b2e7a59
+C lowering_185_pattern_test@8b2e7a59
 A test --all --timeout 0 pattern_test.nomi
 E 1
 N 11
@@ -17966,7 +17966,7 @@ T       3 < 4
 T ok pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C TestIRGolden_RecordsMatchTheVM@8bc78dda
+C lowering_186_graphemes@8bc78dda
 A run graphemes.nomi
 E 0
 N 0
@@ -18024,7 +18024,7 @@ T 0
 T
 T olléh
 T
-C TestIRGolden_RecordsMatchTheVM@8be72a1a
+C lowering_187_control_test@8be72a1a
 A test --all --timeout 0 control_test.nomi
 E 0
 N 6
@@ -18122,7 +18122,7 @@ T   each 2
 T ok control_test.nomi :: iterate stops
 T test result: ok. 6 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@8d81741f
+C lowering_188_tail_lambda_boundary@8d81741f
 A run tail_lambda_boundary.nomi
 E 0
 N 0
@@ -18161,7 +18161,7 @@ S
 T 2
 T 2
 T
-C TestIRGolden_RecordsMatchTheVM@8e6f6775
+C lowering_189_main@8e6f6775
 A run main.nomi
 E 1
 N 0
@@ -18183,7 +18183,7 @@ T 0
 T --- stderr ---
 T line 5: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@8eff26b6
+C lowering_190_deadline_blocking_wait@8eff26b6
 A run deadline_blocking_wait.nomi
 E 0
 N 0
@@ -18290,7 +18290,7 @@ T met: completed 2
 T nested: timed out
 T after: completed 2
 T
-C TestIRGolden_RecordsMatchTheVM@90300c28
+C lowering_191_group_test@90300c28
 A test --all --timeout 0 group_test.nomi
 E 0
 N 2
@@ -18337,7 +18337,7 @@ T ok group_test.nomi :: given / reads the argument
 T   boot [given] {A => b}
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@90f8c966
+C lowering_192_main@90f8c966
 A run main.nomi
 E 0
 N 0
@@ -18409,7 +18409,7 @@ T v8 (fast)
 T v8 (slow)
 T v8
 T
-C TestIRGolden_RecordsMatchTheVM@911cc8a3
+C lowering_193_control_test@911cc8a3
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -18513,7 +18513,7 @@ T    |    ^^^^^^^^^^
 T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@915c3a61
+C lowering_194_once_bindings@915c3a61
 A run once_bindings.nomi
 E 0
 N 0
@@ -18573,7 +18573,7 @@ T base 5
 T port 8080 label svc
 T shadowed 1 port still 8080
 T
-C TestIRGolden_RecordsMatchTheVM@92ae127b
+C lowering_195_main@92ae127b
 A run main.nomi
 E 1
 N 0
@@ -18593,7 +18593,7 @@ T 3 |  io.print(Divide.divide(1, 1 - 1))
 T   |                            ^
 T   = help: `Divide.divide` divides by a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@92faaab1
+C lowering_196_generic_struct@92faaab1
 A test --all --timeout 0 generic_struct.nomi
 E 1
 N 7
@@ -18764,7 +18764,7 @@ T       Twin{item: 1}
 T         = Twin{item: 1}
 T test result: FAILED. 2 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@93e788c3
+C lowering_197_control_test@93e788c3
 A test --all --timeout 0 control_test.nomi
 E 1
 N 3
@@ -18824,7 +18824,7 @@ T       same(n)
 T         = 4
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@94d683c4
+C lowering_198_compiler_run@94d683c4
 A run compiler_run.nomi
 E 0
 N 0
@@ -18957,7 +18957,7 @@ T nested = [got deep
 T
 T ]
 T
-C TestIRGolden_RecordsMatchTheVM@958961a3
+C lowering_199_enum_field_read@958961a3
 A test --all --timeout 0 enum_field_read.nomi
 E 0
 N 5
@@ -19055,7 +19055,7 @@ T ok enum_field_read.nomi :: the subject is evaluated once, however impure it is
 T   picked
 T test result: ok. 5 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@96375752
+C lowering_200_tests_call_boundary@96375752
 A test --all --timeout 0 tests_call_boundary.nomi
 E 1
 N 1
@@ -19086,7 +19086,7 @@ T       4
 T         = 4
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@963ee75e
+C lowering_201_std_option_boundary@963ee75e
 A run std_option_boundary.nomi
 E 0
 N 0
@@ -19169,7 +19169,7 @@ T zero
 T positive 3
 T not positive
 T
-C TestIRGolden_RecordsMatchTheVM@9650d395
+C lowering_202_main@9650d395
 A run main.nomi
 E 0
 N 0
@@ -19211,7 +19211,7 @@ S
 S
 T 7
 T
-C TestIRGolden_RecordsMatchTheVM@96e5ea29
+C lowering_203_std_host_type_boundary@96e5ea29
 A run std_host_type_boundary.nomi
 E 0
 N 0
@@ -19340,7 +19340,7 @@ T b255 255
 T bneg out of range
 T b256 out of range
 T
-C TestIRGolden_RecordsMatchTheVM@991a2b2b
+C lowering_204_main@991a2b2b
 A run main.nomi
 E 0
 N 0
@@ -19606,7 +19606,7 @@ T wire|extra
 T q3:again
 T wx
 T
-C TestIRGolden_RecordsMatchTheVM@99803bfe
+C lowering_205_control_test@99803bfe
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -19628,7 +19628,7 @@ T       with_default(None, 2)
 T         = 2
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@99f021d8
+C lowering_206_variant_alias@99f021d8
 A run variant_alias.nomi
 E 0
 N 0
@@ -19756,7 +19756,7 @@ T str:deep
 T lt
 T eq
 T
-C TestIRGolden_RecordsMatchTheVM@9a47e495
+C lowering_207_iter_to_map@9a47e495
 A run iter_to_map.nomi
 E 0
 N 0
@@ -19856,7 +19856,7 @@ T get     True
 T miss    False
 T empty   True
 T
-C TestIRGolden_RecordsMatchTheVM@9cc87fdd
+C lowering_208_tagger@9cc87fdd
 A run tagger.nomi
 E 0
 N 0
@@ -19989,7 +19989,7 @@ T [e=10]
 T shelf:11
 T shelf=12
 T
-C TestIRGolden_RecordsMatchTheVM@9e625968
+C lowering_209_map_patterns@9e625968
 A run map_patterns.nomi
 E 0
 N 0
@@ -20243,7 +20243,7 @@ T distinct call = b=2
 T distinct bare = bare a=1
 T distinct bare miss = bare miss
 T
-C TestIRGolden_RecordsMatchTheVM@9efadba5
+C lowering_210_stdlib_trap_deep@9efadba5
 A run stdlib_trap_deep.nomi
 E 1
 N 0
@@ -20269,7 +20269,7 @@ T before
 T --- stderr ---
 T line 11: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T
-C TestIRGolden_RecordsMatchTheVM@9f430507
+C lowering_211_impl_derive@9f430507
 A run impl_derive.nomi
 E 0
 N 0
@@ -20327,7 +20327,7 @@ T a is (1, 2)
 T (9, 2)
 T (9, 2)
 T
-C TestIRGolden_RecordsMatchTheVM@a03399fe
+C lowering_212_arithmetic@a03399fe
 A run arithmetic.nomi
 E 0
 N 0
@@ -20381,7 +20381,7 @@ T not = False
 T branch taken
 T joined: 6 7 small
 T
-C TestIRGolden_RecordsMatchTheVM@a2c81691
+C lowering_213_app_fields@a2c81691
 A test --all --timeout 0 app_fields.nomi
 E 0
 N 8
@@ -20523,7 +20523,7 @@ T ok app_fields.nomi :: app fields / a later case does not see an earlier case's
 T ok app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@a321a548
+C lowering_214_struct_update@a321a548
 A run struct_update.nomi
 E 0
 N 0
@@ -20643,7 +20643,7 @@ T after Alice/30/Boston/02101
 T deep two/Alice/30/Boston/99999
 T both Cara/41/Boston/02101
 T
-C TestIRGolden_RecordsMatchTheVM@a360189c
+C lowering_215_anon_struct@a360189c
 A test --all --timeout 0 anon_struct.nomi
 E 1
 N 1
@@ -20735,7 +20735,7 @@ T       {a: 1, a0: 2}
 T         = {a: 1, a0: 2}
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@a384fcc3
+C lowering_216_seed_function_value@a384fcc3
 A run seed_function_value.nomi
 E 0
 N 0
@@ -20783,7 +20783,7 @@ T 7
 T 1,a
 T 9
 T
-C TestIRGolden_RecordsMatchTheVM@a4f6d21d
+C lowering_217_pipe_stage_keyword_report@a4f6d21d
 A test --all --timeout 0 pipe_stage_keyword_report.nomi
 E 1
 N 5
@@ -20956,7 +20956,7 @@ T       end)
 T         = 3
 T test result: FAILED. 0 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@a62fa222
+C lowering_218_stdstruct_defaults@a62fa222
 A run stdstruct_defaults.nomi
 E 0
 N 0
@@ -21104,7 +21104,7 @@ T explicit.reason = explicit
 T explicit.actual = Some(41)
 T explicit.details = []
 T
-C TestIRGolden_RecordsMatchTheVM@a6b208b4
+C lowering_219_enum_tuple@a6b208b4
 A run enum_tuple.nomi
 E 0
 N 0
@@ -21292,7 +21292,7 @@ T False
 T False
 T Pos(10, 20)
 T
-C TestIRGolden_RecordsMatchTheVM@a84061c3
+C lowering_220_prelude_option@a84061c3
 A run prelude_option.nomi
 E 0
 N 0
@@ -21439,7 +21439,7 @@ T 0.5
 T NaN
 T [1, 2, 3]
 T
-C TestIRGolden_RecordsMatchTheVM@a8c6cc73
+C lowering_221_std_enum_modes@a8c6cc73
 A test --all --timeout 0 std_enum_modes.nomi
 E 1
 N 5
@@ -21538,7 +21538,7 @@ T       chosen()
 T         = HalfEven
 T test result: FAILED. 4 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@a8da11f7
+C lowering_222_calendar_datetime@a8da11f7
 A run calendar_datetime.nomi
 E 0
 N 0
@@ -21684,7 +21684,7 @@ T inspect = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T earlier_ne = True
 T tokyo_ne = False
 T
-C TestIRGolden_RecordsMatchTheVM@abda866b
+C lowering_223_defer_scope@abda866b
 A run defer_scope.nomi
 E 0
 N 0
@@ -21741,7 +21741,7 @@ T captured-body first-shadowed
 T cleanup first
 T done
 T
-C TestIRGolden_RecordsMatchTheVM@ac5c4ab7
+C lowering_224_iter_test@ac5c4ab7
 A test --all --timeout 0 iter_test.nomi
 E 1
 N 1
@@ -21801,7 +21801,7 @@ T    |                                ^
 T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@adee1a94
+C lowering_225_lambda_destructure@adee1a94
 A run lambda_destructure.nomi
 E 0
 N 0
@@ -21878,7 +21878,7 @@ T plus = 42
 T twice = 42
 T offset = 105
 T
-C TestIRGolden_RecordsMatchTheVM@ae90dc4a
+C lowering_226_untyped_equality@ae90dc4a
 A run untyped_equality.nomi
 E 0
 N 0
@@ -21991,7 +21991,7 @@ T map-empty-eq True True
 T map-full-eq  False False
 T map-ne       True False
 T
-C TestIRGolden_RecordsMatchTheVM@b027c698
+C lowering_227_opaque_duration@b027c698
 A run opaque_duration.nomi
 E 0
 N 0
@@ -22032,7 +22032,7 @@ T zero = 0s
 T interp = 2µs
 T slept
 T
-C TestIRGolden_RecordsMatchTheVM@b12d923b
+C lowering_228_iter_untyped_containers@b12d923b
 A run iter_untyped_containers.nomi
 E 0
 N 0
@@ -22138,7 +22138,7 @@ T a
 T b
 T 2
 T
-C TestIRGolden_RecordsMatchTheVM@b1869184
+C lowering_229_dbg_surfaces@b1869184
 A test --all --timeout 0 dbg_surfaces.nomi
 E 1
 N 9
@@ -22315,7 +22315,7 @@ T       r
 T         = Rev{alpha: 4, zeta: 3}
 T test result: FAILED. 5 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@b1914b53
+C lowering_230_case_order@b1914b53
 A run case_order.nomi
 E 0
 N 0
@@ -22399,7 +22399,7 @@ T low
 T not low
 T not low
 T
-C TestIRGolden_RecordsMatchTheVM@b41614cb
+C lowering_231_typed_attach@b41614cb
 A run typed_attach.nomi
 E 0
 N 0
@@ -22694,7 +22694,7 @@ T wrong_tag = fell through
 T wrong_arity = fell through
 T wrong_items = fell through
 T
-C TestIRGolden_RecordsMatchTheVM@b42d07fb
+C lowering_232_concurrent_try@b42d07fb
 A test --all --timeout 0 concurrent_try.nomi
 E 0
 N 4
@@ -22824,7 +22824,7 @@ T ok concurrent_try.nomi :: a concurrent block with no `?` produces its tail
 T   in block
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@b6dc3f96
+C lowering_233_main@b6dc3f96
 A run main.nomi
 E 0
 N 0
@@ -23083,7 +23083,7 @@ T tag x
 T eq True
 T ne False
 T
-C TestIRGolden_RecordsMatchTheVM@b74ee1f2
+C lowering_234_std_transitive@b74ee1f2
 A run std_transitive.nomi
 E 0
 N 0
@@ -23124,7 +23124,7 @@ T forward = 105
 T backward = 95
 T zero = 100
 T
-C TestIRGolden_RecordsMatchTheVM@b7ad2f9e
+C lowering_235_main@b7ad2f9e
 A run main.nomi
 E 1
 N 0
@@ -23150,7 +23150,7 @@ T short list
 T --- stderr ---
 T line 6: unreachable: callers pass two or more
 T
-C TestIRGolden_RecordsMatchTheVM@b7dcd6c4
+C lowering_236_case_nested@b7dcd6c4
 A run case_nested.nomi
 E 0
 N 0
@@ -23208,7 +23208,7 @@ T v3/t7
 T empty
 T 10
 T
-C TestIRGolden_RecordsMatchTheVM@b8a86596
+C lowering_237_main@b8a86596
 A run main.nomi
 E 1
 N 0
@@ -23230,7 +23230,7 @@ T 0
 T --- stderr ---
 T line 5: `NonZeroInt.option_from(n)` found nothing
 T
-C TestIRGolden_RecordsMatchTheVM@b9dbe14c
+C lowering_238_control_test@b9dbe14c
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -23267,7 +23267,7 @@ T         = 1000
 T ok control_test.nomi :: the module-level name outside the block
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ba799f69
+C lowering_239_main@ba799f69
 A run main.nomi
 E 0
 N 0
@@ -23428,7 +23428,7 @@ T nan    = True
 T c == d = False
 T tuple  = 1.5
 T
-C TestIRGolden_RecordsMatchTheVM@bac48ad1
+C lowering_240_control_test@bac48ad1
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -23451,7 +23451,7 @@ S
 T ok control_test.nomi :: a literal argument
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@bacc3b76
+C lowering_241_main@bacc3b76
 A run main.nomi
 E 0
 N 0
@@ -23592,7 +23592,7 @@ T err
 T away eq True
 T away ne False
 T
-C TestIRGolden_RecordsMatchTheVM@bba29660
+C lowering_242_dict_no_self_position@bba29660
 A run dict_no_self_position.nomi
 E 0
 N 0
@@ -23665,7 +23665,7 @@ T feet 100
 T scaled meters 0
 T scaled feet 100
 T
-C TestIRGolden_RecordsMatchTheVM@bbd1d776
+C lowering_243_hello@bbd1d776
 A run hello.nomi
 E 0
 N 0
@@ -23680,7 +23680,7 @@ S
 S
 T Hello, world!
 T
-C TestIRGolden_RecordsMatchTheVM@bdd019c1
+C lowering_244_main@bdd019c1
 A run main.nomi
 E 0
 N 0
@@ -23726,7 +23726,7 @@ S
 S
 T 10
 T
-C TestIRGolden_RecordsMatchTheVM@bf2711f4
+C lowering_245_control_test@bf2711f4
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -23762,7 +23762,7 @@ S
 T ok control_test.nomi :: present, absent and mistyped optional fields
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@bf80c8ef
+C lowering_246_named_equality@bf80c8ef
 A run named_equality.nomi
 E 0
 N 0
@@ -23870,7 +23870,7 @@ T id same:       True
 T id diff:       False
 T marker:        True
 T
-C TestIRGolden_RecordsMatchTheVM@c01285b9
+C lowering_247_control_test@c01285b9
 A test --all --timeout 0 control_test.nomi
 E 0
 N 1
@@ -23917,7 +23917,7 @@ T   extra
 T   extra
 T test result: ok. 1 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@c02a4f46
+C lowering_248_interface_defaults@c02a4f46
 A test --all --timeout 0 interface_defaults.nomi
 E 0
 N 4
@@ -24078,7 +24078,7 @@ T   default ran
 T   default ran
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@c0b52927
+C lowering_249_main_test@c0b52927
 A test --all --timeout 0 main_test.nomi
 E 0
 N 4
@@ -24148,7 +24148,7 @@ T ok main_test.nomi :: an imported fn
 T ok main_test.nomi :: an owner-qualified impl fn
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@c2c24239
+C lowering_250_single_variant_binding@c2c24239
 A run single_variant_binding.nomi
 E 0
 N 0
@@ -24204,7 +24204,7 @@ T held
 T Circle{r: 2}
 T ada
 T
-C TestIRGolden_RecordsMatchTheVM@c3beaeba
+C lowering_251_iter_terminals@c3beaeba
 A run iter_terminals.nomi
 E 0
 N 0
@@ -24450,7 +24450,7 @@ T [1, 2, 3]
 T [3, 1]
 T [3, 1]
 T
-C TestIRGolden_RecordsMatchTheVM@c4cbe555
+C lowering_252_untyped_list_report@c4cbe555
 A test --all --timeout 0 untyped_list_report.nomi
 E 1
 N 5
@@ -24539,7 +24539,7 @@ T       Ordering.Equal
 T         = Equal
 T test result: FAILED. 1 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@c500af19
+C lowering_253_opaque_instant@c500af19
 A run opaque_instant.nomi
 E 0
 N 0
@@ -24581,7 +24581,7 @@ T reflexive = False
 T now after epoch = True
 T now after 2020 = True
 T
-C TestIRGolden_RecordsMatchTheVM@c62e1806
+C lowering_254_once_cycle@c62e1806
 A run once_cycle.nomi
 E 1
 N 0
@@ -24622,7 +24622,7 @@ T start
 T --- stderr ---
 T line 17: cyclic 'once' binding: 'seed' depends on itself
 T
-C TestIRGolden_RecordsMatchTheVM@c6c16056
+C lowering_255_dot_variant@c6c16056
 A run dot_variant.nomi
 E 0
 N 0
@@ -24714,7 +24714,7 @@ T gear-drive-7
 T exact-42
 T missing
 T
-C TestIRGolden_RecordsMatchTheVM@c6fa8c09
+C lowering_256_main@c6fa8c09
 A run main.nomi
 E 1
 N 0
@@ -24734,7 +24734,7 @@ T 3 |  io.print(Int.divide(1, 1 - 1))
 T   |                         ^
 T   = help: `Int.divide` divides by a NonZeroInt
 T
-C TestIRGolden_RecordsMatchTheVM@c7c816b5
+C lowering_257_list_compare@c7c816b5
 A run list_compare.nomi
 E 0
 N 0
@@ -24857,7 +24857,7 @@ T Less
 T T
 T T
 T
-C TestIRGolden_RecordsMatchTheVM@c8bccafa
+C lowering_258_assert_shape@c8bccafa
 A test --all --timeout 0 assert_shape.nomi
 E 1
 N 8
@@ -24974,7 +24974,7 @@ T       find(2)
 T     actual: None
 T test result: FAILED. 3 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ca016333
+C lowering_259_main_test@ca016333
 A test --all --timeout 0 main_test.nomi
 E 0
 N 2
@@ -25013,7 +25013,7 @@ T ok main_test.nomi :: a list into another file's Iter parameter
 T ok main_test.nomi :: a list into another file's generic Iter parameter
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ca6bc491
+C lowering_260_control_test@ca6bc491
 A test --all --timeout 0 control_test.nomi
 E 0
 N 2
@@ -25048,7 +25048,7 @@ T ok control_test.nomi :: map skips through parentheses
 T ok control_test.nomi :: reduce stops through parentheses
 T test result: ok. 2 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@caf01ff0
+C lowering_261_list_equal_agreement@caf01ff0
 A run list_equal_agreement.nomi
 E 0
 N 0
@@ -25141,7 +25141,7 @@ S
 S
 T all rows agree
 T
-C TestIRGolden_RecordsMatchTheVM@cc7efcd0
+C lowering_262_tests_short_circuit@cc7efcd0
 A test --all --timeout 0 tests_short_circuit.nomi
 E 1
 N 2
@@ -25174,7 +25174,7 @@ T       3 < 2
 T         = False
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ccb9e795
+C lowering_263_map_user_hashable@ccb9e795
 A run map_user_hashable.nomi
 E 0
 N 0
@@ -25241,7 +25241,7 @@ T get Id(1) = Some(two)
 T get Id(2) = Some(two)
 T get Id(3) = Some(two)
 T
-C TestIRGolden_RecordsMatchTheVM@cd2ceab3
+C lowering_264_std_iface_display@cd2ceab3
 A run std_iface_display.nomi
 E 0
 N 0
@@ -25408,7 +25408,7 @@ T two=count(99)
 T 2
 T tag(direct)/42/equal
 T
-C TestIRGolden_RecordsMatchTheVM@cd719620
+C lowering_265_impl_field_existential@cd719620
 A run impl_field_existential.nomi
 E 0
 N 0
@@ -25517,7 +25517,7 @@ T Whiskers says meow
 T Rex says woof
 T n=42
 T
-C TestIRGolden_RecordsMatchTheVM@ce15c5ad
+C lowering_266_testing_check@ce15c5ad
 A test --all --timeout 0 testing_check.nomi
 E 0
 N 8
@@ -25662,7 +25662,7 @@ T ok testing_check.nomi :: a check's operands stay in its own failure
 T ok testing_check.nomi :: a check result is an ordinary value
 T test result: ok. 8 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ce22e0a4
+C lowering_267_tests_group_failure@ce22e0a4
 A test --all --timeout 0 tests_group_failure.nomi
 E 1
 N 5
@@ -25746,7 +25746,7 @@ T       want
 T         = 8
 T test result: FAILED. 1 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@cf052553
+C lowering_268_dict_bounded_param@cf052553
 A run dict_bounded_param.nomi
 E 0
 N 0
@@ -25811,7 +25811,7 @@ T meow from mia
 T woof from rex / woof from rex
 T meow from mia / meow from mia
 T
-C TestIRGolden_RecordsMatchTheVM@cf9b7297
+C lowering_269_control_test@cf9b7297
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -25845,7 +25845,7 @@ T 5 | impl Sq
 T   | ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@d02f3312
+C lowering_270_erased_operand@d02f3312
 A test --all --timeout 0 erased_operand.nomi
 E 1
 N 3
@@ -25958,7 +25958,7 @@ T       announce(c)
 T         = "meow x1"
 T test result: FAILED. 1 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@d212ebc2
+C lowering_271_ranges@d212ebc2
 A run ranges.nomi
 E 0
 N 0
@@ -26397,7 +26397,7 @@ T 1-4-9-16-25-.
 T True
 T True
 T
-C TestIRGolden_RecordsMatchTheVM@d220e06f
+C lowering_272_main@d220e06f
 A run main.nomi
 E 1
 N 0
@@ -26434,7 +26434,7 @@ T start
 T --- stderr ---
 T line 9: cyclic 'once' binding: 'seed' depends on itself
 T
-C TestIRGolden_RecordsMatchTheVM@d27c5155
+C lowering_273_main@d27c5155
 A run main.nomi
 E 0
 N 0
@@ -26496,7 +26496,7 @@ T clean = False
 T clean-first = none
 T own = mine
 T
-C TestIRGolden_RecordsMatchTheVM@d51986ee
+C lowering_274_stdlib_trap_shift@d51986ee
 A run stdlib_trap_shift.nomi
 E 1
 N 0
@@ -26518,7 +26518,7 @@ T before
 T --- stderr ---
 T line 9: shift count 100000000000 is too large: the result would have more than 17179869184 bits
 T
-C TestIRGolden_RecordsMatchTheVM@d6067871
+C lowering_275_assertable_subject_report@d6067871
 A test --all --timeout 0 assertable_subject_report.nomi
 E 1
 N 4
@@ -26644,7 +26644,7 @@ T         = 6
 T     actual: 5
 T test result: FAILED. 1 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@d6a7547f
+C lowering_276_entry@d6a7547f
 A run entry.nomi
 E 0
 N 0
@@ -26720,7 +26720,7 @@ T 5/1
 T lib
 T entry
 T
-C TestIRGolden_RecordsMatchTheVM@d6a7c43d
+C lowering_277_std_dynamic_boundary@d6a7c43d
 A run std_dynamic_boundary.nomi
 E 0
 N 0
@@ -27067,7 +27067,7 @@ T has present: True
 T has absent: False
 T has on Int: False
 T
-C TestIRGolden_RecordsMatchTheVM@d6c766cb
+C lowering_278_main@d6c766cb
 A run main.nomi
 E 1
 N 0
@@ -27091,7 +27091,7 @@ T   |
 T 5 |   10 / must NonZeroInt.try_from(n)
 T   |                        ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@d7614c50
+C lowering_279_enums@d7614c50
 A run enums.nomi
 E 0
 N 0
@@ -27208,7 +27208,7 @@ T evalf 0.5
 T eval 9
 T done
 T
-C TestIRGolden_RecordsMatchTheVM@d8434f83
+C lowering_280_tests_refute@d8434f83
 A test --all --timeout 0 tests_refute.nomi
 E 1
 N 2
@@ -27231,7 +27231,7 @@ T   line 8: refute failed
 T     refute 2 > 1
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@d88a6d5c
+C lowering_281_decimal_keys@d88a6d5c
 A run decimal_keys.nomi
 E 0
 N 0
@@ -27399,7 +27399,7 @@ T set has absent = False
 T returned = {0.99 => 1, 19.99 => 2}
 T total = 2
 T
-C TestIRGolden_RecordsMatchTheVM@d977ab66
+C lowering_282_calendar_offset_datetime@d977ab66
 A run calendar_offset_datetime.nomi
 E 0
 N 0
@@ -27732,7 +27732,7 @@ T between_same = 0s
 T between_hours = 3h
 T inspect = 2026-05-04T14:30:00-05:00
 T
-C TestIRGolden_RecordsMatchTheVM@d9adf27a
+C lowering_283_main@d9adf27a
 A run main.nomi
 E 0
 N 0
@@ -27820,7 +27820,7 @@ T static/c
 T dynamic/7
 T |static/a|dynamic/b|static/z
 T
-C TestIRGolden_RecordsMatchTheVM@dc46dea4
+C lowering_284_fragment@dc46dea4
 A run fragment.nomi
 E 0
 N 0
@@ -27935,7 +27935,7 @@ T dynamic/some/9
 T dynamic/none
 T <p>[hi]</p>
 T
-C TestIRGolden_RecordsMatchTheVM@dc5f8a23
+C lowering_285_fn_destructure_variant@dc5f8a23
 A run fn_destructure_variant.nomi
 E 0
 N 0
@@ -28078,7 +28078,7 @@ T scaled = 35
 T coerced = 409
 T sums = [205, 304]
 T
-C TestIRGolden_RecordsMatchTheVM@dc8fe707
+C lowering_286_control_test@dc8fe707
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
@@ -28114,7 +28114,7 @@ T 5 | impl Duration
 T   | ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@dd2b1156
+C lowering_287_std_iface_shadow@dd2b1156
 A run std_iface_shadow.nomi
 E 0
 N 0
@@ -28184,7 +28184,7 @@ S
 T mine(1)
 T mine(2)
 T
-C TestIRGolden_RecordsMatchTheVM@de04e70b
+C lowering_288_try_attached@de04e70b
 A test --all --timeout 0 try_attached.nomi
 E 1
 N 3
@@ -28248,7 +28248,7 @@ T       Err("negative")
 T ok try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
 T test result: FAILED. 2 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@de17e708
+C lowering_289_multiself_concrete@de17e708
 A run multiself_concrete.nomi
 E 0
 N 0
@@ -28334,7 +28334,7 @@ T 13
 T 10
 T 130
 T
-C TestIRGolden_RecordsMatchTheVM@df643617
+C lowering_290_prelude_unsolved@df643617
 A run prelude_unsolved.nomi
 E 0
 N 0
@@ -28496,7 +28496,7 @@ T nested_err = deep
 T annotated = 11
 T annotated_err = no
 T
-C TestIRGolden_RecordsMatchTheVM@e12db536
+C lowering_291_tests_lambda_boundary@e12db536
 A test --all --timeout 0 tests_lambda_boundary.nomi
 E 1
 N 5
@@ -28595,7 +28595,7 @@ T       w
 T         = 5
 T test result: FAILED. 0 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@e1ebeb81
+C lowering_292_branch_untyped_literal@e1ebeb81
 A run branch_untyped_literal.nomi
 E 0
 N 0
@@ -28832,7 +28832,7 @@ T first_empty_set = Set[] Set[4]
 T describe = [99c] 0
 T bag = [] [8] b
 T
-C TestIRGolden_RecordsMatchTheVM@e4a96e58
+C lowering_293_debug_containers@e4a96e58
 A run debug_containers.nomi
 E 0
 N 0
@@ -28966,7 +28966,7 @@ T Some(Pt{zz: 1, a: 2})
 T [Some(1), None]
 T Some([1, 2])
 T
-C TestIRGolden_RecordsMatchTheVM@e51c7e77
+C lowering_294_namespaced_types@e51c7e77
 A run namespaced_types.nomi
 E 0
 N 0
@@ -29101,7 +29101,7 @@ T chained = 30
 T total = 19
 T widened = 0
 T
-C TestIRGolden_RecordsMatchTheVM@e5a3ce5d
+C lowering_295_generic_receiver_debug@e5a3ce5d
 A run generic_receiver_debug.nomi
 E 0
 N 0
@@ -29300,7 +29300,7 @@ T 42
 T Vector[Pt{zz: 1, a: 2}]
 T Vector[Pt{zz: 1, a: 2}]
 T
-C TestIRGolden_RecordsMatchTheVM@e7c3c4de
+C lowering_296_stdlib_scalars@e7c3c4de
 A run stdlib_scalars.nomi
 E 0
 N 0
@@ -29403,7 +29403,7 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C TestIRGolden_RecordsMatchTheVM@e8b82b9a
+C lowering_297_calendar_naive_new@e8b82b9a
 A run calendar_naive_new.nomi
 E 0
 N 0
@@ -29538,7 +29538,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C TestIRGolden_RecordsMatchTheVM@e9297476
+C lowering_298_control_test@e9297476
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -29567,7 +29567,7 @@ T       String.join_list(["a", "b"], Locale"en", width: w)
 T         = "a & b"
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ea169f61
+C lowering_299_control_test@ea169f61
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -29594,7 +29594,7 @@ T       String.pad_start("7", width: w)
 T         = "  7"
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@ead78ee1
+C lowering_300_main@ead78ee1
 A run main.nomi
 E 1
 N 0
@@ -29620,7 +29620,7 @@ T   |
 T 8 |   1 / must NonZeroInt.try_from(n)
 T   |                       ^^^^^^^^
 T
-C TestIRGolden_RecordsMatchTheVM@eae1b414
+C lowering_301_binding_else@eae1b414
 A run binding_else.nomi
 E 0
 N 0
@@ -29883,7 +29883,7 @@ T (200, 100)
 T (200, 100)
 T 6
 T
-C TestIRGolden_RecordsMatchTheVM@ecf4b59a
+C lowering_302_typed_literal@ecf4b59a
 A run typed_literal.nomi
 E 0
 N 0
@@ -30005,7 +30005,7 @@ T slot b
 T slot c
 T 'a'|'b'|'c'
 T
-C TestIRGolden_RecordsMatchTheVM@ee1e9f4a
+C lowering_303_tests_case_subject@ee1e9f4a
 A test --all --timeout 0 tests_case_subject.nomi
 E 1
 N 3
@@ -30080,7 +30080,7 @@ T       classify(4)
 T         = 20
 T test result: FAILED. 0 passed, 3 failed
 T
-C TestIRGolden_RecordsMatchTheVM@efe54cfb
+C lowering_304_leftovers_test@efe54cfb
 A test --all --timeout 0 leftovers_test.nomi
 E 1
 N 6
@@ -30180,7 +30180,7 @@ T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f022a7a4
+C lowering_305_main@f022a7a4
 A run main.nomi
 E 0
 N 0
@@ -30228,7 +30228,7 @@ T [3]
 T []
 T ["w", "x", "y", "z"]
 T
-C TestIRGolden_RecordsMatchTheVM@f0545d4b
+C lowering_306_calendar_fold@f0545d4b
 A run calendar_fold.nomi
 E 0
 N 0
@@ -30381,7 +30381,7 @@ T tokyo = 2026-11-01T15:30:00+09:00[Asia/Tokyo]
 T tokyo_equals_later = True
 T tokyo_equals_earlier = False
 T
-C TestIRGolden_RecordsMatchTheVM@f08f7025
+C lowering_307_iter_sources@f08f7025
 A run iter_sources.nomi
 E 0
 N 0
@@ -30661,7 +30661,7 @@ T [[(0, 2), (1, 3)], [(2, 4), (3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C TestIRGolden_RecordsMatchTheVM@f0f41333
+C lowering_308_float_semantics@f0f41333
 A run float_semantics.nomi
 E 0
 N 0
@@ -30740,7 +30740,7 @@ T 1.0 / 0.0: +Inf
 T -1.0 / 0.0: -Inf
 T literal nan == itself: True
 T
-C TestIRGolden_RecordsMatchTheVM@f263cbe4
+C lowering_309_dict_two_bounds@f263cbe4
 A run dict_two_bounds.nomi
 E 0
 N 0
@@ -30869,7 +30869,7 @@ T hi g - g-h / hi g - g-h
 T 7m | hi meters
 T i-j | hi i
 T
-C TestIRGolden_RecordsMatchTheVM@f36346ff
+C lowering_310_main@f36346ff
 A run main.nomi
 E 0
 N 0
@@ -30955,7 +30955,7 @@ T dbg line 51: hi != 7 = False
 T dbg line 53: sh == Point{x: two(), y: 2} = True
 T dbg line 55: d == 4 = True
 T
-C TestIRGolden_RecordsMatchTheVM@f429bf50
+C lowering_311_control_test@f429bf50
 A test --all --timeout 0 control_test.nomi
 E 1
 N 2
@@ -30982,7 +30982,7 @@ T       Iter.sort_by(["bb", "a"], key: String.length)
 T         = ["a", "bb"]
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f4956f5d
+C lowering_312_tests_pass@f4956f5d
 A test --all --timeout 0 tests_pass.nomi
 E 0
 N 4
@@ -31028,7 +31028,7 @@ T ok tests_pass.nomi :: bindings and text
 T ok tests_pass.nomi :: logical operators
 T test result: ok. 4 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f596cc1b
+C lowering_313_lambda_inferred@f596cc1b
 A run lambda_inferred.nomi
 E 0
 N 0
@@ -31211,7 +31211,7 @@ T pair = 7-seven
 T hof = 11
 T nested = 102
 T
-C TestIRGolden_RecordsMatchTheVM@f6847004
+C lowering_314_main@f6847004
 A run app/main.nomi
 E 0
 N 0
@@ -31390,7 +31390,7 @@ T very high 9
 T high 2
 T custom odd
 T
-C TestIRGolden_RecordsMatchTheVM@f689fc0e
+C lowering_315_main@f689fc0e
 A run main.nomi
 E 0
 N 0
@@ -31463,7 +31463,7 @@ T op self True
 T loose True
 T tag 1
 T
-C TestIRGolden_RecordsMatchTheVM@f69faed2
+C lowering_316_io_files@f69faed2
 A test --all --timeout 0 io_files.nomi
 E 0
 N 7
@@ -31559,7 +31559,7 @@ T ok io_files.nomi :: a write whose parent is not a directory reports NotADirect
 T ok io_files.nomi :: io.Error values compare by variant and payload
 T test result: ok. 7 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f77114dc
+C lowering_317_check_shape@f77114dc
 A test --all --timeout 0 check_shape.nomi
 E 1
 N 9
@@ -31752,7 +31752,7 @@ T ok check_shape.nomi :: a shape check result is an ordinary value
 T ok check_shape.nomi :: check and assert agree about which shapes hold
 T test result: FAILED. 8 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f7f8ba30
+C lowering_318_case_distinct@f7f8ba30
 A run case_distinct.nomi
 E 0
 N 0
@@ -31804,7 +31804,7 @@ T user:bob
 T anonymous
 T 42
 T
-C TestIRGolden_RecordsMatchTheVM@f8af8717
+C lowering_319_anon_vs_nominal@f8af8717
 A test --all --timeout 0 anon_vs_nominal.nomi
 E 1
 N 2
@@ -31872,7 +31872,7 @@ T       rec
 T         = {x: 1, y: 2}
 T test result: FAILED. 0 passed, 2 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f9670036
+C lowering_320_virtual_clock_trap@f9670036
 A test --all --timeout 0 virtual_clock_trap.nomi
 E 1
 N 2
@@ -31928,7 +31928,7 @@ T   line 27: `NonZeroInt.option_from(n)` found nothing
 T ok virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@f97d5853
+C lowering_321_iter_pipeline@f97d5853
 A run iter_pipeline.nomi
 E 0
 N 0
@@ -32057,7 +32057,7 @@ T evaluating 5
 T evaluating 4
 T [4]
 T
-C TestIRGolden_RecordsMatchTheVM@fa02ed79
+C lowering_322_iface_inst@fa02ed79
 A run iface_inst.nomi
 E 0
 N 0
@@ -32173,7 +32173,7 @@ T 9
 T 3
 T 9
 T
-C TestIRGolden_RecordsMatchTheVM@faa9202c
+C lowering_323_tail_impl_boundary@faa9202c
 A run tail_impl_boundary.nomi
 E 0
 N 0
@@ -32306,7 +32306,7 @@ T swap even = -5
 T swap odd = 5
 T table = 10
 T
-C TestIRGolden_RecordsMatchTheVM@fd0bb2ae
+C lowering_324_pipe_stages@fd0bb2ae
 A test --all --timeout 0 pipe_stages.nomi
 E 1
 N 4
@@ -32433,7 +32433,7 @@ T     assert Ok(True) = unpiped_check()
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
 T test result: FAILED. 0 passed, 4 failed
 T
-C TestIRGolden_RecordsMatchTheVM@fd5be0ab
+C lowering_325_prelude_hof@fd5be0ab
 A test --all --timeout 0 prelude_hof.nomi
 E 0
 N 13
@@ -32679,7 +32679,7 @@ T ok prelude_hof.nomi :: Result.map_err may change the error TYPE
 T ok prelude_hof.nomi :: the higher-order half composes with the rest of the surface
 T test result: ok. 13 passed, 0 failed
 T
-C TestIRGolden_RecordsMatchTheVM@fdcc71e9
+C lowering_326_calendar_date_time@fdcc71e9
 A run calendar_date_time.nomi
 E 0
 N 0
@@ -32951,7 +32951,7 @@ T built_full = 08:30:15.25
 T rejected = invalid value: hour out of range: 25
 T between = 3m
 T
-C TestIRGolden_RecordsMatchTheVM@fdd4ce43
+C lowering_327_sets@fdd4ce43
 A run sets.nomi
 E 0
 N 0
@@ -33087,7 +33087,7 @@ T mapped = [30, 10, 20]
 T to_set = [1, 0]
 T reduced = 6
 T
-C TestIRGolden_RecordsMatchTheVM@fe9bd3f8
+C lowering_328_tests_trap@fe9bd3f8
 A test --all --timeout 0 tests_trap.nomi
 E 1
 N 2
@@ -33111,7 +33111,7 @@ T   line 6: `NonZeroInt.option_from(zero)` found nothing
 T ok tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
-C TestIRGolden_RecordsMatchTheVM@fedef39c
+C lowering_329_prelude_result@fedef39c
 A run prelude_result.nomi
 E 0
 N 0
@@ -33242,7 +33242,7 @@ T ok 4
 T err inner
 T absent
 T
-C TestIRGolden_RecordsMatchTheVM@ff1d2ed1
+C lowering_330_predicate_field_names@ff1d2ed1
 A run predicate_field_names.nomi
 E 0
 N 0

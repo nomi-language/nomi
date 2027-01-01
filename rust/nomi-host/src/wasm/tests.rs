@@ -157,6 +157,34 @@ fn a_start_function_whose_import_fails_leaves_no_instance() {
 }
 
 #[test]
+fn a_start_function_that_traps_is_a_trapped_call() {
+    let cx = &mut Caller::default();
+    // (module (func unreachable) (start 0)).
+    let module =
+        b"\0asm\x01\0\0\0\x01\x04\x01\x60\0\0\x03\x02\x01\0\x08\x01\0\x0a\x05\x01\x03\0\0\x0b";
+    let module = compiled(cx, module);
+    let none = || Vec::<Vec<i64>>::new().answer();
+    let names = || Vec::<&str>::new().answer();
+    let given = Vec::<Value>::new().answer();
+    let (limit, state) = (LIMIT.answer(), Value::Unit);
+    let args = [
+        module,
+        names(),
+        names(),
+        none(),
+        none(),
+        none(),
+        given,
+        state,
+        limit,
+    ];
+    assert_eq!(
+        said(cx, "wasm/host.instantiate", &args),
+        "trapped unreachable"
+    );
+}
+
+#[test]
 fn an_import_of_a_task_that_stops_answers_what_it_said() {
     let cx = &mut Caller::default();
     let on = instance(cx, ASKS, vec![1, I32, 8]);
