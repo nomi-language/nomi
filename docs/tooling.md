@@ -2310,13 +2310,25 @@ $ nomi editor install zed
 
 | Editor | What `install` does |
 |---|---|
-| `helix` | Writes the queries, the grammar and Nomi's block of `languages.toml` into Helix's configuration directory, then builds the grammar with `hx --grammar build` and runs `hx --health nomi`. |
+| `helix` | Writes the queries, the grammar and Nomi's block of `languages.toml` into Helix's configuration directory, then builds the grammar with `hx --grammar build` and runs `hx --health nomi`. On Windows that builds every grammar Helix knows. |
 | `nvim` | Writes the plugin into `site/pack/nomi/start/nomi` in Neovim's data directory, and compiles the parser with `$CC`, else `cc`. |
 | `vscode` | Installs the extension with `code --install-extension`. |
 | `zed` | Writes the extension into `extensions/installed/nomi` in Zed's data directory. Restart Zed to load it. |
 
+Where each editor's files go:
+
+| Editor | macOS | Linux | Windows |
+|---|---|---|---|
+| `helix` | `~/.config/helix` | `~/.config/helix` | `%AppData%\helix` |
+| `nvim` | `~/.local/share/nvim` | `~/.local/share/nvim` | `%LocalAppData%\nvim-data` |
+| `zed` | `~/Library/Application Support/Zed` | `~/.local/share/zed` | `%LocalAppData%\Zed` |
+
+`XDG_CONFIG_HOME` takes the place of `~/.config`, and `XDG_DATA_HOME` that of
+`~/.local/share`. On Windows only Neovim reads one, `XDG_DATA_HOME` for
+`%LocalAppData%`.
+
 - `nomi editor` with no words lists each editor and whether its support
-  is installed, from which version.
+  is installed, from which version, and where it goes.
 - `nomi editor uninstall <editor>` removes what `install` wrote, and
   `--dry-run` on either prints what it would do.
 - `nomi editor install --installed` takes no editor. It installs for each

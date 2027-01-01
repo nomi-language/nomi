@@ -17,9 +17,12 @@ use nomi_cache::{
 };
 use nomi_compile::command::Ended;
 use nomi_project::cache;
+use nomi_project::files::joined;
 use nomi_project::packages::command::columns;
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json, Standard};
+
+use crate::system::home;
 
 pub const USAGE: &str = "usage: nomi cache [clean|prune [packages|artifacts|runners|std]]
 
@@ -73,7 +76,7 @@ const CACHES: &[Cache] = &[
         name: "std",
         variable: "NOMI_STD_CACHE_ROOT",
         dir: || {
-            let home = || Some(set("HOME")?.join(".cache/nomi"));
+            let home = || Some(joined(&home()?, ".cache/nomi"));
             let base = set("NOMI_STD_CACHE_ROOT").or_else(home);
             let base = base.unwrap_or_else(|| std::env::temp_dir().join("nomi-cache"));
             Ok(Some(base.join("std")))
