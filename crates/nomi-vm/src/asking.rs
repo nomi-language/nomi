@@ -114,7 +114,7 @@ impl Asking {
     fn came(cx: &mut Cx<'_>, out: Out) -> Came {
         let chunk = match out {
             Out::Call => return cx.asked().map_or_else(Came::Failed, Came::Later),
-            Out::Item(chunk) => Some(chunk),
+            Out::Item => Some(cx.item().whole()),
             Out::End(_) => None,
         };
         let prelude = &cx.program.prelude;

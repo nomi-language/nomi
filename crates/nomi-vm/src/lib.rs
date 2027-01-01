@@ -153,6 +153,14 @@
 //! each element, the frame stays and the arguments go to their cells
 //! (`Machine::yields`).
 //!
+//! `Iter.with_index`, `Iter.zip` and the entries of a Map give tuples of two,
+//! and the function that takes one mostly takes it apart at once. So an element
+//! is either a value or two parts (`item.rs`). It stands in the context of the
+//! operation (`Cx::gives`) while stages pass it on. A region that reads only the
+//! parts is given them as two arguments, and no tuple is made. Any other
+//! function is given the tuple, and so is a collection. A tuple that a lambda
+//! made comes apart where such a region is given it.
+//!
 //! The memory that one element is done with serves the next. A window is the
 //! cells of the one before it, unless something holds that one
 //! ([`nomi_rt::List::slide`]). `Cx` has the list that a call's arguments stand
@@ -569,7 +577,7 @@
 //! | Queens | 36% | 12% | dropping a `Value` 7, `release::add` 4, `Machine::enter` 3, `Search::run` 3, `parts::matches` 2 |
 //! | Towers | 48% | 12% | `Temps::all` 7, dropping a `Value` 6, `Arc::make_mut` 4, `Plan::run` 4, native calls 3, `Search::run` 3 |
 //! | n-body | 33% | 14% | `parts::project` 14, `Plan::run` 4, freeing the values of a record 4, dropping a `Value` 3, `Machine::enter` 2, `Arc::make_mut` 2, copying a `Value` 2 |
-//! | spectral-norm | 37% | 7% | `Machine::enter` 6, `Pipeline::go` 5, dropping a `Value` 4, `settle` 4, `Drive::go` 3, `follow` 3 |
+//! | spectral-norm | 62% | under 1% | `Pipeline::go` 10, `Cx::asks_of` 9, `Drive::resume` 5, `Drive::go` 3, `Pipeline::input` 2 |
 //! | k-nucleotide | 10% | 23% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, `Find::step` 3, `Machine::enter` 3, `Drive::go` 2, `Drive::resume` 2, freeing the values of a record 2 |
 //! | pidigits | 2% | 5% | `scalar_mul` 36, adding 24, moving memory 19, subtracting 8, shifting 4 |
 //! | fannkuch-redux | 44% | 19% | dropping a `Value` 7, `Plan::run` 5, `owns_more` 5, `release::add` 3, `parts::matches` 3 |
@@ -601,10 +609,10 @@
 //!   may still take, the answer it waited for. Finding the innermost frame is
 //!   5%, and writing the new frame, which is 56 bytes, and moving the
 //!   arguments to their cells are 3% each.
-//! - Each element that a lambda is called with goes through `Drive`, `follow`,
-//!   `enter` and `settle`. In spectral-norm that is 42% of the samples, with
-//!   what they call, and 8% make the tuple `(j, uj)` that the lambda takes
-//!   apart.
+//! - Each element that a lambda is called with goes through `Pipeline`,
+//!   `Cx::asks_of` and `Drive`. In spectral-norm, whose lambdas are regions,
+//!   that is 27% of the samples. One that is no region also takes `follow`,
+//!   `enter` and `settle`.
 //!
 //! ## What would make it faster
 //!
@@ -624,9 +632,6 @@
 //!   written in place could be blocks of the function around it. That takes
 //!   away the call for each element: up to 40% of spectral-norm and 20% of
 //!   Permute.
-//! - **From the builder: a tuple that a lambda takes apart, passed apart.**
-//!   `fn sum, (j, uj) -> ...` could take three arguments. About 15% of
-//!   spectral-norm, which makes and frees one for each element.
 //!
 //! ## Tried, and not kept
 //!
@@ -788,6 +793,7 @@ mod function;
 mod inputs;
 mod instance;
 mod intrinsics;
+mod item;
 mod iter;
 mod json;
 mod known;

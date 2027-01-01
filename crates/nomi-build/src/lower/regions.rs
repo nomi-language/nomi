@@ -87,7 +87,7 @@ impl Builder<'_> {
         }
         let values = Values::of(&func);
         let mut blocks = func.blocks.to_vec();
-        let mut calls: Vec<(BlockId, FuncValue)> = Vec::new();
+        let mut calls: Vec<Taken> = Vec::new();
         let mut at = 0;
         while let Some(block) = blocks.get_mut(at) {
             let called = block.instrs.iter().enumerate().find_map(|(i, x)| match x {
@@ -98,8 +98,12 @@ impl Builder<'_> {
                 _ => None,
             });
             if let Some((i, pos, called)) = called {
-                let called = called.into_iter().cloned();
-                calls.extend(called.map(|x| (BlockId(at as u32), x)));
+                let image = &mut self.pool.image;
+                calls.extend(called.into_iter().map(|value| Taken {
+                    at: BlockId(at as u32),
+                    value: value.clone(),
+                    pair: pair(image, value),
+                }));
                 let target = BlockId(blocks.len() as u32);
                 let rest = cut(&mut blocks[at], i + 1, Jump { pos, target });
                 blocks.push(rest);
@@ -114,7 +118,7 @@ impl Builder<'_> {
         let (func, named) = image.inline(func, &calls).or_else(gap)?;
         // What shows a value there is an instruction of this function now.
         let named: HashMap<FuncId, Vec<Temp>> =
-            calls.iter().map(|(_, x)| x.body).zip(named).collect();
+            calls.iter().map(|x| x.value.body).zip(named).collect();
         for (of, temp, ty) in std::mem::take(&mut self.shown) {
             match named.get(&of) {
                 Some(named) => self.shows.push((named[temp.0 as usize], ty)),
@@ -123,6 +127,66 @@ impl Builder<'_> {
         }
         Ok(func)
     }
+}
+
+/// Has the function that `value` runs read the parts of its last argument from
+/// two new temporaries, and answers those, when the argument is a tuple of two
+/// and the function reads nothing but its parts. A part that it does not read
+/// has none.
+fn pair(image: &mut Image, value: &FuncValue) -> Option<[Temp; 2]> {
+    let func = &image[value.body];
+    let last = func.params.len().checked_sub(value.captures.len() + 1)?;
+    let whole = func.params[last].temp;
+    let type_of = |temp: Temp| func.types.get(temp.0 as usize).copied().flatten();
+    let ty = &image[type_of(whole)?];
+    if ty.kind != ValKind::Tuple || ty.elems.len() != 2 {
+        return None;
+    }
+    let part = |instr: &Instr| match instr {
+        Instr::Proj(x) if x.subj == whole && x.kind == ProjKind::Slot => {
+            usize::try_from(x.idx).ok()
+        }
+        _ => None,
+    };
+    let named = func.vars.iter().any(|x| x.temp == whole);
+    let ended = func.blocks.iter().any(|x| match &x.term {
+        Some(Term::Branch(x)) => x.cond == whole,
+        Some(Term::Return(x)) => x.val == whole,
+        Some(Term::Jump(_)) | None => false,
+    });
+    let mut instrs = func.blocks.iter().flat_map(|x| x.instrs.iter());
+    if named || ended || instrs.any(|x| part(x).is_none() && temps(x).contains(&whole)) {
+        return None;
+    }
+    let mut types = func.types.to_vec();
+    let mut parts = [Temp::NONE; 2];
+    let blocks = func.blocks.iter().map(|block| {
+        let instrs = block.instrs.iter().map(|instr| {
+            let (Some(at), Instr::Proj(x)) = (part(instr), instr) else {
+                return Some(instr.clone());
+            };
+            let from = parts.get_mut(at)?;
+            if *from == Temp::NONE {
+                *from = Temp(types.len() as u32);
+                types.push(type_of(x.dst));
+            }
+            Some(Instr::Copy(Copy {
+                pos: x.pos,
+                dst: x.dst,
+                src: *from,
+            }))
+        });
+        Some(Block {
+            instrs: instrs.collect::<Option<Vec<_>>>()?.into(),
+            ..block.clone()
+        })
+    });
+    let blocks: Vec<Block> = blocks.collect::<Option<_>>()?;
+    let func = &mut image.funcs[value.body.0 as usize];
+    func.blocks = blocks.into();
+    func.next = Temp(types.len() as u32 - 1);
+    func.types = types.into();
+    Some(parts)
 }
 
 /// Ends `block` with `jump` before its instruction `from`. Answers a block of

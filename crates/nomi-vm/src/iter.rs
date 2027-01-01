@@ -239,15 +239,14 @@ impl Drive {
 
     fn go(&mut self, cx: &mut Cx<'_>, mut out: Out) -> Result<Next, Halt> {
         loop {
-            let item = match out {
+            let took = match out {
                 Out::Call => return cx.asked(),
                 Out::End(end) => {
                     let stopped = matches!(self.phase, Phase::Stopping);
                     return self.over(cx, (!stopped).then_some(end));
                 }
-                Out::Item(item) => item,
+                Out::Item => self.terminal()?.item(cx)?,
             };
-            let took = self.terminal()?.item(cx, item)?;
             out = self.took(cx, took)?;
         }
     }

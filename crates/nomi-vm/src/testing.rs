@@ -185,7 +185,11 @@ impl Build {
         let func = self.image[home].clone();
         let instrs = func.blocks.iter().flat_map(|block| block.instrs.iter());
         let values = instrs.filter_map(|instr| match instr {
-            Instr::FuncValue(value) if bodies.contains(&value.body) => Some((at, value.clone())),
+            Instr::FuncValue(value) if bodies.contains(&value.body) => Some(Taken {
+                at,
+                value: value.clone(),
+                pair: None,
+            }),
             _ => None,
         });
         let calls: Vec<_> = values.collect();

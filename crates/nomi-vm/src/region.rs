@@ -12,6 +12,7 @@ use nomi_image::{BlockId, Func, Region, Temp};
 use nomi_rt::{Halt, Value};
 
 use crate::frame::{put, unwritten};
+use crate::item::Item;
 use crate::link::{Code, Operand};
 
 /// One region.
@@ -19,8 +20,10 @@ pub(crate) struct Inlined {
     pub(crate) first: BlockId,
     count: u32,
     /// The cells that its arguments go to, or `Temp::NONE` for one of a type
-    /// with one value.
+    /// with one value and a part of a pair that the region does not read.
     pub(crate) params: Box<[Temp]>,
+    /// [`Region::pair`].
+    pair: bool,
     /// The cells that only it writes and that can hold something to free,
     /// those of the regions inside it counted.
     pub(crate) cells: Box<[u32]>,
@@ -41,13 +44,15 @@ impl Inlined {
             first: region.first,
             count: region.count,
             params: params.collect(),
+            pair: region.pair,
             cells: Box::default(),
             app: None,
         }
     }
 
     /// Puts the arguments of a call of it on the cells of its function. They
-    /// come from the last to the first, and `given` says how many there are.
+    /// come from the last to the first, and `given` says how many there are. The
+    /// last is the tuple or each of its parts, when the region takes those.
     #[inline(always)]
     pub(crate) fn give(
         &self,
@@ -55,18 +60,23 @@ impl Inlined {
         given: usize,
         mut last: impl FnMut() -> Option<Value>,
     ) -> Result<(), Halt> {
-        if given != self.params.len() {
-            return Err(Halt::malformed(format!(
-                "{given} arguments for a function of {} parameters",
-                self.params.len()
-            )));
-        }
-        for &param in self.params.iter().rev() {
-            let argument = last();
-            if param != Temp::NONE {
-                let cell = cells.get_mut(param.0 as usize);
-                put(cell.ok_or_else(unwritten)?, argument.ok_or_else(unwritten)?);
+        let mut params = &self.params[..];
+        if given != params.len() {
+            let pair = self.pair && given + 1 == params.len();
+            let ([rest @ .., first, second], true) = (params, pair) else {
+                return Err(Halt::malformed(format!(
+                    "{given} arguments for a function of {} parameters",
+                    params.len()
+                )));
+            };
+            let parts = Item::Whole(last().ok_or_else(unwritten)?).parts()?;
+            for (param, part) in [first, second].into_iter().zip(parts) {
+                write(cells, *param, Some(part))?;
             }
+            params = rest;
+        }
+        for &param in params.iter().rev() {
+            write(cells, param, last())?;
         }
         Ok(())
     }
@@ -75,6 +85,16 @@ impl Inlined {
         let from = block.checked_sub(self.first.0);
         from.is_some_and(|from| from < self.count)
     }
+}
+
+/// Puts an argument on the cell of its parameter, when that has one.
+#[inline(always)]
+fn write(cells: &mut [Option<Value>], param: Temp, argument: Option<Value>) -> Result<(), Halt> {
+    if param != Temp::NONE {
+        let cell = cells.get_mut(param.0 as usize);
+        put(cell.ok_or_else(unwritten)?, argument.ok_or_else(unwritten)?);
+    }
+    Ok(())
 }
 
 impl Code {
