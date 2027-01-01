@@ -6,10 +6,6 @@
 //! cells are the cells of the function that it is in. What the lambda captures
 //! it reads there, and only its arguments are written. So its function value
 //! holds nothing and is a constant ([`crate::function::region`]).
-//!
-//! The operation mostly calls a region of the same function again when one
-//! ends. The frame of the one that ended is then the next one's
-//! (`Machine::yields`), and no frame is made for an element.
 
 use nomi_image::{BlockId, Func, Region, Temp};
 

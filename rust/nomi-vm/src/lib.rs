@@ -50,6 +50,10 @@
 //! of a function value that kept the same: it makes its own the first time it
 //! replaces a field.
 //!
+//! The value of a lambda whose body is a region says only which one. The region
+//! reads what it captured, and the app fields, where its function has them, so
+//! the value holds neither.
+//!
 //! # Which impl answers for a value
 //!
 //! A call dispatched on a value finds its function by the type that the value
@@ -144,7 +148,10 @@
 //! So a region's frame stands on the stack with the others, and whatever reads
 //! the stack sees the same calls with a region and without one. What shows a
 //! frame names the function that was called (`Activation::called`), and what
-//! reads its code or its cells uses the function that holds them.
+//! reads its code or its cells uses the function that holds them. When a region
+//! ends and the operation calls one of the same function next, as it does for
+//! each element, the frame stays and the arguments go to their cells
+//! (`Machine::yields`).
 //!
 //! The memory that one element is done with serves the next. A window is the
 //! cells of the one before it, unless something holds that one
