@@ -1602,3 +1602,184 @@ fn a_piped_literal_is_held_to_the_rule_of_a_type_argument() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn a_map_in_brackets_is_refused_in_every_place() {
+    let text = said(&[(
+        "main",
+        r#"struct Tally
+    counts: Map<String, Int>
+end
+
+fn size(counts: Map<String, Int>) -> Int
+    Map.size(counts)
+end
+
+fn none() -> Map<String, Int>
+    Map[]
+end
+
+fn main()
+    counts: Map<String, Int> = Map[]
+    dbg size(Map[])
+    dbg Tally{counts: Map[]}
+    dbg Map[..none(), counts]
+end
+"#,
+    )]);
+    let at = |place: &str, write: &str| {
+        [
+            format!("main.nomi:{place}: a map literal has no name in front"),
+            format!("help: write `{write}`"),
+        ]
+    };
+    let places = [
+        at("10:5", "{}"),
+        at("14:32", "{}"),
+        at("15:14", "{}"),
+        at("16:23", "{}"),
+        at("17:9", "{key => value}"),
+    ];
+    assert_eq!(text, places.concat());
+}
+
+#[test]
+fn an_interfaces_function_named_as_a_value_needs_an_impl() {
+    let text = said(&[(
+        "main",
+        r#"struct User
+    name: String
+end
+
+interface Show
+    fn show(value: self) -> String
+end
+
+impl Show for List<T> where T: Show
+    fn show(items: List<T>) -> String
+        "${Iter.to_list(Iter.map(items, Show.show))}"
+    end
+end
+
+fn all<T>(items: List<T>) -> List<String>
+    Iter.to_list(Iter.map(items, Show.show))
+end
+
+fn main()
+    f: (User) -> String = Show.show
+    g: (List<User>) -> String = Show.show
+    order: ({x: Int}, {x: Int}) -> Ordering = Comparable.compare
+    dbg f(User{name: "Ada"})
+    dbg g([])
+    dbg order({x: 1}, {x: 2})
+    dbg all([1])
+end
+"#,
+    )]);
+    let errors: Vec<&String> = text.iter().filter(|x| x.starts_with("main")).collect();
+    assert_eq!(
+        errors,
+        [
+            "main.nomi:16:38: this value is a `T`, and `all` does not require Show of `T`",
+            "main.nomi:22:57: {x: Int} does not implement Comparable (required by \
+             `Comparable.compare`)",
+            "main.nomi:20:31: no impl of `Show` for `User` (required by `Show.show`)",
+        ]
+    );
+}
+
+/// A type with two impls of one interface, and one with a single impl.
+const CONVERTED: &str = r#"struct Cents
+    n: Int
+end
+
+impl From<Int> for Cents
+    fn from(e: Int) -> Cents
+        Cents{n: e}
+    end
+end
+
+impl From<Bool> for Cents
+    fn from(e: Bool) -> Cents
+        Cents{n: List.length([e])}
+    end
+end
+
+struct Flag
+    on?: Bool
+end
+
+impl From<Bool> for Flag
+    fn from(e: Bool) -> Flag
+        Flag{on?: e}
+    end
+end
+
+interface Conv<A, B>
+    fn one(x: self, a: A) -> String
+    fn size(x: self) -> Int
+end
+
+impl Conv<Int, String> for Cents
+    fn one(x: Cents, a: Int) -> String
+        "${x.n}${a}"
+    end
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+impl Conv<String, Int> for Cents
+    fn one(x: Cents, a: String) -> String
+        "${x.n}${a}"
+    end
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+"#;
+
+#[test]
+fn an_interfaces_function_needs_the_impl_at_the_arguments_it_is_given() {
+    let lines = CONVERTED.lines().count();
+    let text = said(&[(
+        "main",
+        &format!(
+            r#"{CONVERTED}fn into<T, U>(x: T) -> U where U: From<Int>
+    From.from(x)
+end
+
+fn main()
+    flag: Flag = From.from("a")
+    f: (String) -> Cents = From.from
+    size: (Cents) -> Int = Conv.size
+    other: Cents = into(1)
+    dbg (flag, f("a"), size(other), other)
+end
+"#
+        ),
+    )]);
+    let asks = "does not implement From<String> (required by `From.from`)";
+    let at = |line: usize| lines + line;
+    assert_eq!(
+        text,
+        [
+            format!(
+                "main.nomi:{}:14: U does not implement From<T> (required by `From.from`)",
+                at(2)
+            ),
+            "help: `U` implements `From<Int>`".into(),
+            format!(
+                "main.nomi:{}:28: `Conv.size` for `Cents` has impls at `Int, String` and \
+                 `String, Int`; only the result's type tells them apart, and nothing here \
+                 expects one: annotate the result",
+                at(8)
+            ),
+            format!("main.nomi:{}:27: Flag {asks}", at(6)),
+            "help: `Flag` implements `From<Bool>`".into(),
+            format!("main.nomi:{}:32: Cents {asks}", at(7)),
+            "help: `Cents` implements `From<Int>` and `From<Bool>`".into(),
+        ]
+    );
+}

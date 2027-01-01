@@ -2,8 +2,8 @@
 // asks for `Comparable.compare`: the operators, the interface call, sorting,
 // Set and Map keys, and ranges.
 //
-// TestSiblingCompare_AnAliasedTypeImportOrdersARange runs it. The range rows
-// are the ones siblingCompareAt answers.
+// The range rows order a type that is imported under an alias: the impl is the
+// declared type's, whatever name this file has for it.
 import
     std::io
     widget.{Gadget as Doodad, Meters as Span, Rank as Tier}

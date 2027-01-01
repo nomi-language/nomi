@@ -81,9 +81,12 @@ impl Checker<'_, '_> {
                 asks,
                 ..
             } => self.impl_help(*ty, *interface, asks),
-            Lack::Bound { ty, asked, has, .. } if !has.is_empty() => {
+            Lack::Bound { ty, asked, has, .. } | Lack::Arguments { ty, asked, has, .. }
+                if !has.is_empty() =>
+            {
                 let program = &self.declared.program;
-                let has = program.beside_impls(lack).split_off(2);
+                let shown = program.beside_impls(lack);
+                let has = &shown[shown.len() - has.len()..];
                 let has: Vec<String> = has.iter().map(|x| format!("`{x}`")).collect();
                 let has = has.join(" and ");
                 let args = program.types.as_named(*asked).map_or(&[][..], |x| x.1);
@@ -622,13 +625,18 @@ impl Checker<'_, '_> {
 
 impl Program {
     /// What a bound asks for, the bound and what the type has in place of it,
-    /// as the one message shows them. Nothing for a type that has no impl.
+    /// as the one message shows them, or what a call does and what the type
+    /// has. Nothing for a type that has no impl.
     pub(crate) fn beside_impls(&self, lack: &Lack) -> Vec<String> {
         match lack {
             Lack::Bound {
                 asked, bound, has, ..
             } if !has.is_empty() => {
                 let all: Vec<TypeId> = [&[*asked, *bound], &has[..]].concat();
+                self.display_distinct(&all, &[])
+            }
+            Lack::Arguments { asked, has, .. } => {
+                let all: Vec<TypeId> = [&[*asked], &has[..]].concat();
                 self.display_distinct(&all, &[])
             }
             _ => Vec::new(),

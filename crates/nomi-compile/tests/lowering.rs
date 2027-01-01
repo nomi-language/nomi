@@ -1279,3 +1279,123 @@ end
     let want = "[Some(34), None, Some(32)]\nat 4\nafter 4\nafter 3\nat 2\nafter 2\n12 [10, 20]\n";
     assert_eq!(printed(made), want);
 }
+
+#[test]
+fn an_empty_literal_lowers_in_every_place() {
+    let collections = [
+        ("List<Int>", "[]", "[]"),
+        ("Vector<Int>", "[]", "Vector[]"),
+        ("Vector<Int>", "Vector[]", "Vector[]"),
+        ("Set<Int>", "[]", "Set[]"),
+        ("Set<Int>", "Set[]", "Set[]"),
+        ("Map<Int, Int>", "{}", "{}"),
+        ("Ids", "Ids[]", "Ids([])"),
+        ("Path", "Path[]", "Path(Vector[])"),
+        ("Tags", "Tags[]", "Tags(Set[])"),
+        ("Kvs", "Kvs{}", "Kvs({})"),
+        ("Few", "Few[]", "[]"),
+    ];
+    for (ty, empty, shown) in collections {
+        let text = format!(
+            r#"import std::io
+
+type Ids List<Int> end
+
+type Path Vector<Int> end
+
+type Tags Set<Int> end
+
+type Kvs Map<Int, Int> end
+
+subtype Few List<Int>
+    when fn items -> List.length(items) < 3
+end
+
+struct Held
+    given: {ty}
+    left: {ty} = {empty}
+end
+
+fn same(items: {ty}) -> {ty}
+    items
+end
+
+fn none() -> {ty}
+    {empty}
+end
+
+fn main()
+    _ = (Ids[1], Path[1], Tags[1], Kvs{{1 => 1}}, Few[1])
+    bound: {ty} = {empty}
+    held = Held{{given: {empty}}}
+    io.print(Debug.inspect([bound, same({empty}), none(), held.given, held.left]))
+end
+"#
+        );
+        let made = compiled(&text);
+        assert!(made.gaps.is_empty(), "{empty} as a {ty}");
+        let all = [shown; 5].join(", ");
+        assert_eq!(printed(made), format!("[{all}]\n"), "{empty} as a {ty}");
+    }
+}
+
+#[test]
+fn an_interfaces_function_as_a_value_is_the_impls_that_fits() {
+    let text = r#"import std::io
+
+struct Cents
+    n: Int
+end
+
+impl From<Int> for Cents
+    fn from(e: Int) -> Cents
+        Cents{n: e}
+    end
+end
+
+impl From<List<Int>> for Cents
+    fn from(e: List<Int>) -> Cents
+        Cents{n: Iter.sum(e)}
+    end
+end
+
+interface Conv<A, B>
+    fn one(x: self, a: A) -> String
+end
+
+impl Conv<Int, String> for Cents
+    fn one(x: Cents, a: Int) -> String
+        "${x.n} and ${a}"
+    end
+end
+
+impl Conv<String, Int> for Cents
+    fn one(x: Cents, a: String) -> String
+        "${x.n} or ${a}"
+    end
+end
+
+interface Sized<A>
+    fn size(x: self) -> Int
+end
+
+impl Sized<String> for Cents
+    fn size(x: Cents) -> Int
+        x.n
+    end
+end
+
+fn main()
+    a: (PositiveInt) -> Cents = From.from
+    b: (List<PositiveInt>) -> Cents = From.from
+    c: (Cents, Int) -> String = Conv.one
+    d: (Cents, String) -> String = Conv.one
+    io.print("${a(3).n} ${b([3, 4]).n}")
+    io.print("${c(a(1), 2)}, ${d(a(1), "two")}")
+    io.print("${Iter.to_list(Iter.map([Cents{n: 5}], Sized.size))}")
+end
+"#;
+    let made = compiled(text);
+    assert!(made.gaps.is_empty());
+    assert_eq!(printed(made), "3 7\n1 and 2, 1 or two\n[5]\n");
+}

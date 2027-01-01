@@ -1,10 +1,10 @@
 // An ALIASED type import, and nothing else unusual — the name it aliases is
 // unique, so there is no collision to blame.
 //
-// TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+// The program prints what the impl of the type it names answers, which is
 // `gadget 3`.
 //
-// Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
+// Dispatch goes by the declared type, with no name in the path, so the
 // alias at the import site cannot change which impl answers. A dispatch keyed
 // on the runtime type name would see the alias there and find no impl.
 import

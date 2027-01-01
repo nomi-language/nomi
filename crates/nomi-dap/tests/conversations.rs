@@ -38,7 +38,7 @@ const LONGEST: usize = 160;
 
 /// The conversation whose program reads the clock and draws numbers. Its
 /// values are other ones each time, and what is held is which are the same.
-const CHANCE: &str = "TestTravel_TheClockAndRandomnessReplayExactly-1";
+const CHANCE: &str = "travel, the clock and randomness replay exactly/1";
 
 #[test]
 fn conversations() {

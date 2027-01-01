@@ -235,8 +235,9 @@
 //!
 //! # What answers for an interface
 //!
-//! An operator, a call of an interface's function, a value in an interpolation
-//! and a bound ask one question of a type: what answers for it.
+//! An operator, a call of an interface's function, that function named as a
+//! value, a value in an interpolation and a bound ask one question of a type:
+//! what answers for it.
 //! `Infer::reached` is the one place that says, for a body when it ends and for
 //! an instance of a generic one ([`reach`]). So `a == b` and
 //! `Equatable.equal?(a, b)` always agree. In this order it is

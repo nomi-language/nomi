@@ -17,12 +17,12 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
-use crate::elaborate::{Call, Step};
+use crate::elaborate::{Call, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack, Within};
 use crate::made::Tried;
-use crate::program::{Impl, ImplOrigin, Shape, Untyped};
+use crate::program::{Impl, ImplOrigin, Meaning, Shape, Untyped};
 use crate::related::{Beside, Related};
 use crate::rules::decls::Misdeclared;
 use crate::scope::known_name;
@@ -69,7 +69,7 @@ pub(super) struct Site {
     pub whole: Pos,
     /// The function a call calls, or where the value it is of starts.
     start: Extent,
-    /// The function or the operator, as written.
+    /// The function called or named, or the operator, as written.
     by: Box<str>,
     /// Whether it is an `in`.
     tests: bool,
@@ -80,19 +80,8 @@ impl<'a> Checker<'_, 'a> {
     /// have it.
     pub(super) fn owed(&mut self, at: NodeId, step: &Step) {
         match step {
-            Step::Call(x) => {
-                // A function that a `derive` makes has the bounds it asks of
-                // the type's arguments, and no text that writes them.
-                let holder = x.decl.and_then(|x| self.program().decls[x].holder);
-                let of = holder.map(|x| self.program().impls[x].origin);
-                let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, x);
-                if met {
-                    self.owed_through(at, x);
-                }
-            }
-            Step::Reference(x) => {
-                self.bounds_of(at, x);
-            }
+            Step::Call(x) => self.owed_by(at, x, Asks::Call),
+            Step::Reference(x) => self.owed_by(at, x, Asks::Function),
             Step::Shown(x) => {
                 if let Some(display) = self.known(Item::Display) {
                     self.answered(at, x.ty, display, |_| Asks::Interpolation);
@@ -150,15 +139,86 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Reports a receiver of `call`, the call `at`, that has no impl of the
-    /// interface it goes through.
-    pub(super) fn owed_through(&mut self, at: NodeId, call: &Call) {
+    /// Reports what `call`, a call or a function named as a value at `at`, asks
+    /// of its type parameters and its receiver that they do not have.
+    fn owed_by(&mut self, at: NodeId, call: &Call, asks: fn(Box<str>) -> Asks) {
+        // A function that a `derive` makes has the bounds it asks of the type's
+        // arguments, and no text that writes them.
+        let holder = call.decl.and_then(|x| self.program().decls[x].holder);
+        let of = holder.map(|x| self.program().impls[x].origin);
+        let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, call);
+        if met {
+            self.owed_through(at, call, asks);
+        }
+    }
+
+    /// Reports a receiver of `call` that has no impl of the interface it goes
+    /// through.
+    pub(super) fn owed_through(&mut self, at: NodeId, call: &Call, asks: fn(Box<str>) -> Asks) {
         let Some(of) = &call.through else {
             return;
         };
-        if !self.unanswerable(at, (of.receiver, of.interface), call.decl, false) {
-            self.answered(at, of.receiver, of.interface, Asks::Call);
+        let (ty, interface) = (of.receiver, of.interface);
+        if self.unanswerable(at, (ty, interface), call.decl, false)
+            || !self.answered(at, ty, interface, asks)
+        {
+            return;
         }
+        let Some(asked) = self.given_by(call, of) else {
+            return;
+        };
+        let erased = self.without_subtypes(asked);
+        let mut answers = [asked, erased].into_iter();
+        if answers.any(|x| self.would(Mode::Assign, x, ty)) {
+            return;
+        }
+        // An argument that was refused says nothing of what the use gives.
+        let whole = self.syntax_of(at).map(|x| x.0.span);
+        if whole.is_some_and(|x| self.has_error_in(x)) {
+            return;
+        }
+        let has = self.interfaces_as(interface, ty);
+        if let Some(site) = self.site(at).filter(|_| !has.is_empty()) {
+            let by = site.by;
+            self.lack(site.pos, Lack::Arguments { ty, asked, has, by });
+        }
+    }
+
+    /// The interface of `of`, with the arguments that `call` gives it: those
+    /// that the type of the interface's function names. The others are open.
+    /// None when it gives none.
+    fn given_by(&mut self, call: &Call, of: &Through) -> Option<TypeId> {
+        let Meaning::Member(member) = self.program().meaning(call.decl?).clone() else {
+            return None;
+        };
+        let named = self.program().type_decl(of.interface)?.params.clone();
+        let mut gives = false;
+        let mut args = Vec::new();
+        for (&param, &arg) in named.iter().zip(&of.args) {
+            let types = &mut self.declared.program.types;
+            let mut parts = member.params.iter().chain(&member.ret);
+            let says = parts.any(|&x| types.mentions(x, param));
+            gives |= says;
+            args.push(if says { arg } else { self.hole() });
+        }
+        gives.then(|| self.program().types.named(of.interface, &args))
+    }
+
+    /// `interface` with the arguments that each impl of it for `ty` has, or
+    /// each bound of `ty`, a type parameter.
+    fn interfaces_as(&mut self, interface: DeclId, ty: TypeId) -> Vec<TypeId> {
+        if let &TypeKind::Param(param) = self.kind(ty) {
+            let program = &self.declared.program;
+            let mut bounds = program.types.params[param].bounds.clone();
+            bounds.retain(|&x| program.as_interface(x).is_some_and(|x| x.0 == interface));
+            return bounds;
+        }
+        let mut has = Vec::new();
+        for of in self.distinct_answers(interface, ty) {
+            let args: Option<Vec<TypeId>> = of.args.into_iter().collect();
+            has.extend(args.map(|x| self.program().types.named(interface, &x)));
+        }
+        has
     }
 
     /// Reports a use of `function`, one of `interface`, for an interface's
@@ -200,17 +260,17 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports `ty` when it does not implement `interface`, which the use at
-    /// `at` asks of it.
+    /// `at` asks of it. Says whether it does.
     fn answered(
         &mut self,
         at: NodeId,
         ty: TypeId,
         interface: DeclId,
         asks: impl Fn(Box<str>) -> Asks,
-    ) {
+    ) -> bool {
         let item = self.program().known.item(interface);
         if item == Some(Item::DistinctInterface) {
-            return;
+            return true;
         }
         if item == Some(Item::Struct) {
             let abstracts = matches!(self.kind(ty), TypeKind::Param(_))
@@ -222,15 +282,15 @@ impl<'a> Checker<'_, 'a> {
                 let by = site.by;
                 self.lack(pos, Lack::NoStruct { ty, by });
             }
-            return;
+            return true;
         }
         self.demanded(ty, interface);
         let found = self.lacking(ty, interface, false);
         if found.is_empty() {
-            return;
+            return true;
         }
         let Some(site) = self.site(at) else {
-            return;
+            return false;
         };
         let orders = item == Some(Item::Comparable);
         let shows = matches!(asks(site.by.clone()), Asks::Interpolation);
@@ -248,7 +308,7 @@ impl<'a> Checker<'_, 'a> {
             }
             let mut pos = site.pos;
             let lack = match &asks {
-                Asks::Call(by) if whole && !self.is_unwritten(of) => {
+                Asks::Call(by) | Asks::Function(by) if whole && !self.is_unwritten(of) => {
                     let asked = self.program().types.named(interface, &[]);
                     match self.made_base(of, asked, format!("`{by}`")) {
                         Some(lack) => lack,
@@ -267,6 +327,7 @@ impl<'a> Checker<'_, 'a> {
             };
             self.lack(pos, lack);
         }
+        false
     }
 
     /// Reports what the `where` clauses of the impls of `interface` that a use
@@ -540,14 +601,10 @@ impl<'a> Checker<'_, 'a> {
             let by = format!("`where {}: {}`", program.text(name), program.display(bound));
             self.made_base(x, asked, by)
         });
-        let mut has = Vec::new();
-        for of in match is_empty {
-            true => self.distinct_answers(interface, ty),
+        let has = match is_empty {
+            true => self.interfaces_as(interface, ty),
             false => Vec::new(),
-        } {
-            let args: Option<Vec<TypeId>> = of.args.into_iter().collect();
-            has.extend(args.map(|x| self.program().types.named(interface, &x)));
-        }
+        };
         let lack = made.unwrap_or(Lack::Bound {
             ty,
             param: name,
@@ -578,7 +635,8 @@ impl<'a> Checker<'_, 'a> {
                 let Some((interface, args)) = self.program().as_interface(asked) else {
                     continue;
                 };
-                if self.leaves_open(at, ty, interface, &args) {
+                let name = self.text(self.name_of(interface)).into();
+                if self.leaves_open(at, ty, interface, &args, (name, Why::OfBound)) {
                     continue;
                 }
                 if self.has_params(ty) || !self.asks_open(ty, interface) {
@@ -634,9 +692,17 @@ impl<'a> Checker<'_, 'a> {
         asks
     }
 
-    /// Reports a bound that leaves the interface's `args` open for a type
-    /// with several impls.
-    fn leaves_open(&mut self, at: NodeId, ty: TypeId, interface: DeclId, args: &[TypeId]) -> bool {
+    /// Reports a bound or a function that leaves the interface's `args` open
+    /// for a type with several impls. `used` is what the message names and why
+    /// no impl is chosen.
+    pub(super) fn leaves_open(
+        &mut self,
+        at: NodeId,
+        ty: TypeId,
+        interface: DeclId,
+        args: &[TypeId],
+        used: (Box<str>, Why),
+    ) -> bool {
         let args: Vec<TypeId> = args.iter().map(|&x| self.resolved(x)).collect();
         if self.open(ty) || self.has_params(ty) || !args.iter().any(|&x| self.open(x)) {
             return false;
@@ -649,8 +715,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(site) = site else {
             return false;
         };
-        let used = self.text(self.name_of(interface)).into();
-        self.unchosen(site.start.start, used, ty, impls, Why::OfBound);
+        self.unchosen(site.start.start, used.0, ty, impls, used.1);
         true
     }
 
@@ -1203,6 +1268,10 @@ impl<'a> Checker<'_, 'a> {
             }
         } else if let Some(x) = cast::<ast::FieldAccess>(shape) {
             site.start = starts_at(&x.object).into();
+            let object = self.written(&x.object);
+            site.by = format!("{object}.{}", x.field.kind.name).into();
+        } else if let Some(x) = cast::<ast::Ident>(shape) {
+            site.by = x.name.clone();
         }
         Some(site)
     }
