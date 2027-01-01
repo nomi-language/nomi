@@ -97,6 +97,45 @@ test result: FAILED. 6 passed, 3 failed
     assert_eq!(String::from_utf8_lossy(&out), want);
 }
 
+/// The rows that failed in the table of a row's own test are under that row.
+#[test]
+fn a_table_in_a_row_of_a_table() {
+    let failed = |row: &str, failure| SubtestFailure {
+        row: row.to_string(),
+        failure,
+    };
+    let inner = vec![failed("1", comparison(4)), failed("3", comparison(4))];
+    let inner = subtests_failure(3, "limits", 3, inner).expect("a row failed");
+    let rows = vec![failed("\"a\"", inner), failed("\"b\"", comparison(9))];
+    let table = subtests_failure(8, "names", 5, rows).expect("a row failed");
+    let want = "\
+subtest \"a\": line 3: 2 of 3 subtests failed
+  subtests limits
+  subtest 1: line 4: assertion failed
+    assert total == limit
+    values:
+      total
+        = 4
+      limit
+        = 5
+  subtest 3: line 4: assertion failed
+    assert total == limit
+    values:
+      total
+        = 4
+      limit
+        = 5
+subtest \"b\": line 9: assertion failed
+  assert total == limit
+  values:
+    total
+      = 4
+    limit
+      = 5
+2 of 5 subtests failed";
+    assert_eq!(format_assertion_failure(&table), want);
+}
+
 #[test]
 fn a_run_with_no_tests_passes() {
     let mut out = Vec::new();

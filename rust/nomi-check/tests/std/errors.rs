@@ -1454,3 +1454,73 @@ end
 ";
     assert_eq!(errors(text), Vec::<String>::new());
 }
+
+/// A test in a doc comment runs under no `boot`, and is refused where the
+/// function it is of reads a field of the application: one of the file, of a
+/// type's body, or of an `impl`.
+#[test]
+fn a_test_in_a_comment_runs_under_no_boot() {
+    let text = "struct App
+    port: Int
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{port: 80})
+end
+
+//! assert of_file(1) == 81
+fn of_file(n: Int) -> Int
+    App.port + n
+end
+
+struct P
+    n: Int
+
+    //! assert P.of_struct(P{n: 1}) == 81
+    fn of_struct(p: P) -> Int
+        App.port + p.n
+    end
+end
+
+enum E
+    A
+
+    //! assert E.of_enum(.A) == 80
+    fn of_enum(_e: E) -> Int
+        App.port
+    end
+end
+
+subtype Small Int
+    when fn n -> n < 10
+
+    //! assert Small.of_subtype(1) == 81
+    fn of_subtype(n: Small) -> Int
+        App.port + n
+    end
+end
+
+interface Ported
+    fn ported(x: self) -> Int
+end
+
+impl Ported for P
+    //! assert Ported.ported(P{n: 1}) == 81
+    fn ported(p: P) -> Int
+        App.port + p.n
+    end
+end
+
+fn main()
+    dbg of_file(1)
+end
+";
+    let found = errors(text);
+    let want = [(9, 11), (17, 19), (26, 28), (35, 37), (46, 48)].map(|(test, read)| {
+        let col = if test == 9 { 1 } else { 5 };
+        format!(
+            "{test}:{col} this test has no boot, but code it runs reads `App.port` (main.nomi:{read})"
+        )
+    });
+    assert_eq!(found, want);
+}

@@ -39,12 +39,6 @@ match each item above.
 - **`Toml.decode` takes an array and then a table under one key.** `a = [1]` and `a.b = 1` make `a` the table, and the array is lost; TOML refuses such a text.
 - **The disk and the sandbox of `std::fs::testing` differ.** `fs.create_dir(path, parents: True)` of a file is `NotADirectory` on the disk and `AlreadyExists` in the sandbox. `fs.rename` to a directory is always `AlreadyExists` on the disk; in the sandbox a file's is `IsADirectory`, and an empty directory is replaced. The sandbox also takes a path through a file (`b.txt/../new`) and then lists `new` twice.
 - **WebAssembly modules.** A trap in an import that a module's start function calls becomes an `Err` of `wasm.instantiate`. A memory of 4 GiB says that its size is 0.
-- **The REPL.** An interface with a default function cannot be typed, since the input ends at the function's `end`. A program run there has no standard input. Ctrl-W after the first word deletes the whole line, the Delete key on an empty line ends the session, and a line found with Ctrl-R is kept in the history as an empty one.
-- **`nomi run --watch`** does not see the repair of an imported file whose only declaration had a syntax error, until another file changes.
-- **`nomi types`** writes a subtype as `unknown`, where its JSON is its base type's.
-- **A test of a doc comment in a type's body** that reaches an app field stops with a machine error, where the same test of a file-level function is refused by the checker with the reason.
-- **Nested `subtests`.** The report of a row whose helper runs its own `subtests` counts the inner rows that failed and does not show them.
-- **`nomi mcp`.** `type_at`, `definition` and `references` read an old text of a file that changed on disk, until a tool names that file. `search_std` does not find `option_from` of a subtype by its types, and answers a search for a subtype with functions that return its base.
 
 ## Gaps in shipped features
 

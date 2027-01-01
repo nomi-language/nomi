@@ -93,9 +93,10 @@ programs](#compiled-programs-and-nomi-vm)).
 #### Running again on every change: `--watch`
 
 `nomi run --watch <file> [args]` runs the program, and runs it again with
-the same arguments each time the entry, a file it imports or the
-project's `nomi.toml` changes. A run still going when a file changes is
-stopped first. Ctrl-C stops it and exits with status 130.
+the same arguments each time the entry, a file it imports, a catalog of
+their translations or the project's `nomi.toml` changes. A run still going
+when a file changes is stopped first. Ctrl-C stops it and exits with status
+130.
 
 #### Where the time goes: `--profile`
 
@@ -177,6 +178,12 @@ it everywhere. A type an earlier input declared takes its functions from
 `impl Name`, which a file does not allow: an input that writes
 `impl Point` adds functions to `Point` or replaces them, where declaring
 `Point` again would make a new type.
+
+At a terminal, a program that an input runs reads what you type until it
+ends. Ctrl-D typed to it ends the standard input of the rest of the
+session's programs. At an empty prompt, Ctrl-D ends the session. Where
+the inputs come from a file or a pipe (`nomi < inputs.txt`), the programs
+they run have an empty standard input.
 
 ### Checking: `nomi check`
 
@@ -274,8 +281,9 @@ $ nomi types models.nomi api -o ../web/src/api-types.ts
 ```
 
 It declares each type the named files and directories declare that
-becomes JSON (it derives or implements `ToJson`, or derives `FromJson`),
-and every type those reach, each once. The output goes to standard
+becomes JSON (it derives or implements `ToJson`, or derives `FromJson`, or is
+an alias or a subtype of a type that becomes JSON), and every type those
+reach, each once. The output goes to standard
 output, or to the file `-o` names, and holds types only: no client and no
 validation.
 
@@ -297,6 +305,7 @@ validation.
 | a struct | an `interface` of its fields under their JSON keys, `rename_all` applied |
 | an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
 | a distinct type | a `type` of its inner type |
+| `subtype A B` | `type A = B`. A subtype of std is its base: `PositiveInt` is `number`. The rule is not written. |
 | `typealias A B` | `type A = B` |
 | a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>` |
 | a type whose `ToJson` is written by hand | `unknown`, with a comment that says so |
@@ -2506,6 +2515,7 @@ $ claude mcp add nomi -- nomi mcp
 Other clients take the same command in their MCP settings, as a `stdio`
 server whose command is `nomi` and whose argument is `mcp`. A relative
 path in a tool's arguments is read from the client's working directory.
+Each call answers for the files as they are on the disk at that moment.
 
 | Tool | Arguments | Returns |
 |---|---|---|
@@ -2522,8 +2532,10 @@ path in a tool's arguments is read from the client's working directory.
 A position is a 1-based line and a 1-based byte column. A `search_std`
 query with `->` is a signature, such as `String, String -> List<String>`:
 its parameters match in any order, and a single capital letter stands for
-any type, so `List<T> -> Option<T>` finds `List.first`. Any other query
-matches names and doc comments.
+any type, so `List<T> -> Option<T>` finds `List.first`. A function that
+answers a subtype is found for its base too, and not the other way:
+`Int -> PositiveInt` finds no function that answers an `Int`. Any other
+query matches names and doc comments.
 
 ### Debugging
 

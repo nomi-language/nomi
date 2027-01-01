@@ -4,13 +4,15 @@
 //! no prompt. At a terminal [`editor`] reads the lines, with a prompt and the
 //! [`history`] of earlier sessions. Ctrl-C at a prompt ends the REPL, as Ctrl-D
 //! on an empty line does. While an input runs, the terminal is as it was found, and
-//! the input's program has an empty standard input.
+//! the input's program reads what is typed there. In a script, which is the
+//! standard input itself, a program's is empty.
 
-use std::io::{empty, stdin, IsTerminal};
+use std::io::{empty, stdin, ErrorKind, IsTerminal, Read};
+use std::time::Duration;
 
 use nomi_compile::command::{say, Ended};
 use nomi_compile::repl::{lines, run, Session, BANNER};
-use nomi_host::{columns, raw_mode, standard_input, suspend, Held};
+use nomi_host::{columns, input_is_ready, raw_mode, standard_input, suspend, Held};
 use nomi_vm::{write_standard, Standard};
 
 use crate::system::home;
@@ -32,8 +34,13 @@ pub fn repl(args: &[String]) -> Ended {
     version(&[])?;
     say(Standard::Output, BANNER);
     let here = std::env::current_dir().map_err(|e| format!("nomi: {e}"))?;
-    let mut session = Session::new(here, Box::new(empty()), Box::new(write_standard))?;
-    if !stdin().is_terminal() {
+    let is_typed = stdin().is_terminal();
+    let input: Box<dyn Read + Send> = match is_typed {
+        true => Box::new(Typed(standard_input())),
+        false => Box::new(empty()),
+    };
+    let mut session = Session::new(here, input, Box::new(write_standard))?;
+    if !is_typed {
         run(&mut session, lines(stdin().lock()));
         return Ok(0);
     }
@@ -55,6 +62,19 @@ pub fn repl(args: &[String]) -> Ended {
     });
     say(Standard::Output, "");
     Ok(0)
+}
+
+/// What is typed for an input's program. A read never waits for it, since one
+/// that its program gave up would take what is typed at the next prompt.
+struct Typed(Box<dyn Read + Send>);
+
+impl Read for Typed {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        match input_is_ready(Duration::ZERO) {
+            true => self.0.read(into),
+            false => Err(ErrorKind::WouldBlock.into()),
+        }
+    }
 }
 
 /// The terminal of this process, which is in raw mode while a line is read.

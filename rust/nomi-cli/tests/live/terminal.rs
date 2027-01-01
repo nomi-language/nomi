@@ -318,6 +318,47 @@ fn a_session_edits_its_lines() {
     pty.exits(0);
 }
 
+/// The program of an input reads the terminal, which gives the next prompt what
+/// is typed after it. A read that the program gave up takes nothing.
+#[test]
+fn an_input_of_a_session_reads_what_is_typed() {
+    let dir = directory("typed", &[]);
+    let mut pty = Pty::start(&dir, &[], &[]);
+    for (prompt, line) in [
+        (">>", "import std::io"),
+        (">>", "import std::duration.Duration"),
+        (">>", "import std::tasks.{Task, TimedOut}"),
+        (
+            ">>",
+            "fn ask(limit: Duration) -> Result<Result<Option<String>, io.Error>, TimedOut>",
+        ),
+        ("..", "io.print(\"asks\")"),
+        ("..", "Task.with_timeout(limit, fn -> io.read_line())"),
+        ("..", "end"),
+        (">>", "name = ask(Duration.seconds(60))"),
+    ] {
+        pty.shows(prompt);
+        pty.types(&format!("{line}\r"));
+    }
+    // The line that says so is echoed first.
+    pty.shows("ask(Duration");
+    pty.shows("asks");
+    pty.is_as_it_was();
+    pty.types("Ada\r");
+    pty.shows(">>");
+    pty.types("name\r");
+    pty.shows("Ok(Ok(Some(");
+    pty.shows(">>");
+    pty.types("ask(Duration.milliseconds(1))\r");
+    pty.shows("Err(TimedOut");
+    pty.shows(">>");
+    pty.types("40 + 2\r");
+    pty.shows("42");
+    pty.shows(">>");
+    pty.types("\x04");
+    pty.exits(0);
+}
+
 #[test]
 fn ctrl_c_at_a_prompt_ends_a_session() {
     let dir = directory("prompt", &[]);

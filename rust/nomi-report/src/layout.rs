@@ -177,8 +177,12 @@ impl Block<'_> {
         if failure.subtests.is_empty() {
             return self.write_block(out, failure, &self.label(&failure.to_string()));
         }
-        // Each failed row's own report, its header naming the row, then the
-        // count.
+        self.write_rows(out, failure);
+        self.heading(out, 0, &failure.reason);
+    }
+
+    /// Each failed row's own report, its header naming the row.
+    fn write_rows(&self, out: &mut Vec<u8>, failure: &AssertionFailure) {
         for sub in &failure.subtests {
             let header = [
                 self.label("subtest "),
@@ -187,7 +191,6 @@ impl Block<'_> {
             ];
             self.write_block(out, &sub.failure, &header.concat());
         }
-        self.heading(out, 0, &failure.reason);
     }
 
     /// One assertion's failure under `header`, which is colored already.
@@ -226,6 +229,12 @@ impl Block<'_> {
             let actual = self.looks.source(&failure.actual);
             line(out, &[&self.at(1), &self.label("actual:"), &" ", &actual]);
         }
+        // The rows of a table that the row's own test ran.
+        let inner = Block {
+            indent: &self.at(1),
+            looks: self.looks,
+        };
+        inner.write_rows(out, failure);
     }
 
     /// The operands' rows, then every pipeline's, whatever order the two were

@@ -11591,7 +11591,7 @@ test "leap years"
 end
 ```
 
-**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name.
+**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name. A row that failed in a function with its own `subtests` lists that table's failed rows under it, indented.
 
 ```console
 FAIL palindrome_test.nomi :: determines palindromes

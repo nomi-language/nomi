@@ -12,8 +12,8 @@
 use std::rc::Rc;
 
 use nomi_syntax::ast::{
-    AttachedTest, Binding, Call as WrittenCall, FieldAccess, FuncDef, Ident, Lambda, ListLit, Node,
-    NodeId, NodeKind, StructLit, TestDecl, TupleLit, TypeIdent,
+    AttachedTest, Binding, Call as WrittenCall, ExternFunc, FieldAccess, FuncDef, Ident, Lambda,
+    ListLit, Node, NodeId, NodeKind, StructLit, TestDecl, TupleLit, TypeIdent,
 };
 use nomi_syntax::token::Pos;
 
@@ -147,20 +147,15 @@ struct Found<'r, 'a> {
 
 impl<'a> Found<'_, 'a> {
     fn item(&mut self, node: &'a Node) {
-        let mut attached = Vec::new();
-        At::node(node).below(&mut |x| {
-            if let (Some(head), Some(test)) = (x.head, x.cast::<AttachedTest>()) {
-                attached.push((head.pos, at_block(&test.body)));
-            }
-        });
-        for (pos, body) in attached {
+        let mut tests = Vec::new();
+        attached(At::node(node), &mut tests);
+        for (pos, body) in tests {
             self.root(body, None, Root::Test, pos);
         }
         match &node.kind {
             NodeKind::FuncDef(x) => self.function(node, x),
             NodeKind::TestDecl(x) if x.group => self.group(node.head.pos, x),
             NodeKind::TestDecl(x) => self.test(node, x, None),
-            NodeKind::ImplBlock(x) => x.items.iter().for_each(|x| self.item(x)),
             _ => {}
         }
     }
@@ -254,6 +249,18 @@ impl<'a> Found<'_, 'a> {
             self.out.push(found);
         }
     }
+}
+
+/// Adds the tests in the comments of a declaration, and of the functions that it
+/// holds, as an `impl` and the body of a type do.
+fn attached<'a>(of: At<'a>, out: &mut Vec<(Pos, At<'a>)>) {
+    of.below(&mut |x| {
+        if let (Some(head), Some(test)) = (x.head, x.cast::<AttachedTest>()) {
+            out.push((head.pos, at_block(&test.body)));
+        } else if x.cast::<FuncDef>().is_some() || x.cast::<ExternFunc>().is_some() {
+            attached(x, out);
+        }
+    });
 }
 
 /// Whether `decl` is the `boot` of an entry, which runs before everything
