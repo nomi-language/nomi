@@ -156,11 +156,14 @@ fn every_script_of_file_operations_agrees() {
 
     let (mut total, mut failures, mut scripts) = (0, BTreeMap::new(), 0);
     let mut refused: BTreeMap<String, usize> = BTreeMap::new();
-    // How many operations Windows is not asked for, or may refuse, by function.
-    let mut unmade: BTreeMap<String, usize> = BTreeMap::new();
+    // How many operations Windows is not asked for, or may refuse, by reason and
+    // function.
+    let mut unmade: BTreeMap<&str, BTreeMap<String, usize>> = BTreeMap::new();
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     let mut program = Program::default();
     let mut kept: Vec<Value> = Vec::new();
+    // The directory that each of those keeps in its place on Windows.
+    let mut held: Vec<Option<PathBuf>> = Vec::new();
     // The names a script has for its directories, and what they are here.
     let mut names: Vec<(String, String)> = Vec::new();
     let mut script = String::new();
@@ -171,7 +174,8 @@ fn every_script_of_file_operations_agrees() {
         if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
             scripts += 1;
             script = format!("{} {scripts}", kind.trim_end_matches("\"}"));
-            (kept, skipping, has_read) = (Vec::new(), false, false);
+            (kept, held) = (Vec::new(), Vec::new());
+            (skipping, has_read) = (false, false);
             let temp = &temp
                 .to_str()
                 .expect("a path that is text")
@@ -215,13 +219,23 @@ fn every_script_of_file_operations_agrees() {
             })
             .collect();
         // What an operation that Windows is not asked for changed has not changed.
-        let changes = theirs.want.is_ok_and(|want| is_change(&want));
-        let is_alike = || !cfg!(windows) || !is_other || is_found_alike(&case, &args);
-        let Some(want) = want.filter(|_| is_alike()) else {
-            *unmade.entry(case.name).or_default() += 1;
+        let has_changed = |r: &Result<String, String>| r.as_ref().is_ok_and(|x| is_change(x));
+        let changes = has_changed(&theirs.want);
+        let elsewhere = match cfg!(windows) && is_other {
+            true => why_found_elsewhere(&case.name, &args),
+            false => None,
+        };
+        // What the path in a link leads elsewhere is asked for, since most of it
+        // agrees all the same, and it is left out only when it does not.
+        let (want, unasked) = match want {
+            None => (theirs.want, Some(NOT_THERE)),
+            Some(want) => (want, elsewhere.filter(|why| *why != DOTS_OF_LINK)),
+        };
+        if let Some(why) = unasked {
+            *unmade.entry(why).or_default().entry(case.name).or_default() += 1;
             skipping = changes;
             continue;
-        };
+        }
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         total += 1;
         let mut reply = host.call(&mut program, &args);
@@ -258,10 +272,26 @@ fn every_script_of_file_operations_agrees() {
             }
         };
         let got = got.map(steady);
-        if cfg!(windows) && changes && is_of_what_is_open(&case.name, &got) {
-            *unmade.entry(case.name).or_default() += 1;
-            skipping = true;
+        let held_there = || {
+            let is_held = changes && is_of_what_is_held(&case.name, &args, &got, &held);
+            is_held.then_some(HELD)
+        };
+        let otherwise = match cfg!(windows) && is_other && got != want {
+            true => held_there().or(elsewhere),
+            false => None,
+        };
+        if let Some(why) = otherwise {
+            *unmade.entry(why).or_default().entry(case.name).or_default() += 1;
+            // One of the two has changed what the other has not.
+            skipping = changes || has_changed(&got);
             continue;
+        }
+        if kept.len() > held.len() {
+            held.push(directory_kept(&case.name, &args));
+        }
+        if ["close", "discard"].iter().any(|x| case.name.ends_with(x)) {
+            let slot = case.args[0].strip_prefix('@').expect("a handle");
+            held[slot.parse::<usize>().expect("a number")] = None;
         }
         if let Some(error) = want
             .as_ref()
@@ -289,7 +319,9 @@ fn every_script_of_file_operations_agrees() {
     println!("{total} operations of {scripts} scripts, {differ} of which differ");
     println!("  errors: {kinds:?}");
     println!("  not supported: {refused:?}");
-    println!("  not asked of this system: {unmade:?}");
+    for (why, functions) in &unmade {
+        println!("  not compared, {why}: {functions:?}");
+    }
     // Windows keeps a directory that a handle of a script is in.
     drop((kept, program));
     remove(&base);
@@ -371,8 +403,8 @@ fn on_linux(case: &Case, text: &str) -> String {
 /// last changed. No part of a file is locked, and the codes of the system are
 /// others.
 ///
-/// Two kinds of operation are not asked of it. One is refused on Unix for a
-/// permission that Windows has not. The other locks a whole file, which there
+/// Two kinds of operation are not asked of it ([`NOT_THERE`]). One is refused on
+/// Unix for a permission that Windows has not. The other locks a whole file, which there
 /// keeps another handle's reads and writes out too, and which a script does
 /// with the locks on parts that it could not take.
 fn on_windows(case: &Case, text: &str) -> Option<String> {
@@ -395,7 +427,7 @@ fn on_windows(case: &Case, text: &str) -> Option<String> {
             }
         }
         // A directory gets no second name on any system.
-        "create_link" => text.replace(&hex("ENAMETOOLONG"), &hex("EINVAL")),
+        "create_link" => text.to_owned(),
         _ if is_error("PermissionDenied") && case.name.starts_with("fs/host.") => return None,
         "metadata" | "link_metadata" => with_fields(text, |kind, n, field| {
             let number = field.strip_prefix("roption.Option#Some(i");
@@ -416,8 +448,7 @@ fn on_windows(case: &Case, text: &str) -> Option<String> {
                 _ => field.to_owned(),
             }
         }),
-        // A name that is too long is one that no file can have.
-        _ => text.replace(&hex("ENAMETOOLONG"), &hex("EINVAL")),
+        _ => text.to_owned(),
     })
 }
 
@@ -427,70 +458,138 @@ fn is_change(text: &str) -> bool {
     text == "rresults.Result#Ok(u)" || text.starts_with('@')
 }
 
+/// Why an operation is not compared on Windows.
+const NOT_THERE: &str = "a permission or a lock that Windows has not";
+const DOTS: &str = "a `..` after a link or a missing name";
+const DOTS_OF_LINK: &str = "the same in the path that a link holds";
+const MADE_BEFORE: &str = "a link that was made before the directory it leads to";
+const HELD: &str = "a directory that an open handle is in";
+
+/// The operations whose last name is not followed when it is a link.
+const OF_LINKS: [&str; 8] = [
+    "link_metadata",
+    "read_link",
+    "remove",
+    "remove_all",
+    "rename",
+    "create_symlink",
+    "create_link",
+    "create_dir",
+];
+
+/// The directory of the files that a call is handed, and its paths.
+fn paths_of<'a>(name: &str, args: &'a [Value]) -> Option<(PathBuf, Vec<&'a str>)> {
+    let (files, paths) = args.split_first()?;
+    if !name.starts_with("fs/host.") || !matches!(files, Value::Handle(_)) {
+        return None;
+    }
+    let here = find("fs/host.current_dir")?.call(&mut Program::default(), &args[..1]);
+    let Ok(Reply::Value(here)) = here else {
+        return None;
+    };
+    let Value::String(here) = here.as_variant()?.payload()? else {
+        return None;
+    };
+    // The target of a link is no path that it finds.
+    let most = if name.ends_with("symlink") { 1 } else { 2 };
+    let paths = paths.iter().take(most).filter_map(|path| match path {
+        Value::String(path) => Some(&**path),
+        _ => None,
+    });
+    Some((PathBuf::from(&**here), paths.collect()))
+}
+
+/// The directory that Windows lets nobody move or remove while the handle that
+/// a call answered is open: that of a `Dir`, or the one that a file is in.
+fn directory_kept(name: &str, args: &[Value]) -> Option<PathBuf> {
+    let (here, paths) = paths_of(name, args)?;
+    let path = here.join(paths.first()?);
+    match std::fs::canonicalize(&path) {
+        Ok(path) if path.is_dir() => Some(path),
+        Ok(path) => Some(path.parent()?.to_owned()),
+        // It has its name once it is closed.
+        Err(_) => std::fs::canonicalize(path.parent()?).ok(),
+    }
+}
+
 /// Whether a failure is Windows' refusal to move or remove a directory that a
 /// handle is in, as an operation that did is answered elsewhere.
-fn is_of_what_is_open(name: &str, got: &Result<String, String>) -> bool {
-    let moves = ["rename", "remove", "remove_all"].iter();
+fn is_of_what_is_held(
+    name: &str,
+    args: &[Value],
+    got: &Result<String, String>,
+    held: &[Option<PathBuf>],
+) -> bool {
     let refused = [
         format!("s{})", hex("EBUSY")),
         "PermissionDenied(".to_owned(),
     ];
-    moves.map(|x| format!("fs/host.{x}")).any(|x| x == name)
-        && got
-            .as_ref()
-            .is_ok_and(|got| refused.iter().any(|x| got.contains(x)))
+    let is_refused = |got: &String| refused.iter().any(|x| got.contains(x));
+    let moves = ["rename", "remove", "remove_all"].map(|x| format!("fs/host.{x}"));
+    if !moves.iter().any(|x| x == name) || !got.as_ref().is_ok_and(is_refused) {
+        return false;
+    }
+    let moved = paths_of(name, args).and_then(|(here, paths)| Some(here.join(paths.first()?)));
+    let moved = moved.filter(|path| std::fs::symlink_metadata(path).is_ok_and(|x| x.is_dir()));
+    let moved = moved.and_then(|path| std::fs::canonicalize(path).ok());
+    moved.is_some_and(|moved| held.iter().flatten().any(|x| x.starts_with(&moved)))
 }
 
-/// Whether the names of a call lead to the same place on Windows as on Unix.
-/// Windows takes the name before a `..` off whatever it is, where Unix leaves
+/// Why the names of a call lead to another place on Windows than on Unix, or
+/// `None` when they lead to the same. Windows takes the name before a `..` off
+/// whatever it is, in a path and in the one that a link holds, where Unix leaves
 /// the directory that a link leads to, and looks for the name. And a link that
 /// was made before the directory it leads to is one to a file on Windows, which
 /// leads nowhere.
-fn is_found_alike(case: &Case, args: &[Value]) -> bool {
-    let Some((files, paths)) = args.split_first() else {
-        return true;
-    };
-    if !case.name.starts_with("fs/host.") || !matches!(files, Value::Handle(_)) {
-        return true;
-    }
-    let here = find("fs/host.current_dir").map(|x| x.call(&mut Program::default(), &args[..1]));
-    let Some(Ok(Reply::Value(here))) = here else {
-        return true;
-    };
-    let here = here.as_variant().and_then(Record::payload).map(text);
-    let here = here.and_then(|here| octets(here.strip_prefix('s')?));
-    let Some(here) = here.and_then(|here| String::from_utf8(here).ok()) else {
-        return true;
-    };
-    // The target of a link is no path that it finds.
-    let most = if case.name.ends_with("symlink") { 1 } else { 2 };
-    paths.iter().take(most).all(|path| match path {
-        Value::String(path) => is_path_alike(Path::new(&here), path),
-        _ => true,
-    })
+fn why_found_elsewhere(name: &str, args: &[Value]) -> Option<&'static str> {
+    let (here, paths) = paths_of(name, args)?;
+    let follows = !OF_LINKS.iter().any(|x| name.ends_with(x));
+    let whys = paths.iter();
+    let whys = whys.filter_map(|path| why_elsewhere(&here, path, follows, 0));
+    // One that is of the path itself goes before one that is of a link's.
+    whys.min_by_key(|why| *why == DOTS_OF_LINK)
 }
 
-fn is_path_alike(here: &Path, path: &str) -> bool {
+/// `links` is how many links led to `path`.
+fn why_elsewhere(here: &Path, path: &str, follows: bool, links: usize) -> Option<&'static str> {
     // An absolute path takes the place of the directory.
     let (mut at, names) = match path.rsplit_once(":/") {
         Some((drive, names)) => (PathBuf::from(format!("{drive}:/")), names),
+        None if path.starts_with('/') => (PathBuf::from("/"), path),
         None => (here.to_owned(), path),
     };
-    for name in names.split('/').filter(|name| !matches!(*name, "" | ".")) {
-        let found = std::fs::symlink_metadata(&at);
+    let is_name = |name: &&str| !matches!(*name, "" | ".");
+    let mut names = names.split('/').filter(is_name).peekable();
+    let mut of_link = None;
+    while let Some(name) = names.next() {
         if name == ".." {
+            let found = std::fs::symlink_metadata(&at);
             if !found.is_ok_and(|found| found.is_dir()) {
-                return false;
+                return Some(if links == 0 { DOTS } else { DOTS_OF_LINK });
             }
             at.pop();
             continue;
         }
         at.push(name);
         if leads_to_directory(&at) && !at.is_dir() {
-            return false;
+            return Some(MADE_BEFORE);
+        }
+        let is_followed = follows || names.peek().is_some() || path.ends_with('/');
+        // A search gives up after as many.
+        if !is_followed || links > 8 {
+            continue;
+        }
+        let Ok(target) = std::fs::read_link(&at) else {
+            continue;
+        };
+        let target = target.to_string_lossy().replace('\\', "/");
+        let above = at.parent().unwrap_or(&at);
+        match why_elsewhere(above, &target, true, links + 1) {
+            Some(why) if why != DOTS_OF_LINK => return Some(why),
+            why => of_link = of_link.or(why),
         }
     }
-    true
+    of_link
 }
 
 /// Whether the path that a link holds is that of a directory.
@@ -498,6 +597,56 @@ fn leads_to_directory(link: &Path) -> bool {
     let target = std::fs::read_link(link).ok();
     let target = target.and_then(|target| Some(link.parent()?.join(target)));
     target.is_some_and(|target| target.is_dir())
+}
+
+/// A name before a `..` is a link or missing, in a path or behind a link.
+#[test]
+fn a_path_that_windows_reads_otherwise_is_known() {
+    let dir = std::env::temp_dir().join(format!("nomi-elsewhere-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("site/d")).unwrap();
+    std::fs::create_dir_all(dir.join("out")).unwrap();
+    std::fs::write(dir.join("site/a"), "").unwrap();
+    let files = FileSystem::disk(Some(dir.to_str().unwrap().to_owned()));
+    let mut program = Program {
+        files: Some(files),
+        ..Program::default()
+    };
+    let mut call = |name: &str, args: &[&str]| {
+        let here = find("fs/host.here").unwrap().call(&mut program, &[]);
+        let Ok(Reply::Value(here)) = here else {
+            panic!("no files");
+        };
+        let args = args.iter().map(|x| Value::string((*x).to_owned()));
+        let args: Vec<Value> = std::iter::once(here).chain(args).collect();
+        let why = why_found_elsewhere(name, &args);
+        let done = find(name).unwrap().call(&mut program, &args);
+        assert!(matches!(done, Ok(Reply::Value(_))), "{name}");
+        why
+    };
+    for (name, args, want) in [
+        ("create_symlink", &["site/in", "d/../a"][..], None),
+        ("create_symlink", &["site/round", "round"], None),
+        ("open", &["site/in"], None),
+        ("open", &["site/round"], None),
+        ("open", &["site/d/../a"], None),
+        ("open", &["site/none/../a"], Some(DOTS)),
+        ("remove_all", &["site/d"], None),
+        ("open", &["site/in"], Some(DOTS_OF_LINK)),
+        ("create_symlink", &["site/d", "../out"], None),
+        ("open", &["site/d/../a"], Some(DOTS)),
+        ("open", &["site/in"], Some(DOTS_OF_LINK)),
+        ("open", &["site/in/../a"], Some(DOTS)),
+        ("rename", &["site/in/b", "site/d/../a"], Some(DOTS)),
+        ("read_link", &["site/in"], None),
+        ("remove", &["site/in/"], Some(DOTS_OF_LINK)),
+        ("rename", &["site/a", "site/in/b"], Some(DOTS_OF_LINK)),
+        ("link_metadata", &["site/d/b"], None),
+    ] {
+        let name = format!("fs/host.{name}");
+        assert_eq!(call(&name, args), want, "{name}({args:?})");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 /// The text of metadata without what a disk makes up for a directory, which is

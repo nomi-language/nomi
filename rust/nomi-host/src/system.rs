@@ -18,6 +18,7 @@ use nomi_zones::civil::Offset;
 use nomi_zones::Zone;
 
 use crate::connection::wall_clock;
+use crate::io_error::code_name;
 use crate::path;
 use crate::value::{Answer, Tried};
 use crate::{Acting, Pure, Reply};
@@ -270,8 +271,6 @@ fn zone_of(tz: &str, read_link: impl Fn(&str) -> ReadLink) -> Place {
 /// The zone whose file `file` is or links to. One that is not there is UTC
 /// when `missing_is_utc`.
 fn zone_file(file: &str, missing_is_utc: bool, read_link: impl Fn(&str) -> ReadLink) -> Place {
-    /// What readlink says of a file that is no link.
-    const EINVAL: i32 = 22;
     let mut at = file.to_owned();
     for _ in 0..16 {
         if let Some(name) = zone_in(&at) {
@@ -280,8 +279,9 @@ fn zone_file(file: &str, missing_is_utc: bool, read_link: impl Fn(&str) -> ReadL
         let target = match read_link(&at)? {
             Ok(target) => target,
             Err(error) => {
-                return Ok(match error.raw_os_error() {
-                    Some(EINVAL) => Err(format!(
+                return Ok(match &*code_name(&error) {
+                    // What a system says of a file that is no link.
+                    "EINVAL" => Err(format!(
                         "{file} is a zone file with no name: it links to no zone in a \
                          zoneinfo directory"
                     )),
@@ -291,7 +291,7 @@ fn zone_file(file: &str, missing_is_utc: bool, read_link: impl Fn(&str) -> ReadL
                         "{at} cannot be read: readlink {at}: {}",
                         words(&error)
                     )),
-                })
+                });
             }
         };
         at = match target.starts_with('/') {
@@ -434,10 +434,11 @@ mod tests {
 
     fn links(at: &str) -> ReadLink {
         let error = |code| Ok(Err(std::io::Error::from_raw_os_error(code)));
+        let [is_no_link, is_denied] = if cfg!(windows) { [4390, 5] } else { [22, 13] };
         match at {
             "/etc/a" => Ok(Ok("../x/zoneinfo/posix/Europe/Oslo".into())),
-            "/etc/plain" => error(22),
-            "/etc/shut" => error(13),
+            "/etc/plain" => error(is_no_link),
+            "/etc/shut" => error(is_denied),
             "/etc/round" => Ok(Ok("round".into())),
             _ => error(2),
         }
@@ -461,10 +462,12 @@ mod tests {
             why("/etc/plain is a zone file with no name: it links to no zone in a zoneinfo directory")
         );
         assert_eq!(of("/etc/none"), why("/etc/none is not there"));
-        assert_eq!(
-            of("/etc/shut"),
-            why("/etc/shut cannot be read: readlink /etc/shut: permission denied")
-        );
+        let denied = match cfg!(windows) {
+            true => "access is denied.",
+            false => "permission denied",
+        };
+        let shut = format!("/etc/shut cannot be read: readlink /etc/shut: {denied}");
+        assert_eq!(of("/etc/shut"), Err(shut));
         assert_eq!(
             of("/etc/round"),
             why("/etc/round is a chain of more than 16 links")

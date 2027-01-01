@@ -4,7 +4,8 @@
 //! An operation is one of a [`Place`], which [`Disk::at`] finds for both.
 //! `system` has the places, the paths and what else differs from one kind of
 //! system to another, under the same names for each: `posix` holds what Unix
-//! and a WASI host have in common, and `windows_paths` how Windows reads a path.
+//! and a WASI host have in common, `windows_paths` how Windows reads a path, and
+//! `windows_codes` what a failure of Windows says.
 //!
 //! A lock is one of the open file, which no other handle of the program has
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
@@ -35,6 +36,8 @@ mod posix;
 #[cfg_attr(target_os = "wasi", path = "disk/wasi.rs")]
 #[cfg_attr(windows, path = "disk/windows.rs")]
 pub(super) mod system;
+#[cfg(any(windows, test))]
+mod windows_codes;
 #[cfg(any(windows, test))]
 mod windows_paths;
 
