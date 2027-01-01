@@ -162,7 +162,17 @@ impl Activation {
         self.rest.get_or_insert_default()
     }
 
-    /// The deferred calls that are still to run.
+    #[inline(always)]
+    pub(crate) fn as_caller(&self) -> Caller {
+        Caller {
+            base: self.base,
+            depth: self.depth,
+            test: self.test,
+            defers: self.defers(),
+        }
+    }
+
+    /// Whether it has deferred calls that are still to run.
     pub(crate) fn defers(&self) -> bool {
         let rest = self.rest.as_ref();
         rest.is_some_and(|rest| !rest.deferred.is_empty())
@@ -233,6 +243,16 @@ impl Activation {
         let rest = self.rest.as_ref();
         rest.map_or_else(Default::default, |rest| rest.cleaning)
     }
+}
+
+/// What a call needs to know of the one that makes it, read once.
+#[derive(Clone, Copy)]
+pub(crate) struct Caller {
+    /// Where its cells start.
+    pub(crate) base: usize,
+    pub(crate) depth: u32,
+    pub(crate) test: bool,
+    pub(crate) defers: bool,
 }
 
 /// How a call ends.
@@ -465,14 +485,22 @@ impl Stack {
         self.top.crossed = false;
     }
 
-    /// Reads the operands of a call that the innermost frame makes, and puts
-    /// them on the cells as its arguments. Answers where its cells start.
+    /// The cells of the innermost Nomi call, which start at `base`.
     #[inline(always)]
-    pub(crate) fn pass(&mut self, constants: &[Value], operands: &[Temp]) -> Result<usize, Halt> {
-        let own = match self.top.frames.last() {
-            Some(Frame::Nomi(at)) => at.base,
-            _ => return Err(Halt::malformed("a call that nothing makes")),
-        };
+    pub(crate) fn cells(&mut self, base: usize) -> &mut [Option<Value>] {
+        &mut self.top.cells[base..self.top.used]
+    }
+
+    /// Reads the operands of a call that the innermost frame makes, whose
+    /// cells start at `own`, and puts them on the cells as its arguments.
+    /// Answers where its cells start.
+    #[inline(always)]
+    pub(crate) fn pass(
+        &mut self,
+        own: usize,
+        constants: &[Value],
+        operands: &[Temp],
+    ) -> Result<usize, Halt> {
         let base = self.open();
         self.top.extend(operands.len());
         let (below, arguments) = self.top.cells.split_at_mut(base + 1);
@@ -579,16 +607,15 @@ impl Stack {
         self.top.start(start, code)
     }
 
-    /// Ends the innermost frame as [`Stack::pop`] does, where only these of
-    /// its cells can hold something to free.
+    /// Ends the innermost frame as [`Stack::pop`] does. Its cells start at
+    /// `base`, and only `frees` of them can hold something to free.
     #[inline(always)]
-    pub(crate) fn leave(&mut self, frees: &[u32]) {
-        if let Some((at, cells)) = self.running() {
-            clear_at(cells, frees);
-            debug_assert!(is_left(cells));
-            self.top.used = at.base;
-            self.top.frames.pop();
-        }
+    pub(crate) fn leave(&mut self, base: usize, frees: &[u32]) {
+        let cells = self.cells(base);
+        clear_at(cells, frees);
+        debug_assert!(is_left(cells));
+        self.top.used = base;
+        self.top.frames.pop();
         self.uncover();
     }
 
