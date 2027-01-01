@@ -278,10 +278,18 @@ impl<'a> Checker<'_, 'a> {
             (None, Some(ty)) => self.expr_as(left.node, ty),
             _ => self.expr(left.node),
         };
+        // The left operand is the implementor that the type argument names.
+        let named = have.zip(called_for);
+        let is_named = named.is_none_or(|(have, named)| {
+            self.must_fit(Misfit::Argument(1), argument(left.node), named, have)
+        });
         let asked = have
-            .filter(|_| is_number(right.node))
+            .filter(|_| is_named && is_number(right.node))
             .and_then(|ty| self.literal_operand(item, right.node, ty, true));
         let other = self.expr_wanting(right.node, asked);
+        if !is_named {
+            return Applied::default();
+        }
         let (Some(have), Some(other)) = (have, other) else {
             return Applied::default();
         };

@@ -170,7 +170,6 @@ analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: co
 analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: code this deep is refused before its recursion is looked at
 analysis/subtype_generic/TestGenericSubtype_Rejected@19a72a1d :: the mark is on the whole value
 analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5 :: what an operator of given type arguments takes is said of what it gives
-analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@61b139ff :: what an operator of given type arguments takes is said of what it gives
 parser/parser/TestParseBareControlFollowedByComment@101a4eca :: Go is wrong: a `continue` outside a loop, last in its function, is an internal compiler error
 parser/type_body_items/TestParseStructBody_Items@fb9c6fa0 :: a rule that names a field alone has other errors
 analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e :: a test without a boot is refused when an impl of the program that std calls reads the application

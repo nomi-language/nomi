@@ -771,3 +771,19 @@ end
         "{found:?}"
     );
 }
+
+/// The left operand of an operator's function called by name is what the type
+/// argument names.
+#[test]
+fn an_operators_type_argument_names_its_left_operand() {
+    let text = "fn bound() -> Float
+    i = 1
+    Add.add<Float>(i, 2.0)
+end
+
+fn literals() -> Float
+    Add.add<Float>(1, 2)
+end
+";
+    assert_eq!(errors(text), ["3:20 argument 1: expected Float, got Int"]);
+}
