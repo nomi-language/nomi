@@ -81,14 +81,9 @@ pub fn sources(all: &Golden) -> Sources {
     named.collect()
 }
 
-/// `differ.txt`: a record and the reason it is there, with ` :: ` between.
-///
-/// A reason that starts with [`GO_IS_WRONG`] is of a record whose answer is the
-/// right one, which the engine gives. Any other is of a record whose answer the
-/// engine does not give yet.
+/// `differ.txt`: each record whose answer the command does not give yet and the
+/// reason, with ` :: ` between.
 pub struct Listed(BTreeMap<String, String>);
-
-const GO_IS_WRONG: &str = "Go is wrong: ";
 
 impl Listed {
     pub fn read(dir: &Path, all: &Golden) -> Result<Listed, String> {
@@ -113,9 +108,8 @@ impl Listed {
         Ok(Listed(listed))
     }
 
-    /// Why the engine does not give the answer that is recorded.
-    pub fn is_behind(&self, name: &str) -> Option<&str> {
-        let why = self.0.get(name)?;
-        (!why.starts_with(GO_IS_WRONG)).then_some(why)
+    /// Why the command does not give the answer that is recorded.
+    pub fn why_behind(&self, name: &str) -> Option<&str> {
+        self.0.get(name).map(String::as_str)
     }
 }

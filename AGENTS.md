@@ -236,9 +236,10 @@ NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='corpus:02-testing/' cargo test --rel
 ```
 
 `scripts/refresh-records.sh` does so for the parts in `NOMI_EXPECT`, or for every
-source but the harvest without it: a harvest record listed in `differ.txt` holds
-the answer the command should give and does not give yet. It keeps the whole output in a log and prints the failing
-tests and the log's path.
+source but the harvest without it. Each line of the harvest's `differ.txt` is a
+record whose answer the command does not give yet, with the reason, so writing
+that record would lose the right answer. The script keeps the whole output in a
+log and prints the failing tests and the log's path.
 
 - A changed golden file needs a named reason in the commit message, per moved
   record or per cause. Regenerating to turn a red test green defeats the check.
