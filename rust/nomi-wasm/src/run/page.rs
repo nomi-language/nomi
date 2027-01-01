@@ -7,7 +7,8 @@
 //! (`tour/src/lib/engine/webassembly.mjs`). A request is an operation, the number of
 //! what it is done to and the rest. An answer is whether it was done, the
 //! length of what follows, and that. So this has no `extern` function, which
-//! would be `unsafe`. A host without that file runs no module.
+//! would be `unsafe`. A host without that file runs no module, which is any but a
+//! page.
 //!
 //! A number crosses as JavaScript has it, a float of 64 bits or an integer of
 //! 64, so a NaN loses its bits there.
@@ -185,7 +186,7 @@ pub struct Compiler {
 impl Compiler {
     /// There is no machine code to keep. Without a page there is no compiler.
     pub fn new(_: Option<&Path>) -> Result<Compiler, String> {
-        let none = || "std::wasm in WebAssembly".to_owned();
+        let none = || "std::wasm in this build of the engine".to_owned();
         let modules = Mutex::default();
         door().map(|_| Compiler { modules }).ok_or_else(none)
     }

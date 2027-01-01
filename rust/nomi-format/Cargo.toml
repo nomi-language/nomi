@@ -6,7 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-nomi-host = { path = "../nomi-host" }
+nomi-host = { path = "../nomi-host", default-features = false }
 nomi-rt = { path = "../nomi-rt" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }

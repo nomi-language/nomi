@@ -17,6 +17,7 @@ use super::files::{self, shown};
 use super::program::{self, Checked, For, Unmade};
 use super::{is_flag, refused, say, takes_all_calls, unknown_flag, wasi, web};
 use super::{Ended, Standard, Words};
+use crate::load::Loaded;
 use crate::typescript::for_page;
 use crate::Compiled;
 
@@ -179,7 +180,7 @@ pub fn build(args: &[String]) -> Ended {
             is_reactor = is;
             vec![module]
         }),
-        Form::Compiled => compiled_of(&entry),
+        Form::Compiled => program::read(&entry).and_then(|x| compiled_of(x, &entry)),
         _ => image_of(&entry, Caller::Command).and_then(|x| Ok(vec![bytes_of(&x.0)?])),
     };
     let parts = match made {
@@ -204,10 +205,10 @@ pub(super) fn bytes_of(image: &Compiled) -> Result<Vec<u8>, Unmade> {
     octets.map_err(|why| Unmade::Other(format!("nomi build: {why}")))
 }
 
-/// The parts of the compiled program in the file at `entry`. What the engine
-/// that runs it cannot do is not known here.
-fn compiled_of(entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
-    let (image, _) = image_of(entry, Caller::Host)?;
+/// The parts of the compiled program `loaded`, which starts in the file at
+/// `entry`. What the engine that runs it cannot do is not known here.
+pub fn compiled_of(loaded: Loaded, entry: &Path) -> Result<Vec<Vec<u8>>, Unmade> {
+    let (image, _) = image_of_loaded(loaded, entry, Caller::Host)?;
     let compiles = !image.image[image.image.root].is_empty();
     let image = bytes_of(&image)?;
     Ok(vec![compiled_head(image.len(), compiles), image])
@@ -271,7 +272,11 @@ pub(super) enum Caller {
 /// The image that a build of the program in the file at `entry` writes `by`
 /// whom it is run, and its `nomi.d.ts` when that calls what it exports.
 pub(super) fn image_of(entry: &Path, by: Caller) -> Result<(Compiled, String), Unmade> {
-    let loaded = program::read(entry)?;
+    image_of_loaded(program::read(entry)?, entry, by)
+}
+
+/// [`image_of`] a program whose files are read.
+fn image_of_loaded(loaded: Loaded, entry: &Path, by: Caller) -> Result<(Compiled, String), Unmade> {
     // It names no directory of the machine it was built on.
     let root = loaded.root.clone();
     let name = |path: &Path| match path.strip_prefix(&root) {

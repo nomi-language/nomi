@@ -5793,7 +5793,7 @@ another file are not checked.
 Taught in [Building & Shipping](/building-and-shipping/#calling-nomi-from-a-page).
 
 `export fn` declares a top-level function that a host calls by name: a web
-page, or a WASI runtime. Its arguments and result cross as JSON, through
+page, a Rust program, or a WASI runtime. Its arguments and result cross as JSON, through
 `FromJson` and `ToJson`. How a host calls one is in the [tooling
 reference](/tooling/embedding/).
 
@@ -12177,11 +12177,11 @@ host fn abs(n: Int) -> Int
 - `host fn name(params) -> R` declares a function with no body. It may also be an item of a type's body or an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
-**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that loads a Nomi program and answers its `host fn` declarations (below).
+**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that embeds a Nomi program and answers its `host fn` declarations (below).
 
 #### `host` declarations and embedders
 
-Another program runs a Nomi program by loading it as a WASI reactor, which `nomi build --target wasip1/wasm` writes of a program with an `export fn`. In any language that runs WebAssembly, it calls the exported functions with JSON arguments, and answers the program's own `host fn`s through the module's one import besides WASI's, `nomi.host_call` (the tooling reference's *Embedding*). Each argument of a `host fn` crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has nothing to answer it, and the load refuses the program.
+Another program runs a Nomi program in one of two ways. A Rust program links the crate `nomi-embed`, and gives it a closure that answers the program's own `host fn`s. A program in any language that runs WebAssembly loads a WASI reactor, which `nomi build --target wasip1/wasm` writes of a program with an `export fn`, and answers them through the module's one import besides WASI's, `nomi.host_call`. Either calls the exported functions with JSON arguments (the tooling reference's *Embedding*). Each argument of a `host fn` crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has nothing to answer it, and the load refuses the program.
 
 - The host answers each function by its declaration's key: its name in the entry file, and in another file the file's path within its package, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the package's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
 - A program's own host functions never implement a std call, nor the reverse, even when a file of the program has a std module's name: a project's `regex.nomi` may declare a `host fn` named `compile` beside `std::regex`'s.

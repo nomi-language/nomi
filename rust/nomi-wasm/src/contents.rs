@@ -64,7 +64,7 @@ impl Type {
     }
 
     /// As wazero names it in a trace, where it knows fewer.
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
     fn traced(self) -> &'static str {
         match self {
             Type::EXTERNREF => "externref",
@@ -93,7 +93,7 @@ impl Signature {
 
     /// As wazero writes it after a function's name in a trace. A page's engine
     /// gives none.
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
     pub(crate) fn traced(&self) -> String {
         let names = |types: &[Type]| {
             let names: Vec<_> = types.iter().map(|t| t.traced()).collect();
@@ -118,7 +118,10 @@ pub struct Import {
 /// What a module holds. A page's engine names what failed by itself, and so
 /// reads less of it.
 #[derive(Default)]
-#[cfg_attr(target_family = "wasm", expect(dead_code))]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "wasmtime")),
+    expect(dead_code)
+)]
 pub struct Contents {
     /// The functions it imports, in order.
     pub imports: Vec<Import>,
@@ -473,7 +476,10 @@ impl Contents {
 
 /// The module with a memory that has at most so many pages, or `None` when it
 /// has that already. The engine of a page takes no other limit.
-#[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
+#[cfg_attr(
+    all(feature = "wasmtime", not(target_family = "wasm")),
+    allow(dead_code)
+)]
 pub(crate) fn limited(contents: &Contents, data: &[u8], pages: u32) -> Option<Vec<u8>> {
     const MEMORIES: u8 = 5;
     const HAS_MOST: u8 = 1;

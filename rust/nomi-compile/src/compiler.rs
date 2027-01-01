@@ -63,6 +63,7 @@ impl Compiler for Toolchain {
                 entry: UNNAMED,
                 files: &files,
                 manifest: None,
+                takes_broken: true,
             };
             diagnostics(of, false)
         })
@@ -104,6 +105,7 @@ impl Compiler for Toolchain {
                 entry: &entry,
                 files: &files,
                 manifest,
+                takes_broken: true,
             };
             diagnostics(of, true)
         })
@@ -164,6 +166,7 @@ impl Compiler for Toolchain {
                 entry: UNNAMED,
                 files: &files,
                 manifest: None,
+                takes_broken: true,
             };
             shown_at(of, pos)
         })
@@ -313,6 +316,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         entry: MAIN,
         files: &files,
         manifest: None,
+        takes_broken: true,
     };
     let errors = |lines: String| Ok(Made::Errors(format!("analysis errors:\n  {lines}")));
     let loaded = match read(of)? {

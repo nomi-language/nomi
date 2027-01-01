@@ -452,6 +452,16 @@ with what is typed in the program's terminal. The programs are in
 `rust/nomi-dap/tests/differs.txt` lists each step that comes out otherwise than it
 is recorded, and why, and the write mode leaves such a step as it is.
 
+## Embedding
+
+`rust/nomi-embed/tests/programs.rs` loads programs as a Rust program does and
+calls them, and the examples in the crate's docs run. The crate without its
+features is the engine alone, which no other test builds:
+
+```sh
+cargo test --release --manifest-path rust/Cargo.toml -p nomi-embed --no-default-features
+```
+
 ## WebAssembly
 
 The engine is built as three modules, which `rust/link-wasm.rs` links: `nomi-page`

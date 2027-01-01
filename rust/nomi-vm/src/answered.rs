@@ -18,7 +18,7 @@ use crate::program::Program;
 
 /// Calls the host's function of this key with these arguments, the text of a
 /// JSON array. It answers the text of the result, or why the call fails.
-pub type HostCaller = fn(key: &str, args: &str) -> Result<String, String>;
+pub type HostCaller = Arc<dyn Fn(&str, &str) -> Result<String, String> + Send + Sync>;
 
 /// A host that answers `host fn`s of the programs that it loads.
 #[derive(Clone, Copy)]
@@ -27,7 +27,7 @@ pub struct HostCalls<'a> {
     pub name: &'a str,
     /// The functions that it answers. A program need not declare them all.
     pub keys: &'a [String],
-    pub call: HostCaller,
+    pub call: &'a HostCaller,
 }
 
 impl Program {
@@ -67,7 +67,7 @@ impl Program {
         if let Some(key) = keys.find(|x| !answers.contains_key(&format!("project:{x}"))) {
             let supply = match host {
                 Some(host) => format!("list its key in {}", host.name),
-                None => "only the host of a reactor, which `nomi build-vm --reactor` writes, answers one".into(),
+                None => "only what embeds the program answers one, such as the host of the reactor that `nomi build-vm --reactor` writes".into(),
             };
             return Err(format!("no host table of this runner answers {key}, a `host fn` the program declares; {supply}"));
         }
@@ -110,7 +110,7 @@ struct Crossing {
 }
 
 impl Crossing {
-    fn new(program: &Program, of: &HostFn, call: HostCaller) -> Result<Crossing, String> {
+    fn new(program: &Program, of: &HostFn, call: &HostCaller) -> Result<Crossing, String> {
         let text = |id: StrId| program.str(id).to_string();
         let params = of.params.iter().map(|x| x.encode).collect::<Option<_>>();
         let (key, result) = (text(of.key), text(of.result));
@@ -121,7 +121,7 @@ impl Crossing {
             params: params.ok_or_else(missing)?,
             result,
             decode: of.decode,
-            call,
+            call: call.clone(),
             key,
         })
     }

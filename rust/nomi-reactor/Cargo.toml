@@ -11,7 +11,7 @@ name = "nomi_engine_reactor"
 crate-type = ["cdylib"]
 
 [dependencies]
-nomi-effects = { path = "../nomi-effects" }
+nomi-embed = { path = "../nomi-embed", default-features = false }
 nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }
 serde_json = { version = "1", features = ["raw_value"] }

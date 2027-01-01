@@ -79,6 +79,16 @@ impl From<String> for Unmade {
     }
 }
 
+impl From<Unread> for Unmade {
+    fn from(why: Unread) -> Unmade {
+        match why {
+            Unread::Refused(_, all) => Unmade::Errors(all),
+            Unread::Project(_, of) => Unmade::Errors(vec![*of]),
+            Unread::Disk(why) => Unmade::Other(why),
+        }
+    }
+}
+
 impl From<Refused> for Unmade {
     fn from(why: Refused) -> Unmade {
         match why {
@@ -90,11 +100,7 @@ impl From<Refused> for Unmade {
 
 /// Reads the program that starts in the file at `entry`.
 pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
-    load::program(crate::std::shared(), entry).map_err(|why| match why {
-        Unread::Refused(_, all) => Unmade::Errors(all),
-        Unread::Project(_, of) => Unmade::Errors(vec![*of]),
-        Unread::Disk(why) => Unmade::Other(why),
-    })
+    Ok(load::program(crate::std::shared(), entry)?)
 }
 
 /// The module of std that is `module`, whose tests are run.

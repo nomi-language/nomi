@@ -182,9 +182,12 @@ WebAssembly hosts, build for `wasip1/wasm`:
   inside. `nomi-wasi.js` can load it, and a WASI runner such as wasmtime runs
   its `main` like any command-line program.
 
+A Rust program needs no WebAssembly: it links the crate `nomi-embed`, which
+loads a `.nomic` file or compiles the source.
+
 [Embedding](/tooling/embedding/)
-covers `nomi-wasi.js`'s API and the functions a module provides to a host of
-your own.
+covers that crate, `nomi-wasi.js`'s API and the functions a module provides to
+a host of your own.
 
 That ends the language tour. The Libraries chapters, starting with
 [Dates & Times](/dates-and-times/), show programs built on the standard

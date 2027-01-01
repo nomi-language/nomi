@@ -28,6 +28,13 @@
 //! in the middle of anything, and an import that it comes to is answered while
 //! it stands on the stack, by the program going on below it.
 //!
+//! # Without machine code
+//!
+//! Some systems let no program make machine code as it runs. An engine for one
+//! is built without the feature `wasmtime`, which is on by default. It is as one
+//! that is a module on no page: [`Compiler::new`] says that it has no
+//! compiler, and a program that compiles a module stops.
+//!
 //! # Machine code
 //!
 //! A [`Compiler`] compiles the same bytes once. When it is given a directory,
@@ -41,7 +48,10 @@
 //! one runs.
 
 mod contents;
-#[cfg_attr(target_family = "wasm", path = "run/page.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "wasmtime")),
+    path = "run/page.rs"
+)]
 mod run;
 mod trap;
 

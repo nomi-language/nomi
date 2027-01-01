@@ -221,8 +221,11 @@ Not yet implemented:
 - [ ] A `host fn` in a type's body or an `impl` block of a program's own file has no key and is not lowered: a call to it is reported as not supported yet.
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the checker cannot record.
 - [ ] `host type` field access and Nomi-side construction.
-- [ ] A host that answers a program's `host fn`s through the wasip1 reactor's `nomi.host_call` receives JSON values only: it cannot call back a Nomi function value or hold an opaque `host type` or a stream. Such a `host fn` is answered by nothing, and the load refuses the program.
-- [ ] `nomi check`, `nomi run` and `nomi test` refuse a program that declares a `host fn` of its own, which only a reactor's host answers; `nomi build --no-vm` and a reactor build admit one.
+- A Rust program loads and calls a Nomi program through the crate `nomi-embed`, which compiles source or takes a `.nomic` file, and a program in another language through the wasip1 reactor.
+  - [ ] `nomi-embed` passes values as the text of JSON only.
+  - [ ] No build of `nomi-embed` for iOS is checked.
+- [ ] A host that answers a program's `host fn`s receives JSON values only: it cannot call back a Nomi function value or hold an opaque `host type` or a stream. Such a `host fn` is answered by nothing, and the load refuses the program.
+- [ ] `nomi check`, `nomi run` and `nomi test` refuse a program that declares a `host fn` of its own, which only a program that embeds it answers; `nomi build --no-vm` and a reactor build admit one.
 - [ ] The reactor loads compiled programs (`.nomic`) only; it cannot compile source text.
 
 ## Platforms
