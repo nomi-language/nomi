@@ -591,7 +591,7 @@ impl Builder<'_> {
                 return gap(format!("the default {}.{}", interface.name, decl.name));
             }
         }
-        self.ask(id, target, slot);
+        self.ask(id, target, slot)?;
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
         let sym = self.row_method(&interface, &decl, &of, &own, slot);
         // One after `slot` is given to its default last.

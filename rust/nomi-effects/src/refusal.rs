@@ -23,13 +23,17 @@ pub const ALL_CALLS: &str = "NOMI_ALL_CALLS";
 const OWN: &str = "effects.self";
 const OWN_ENTRY: &str = "effects.self.modules";
 
-/// A public function whose effects are not known for every type that it may be
-/// called at.
+/// A public function whose effects are not known: its body, or that of a
+/// function that it may run, cannot be read with its type parameters held as
+/// their bounds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Undetermined {
     pub at: Place,
     /// A function of a type has the type's name first.
     pub name: String,
+    pub is_generic: bool,
+    /// The function whose body it is, when it is another's.
+    pub through: Option<String>,
     pub why: String,
 }
 
@@ -162,16 +166,26 @@ impl Program<'_> {
             .filter(|x| is_held && self.syntax.is_public(&x.at));
         let error = |x: &Undetermined| {
             let name = &x.name;
-            let message = format!("the effects of `{name}` for every type it may be called at are not known, so [effects.self] cannot hold it");
-            let why = format!(
-                "its body, with its type parameters held as their bounds, does not lower: {}",
+            let whose = match &x.through {
+                None => "its body, with".to_string(),
+                Some(of) => format!("it may run `{of}`, whose body, with"),
+            };
+            let mut hints = vec![format!(
+                "{whose} its type parameters held as their bounds, does not lower: {}",
                 x.why
+            )];
+            let mut of = "";
+            if x.is_generic {
+                of = " for every type it may be called at";
+                hints.push("a call that gives it types is checked at those types".to_string());
+            }
+            let message = format!(
+                "the effects of `{name}`{of} are not known, so [effects.self] cannot hold it"
             );
-            let other = "a call that gives it types is checked at those types".to_string();
             Diagnostic {
                 code: "effects-not-determined",
                 args: vec![name.clone(), "self".to_string()],
-                ..self.at(&x.at, message, vec![why, other])
+                ..self.at(&x.at, message, hints)
             }
         };
         all.map(error).collect()

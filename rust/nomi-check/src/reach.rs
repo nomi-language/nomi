@@ -110,20 +110,114 @@ impl Program {
         if !found.vars.iter().all(|&x| infer.meets_bounds(self, x)) {
             return None;
         }
+        let of_member = std::iter::once((self_param, receiver));
+        let of_member = of_member.chain(params.into_iter().zip(through.args));
+        let of_impl = self.head(by)?.params.clone().into_iter().zip(found.vars);
+        let mut whole = |x: (ParamId, TypeId)| (x.0, infer.resolved(self, x.1));
+        let of_member = of_member.map(&mut whole).collect();
+        let of_impl = of_impl.map(&mut whole).collect();
+        Some(self.answer_of(by, member, of_member, of_impl))
+    }
+
+    /// What the impl `by` runs for `member`, where the interface's `self` and
+    /// its parameters stand for `of_member`, and the impl's for `of_impl`.
+    fn answer_of(
+        &self,
+        by: ImplId,
+        member: DeclId,
+        of_member: Vec<(ParamId, TypeId)>,
+        of_impl: Vec<(ParamId, TypeId)>,
+    ) -> Runs {
         let decl = self.runs(by, member);
-        let of: Vec<(ParamId, TypeId)> = match decl == member {
-            true => {
-                let own = std::iter::once((self_param, receiver));
-                own.chain(params.into_iter().zip(through.args)).collect()
-            }
-            false => {
-                let params = self.head(by)?.params.clone();
-                params.into_iter().zip(found.vars).collect()
-            }
+        let instance = match decl == member {
+            true => of_member,
+            false => of_impl,
         };
-        let instance = of.into_iter().map(|(x, ty)| (x, infer.resolved(self, ty)));
-        let instance = instance.collect();
-        Some(Runs::Function { by, decl, instance })
+        Runs::Function { by, decl, instance }
+    }
+
+    /// What the impl `by` runs for `member`, for any type that it is for whose
+    /// interface has `args`, or any arguments after them, and what `self` and
+    /// the interface's parameters are then. A type parameter of the impl that
+    /// `args` do not say is held as its bounds ([`Program::at_bounds`]). None
+    /// when the impl is for other arguments, or follows from a type's shape.
+    pub fn answer_by(
+        &mut self,
+        by: ImplId,
+        member: DeclId,
+        args: &[TypeId],
+    ) -> Option<(Vec<(ParamId, TypeId)>, Runs)> {
+        if self.derives_by_shape(by) {
+            return None;
+        }
+        let of = self.type_decl(self.decls[member].parent?)?;
+        let Shape::Interface { self_param, .. } = of.shape else {
+            return None;
+        };
+        let (params, head) = (of.params.clone(), self.head(by)?.clone());
+        let mut infer = Infer::default();
+        let vars = infer.arguments(self, &head.params);
+        for (&want, have) in args.iter().zip(&head.args) {
+            let Some(have) = *have else { continue };
+            let have = self.types.substitute(have, &head.params, &vars);
+            let (want, have) = (self.erased(want), self.erased(have));
+            infer.unify(self, Mode::Same, want, have).ok()?;
+        }
+        let mut said = Vec::new();
+        for (&param, var) in head.params.iter().zip(vars) {
+            let ty = infer.resolved(self, var);
+            if !self.types.has_vars(ty) {
+                said.push((param, ty));
+            }
+        }
+        let held = self.at_bounds(None, &head.params, &said)?;
+        let receiver = self.types.substitute(head.receiver, &head.params, &held);
+        let mut of_member = vec![(self_param, self.subtype_base(receiver))];
+        for (i, &param) in params.iter().enumerate() {
+            let own = head.args.get(i).copied().flatten();
+            let ty = match (args.get(i), own) {
+                (Some(&ty), _) => ty,
+                (None, Some(own)) => self.types.substitute(own, &head.params, &held),
+                (None, None) => self.at_bounds(None, &[param], &[])?[0],
+            };
+            of_member.push((param, ty));
+        }
+        let of_impl = head.params.into_iter().zip(held).collect();
+        let runs = self.answer_of(by, member, of_member.clone(), of_impl);
+        Some((of_member, runs))
+    }
+
+    /// What stands for each of `params`, type parameters of `decl` or around
+    /// it, in a reading that holds at every type: what `said` says, or an
+    /// interface that it is bounded by, or a value of them all. One with no
+    /// bound is held as `Debug`, which every type implements.
+    pub fn at_bounds(
+        &mut self,
+        decl: Option<DeclId>,
+        params: &[ParamId],
+        said: &[(ParamId, TypeId)],
+    ) -> Option<Vec<TypeId>> {
+        let mut held = Vec::new();
+        for &param in params {
+            let known = said.iter().find(|x| x.0 == param);
+            held.push(match (known, &self.bounds_on(decl, param)[..]) {
+                (Some(known), _) => known.1,
+                (None, []) => {
+                    let debug = self.known.get(Item::Debug)?;
+                    self.types.named(debug, &[])
+                }
+                (None, bounds) => self.conjunction(bounds),
+            });
+        }
+        // A bound may name another parameter, `T: Into<U>`.
+        let (mut names, mut types) = (params.to_vec(), held.clone());
+        for &(param, ty) in said.iter().filter(|x| !params.contains(&x.0)) {
+            names.push(param);
+            types.push(ty);
+        }
+        let whole = held.into_iter();
+        let whole = whole.map(|x| self.types.substitute(x, &names, &types));
+        Some(whole.collect())
     }
 
     /// Whether the arguments of the interface are a part of what names the

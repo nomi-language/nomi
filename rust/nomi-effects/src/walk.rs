@@ -259,10 +259,15 @@ impl<'i> Walk<'i> {
                     continue;
                 }
                 for &sym in bodies.get(&name).into_iter().flatten() {
-                    let body = self.linked.function(sym);
-                    if let Some(body) = body.filter(|&x| !self.linked.is_std(x)) {
-                        self.push_late(body, kind);
-                        queue.push_back(body);
+                    let is_host = self.linked.image[self.linked.image[sym].link].is_empty();
+                    match self.linked.function(sym) {
+                        Some(body) if self.linked.is_std(body) => {}
+                        Some(body) => {
+                            self.push_late(body, kind);
+                            queue.push_back(body);
+                        }
+                        None if is_host => {}
+                        None => self.miss(sym, &name),
                     }
                 }
             }
@@ -555,4 +560,20 @@ pub fn lacks(image: &Image, func: FuncId) -> Option<String> {
     };
     let missing = Walk::new(image, roots).missing;
     missing.into_keys().next().map(|x| x.0)
+}
+
+/// The same for each of `funcs`, with its symbol, where a caller from another
+/// package may run the implementations for the values that `func` makes too.
+pub fn lacks_outside(image: &Image, funcs: &[FuncId]) -> Vec<Option<(String, SymbolId)>> {
+    let linked = Rc::new(Linked::new(image));
+    let of = |func: &FuncId| {
+        let roots = Roots {
+            funcs: &[],
+            kind: Edge::Root,
+            boots: &[],
+            late: std::slice::from_ref(func),
+        };
+        Walk::of(linked.clone(), roots).missing.into_keys().next()
+    };
+    funcs.iter().map(of).collect()
 }

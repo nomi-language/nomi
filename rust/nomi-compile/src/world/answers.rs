@@ -50,11 +50,18 @@ impl<'a> World<'a> {
         let args = args.iter().map(|&x| self.back(p, x));
         let args = args.collect::<Result<Vec<_>>>()?;
         let ty = self.back(p, ty)?;
-        let (by, decl, instance) = match p.answer(member, &args, ty) {
-            None => return Ok(Found::None),
-            Some(Runs::Held) => return Ok(Found::Held),
-            Some(Runs::Structure) => return Ok(Found::ByParts),
-            Some(Runs::Function { by, decl, instance }) => (by, decl, instance),
+        match p.answer(member, &args, ty) {
+            None => Ok(Found::None),
+            Some(of) => self.found(p, member, of),
+        }
+    }
+
+    /// What `of` is here, the answer for `member`.
+    fn found(&self, p: &Program, member: DeclId, of: Runs) -> Result<Found> {
+        let (by, decl, instance) = match of {
+            Runs::Held => return Ok(Found::Held),
+            Runs::Structure => return Ok(Found::ByParts),
+            Runs::Function { by, decl, instance } => (by, decl, instance),
         };
         let own = |x: &checked::Member| x.has_default || x.host;
         if decl == member && !p.member(member).is_some_and(own) {
@@ -75,27 +82,32 @@ impl<'a> World<'a> {
 
     /// The impl's function's own type parameters, each with what the
     /// interface's function has in its place.
-    fn own_args(&self, member: DeclId, func: FnId, args: &[(Str, Ty)]) -> Vec<(Str, Ty)> {
-        let p = self.program.borrow();
+    fn own_args(
+        &self,
+        p: &Program,
+        member: DeclId,
+        func: FnId,
+        args: &[(Str, Ty)],
+    ) -> Vec<(Str, Ty)> {
         let decl = self.fn_decl(func);
-        let theirs = declare::own_params(&p, member);
+        let theirs = declare::own_params(p, member);
         let of = &p.decls[decl];
         let table = of.node.and_then(|x| {
             let table = &p.elaboration.implements;
             table.get(&(of.file, x))
         });
         let value = |x: ParamId| {
-            let name = self.param(&p, x);
+            let name = self.param(p, x);
             args.iter().find(|(n, _)| *n == name).map(|x| x.1)
         };
-        let ours = declare::own_params(&p, decl);
+        let ours = declare::own_params(p, decl);
         let pair = |(i, x): (usize, &ParamId)| {
             let from = match table {
                 Some(table) => table.params.iter().find(|y| y.1 == *x).map(|y| y.0),
                 None => None,
             };
             let from = from.or(theirs.get(i).copied())?;
-            Some((self.param(&p, *x), value(from)?))
+            Some((self.param(p, *x), value(from)?))
         };
         ours.iter().enumerate().filter_map(pair).collect()
     }
@@ -145,12 +157,9 @@ impl<'a> World<'a> {
     }
 
     /// The program's generic functions among those that `is_asked`, each with
-    /// every type parameter held as its bounds: as the one interface, or as a
-    /// value of them all. A parameter with no bound is held as `Debug`, which
-    /// every type implements.
+    /// every type parameter held as its bounds ([`Program::at_bounds`]).
     pub fn open(&self, is_asked: &dyn Fn(arena::FileId, Pos) -> bool) -> Vec<Instance> {
         let p = &mut *self.program.borrow_mut();
-        let debug = p.known.get(Item::Debug).map(|x| p.types.named(x, &[]));
         let mut out = Vec::new();
         for (n, &decl) in self.index.fn_decls.iter().enumerate() {
             let (func, of) = (FnId(n as u32), &p.decls[decl]);
@@ -159,30 +168,12 @@ impl<'a> World<'a> {
                 continue;
             }
             let params = self.instance_params(p, decl);
-            let wheres = match p.meaning(decl) {
-                Meaning::Function(x) => p.types.as_func(x.ty).map(|x| x.wheres.clone()),
-                _ => None,
+            let Some(held) = p.at_bounds(Some(decl), &params, &[]) else {
+                continue;
             };
-            let wheres = wheres.unwrap_or_default();
-            let mut held = Vec::new();
-            for &param in &params {
-                let mut bounds = p.types.params[param].bounds.clone();
-                let own = wheres.iter().filter(|x| x.0 == param);
-                bounds.extend(own.flat_map(|x| x.1.iter().copied()));
-                bounds.sort_unstable();
-                bounds.dedup();
-                held.extend(match &bounds[..] {
-                    [] => debug,
-                    [only] => Some(*only),
-                    more => Some(p.conjunction(more)),
-                });
-            }
-            if params.is_empty() || held.len() != params.len() {
+            if params.is_empty() {
                 continue;
             }
-            // A bound may name another parameter, `T: Into<U>`.
-            let whole = |x: &arena::TypeId| p.types.substitute(*x, &params, &held);
-            let held: Vec<_> = held.iter().map(whole).collect();
             let args = params.iter().zip(held);
             let args = args.map(|(x, ty)| (self.param(p, *x), self.ty(p, ty)));
             out.push(Instance {
@@ -192,6 +183,82 @@ impl<'a> World<'a> {
             });
         }
         out
+    }
+
+    /// What the program's impls have for their interfaces' functions, where a
+    /// type parameter is around it: of the impl, or of the function. Each is
+    /// held as its bounds.
+    pub fn implementations(&self) -> Result<Vec<Instance>> {
+        let mut out = Vec::new();
+        for &id in &self.index.impl_ids {
+            let members = {
+                let p = self.program.borrow();
+                let interface = p.impls[id].interface;
+                interface.map_or(Vec::new(), |x| self.members(x))
+            };
+            for member in members {
+                let is_generic = {
+                    let p = self.program.borrow();
+                    let of_impl = p.head(id).is_some_and(|x| !x.params.is_empty());
+                    of_impl || !declare::own_params(&p, member).is_empty()
+                };
+                if is_generic {
+                    let found = self.implementor(id, member, None)?;
+                    out.extend(found.map(|x| x.1));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// What the impl `by` has for `member`, and a type that it is for, where
+    /// `args` say the interface's parameters and the function's own. What they
+    /// do not say, or all of it without them, is held as its bounds. None when
+    /// the impl is none of the program's own, or has no function for it there.
+    fn implementor(
+        &self,
+        by: arena::ImplId,
+        member: DeclId,
+        args: Option<&[(Str, Ty)]>,
+    ) -> Result<Option<(Ty, Instance)>> {
+        let p = &mut *self.program.borrow_mut();
+        if !self.is_own(p.impls[by].file) {
+            return Ok(None);
+        }
+        let mut of = Vec::new();
+        if let (Some(args), Some(interface)) = (args, p.decls[member].parent) {
+            let params = p.type_decl(interface).map(|x| x.params.clone());
+            for param in params.unwrap_or_default() {
+                let name = self.param(p, param);
+                let Some(x) = args.iter().find(|x| x.0 == name) else {
+                    break;
+                };
+                of.push(self.back(p, x.1)?);
+            }
+        }
+        let Some((around, runs)) = p.answer_by(by, member, &of) else {
+            return Ok(None);
+        };
+        let Found::Fn(mut found) = self.found(p, member, runs)? else {
+            return Ok(None);
+        };
+        let own = match args {
+            Some(args) => self.own_args(p, member, found.func, args),
+            None => {
+                let own = declare::own_params(p, member);
+                let Some(held) = p.at_bounds(Some(member), &own, &around) else {
+                    return Ok(None);
+                };
+                let held = own.iter().zip(held);
+                let held: Vec<_> = held
+                    .map(|(x, ty)| (self.param(p, *x), self.ty(p, ty)))
+                    .collect();
+                self.own_args(p, member, found.func, &held)
+            }
+        };
+        found.args.extend(own);
+        let ty = around.first().map(|x| self.ty(p, x.1));
+        Ok(ty.map(|ty| (self.tables.plain(ty), found)))
     }
 
     /// The type a check of the rules of `ty` reads.
@@ -360,7 +427,10 @@ impl Checker for World<'_> {
         }
         match self.runs(member, &of, ty)? {
             Found::Fn(mut found) => {
-                found.args.extend(self.own_args(member, found.func, args));
+                let p = self.program.borrow();
+                found
+                    .args
+                    .extend(self.own_args(&p, member, found.func, args));
                 return Ok(Reached::Fn(found));
             }
             Found::Held => return Ok(held),
@@ -389,6 +459,21 @@ impl Checker for World<'_> {
             "Struct" => Ok(Reached::Structural),
             _ => gap(format!("no impl of {} found", interface.name)),
         }
+    }
+
+    fn implementors(&self, method: FnId, args: &[(Str, Ty)]) -> Result<Vec<(Ty, Instance)>> {
+        let member = self.fn_decl(method);
+        let mut out = Vec::new();
+        for &id in &self.index.impl_ids {
+            let is_of = {
+                let p = self.program.borrow();
+                p.impls[id].interface.is_some() && p.impls[id].interface == p.decls[member].parent
+            };
+            if is_of {
+                out.extend(self.implementor(id, member, Some(args))?);
+            }
+        }
+        Ok(out)
     }
 
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>> {

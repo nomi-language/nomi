@@ -1,10 +1,11 @@
 //! A program's effects (`nomi-effects`), from its sources and its image.
 //!
 //! What a check holds to the lists is more than what runs: each public
-//! function that no call reaches, and each public generic function at every
-//! type. So [`Whole`] has a second image for that walk, with each generic
-//! function held at the interfaces that its type parameters are bound by. A
-//! program with none of them needs no second one.
+//! function that no call reaches, each public generic function at every type,
+//! and each implementation that a call of them may reach. So [`Whole`] has a
+//! second image for that walk, with each generic function and implementation
+//! held at the interfaces that its type parameters are bound by. A program with
+//! none of them needs no second one.
 //!
 //! An editor shows what a check finds and the effects at each place, of the
 //! program that starts in any file of a checked one: [`lowered`].
@@ -70,7 +71,8 @@ pub fn of_std(loaded: &Loaded) -> Result<Image, Refused> {
     let program = check(sources, &names)?;
     let name = |file: FileId| name_of(sources, &names, file);
     let world = World::new(sources, program, &name, "").map_err(Refused::Builder)?;
-    let functions = world.open(&|_, _| true);
+    let mut functions = world.open(&|_, _| true);
+    functions.extend(world.implementations().map_err(Refused::Builder)?);
     let made = image_with(&world, &functions).map_err(Refused::Builder)?;
     Ok(made.image)
 }
@@ -129,51 +131,78 @@ impl<'a> Held<'a> {
     pub fn lower(&self, program: Program, setting: Setting) -> Result<Whole, Refused> {
         let sources = &self.loaded.sources;
         let (world, made) = made(sources, program, setting)?;
-        let functions = self.open(&world);
+        let name = |file: FileId| name_of(&self.loaded.sources, self.names, file);
+        let is_public = |file: FileId, pos| self.text.has(&name(file), pos);
+        let public = world.open(&is_public);
+        let mut functions = public.clone();
+        functions.extend(world.implementations().map_err(Refused::Builder)?);
         let mut whole = Whole::from(Compiled::from(made));
         if functions.is_empty() {
             return Ok(whole);
         }
         let made = image_with(&world, &functions).map_err(Refused::Builder)?;
-        whole.undetermined = undetermined(&world, &functions, &made);
+        whole.undetermined = self.undetermined(&world, &public, &made);
         whole.open = Some(made.image);
         Ok(whole)
     }
-
-    /// The generic functions that a file of another package can call.
-    fn open(&self, world: &World) -> Vec<Instance> {
-        let name = |file: FileId| name_of(&self.loaded.sources, self.names, file);
-        world.open(&|file, pos| self.text.has(&name(file), pos))
-    }
 }
 
-/// Which of `functions`, that `made` was asked for, no walk can go through.
-fn undetermined(world: &World, functions: &[Instance], made: &Made) -> Vec<Undetermined> {
-    let tables = nomi_build::input::Checker::tables(world);
-    let mut out = Vec::new();
-    for (of, func) in functions.iter().zip(&made.open) {
-        let why = match func {
-            Err(why) => Some(why.0.clone()),
-            Ok(func) => nomi_effects::lacks(&made.image, *func).map(|name| {
-                let mut gaps = made.gaps.iter();
-                let why = gaps.find(|x| x.name == name);
-                why.map_or_else(|| format!("{name} has no body"), |x| x.why.0.clone())
-            }),
+impl Held<'_> {
+    /// The public functions that no walk of `made` can go through whole, of
+    /// `open`, the first of the functions that it was asked for, and of those
+    /// with no type parameters, which may reach what only it has.
+    fn undetermined(&self, world: &World, open: &[Instance], made: &Made) -> Vec<Undetermined> {
+        let tables = nomi_build::input::Checker::tables(world);
+        let of = |instance: &Instance| {
+            let decl = tables.func(instance.func);
+            let at = Place {
+                file: tables.file(decl.file).name.to_string(),
+                line: decl.pos.line,
+                col: decl.pos.col,
+            };
+            (at, decl.path.to_string())
         };
-        if let Some(why) = why {
-            let decl = tables.func(of.func);
+        let mut all = Vec::new();
+        let mut out = Vec::new();
+        for (instance, func) in open.iter().zip(&made.open) {
+            let (at, name) = of(instance);
+            match func {
+                Ok(func) => all.push((at, name, *func, true)),
+                Err(why) => out.push(Undetermined {
+                    at,
+                    name,
+                    is_generic: true,
+                    through: None,
+                    why: why.0.clone(),
+                }),
+            }
+        }
+        if made.gaps.len() > made.own.gaps {
+            let own = made.functions.iter().filter(|x| x.0.args.is_empty());
+            for (instance, func) in own.filter(|x| (x.1 .0 as usize) < made.own.funcs) {
+                let (at, name) = of(instance);
+                if self.text.public.contains(&at) {
+                    all.push((at, name, *func, false));
+                }
+            }
+        }
+        let funcs: Vec<_> = all.iter().map(|x| x.2).collect();
+        let lacks = nomi_effects::lacks_outside(&made.image, &funcs);
+        for ((at, name, _, is_generic), lacks) in all.into_iter().zip(lacks) {
+            let Some((through, sym)) = lacks else {
+                continue;
+            };
+            let why = made.gaps.iter().find(|x| x.sym == Some(sym));
             out.push(Undetermined {
-                at: Place {
-                    file: tables.file(decl.file).name.to_string(),
-                    line: decl.pos.line,
-                    col: decl.pos.col,
-                },
-                name: decl.path.to_string(),
-                why,
+                at,
+                name,
+                is_generic,
+                through: Some(through),
+                why: why.map_or("it has no body".into(), |x| x.why.0.clone()),
             });
         }
+        out
     }
-    out
 }
 
 /// An image that no check of the lists is made of.

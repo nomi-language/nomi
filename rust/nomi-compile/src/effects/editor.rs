@@ -20,7 +20,7 @@ use nomi_project::Settings;
 use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::token::Pos;
 
-use super::{report_in, undetermined, Held};
+use super::{report_in, Held};
 use crate::command::{missing, Needs};
 use crate::load::Loaded;
 use crate::world::{Lines, World};
@@ -64,11 +64,12 @@ pub fn lowered(loaded: &Loaded, program: Program, settings: Settings) -> Option<
     let mut functions = world.open(&is_public);
     let public = functions.len();
     functions.extend(world.open(&|file, pos| !is_public(file, pos)));
+    functions.extend(world.implementations().ok()?);
     let mut made = image_with(&world, &functions).ok()?;
     if is_stopped() {
         return None;
     }
-    let undetermined = undetermined(&world, &functions[..public], &made);
+    let undetermined = held.undetermined(&world, &functions[..public], &made);
     let effects = held.program();
     let has_tests = cases::declares(&sources[entry].tree);
     let walks = effects.every_walk(&made.image, made.own.funcs, has_tests);

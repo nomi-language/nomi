@@ -77,8 +77,14 @@
 //! the program has to it. A value that a public function makes can leave
 //! through its answer, so the bodies that the machine may run with it count. A
 //! public generic function is walked once, with each type parameter held as
-//! what it is bound by, and one that the image cannot hold so is an error of
-//! its own ([`Undetermined`]).
+//! what it is bound by.
+//!
+//! The image that a check walks has each implementation that a call may reach,
+//! whether or not the program makes a value of its type. One with type
+//! parameters, of its impl or of its own, is there for the types of the call,
+//! with what the call does not say held as its bounds. A public function that
+//! may run a body which the image cannot hold so is an error of its own
+//! ([`Undetermined`]), never one with no effects.
 //!
 //! # Which list holds a call
 //!
@@ -173,5 +179,7 @@ pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use unused::{nothing_has, Unused};
-pub use walk::{built, host_roots, lacks, main_roots, test_roots, tested, Roots, Walk};
+pub use walk::{
+    built, host_roots, lacks, lacks_outside, main_roots, test_roots, tested, Roots, Walk,
+};
 pub use write::written;
