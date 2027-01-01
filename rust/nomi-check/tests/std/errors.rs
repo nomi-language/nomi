@@ -736,3 +736,38 @@ end
     ];
     assert_eq!(found.collect::<Vec<_>>(), want);
 }
+
+/// An impl that its package does not get to write has that one error, though
+/// std has the impl too.
+#[test]
+fn an_orphan_is_not_a_duplicate_too() {
+    let text = "impl Display for Int
+    fn to_string(_n: Int) -> String
+        \"x\"
+    end
+end
+";
+    let orphan = "orphan impl: `Display` (declared in package \"std\") for `Int` (declared in \
+                  package \"std\") cannot be implemented in package";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with(&format!("2:8 {orphan}")), "{found:?}");
+}
+
+/// A host type with a name of the prelude is refused, and the name still means
+/// the prelude's.
+#[test]
+fn a_host_type_does_not_take_the_name_of_true() {
+    let text = "host type True end
+
+fn same?() -> Bool
+    True == True
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("1:11 orphan impl: `Debug`"),
+        "{found:?}"
+    );
+}
