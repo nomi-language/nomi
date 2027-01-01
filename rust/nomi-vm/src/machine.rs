@@ -333,6 +333,7 @@ impl<'a> Machine<'a> {
 
     /// Starts a call from the innermost Nomi call in progress. Its arguments
     /// stand on the cells, from `base` on.
+    #[inline(always)]
     fn enter(&mut self, callee: Callee, base: usize) -> Result<Entered, Halt> {
         let Callee {
             runs,
@@ -655,6 +656,10 @@ impl<'a> Machine<'a> {
 
     /// Does what the frame on top of the stack came to: starts the call it
     /// asks for, or ends it with its answer.
+    ///
+    /// An iteration comes through here and `enter` for each call of its
+    /// function. Inlined, they save and restore no registers of their own.
+    #[inline(always)]
     fn follow(&mut self, next: Next) -> Result<Entered, Halt> {
         match next {
             Step::Call(callee, mut args) => {

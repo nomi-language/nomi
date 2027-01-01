@@ -246,7 +246,10 @@ impl Cx<'_> {
     /// small.
     #[inline]
     pub(crate) fn asks(&mut self, callee: Callee, args: Vec<Value>) {
-        self.call = Some((callee, args));
+        let none = self.call.replace((callee, args));
+        // Rust would call a function to free it.
+        debug_assert!(none.is_none());
+        std::mem::forget(none);
     }
 
     /// The same, for a function value.
