@@ -764,7 +764,8 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.in_body(env, |c| {
             let place = Closed::Once(c.name_of(decl));
             let ty = c.closed_to(place, |c| c.expr(&x.value));
-            c.decided(node.head.pos, &x.name, ty);
+            let name = c.intern(&x.name);
+            c.decided(node.head.pos, name, ty, false);
             let ty = c.once_range_type(&x.value, ty?);
             // What is reported to be open is known to no use of it.
             if c.wholly_open(ty) {

@@ -4445,24 +4445,27 @@ position. A block's expected type reaches only its tail: in
 a `once o: Shape = begin ... end` whose body is `b = .Circle(2.0)` and then
 `b`, `.Circle` names no enum.
 
-A name a pattern binds, in a `case` arm, an `if Pattern = value`, a
-destructure or a binding with `else`, must not have a wholly unknown type
-once the file is checked. `Ok(z) = Option.to_result(None, "none") else return`
-is
-``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``,
-unless the `else` fallback or a later use of `z` fixes it.
-
 A destructuring binding (a tuple, struct, distinct or variant pattern
 followed by `=`, with or without `else`, or after `assert`) holds each name
-it binds to the rule a `name = value` binding is held to, once the file is
-checked: a name whose type is wholly unresolved is an error. With
-`fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds `box` to a
-`Box<?>`, and is
+it binds to the same rule: the statement settles the name's type, and no later
+use does. With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds
+`box` to a `Box<?>`, and is
 ``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
 `(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
-error unless a later use of `a` fixes its type. In a `case` arm or an
-`if Pattern = value`, a name whose type only contains an unknown part, as an
-`Option` that can only be `None`, is accepted.
+error. So is `(found, n) = acc` in the callback of an `Iter.reduce` whose seed
+is `([], 0)`, which does not say what `found` holds. Write the pattern as the
+parameter, `fn (found, n), x ->`, whose type the whole call settles, or annotate
+the parameter (`fn acc: (List<Int>, Int), x ->`) or the seed.
+
+An `else` is part of the statement, so the value it stands in with may settle
+the type: `Ok(z) = Option.to_result(None, "none") else 0` binds an `Int`. With
+`else return 0` nothing does, and a name of which nothing at all is known is
+``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``.
+
+A name that a `case` arm or an `if Pattern = value` binds is that second error
+when its type is still wholly unknown once the file is checked. One whose type
+only contains an unknown part, as an `Option` that can only be `None`, is
+accepted.
 
 #### Type arguments from the arguments
 

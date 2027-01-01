@@ -317,9 +317,9 @@ T ok main.nomi
 T
 C TestUndeterminedPatternBinding_Accepted@a61fb7af
 A check main.nomi
-E 0
+E 1
 N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+H ea8bb57f55c361298c73efd327636355b4f810ecfc1d04a5c5d8d82fac901b35
 S -- main.nomi 167 --
 S fn main()
 S   pairs = Iter.reduce([1, 2], ([], []), fn state, item ->
@@ -331,7 +331,18 @@ S   Unit
 S end
 S
 S
-T ok main.nomi
+T --- stderr ---
+T error: binding 'ts' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)
+T  --> main.nomi:3:6
+T   |
+T 3 |     (ts, fs) = state
+T   |      ^^
+T
+T error: binding 'fs' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)
+T  --> main.nomi:3:10
+T   |
+T 3 |     (ts, fs) = state
+T   |          ^^
 T
 C TestUndeterminedPatternBinding_Accepted@bdb44a95
 A check main.nomi
@@ -388,9 +399,9 @@ T ok main.nomi
 T
 C TestUndeterminedPatternBinding_Accepted@e5fc5a1d
 A check main.nomi
-E 0
+E 1
 N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+H 23e81be3ce8441b97e163d765c169063477fd2f40c7e90a9376ac0b78a20d2b8
 S -- main.nomi 91 --
 S fn main()
 S   Ok(z) = Option.to_result(None, "x") else
@@ -401,13 +412,18 @@ S   Unit
 S end
 S
 S
-T ok main.nomi
+T --- stderr ---
+T error: the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+T  --> main.nomi:2:6
+T   |
+T 2 |   Ok(z) = Option.to_result(None, "x") else
+T   |      ^
 T
 C TestUndeterminedPatternBinding_Accepted@fa99227d
 A check main.nomi
-E 0
+E 1
 N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+H 9a9f52b9cc1492689a41c2568819b9f4faf44b5c76cd330012e96a43032091d2
 S -- main.nomi 69 --
 S fn main()
 S   (a, b) = (None, 1)
@@ -417,7 +433,12 @@ S   Unit
 S end
 S
 S
-T ok main.nomi
+T --- stderr ---
+T error: binding 'a' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)
+T  --> main.nomi:2:4
+T   |
+T 2 |   (a, b) = (None, 1)
+T   |    ^
 T
 C TestUndeterminedPatternBinding_CallIsNotRepeated@a2b5ae41
 A check main.nomi

@@ -165,7 +165,7 @@ test "an else in a test body"
 end
 
 test "an else arm's return ends the case"
-    Ok(n) = Err("e") else
+    Ok(n) = Err<Int, String>("e") else
         Err(_) -> return
     end
 

@@ -938,3 +938,115 @@ end
     ];
     assert_eq!(errors(text), want);
 }
+
+const OPEN: &str = "struct Box<T>
+    value: Option<T>
+end
+
+fn read<T>() -> (Box<T>, Bool)
+    (Box{value: None}, True)
+end
+
+fn needs(_box: Box<Int>) end
+
+fn counted(_n: Int) end
+
+";
+
+fn errors_of_bindings(text: &str) -> Vec<String> {
+    let lines = OPEN.lines().count() as u32;
+    let program = checked(&[], &format!("{OPEN}{text}"));
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{}:{} {message}", x.pos.line - lines, x.pos.col)
+    });
+    errors.collect()
+}
+
+fn open_by_pattern(at: &str, name: &str) -> String {
+    format!(
+        "{at} binding '{name}' type is not locally determined: it has unsolved type parameter(s) \
+         — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)"
+    )
+}
+
+/// The statement that binds a name settles its type, and a later use does
+/// not, whether a name or a pattern stands before the `=`.
+#[test]
+fn a_binding_settles_the_types_of_its_names() {
+    let found = errors_of_bindings(
+        "fn f()
+    a = None
+    _: Option<Int> = a
+    (b, _) = (None, 1)
+    _: Option<Int> = b
+    (box, _) = read()
+    needs(box)
+    Box{value:} = Box{value: None}
+    _: Option<Int> = value
+end
+
+test \"g\"
+    assert (box, _) = read()
+    needs(box)
+    Ok(xs) = Ok([]) else
+        return
+    end
+    _: List<Int> = xs
+    Ok(z) = Option.to_result(None, \"none\") else
+        return
+    end
+    _: Int = z
+    Iter.reduce([1], ([], 0), fn acc, x ->
+        (kept, n) = acc
+        ([x, ..kept], n)
+    end)
+end
+",
+    );
+    let value = "binding 'a' type is not locally determined: it has unsolved type parameter(s) — \
+                 add an annotation (`a: T = …`) or a type argument (`f<T>(…)`)";
+    let alone = "the type of 'z' is not determined: nothing fixes the type the pattern binds it \
+                 to — annotate the matched value (`v: T = …`) or give a call a type argument \
+                 (`f<T>(…)`)";
+    let want = [
+        format!("2:5 {value}"),
+        open_by_pattern("4:6", "b"),
+        open_by_pattern("6:6", "box"),
+        open_by_pattern("8:9", "value"),
+        open_by_pattern("13:13", "box"),
+        open_by_pattern("15:8", "xs"),
+        format!("19:8 {alone}"),
+        open_by_pattern("24:10", "kept"),
+    ];
+    assert_eq!(found, want);
+}
+
+/// What the statement says is enough: a type argument, an annotation, and
+/// what an `else` stands in with. The arms of a `case` and an `if` bind a
+/// name to whatever is known, and the pattern of a lambda's parameter to what
+/// the whole call settles.
+#[test]
+fn what_settles_the_type_of_a_name_that_a_pattern_binds() {
+    let found = errors_of_bindings(
+        "fn f() -> Int
+    (box, _) = read<Int>()
+    needs(box)
+    none: Option<Int> = None
+    (a, _) = (none, 1)
+    Ok(z) = Option.to_result(None, \"none\") else 0
+    (half, _) = (1, 2)
+    if Some(b) = Some(None) then
+        _ = b
+    end
+    case Option.to_result(None, \"none\")
+        Ok(n) -> counted(n)
+        Err(_) -> Unit
+    end
+    (kept, _) = Iter.reduce([1], ([], 0), fn (kept, n), x -> ([x, ..kept], n))
+    z + Iter.count(kept) + half + Option.with_default(a, 0)
+end
+",
+    );
+    assert_eq!(found, Vec::<String>::new());
+}

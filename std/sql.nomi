@@ -310,9 +310,7 @@ impl Literal for Sql
         // The fragments alternate Static, Dynamic, ..., Static, with an
         // empty Static between two slots and at either end, so each Static
         // is one part and there is one more part than parameters.
-        (parts, params) = Iter.reduce(fragments, ([], []), fn acc, fragment ->
-            (parts, params) = acc
-
+        (parts, params) = Iter.reduce(fragments, ([], []), fn (parts, params), fragment ->
             case fragment
                 .Static(s)      -> (parts + [s], params)
                 .Dynamic(value) -> (parts, params + [ToSql.to_sql(value)])

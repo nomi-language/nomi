@@ -230,7 +230,7 @@ lengths = Iter.reduce(words, {}, fn acc, word -> Map.put(acc, word, String.lengt
 ```
 
 Write the type when nothing else pins the value down, such as an empty
-literal (`[]`, `Vector[]`, `Set[]`, `{}`) or a `None` that no later use fixes: the
+literal (`[]`, `Vector[]`, `Set[]`, `{}`) or a `None`: the
 checker rejects it with "type is not locally determined" until it has an
 annotation (`once routes: Map<String, Handler> = {}`,
 `seen: Set<String> = []`).
@@ -1432,8 +1432,11 @@ accumulator, which visits every element and whose `try` leaves only the lambda.
 Keep `Iter.reduce` when only the final state is wanted and the fold does more
 than add (`total + n * weight`), starts from another value, or breaks early.
 Its starting value is the positional argument before the callback, unnamed:
-`Iter.reduce(orders, 0, fn total, o -> total + o.cents)`. A named function is
-passed itself, after the starting value:
+`Iter.reduce(orders, 0, fn total, o -> total + o.cents)`. When that value is a
+tuple, take it apart in the lambda's parameter,
+`Iter.reduce(xs, ([], 0), fn (found, n), x -> ...)`, not in the body's first
+line, where an empty `[]` or a `None` would need an annotation. A named function
+is passed itself, after the starting value:
 
 ```nomi
 total = Iter.reduce(orders, 0, add_order)

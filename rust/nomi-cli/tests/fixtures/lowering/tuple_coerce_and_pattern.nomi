@@ -47,9 +47,7 @@ fn main()
 
     // Position 3: an `Iter.reduce` SEED, which is where this was found. The
     // accumulator is (Int, List<Int>) and the seed is written (0, []).
-    taken = Iter.reduce([10, 20, 30, 40], (0, []), fn state, x ->
-        (count, acc) = state
-
+    taken = Iter.reduce([10, 20, 30, 40], (0, []), fn (count, acc), x ->
         if count >= 2 then
             break (count, acc)
         else

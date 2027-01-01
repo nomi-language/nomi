@@ -81,9 +81,7 @@ test "lambda defaults drive parameter inference"
             end
         end)
 
-    taken = Iter.reduce([10, 20, 30, 40], (0, []), fn state, x ->
-        (count, acc) = state
-
+    taken = Iter.reduce([10, 20, 30, 40], (0, []), fn (count, acc), x ->
         if count >= 2 then
             break (count, acc)
         else
