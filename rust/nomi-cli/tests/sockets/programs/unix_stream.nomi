@@ -31,9 +31,7 @@ fn main()
     _ = Task.spawn(App.work, fn -> net.serve(listener, echo, App.work))
     conn = must net.dial_unix(path)
 
-    io.print(
-        "unix buffers ${done(Connection.set_read_buffer(conn, 8_192))}"
-    )
+    io.print("unix buffers ${done(Connection.set_read_buffer(conn, 8_192))}")
 
     io.print(
         "unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}"
