@@ -787,3 +787,46 @@ end
 ";
     assert_eq!(errors(text), ["3:20 argument 1: expected Float, got Int"]);
 }
+
+/// A type that was refused has its error, and what the program does with it
+/// adds none.
+#[test]
+fn a_refused_type_is_one_error() {
+    let of_operator = "type Day Int end
+
+impl Add<Int, Dya> for Day
+    fn add(lhs: Day, _rhs: Int) -> Day
+        lhs
+    end
+end
+
+fn main()
+    day = Day(10) + 4
+    dbg day
+end
+";
+    let of_part = "struct Changes
+    email: Nope
+end
+
+fn label(x: Display) -> String
+    \"${x}\"
+end
+
+fn main()
+    _ = label(Changes{email: 1})
+end
+";
+    let of_rule = "struct Box<T>
+    value: T
+    count: Int
+    when count >= 0
+end
+";
+    let rule = "a validated struct takes no type parameters: `Box`'s rule is checked on values of \
+                one struct; a generic subtype narrows a type, `subtype Box<T> ...` with a `when` \
+                rule";
+    assert_eq!(errors(of_operator), ["3:15 unknown type \"Dya\""]);
+    assert_eq!(errors(of_part), ["2:12 unknown type \"Nope\""]);
+    assert_eq!(errors(of_rule), [format!("1:12 {rule}")]);
+}

@@ -553,7 +553,13 @@ impl<'a> Checker<'_, 'a> {
             Some(&(operand, out, by)) => {
                 self.right_operand(of, left, operand, right);
                 let through = through([operand, out], Some(by));
-                (Some(self.resolved(out)), through)
+                // One that names no type was refused where the impl writes it.
+                let program = self.program();
+                let own = program.type_decl(interface).and_then(|x| x.params.last());
+                let said = program.head(by).and_then(|x| *x.args.last()?);
+                let kind = said.map(|x| program.types.kind(x));
+                let is_refused = matches!(kind, Some(TypeKind::Param(x)) if Some(x) == own);
+                ((!is_refused).then(|| self.resolved(out)), through)
             }
             None => {
                 let written = OPERATORS.iter().find(|x| x.1 == of.interface);

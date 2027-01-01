@@ -148,7 +148,6 @@ analysis/resources_identity/TestResourceIdentity_AProgramErrVariantIsNoFailure@0
 analysis/shape_patterns/TestSetPatternsCheck@1bd57235 :: Go is wrong: an error has a line and no column
 analysis/task_lifetime/TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d :: Go is wrong: an error has a line and no column
 analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2ed08c21 :: Go is wrong: an error has a line and no column
-analysis/impl_conformance/TestImplHeader_UnknownInterfaceTypeArgument@ab5f9fe5 :: a binding over an impl whose head is refused is said to have no type of its own
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
@@ -171,9 +170,7 @@ analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: co
 analysis/subtype_generic/TestGenericSubtype_Rejected@19a72a1d :: the mark is on the whole value
 analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5 :: what an operator of given type arguments takes is said of what it gives
 parser/parser/TestParseBareControlFollowedByComment@101a4eca :: Go is wrong: a `continue` outside a loop, last in its function, is an internal compiler error
-parser/type_body_items/TestParseStructBody_Items@fb9c6fa0 :: a rule that names a field alone has other errors
 analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e :: a test without a boot is refused when an impl of the program that std calls reads the application
-analysis/unknown_type_cascade/TestUnknownType_IsTheOneError@7e18a1ec :: a type with an error is also said to lack an impl
 analysis/default_type_args_endless/TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8 :: defaults that never end are said at the other type
 analysis/annotation_help/TestAnnotationHelp_NamesTheAnnotation@81e4e820 :: function types that differ in what they give join in a list
 analysis/diagnostic_shape/TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63 :: the errors of a lambda whose parameter nothing says are not said

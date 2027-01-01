@@ -1064,7 +1064,8 @@ impl<'a> Checker<'_, 'a> {
     /// to a `Bool`. A file's are checked after its declarations.
     fn rule_of(&mut self, file: FileId, node: &'a Node) {
         let rule = match &node.kind {
-            NodeKind::StructDef(x) => &x.rule,
+            // One with type parameters takes no rule.
+            NodeKind::StructDef(x) if x.type_params.is_empty() => &x.rule,
             NodeKind::TypeDef(x) => &x.rule,
             _ => return,
         };

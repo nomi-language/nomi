@@ -161,6 +161,11 @@ impl<'a> Checker<'_, 'a> {
         if self.is_refused(want) || self.is_refused(have) {
             return;
         }
+        // Whether it implements an interface may turn on a part that was refused.
+        let asks = self.program().as_interface(want).is_some();
+        if asks && self.program().holds_unknown(have) {
+            return;
+        }
         let (what, at) = (what.into(), at.into());
         let help = self.unfit(&what, at.node, want, have);
         let (want, have) = (self.told(want), self.told(have));
