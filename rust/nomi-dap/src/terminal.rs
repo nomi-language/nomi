@@ -1,26 +1,22 @@
 //! Where a program's input and output go: the debug console, which has no
 //! input, or a terminal that the client opens.
 //!
-//! The client runs `<this binary> dap-terminal <socket>` in the terminal
-//! ([`carry`]). That connects back over a Unix socket and copies the
-//! terminal's input to the program, and the program's output to the terminal.
-//! Windows has Unix sockets, but Rust's standard library has none there, so a
-//! server on Windows needs another way to connect the two.
+//! The client runs `<this binary> dap-terminal <address>` in the terminal
+//! ([`carry`]). That connects back to the session (`connection`, which has each
+//! system's way to do so) and copies the terminal's input to the program, and
+//! the program's output to the terminal. It leaves the terminal in the mode it
+//! is in, so a program reads what is typed a line at a time.
 
-use std::fs::DirBuilder;
 use std::io::{ErrorKind, Read, Write};
-use std::net::Shutdown;
-use std::os::unix::fs::DirBuilderExt;
-use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use nomi_vm::{Sink, Standard};
 use serde_json::json;
 
 use crate::client::{Client, Requests};
+use crate::connection::{Listener, Stream, System};
 
 /// The word that has this binary carry a terminal to a session.
 pub const COMMAND: &str = "dap-terminal";
@@ -28,16 +24,12 @@ pub const COMMAND: &str = "dap-terminal";
 /// How long a launch waits for the terminal to connect.
 const CONNECTS: Duration = Duration::from_secs(15);
 
-/// The longest path of a temporary directory that leaves room for the
-/// socket's own name in a socket's address.
-const LONGEST: usize = 60;
-
 const NO_INPUT: &str = "The program reads standard input, which the debug console cannot supply, so it reads end of input. To type into it, launch with \"console\": \"integratedTerminal\".\n";
 
 /// A program's streams.
 pub enum Streams {
     Console(Arc<Client>),
-    Terminal(UnixStream),
+    Terminal(Box<dyn Stream>),
 }
 
 impl Streams {
@@ -58,9 +50,10 @@ impl Streams {
         std::thread::Builder::new().spawn(move || {
             let mut chunk = [0; 4096];
             while let Ok(count @ 1..) = from.read(&mut chunk) {
-                if sends.send(chunk[..count].to_vec()).is_err() {
-                    return;
-                }
+                // What a program that reads no more leaves is read all the
+                // same: a connection that closes over unread input can lose
+                // the output that the terminal has not read.
+                _ = sends.send(chunk[..count].to_vec());
             }
         })?;
         Ok(Box::new(Typed {
@@ -90,13 +83,11 @@ impl Streams {
         })
     }
 
-    /// Ends the terminal's connection, which ends what runs in it.
+    /// Ends the program's output, which ends what runs in the terminal, and so
+    /// the input.
     pub fn close(&self) {
         if let Streams::Terminal(terminal) = self {
-            // macOS refuses to end both at once when one has ended, as the
-            // input has once the user ends it.
-            _ = terminal.shutdown(Shutdown::Write);
-            _ = terminal.shutdown(Shutdown::Read);
+            _ = terminal.finish();
         }
     }
 }
@@ -147,71 +138,58 @@ pub fn open(
     kind: &str,
     title: &str,
     cwd: &str,
-) -> Result<UnixStream, String> {
+) -> Result<Box<dyn Stream>, String> {
     let said = |why: std::io::Error| why.to_string();
-    let dir = own_directory().map_err(said)?;
-    let connected = (|| {
-        let socket = dir.join("terminal.sock");
-        let listener = UnixListener::bind(&socket).map_err(said)?;
-        listener.set_nonblocking(true).map_err(said)?;
-        let binary = std::env::current_exe().map_err(said)?;
-        let args = [
-            binary.display().to_string(),
-            COMMAND.to_string(),
-            socket.display().to_string(),
-        ];
-        let asked = client.ask(
-            "runInTerminal",
-            json!({"kind": kind, "title": title, "cwd": cwd, "args": args}),
-        );
-        requests.answer(asked)?;
-        let by = Instant::now() + CONNECTS;
-        loop {
-            match listener.accept() {
-                Ok((terminal, _)) => {
-                    terminal.set_nonblocking(false).map_err(said)?;
-                    return Ok(terminal);
-                }
-                Err(why) if why.kind() != ErrorKind::WouldBlock => return Err(said(why)),
-                Err(_) if Instant::now() > by => {
-                    let within = CONNECTS.as_secs();
-                    return Err(format!("the terminal did not connect within {within}s"));
-                }
-                Err(_) => std::thread::sleep(Duration::from_millis(5)),
-            }
+    let mut listener = System::new().map_err(said)?;
+    let binary = std::env::current_exe().map_err(said)?;
+    let args = [
+        binary.display().to_string(),
+        COMMAND.to_string(),
+        listener.address(),
+    ];
+    let asked = client.ask(
+        "runInTerminal",
+        json!({"kind": kind, "title": title, "cwd": cwd, "args": args}),
+    );
+    requests.answer(asked)?;
+    connected(&mut listener, CONNECTS)
+}
+
+/// The terminal, which has the time `within` to connect.
+fn connected(listener: &mut impl Listener, within: Duration) -> Result<Box<dyn Stream>, String> {
+    let by = Instant::now() + within;
+    loop {
+        if let Some(terminal) = listener.accept().map_err(|why| why.to_string())? {
+            return Ok(terminal);
         }
-    })();
-    _ = std::fs::remove_dir_all(&dir);
-    connected
-}
-
-/// A new directory that only this user reads.
-fn own_directory() -> std::io::Result<PathBuf> {
-    let mut within = std::env::temp_dir();
-    let short = PathBuf::from("/tmp");
-    if within.as_os_str().len() > LONGEST && short.is_dir() {
-        within = short;
+        if Instant::now() > by {
+            let within = within.as_secs();
+            return Err(format!("the terminal did not connect within {within}s"));
+        }
+        std::thread::sleep(Duration::from_millis(5));
     }
-    let now = SystemTime::now().duration_since(UNIX_EPOCH);
-    let now = now.unwrap_or_default().as_nanos();
-    let dir = within.join(format!("nomi-dap-{}-{now}", std::process::id()));
-    DirBuilder::new().mode(0o700).create(&dir)?;
-    Ok(dir)
 }
 
-/// Carries this process's input to the session at `socket`, and the program's
+/// Carries this process's input to the session at `address`, and the program's
 /// output to this process's, until the program ends.
-pub fn carry(socket: &str) -> std::io::Result<()> {
-    let mut from = UnixStream::connect(socket)?;
-    let mut to = from.try_clone()?;
+pub fn carry(address: &str) -> std::io::Result<()> {
+    let session = System::connect(address)?;
+    carry_between(session, std::io::stdin(), std::io::stdout().lock())
+}
+
+fn carry_between(
+    mut session: Box<dyn Stream>,
+    mut typed: impl Read + Send + 'static,
+    mut shown: impl Write,
+) -> std::io::Result<()> {
+    let mut to = session.try_clone()?;
     // This one is left behind when the program ends first.
     std::thread::Builder::new().spawn(move || {
-        let mut typed = std::io::stdin().lock();
         _ = copy(&mut typed, &mut to);
-        _ = to.shutdown(Shutdown::Write);
+        _ = to.finish();
     })?;
     // The session's end can reset the connection.
-    _ = copy(&mut from, &mut std::io::stdout().lock());
+    _ = copy(&mut session, &mut shown);
     Ok(())
 }
 
@@ -225,5 +203,131 @@ fn copy(from: &mut impl Read, to: &mut impl Write) -> std::io::Result<()> {
         }
         to.write_all(&chunk[..count])?;
         to.flush()?;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{pipe, BufRead, BufReader};
+    use std::net::TcpStream;
+    use std::thread::{sleep, spawn};
+
+    use super::*;
+    use crate::connection::tcp::Loopback;
+
+    /// How long a test waits for what has to happen.
+    const WAITS: Duration = Duration::from_secs(20);
+
+    /// A connection to the port of `address` that says `first`.
+    fn stranger(address: &str, first: &str) -> TcpStream {
+        let (port, _) = address.rsplit_once(':').unwrap();
+        let mut stream = TcpStream::connect(port).unwrap();
+        stream.set_read_timeout(Some(WAITS)).unwrap();
+        stream.write_all(first.as_bytes()).unwrap();
+        stream
+    }
+
+    /// An address whose secret differs from that of `address` in its last digit.
+    fn nearly(address: &str) -> String {
+        let (rest, last) = address.split_at(address.len() - 1);
+        format!("{rest}{}", if last == "0" { "1" } else { "0" })
+    }
+
+    /// What a program reads next, as the engine does.
+    fn read(input: &mut dyn Read) -> String {
+        let by = Instant::now() + WAITS;
+        let mut chunk = [0; 64];
+        loop {
+            match input.read(&mut chunk) {
+                Ok(count) => return String::from_utf8(chunk[..count].to_vec()).unwrap(),
+                Err(why) => assert_eq!(why.kind(), ErrorKind::WouldBlock),
+            }
+            assert!(Instant::now() < by, "the program has nothing to read");
+            sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn a_terminal_is_carried_over_tcp() {
+        let mut listener = Loopback::new().unwrap();
+        let address = listener.address();
+        // These two come first, and hold nothing up.
+        let _silent = stranger(&address, "");
+        let _short = stranger(&address, "0123");
+        let mut wrong = Loopback::connect(&nearly(&address)).unwrap();
+
+        let (typed, mut types) = pipe().unwrap();
+        let (shows, shown) = pipe().unwrap();
+        let carrier = spawn(move || {
+            let session = Loopback::connect(&address).unwrap();
+            carry_between(session, typed, shown).unwrap();
+        });
+        let terminal = connected(&mut listener, WAITS).unwrap();
+        drop(listener);
+        // The wrong one was not taken for the terminal: nothing comes to it.
+        let mut came = Vec::new();
+        _ = wrong.read_to_end(&mut came);
+        assert_eq!(came, b"");
+
+        let streams = Streams::Terminal(terminal);
+        let (mut input, mut output) = (streams.input().unwrap(), streams.output().unwrap());
+        let mut shows = BufReader::new(shows);
+        let mut line = String::new();
+        types.write_all(b"alpha\n").unwrap();
+        assert_eq!(read(&mut input), "alpha\n");
+        output(Standard::Output, b"got alpha\n");
+        shows.read_line(&mut line).unwrap();
+        assert_eq!(line, "got alpha\n");
+
+        // The end of the input leaves the output open.
+        drop(types);
+        assert_eq!(read(&mut input), "");
+        output(Standard::Error, b"1 line\n");
+        streams.close();
+        line.clear();
+        shows.read_to_string(&mut line).unwrap();
+        assert_eq!(line, "1 line\n");
+        carrier.join().unwrap();
+    }
+
+    #[test]
+    fn a_wrong_secret_is_dropped_and_waited_past() {
+        let mut listener = Loopback::new().unwrap();
+        let address = listener.address();
+        let (_, secret) = address.rsplit_once(':').unwrap();
+        assert_eq!(secret.len(), 64);
+        let other = Loopback::new().unwrap().address();
+        assert!(!other.ends_with(secret), "each session has its own");
+
+        let mut wrong = stranger(&address, &"0".repeat(64));
+        let none = connected(&mut listener, Duration::from_millis(200));
+        assert_eq!(
+            none.err().unwrap(),
+            "the terminal did not connect within 0s"
+        );
+        // It is dropped while the session still listens.
+        assert_eq!(wrong.read(&mut [0; 1]).unwrap(), 0);
+        let _right = Loopback::connect(&address).unwrap();
+        connected(&mut listener, WAITS).unwrap();
+    }
+
+    #[test]
+    fn typing_that_no_program_reads_loses_no_output() {
+        let mut listener = Loopback::new().unwrap();
+        let mut carrier = Loopback::connect(&listener.address()).unwrap();
+        let streams = Streams::Terminal(connected(&mut listener, WAITS).unwrap());
+        drop(streams.input().unwrap());
+        for _ in 0..3 {
+            carrier.write_all(b"typed\n").unwrap();
+            sleep(Duration::from_millis(50));
+        }
+        let output = [b'x'; 100_000];
+        streams.output().unwrap()(Standard::Output, &output);
+        streams.close();
+        drop(streams);
+        sleep(Duration::from_millis(50));
+        let mut came = Vec::new();
+        carrier.read_to_end(&mut came).unwrap();
+        assert_eq!(came.len(), output.len());
     }
 }
