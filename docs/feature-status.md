@@ -48,7 +48,6 @@ match each item above.
 - **Compiling from a program.** `compiler.run` is an `Err` for a program that ends with status 0 through `Err(Exit{code: 0, ...})`, and its output is lost.
 - **`nomi run --watch`** does not see the repair of an imported file whose only declaration had a syntax error, until another file changes.
 - **`nomi types`** writes a subtype as `unknown`, where its JSON is its base type's.
-- **A test of a doc comment in a type's body** that reaches an app field stops with a machine error, where the same test of a file-level function is refused by the checker with the reason.
 - **Nested `subtests`.** The report of a row whose helper runs its own `subtests` counts the inner rows that failed and does not show them.
 - **`nomi mcp`.** `type_at`, `definition` and `references` read an old text of a file that changed on disk, until a tool names that file. `search_std` does not find `option_from` of a subtype by its types, and answers a search for a subtype with functions that return its base.
 
