@@ -42,7 +42,6 @@ match each item above.
 - **A call to an actor can go unanswered.** When the function that the actor runs for a call awaits a canceled task, the actor goes on and the caller waits forever.
 - **A function written inside a `concurrent` block makes no tail call.** The same holds inside an `assert`, the value of a `break` and a slot of a typed literal. One that calls itself there more than 100,000 times traps with a stack overflow.
 - **An error after a redirect names the first address.** `Error.Connect` holds the address the program asked for, beside the reason the one it was sent to failed.
-- **Decoders.** `Toml.decode` puts a table that only a dotted key makes after the other keys, where its doc comment promises the order written.
 - **The disk and the sandbox of `std::fs::testing` differ.** `fs.create_dir(path, parents: True)` of a file is `NotADirectory` on the disk and `AlreadyExists` in the sandbox. `fs.rename` to a directory is always `AlreadyExists` on the disk; in the sandbox a file's is `IsADirectory`, and an empty directory is replaced. The sandbox also takes a path through a file (`b.txt/../new`) and then lists `new` twice.
 - **WebAssembly modules.** A trap in an import that a module's start function calls becomes an `Err` of `wasm.instantiate`. A memory of 4 GiB says that its size is 0.
 - **Compiling from a program.** `compiler.run` is an `Err` for a program that ends with status 0 through `Err(Exit{code: 0, ...})`, and its output is lost.

@@ -5,8 +5,6 @@
 mod lex;
 mod parse;
 
-use std::collections::BTreeMap;
-
 use nomi_num::float::format_general;
 use nomi_rt::Halt;
 use nomi_text::codepoint;
@@ -417,10 +415,6 @@ fn list(document: &Document) -> Result<Vec<String>, String> {
         /// A value, and the key it is under.
         Value(String, &'a Item),
     }
-    let mut rank = BTreeMap::new();
-    for (at, key) in document.keys.iter().enumerate() {
-        rank.entry(&key[..]).or_insert(at);
-    }
     let mut nodes = Vec::new();
     let top = Item::Table(0);
     let mut left = vec![Work::Value(String::new(), &top)];
@@ -444,25 +438,17 @@ fn list(document: &Document) -> Result<Vec<String>, String> {
                 ("array", items.len().to_string())
             }
             Item::Table(at) => {
-                let table = &document.tables[*at];
-                let mut entries: Vec<_> = table
-                    .iter()
-                    .map(|(name, item)| {
-                        let part = parse::written_part(name);
-                        let key = match key.is_empty() {
-                            true => part,
-                            false => format!("{key}.{part}"),
-                        };
-                        let place = rank.get(&key[..]).copied().unwrap_or(usize::MAX);
-                        (place, name, key, item)
-                    })
-                    .collect();
-                // The table has them by name, which is kept among equals.
-                entries.sort_by_key(|&(place, ..)| place);
-                for (_, name, key, item) in entries {
+                let entries = document.tables[*at].entries();
+                let count = entries.len();
+                for (name, item) in entries {
+                    let part = parse::written_part(name);
+                    let key = match key.is_empty() {
+                        true => part,
+                        false => format!("{key}.{part}"),
+                    };
                     left.extend([Work::Name(name), Work::Value(key, item)]);
                 }
-                ("table", table.len().to_string())
+                ("table", count.to_string())
             }
         };
         nodes.extend([kind.into(), text]);
@@ -485,6 +471,26 @@ mod tests {
         let want = "table 2 b int 1 p array 1 table 1 q table 2 z string é \
                     a array 1 date 2026-05-04";
         assert_eq!((nodes.join(" "), offset), (want.into(), -1));
+    }
+
+    #[test]
+    fn a_table_is_where_a_key_first_names_it() {
+        let order = |text: &str| {
+            let words = decoded(text).0;
+            let is_name = |word: &&String| matches!(&***word, "a" | "b" | "c" | "d" | "z");
+            words.iter().filter(is_name).cloned().collect::<String>()
+        };
+        for (text, want) in [
+            ("z.a = 1\nb = 2", "zab"),
+            ("c = {z.b = 1, a = 2}\na = 1", "czbaa"),
+            ("z.d.b = 1\nz.c = 1\nz.d.a = 1\nb = 2", "zdbacb"),
+            ("[z.b]\n[a]\n[z]\nc = 1", "zbca"),
+            // Each table has its own order.
+            ("[[z]]\na = 1\nb = 1\n[[z]]\nb = 1\na = 1", "zabba"),
+            ("z = [{a = 1, b = 1}, {b = 1, a = 1}]", "zabba"),
+        ] {
+            assert_eq!(order(text), want, "{text}");
+        }
     }
 
     #[test]
