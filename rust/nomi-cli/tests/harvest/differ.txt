@@ -42,7 +42,6 @@ vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: sh
 vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
 
 # What a program prints.
-vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8 :: a run has the table of a phrase that no function it reaches uses, so a catalog's entry for it is taken
 
 # A module that only Go's tests have.
 vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
