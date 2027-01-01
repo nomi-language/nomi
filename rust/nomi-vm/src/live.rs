@@ -246,7 +246,7 @@ impl Reads<'_> {
         let of_field = field.is_some_and(|field| self.needed.add(field));
         if let (Link::Proj(reading, takes), true) = (link, self.marks) {
             // The last read of the record takes the record itself.
-            *takes = of_field && !of_record;
+            *takes = of_field && !of_record && !reading.is_scalar;
             if of_record {
                 reading.proj.subj = Operand::last(reading.proj.subj);
             }

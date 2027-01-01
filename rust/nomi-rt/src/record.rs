@@ -147,12 +147,6 @@ impl<F: Room> Stored<F> {
         }
     }
 
-    /// The field at `at`, out of a record that nothing holds.
-    #[inline(always)]
-    fn into_field(mut self, at: usize) -> Option<Value> {
-        self.fields_to_change().get_mut(at).map(std::mem::take)
-    }
-
     /// Gives `take` all that is in a record that nothing holds.
     #[inline(always)]
     pub(crate) fn empty(mut self, take: impl FnOnce(&mut [Value])) {
@@ -220,6 +214,20 @@ impl Shape {
     #[inline(always)]
     pub fn make<E>(&self, mut next: impl FnMut(usize) -> Result<Value, E>) -> Result<Value, E> {
         sizes!(build!(self, next))
+    }
+
+    /// The field at `at` of a record of this shape, or `None` for another
+    /// value. `None` says only that its descriptor is another one.
+    #[inline(always)]
+    pub fn field<'a>(&self, value: &'a Value, at: usize) -> Option<&'a Value> {
+        sizes!(of_any_size!(
+            value,
+            r => match Shared::ptr_eq(&r.desc, &self.desc) && r.tag == self.tag {
+                true => r.room.all().get(at),
+                false => None,
+            },
+            None
+        ))
     }
 
     #[inline(always)]
@@ -375,15 +383,11 @@ impl<'a> Record<'a> {
 
     /// The field at `at`, moved out of a record that nothing else holds.
     #[inline(always)]
-    pub fn into_field(value: Value, at: usize) -> Option<Value> {
-        sizes!(of_any_size!(
-            value,
-            r => match Shared::strong_count(&r) {
-                1 => Shared::into_inner(r)?.into_field(at),
-                _ => r.fields().get(at).map(Value::another),
-            },
-            None
-        ))
+    pub fn into_field(mut value: Value, at: usize) -> Option<Value> {
+        match Record::take(&mut value, at) {
+            Some(field) => Some(field),
+            None => value.as_record()?.fields().get(at).map(Value::another),
+        }
     }
 }
 
