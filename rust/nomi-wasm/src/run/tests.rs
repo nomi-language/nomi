@@ -7,7 +7,7 @@ fn compile(data: &[u8]) -> Result<Arc<Module>, String> {
     Compiler::new(None)?.compile(data)
 }
 
-fn live(limit: usize) -> Live {
+fn live(limit: u64) -> Live {
     match compile(ASKS).unwrap().instantiate(limit) {
         Now::Over(Ok((live, _))) => live,
         _ => panic!("no instance"),
@@ -125,7 +125,7 @@ fn a_call_ends_at_an_import_that_does_not_answer() {
 fn a_call_that_fails_says_how() {
     let call = |name: &str, args: &[u64]| trap(live(2 * PAGE).call(name, args));
     assert_eq!(call("dies", &[]), Trap::Unreachable);
-    assert_eq!(call("load", &[PAGE as u64 - 3]), Trap::OutOfBounds);
+    assert_eq!(call("load", &[PAGE - 3]), Trap::OutOfBounds);
     assert_eq!(call("deep", &[]), Trap::Other("stack overflow".to_owned()));
 }
 
@@ -142,6 +142,17 @@ fn a_memory_grows_to_its_limit() {
     assert_eq!(trap(live_.call("grow_and_die", &[1])), Trap::MemoryLimit);
     let dies = live(2 * PAGE).call("grow_and_die", &[3]);
     assert_eq!(trap(dies), Trap::Unreachable);
+}
+
+#[test]
+fn a_memory_has_all_that_32_bits_address() {
+    // (module (memory 65536)).
+    let module = b"\0asm\x01\0\0\0\x05\x05\x01\0\x80\x80\x04";
+    let all = u64::from(MOST_PAGES) * PAGE;
+    let module = compile(module).unwrap();
+    assert!(module.starts_within(all) && !module.starts_within(all - 1));
+    let (mut live, _) = over(module.instantiate(all));
+    assert_eq!(live.memory().size(), 1 << 32);
 }
 
 #[test]

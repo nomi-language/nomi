@@ -133,8 +133,8 @@ fn failed(how: &str, trap: &Trap) -> Texts {
 }
 
 /// A memory limit in bytes, in whole pages: at most what 32 bits address.
-fn limit_of(limit: &Int) -> usize {
-    let limit = limit.as_i64().and_then(|n| usize::try_from(n).ok());
+fn limit_of(limit: &Int) -> u64 {
+    let limit = limit.as_i64().and_then(|n| u64::try_from(n).ok());
     let pages = limit.map_or(65536, |limit| (limit / PAGE).min(65536));
     pages * PAGE
 }
@@ -321,10 +321,9 @@ impl Looks {
     }
 }
 
-/// The size of a memory in bytes, in 32 bits, so one of 4 GiB says it has
-/// none.
+/// The size of a memory in bytes, which is 4 GiB at most.
 fn size(memory: &Octets) -> i64 {
-    i64::from(memory.size() as u32)
+    memory.size() as i64
 }
 
 /// Where a part of the memory begins and how long it is, or the failure.
@@ -390,7 +389,7 @@ struct Kinds {
 struct Instance {
     module: Arc<Module>,
     given: Vec<Given>,
-    limit: usize,
+    limit: u64,
     held: Mutex<Held>,
 }
 
@@ -424,7 +423,7 @@ impl Opaque for Instance {
 
 impl Instance {
     /// One that the operation that makes it has.
-    fn new(module: Arc<Module>, given: Vec<Given>, state: Value, limit: usize) -> Shared<Instance> {
+    fn new(module: Arc<Module>, given: Vec<Given>, state: Value, limit: u64) -> Shared<Instance> {
         let is = Is::Busy;
         Shared::new(Instance {
             module,
@@ -624,6 +623,10 @@ impl Work {
             }
             Now::Over(Ok((live, results))) => return self.over(cx, live, &results),
             Now::Over(Err(Failed::Uninstantiated(why))) => {
+                // An import that its start function called is what failed.
+                if let Some(trap) = self.trap.take() {
+                    return Ok(self.refuse(None, failed("trapped", &trap)));
+                }
                 let why = format!("the module cannot be instantiated: {why}");
                 return Ok(self.refuse(None, mismatch(why)));
             }
@@ -830,15 +833,10 @@ impl Operation for Work {
             name: name.unwrap_or_default(),
             message: "its function trapped".to_owned(),
         });
-        let starts = matches!(self.stage, Stage::Starts);
         let now = away(cx, || called.answer(None))?;
-        let answer = self.go_on(cx, now);
-        match starts {
-            // The fault is lost there, and the answer says only that the
-            // instance was not made.
-            true => answer,
-            false => Err(halt),
-        }
+        // The module ends there, and the fault goes on through the call.
+        let _ = self.go_on(cx, now);
+        Err(halt)
     }
 }
 

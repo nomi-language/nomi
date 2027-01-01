@@ -142,10 +142,18 @@ fn a_fault_of_an_import_goes_on_through_the_call() {
     assert_eq!(ask.fail(cx, fault.clone()).err(), Some(fault.clone()));
     let after = said(cx, "wasm/host.size", &[on]);
     assert!(after.contains("its function trapped"), "{after}");
-    // In a start function it is why there is no instance.
+    // So it does where the module's start function called it.
     let ask = asks(instantiate(cx, STARTS, Vec::new()));
-    let answer = print(ask.fail(cx, fault));
-    assert!(answer.contains("start function[1] failed"), "{answer}");
+    assert_eq!(ask.fail(cx, fault.clone()).err(), Some(fault));
+}
+
+#[test]
+fn a_start_function_whose_import_fails_leaves_no_instance() {
+    let cx = &mut Caller::default();
+    let ask = asks(instantiate(cx, STARTS, Vec::new()));
+    let refused = Tried::<(), _>(Err("not now")).answer();
+    let answer = print(ask.answer(cx, &refused));
+    assert_eq!(answer, "trapped import_failed env.ask not now");
 }
 
 #[test]
@@ -181,14 +189,46 @@ fn a_run_copies_its_input_in_and_its_output_out() {
     assert_eq!(run("same", b"hi", LIMIT), same);
     assert!(run("nope", b"hi", LIMIT).contains("no_export"));
     assert!(run("alloc", b"hi", LIMIT).contains("must take two I32s"));
-    assert!(run("same", &[0; PAGE], LIMIT).contains("alloc returned 8"));
+    assert!(run("same", &[0; 1 << 16], LIMIT).contains("alloc returned 8"));
     assert!(run("same", b"hi", 65535).contains("memory_limit"));
+}
+
+#[test]
+fn a_memory_of_all_that_32_bits_address_has_its_size() {
+    let cx = &mut Caller::default();
+    // (module (memory 65536)).
+    let module = b"\0asm\x01\0\0\0\x05\x05\x01\0\x80\x80\x04";
+    let none = || Vec::<Vec<i64>>::new().answer();
+    let names = || Vec::<&str>::new().answer();
+    let args = [
+        compiled(cx, module),
+        names(),
+        names(),
+        none(),
+        none(),
+        none(),
+        Vec::<Value>::new().answer(),
+        Value::Unit,
+        (1_i64 << 32).answer(),
+    ];
+    let on = cx.must("wasm/host.instantiate", &args);
+    let size = cx.must("wasm/host.size", std::slice::from_ref(&on));
+    assert_eq!(text(&size), "4294967296");
+    let last = (1_i64 << 32) - 1;
+    let write = [on.clone(), last.answer(), Bytes::from(&b"x"[..]).answer()];
+    cx.must("wasm/host.write", &write);
+    let read = |cx: &mut Caller, length: i64| {
+        let args = [on.clone(), last.answer(), length.answer()];
+        said(cx, "wasm/host.read", &args)
+    };
+    assert_eq!(read(cx, 1), "[120]");
+    assert_eq!(read(cx, 2), "out_of_range 4294967296");
 }
 
 #[test]
 fn numbers_cross_and_memory_has_its_limit() {
     assert_eq!(limit_of(&Int::from(-1i64)), 65536 * PAGE);
-    assert_eq!(limit_of(&Int::from(2 * PAGE as u64 - 1)), PAGE);
+    assert_eq!(limit_of(&Int::from(2 * PAGE - 1)), PAGE);
     assert_eq!(outward(I32, u64::from(u32::MAX)), [I32, -1]);
     assert_eq!(outward(F32, 0xffc0_0001), [F32, 0xffc0_0001]);
     assert_eq!(inward(I32, -1), u64::from(u32::MAX));
