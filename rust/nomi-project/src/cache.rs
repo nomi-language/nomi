@@ -305,7 +305,6 @@ fn escape(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs::File;
     use std::time::SystemTime;
 
     use nomi_cache::disk::Temporary;
@@ -328,15 +327,15 @@ mod tests {
         let (stale, fresh) = (make("x@v1.0.0")?, make("x@v1.1.0")?);
         let (left, now) = (make(".tmp-x@v1.0.0-1")?, make(".tmp-x@v1.0.0-2")?);
         for path in [&stale, &left] {
-            File::open(path)?.set_modified(old)?;
+            disk::set_modified(path, old)?;
         }
         prune(cache);
         let there = || [&stale, &fresh, &left, &now].map(|x| x.exists());
         assert_eq!(there(), [false, true, false, true]);
-        File::open(&fresh)?.set_modified(old)?;
+        disk::set_modified(&fresh, old)?;
         prune(cache);
         assert!(fresh.exists(), "it was pruned a moment ago");
-        File::open(cache.join(MARK))?.set_modified(old)?;
+        disk::set_modified(&cache.join(MARK), old)?;
         prune(cache);
         assert_eq!(there(), [false, false, false, true]);
         Ok(())
