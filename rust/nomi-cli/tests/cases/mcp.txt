@@ -1670,7 +1670,7 @@ answer
 |{"id":100,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
 |{
 |  "found": true,
-|  "text": "```nomi\nwhole: Int\n```"
+|  "text": "```nomi\nwhole: String\n```"
 |}
 == write prices.nomi
 source
@@ -1723,7 +1723,7 @@ answer
 |{"id":102,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
 |{
 |  "found": true,
-|  "text": "```nomi\nname: Option\u003cString\u003e\n```"
+|  "text": "```nomi\nname: Option\u003cInt\u003e\n```"
 |}
 == write tests/names.nomi
 source
@@ -2461,6 +2461,12 @@ answer
 |      "doc": "Returns the first element, or None if the list is empty. `Iter.first` gives the same for any iterable, and `NonEmptyList.first` returns the element itself."
 |    },
 |    {
+|      "name": "Int.from_digits",
+|      "module": "int",
+|      "signature": "fn from_digits(digits: List\u003cInt\u003e, base: Radix = 10) -\u003e Option\u003cNonNegativeInt\u003e",
+|      "doc": "The Int whose digits in `base`, most significant first, are `digits`, as `Int.to_digits` writes them, and `Some(0)` for no digits. `None` when a digit is outside `0` to `base - 1`. `base` is a `Radix`, 2 or more."
+|    },
+|    {
 |      "name": "Iter.first",
 |      "module": "iter",
 |      "signature": "fn first\u003cT\u003e(source: Iter\u003cT\u003e) -\u003e Option\u003cT\u003e",
@@ -2958,6 +2964,99 @@ answer
 |      "module": "int",
 |      "signature": "fn sqrt(n: NonNegativeInt) -\u003e NonNegativeInt",
 |      "doc": "The integer square root of `n`: the greatest Int whose square is at most `n`, so the root rounded down. `n` is a `NonNegativeInt`, and so is its root; a value from data goes through `NonNegativeInt.option_from`."
+|    }
+|  ]
+|}
+== send search_std {"query":"Int -> Option<PositiveInt>","limit":60}
+source
+|{"id":300,"jsonrpc":"2.0","method":"tools/call","params":{"name":"search_std","arguments":{"query":"Int -> Option<PositiveInt>","limit":60}}}
+answer
+|{"id":300,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "results": [
+|    {
+|      "name": "PositiveInt.option_from",
+|      "module": "int",
+|      "signature": "fn option_from(value: Int) -\u003e Option\u003cPositiveInt\u003e",
+|      "doc": "`Some` of the value when it satisfies PositiveInt's rules, `None` when it does not."
+|    }
+|  ]
+|}
+== send search_std {"query":"List<T> -> Option<NonEmptyList<T>>","limit":60}
+source
+|{"id":301,"jsonrpc":"2.0","method":"tools/call","params":{"name":"search_std","arguments":{"query":"List<T> -> Option<NonEmptyList<T>>","limit":60}}}
+answer
+|{"id":301,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "results": [
+|    {
+|      "name": "NonEmptyList.option_from",
+|      "module": "lists",
+|      "signature": "fn option_from\u003cT\u003e(value: List\u003cT\u003e) -\u003e Option\u003cNonEmptyList\u003cT\u003e\u003e",
+|      "doc": "`Some` of the value when it satisfies NonEmptyList's rules, `None` when it does not."
+|    },
+|    {
+|      "name": "Iter.mean",
+|      "module": "iter",
+|      "signature": "fn mean\u003cT, R\u003e(source: Iter\u003cT\u003e) -\u003e Option\u003cR\u003e",
+|      "doc": "The arithmetic mean of the elements, or `None` for an empty source. The element type's `Averageable` impl decides the result type and the rounding: Ints give a Float rounded once from the exact sum, Floats are summed with compensation, Decimals divide their exact sum with Decimal's `/`, and Durations give the nearest nanosecond. A subtype is averaged as its base, so the mean of `NonNegativeInt` lengths is a Float. It reads the source once, so it works on a lazy source or a stream's; it traps on an infinite one."
+|    }
+|  ]
+|}
+== send search_std {"query":"Int -> NonNegativeInt","limit":60}
+source
+|{"id":302,"jsonrpc":"2.0","method":"tools/call","params":{"name":"search_std","arguments":{"query":"Int -> NonNegativeInt","limit":60}}}
+answer
+|{"id":302,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "results": [
+|    {
+|      "name": "Int.leading_zeros_32",
+|      "module": "int",
+|      "signature": "fn leading_zeros_32(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The 0 bits above the highest 1 bit of `n`'s low 32 bits: 32 when they are all 0, 0 when the top one is 1."
+|    },
+|    {
+|      "name": "Int.leading_zeros_64",
+|      "module": "int",
+|      "signature": "fn leading_zeros_64(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The 0 bits above the highest 1 bit of `n`'s low 64 bits."
+|    },
+|    {
+|      "name": "Int.trailing_zeros_32",
+|      "module": "int",
+|      "signature": "fn trailing_zeros_32(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The 0 bits below the lowest 1 bit of `n`'s low 32 bits: 32 when they are all 0."
+|    },
+|    {
+|      "name": "Int.trailing_zeros_64",
+|      "module": "int",
+|      "signature": "fn trailing_zeros_64(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The 0 bits below the lowest 1 bit of `n`'s low 64 bits."
+|    },
+|    {
+|      "name": "Int.swap_bytes_16",
+|      "module": "int",
+|      "signature": "fn swap_bytes_16(n: Int) -\u003e NonNegativeInt",
+|      "doc": "`n`'s low 16 bits with their two bytes in the other order."
+|    },
+|    {
+|      "name": "Int.swap_bytes_32",
+|      "module": "int",
+|      "signature": "fn swap_bytes_32(n: Int) -\u003e NonNegativeInt",
+|      "doc": "`n`'s low 32 bits with their four bytes in the other order, unsigned."
+|    },
+|    {
+|      "name": "Int.bit_length",
+|      "module": "int",
+|      "signature": "fn bit_length(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The number of bits `n` needs, not counting a sign: the position of a non-negative `n`'s highest 1 bit plus one, so `0` for `0` and `k` for any `n` from `2^(k-1)` up to `2^k - 1`. A negative `n` reads as two's complement, and its length is `~~~n`'s, the bits below which every bit is 1: `Int.bit_length(-1) == 0`, `Int.bit_length(-8) == 3`. It is Java's `BigInteger.bitLength`, and Python's `int.bit_length` for a non-negative `n`."
+|    },
+|    {
+|      "name": "Int.abs",
+|      "module": "int",
+|      "signature": "fn abs(n: Int) -\u003e NonNegativeInt",
+|      "doc": "The absolute value of `n`: `n` without its sign. The result is a `NonNegativeInt`, so it passes where one is needed: `Int.to_digits(Int.abs(n))` takes any `n`."
 |    }
 |  ]
 |}
@@ -4658,3 +4757,220 @@ source
 answer
 |{"id":278,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"isError":true}}
 |`code` is not a string: 3
+== write fresh/nomi.toml
+source
+|[package]
+|name = "fresh"
+|entry_points = ["main"]
+|
+== write fresh/main.nomi
+source
+|import
+|    later
+|    std::io
+|end
+|
+|fn main()
+|    found = later.found()
+|    io.print("${found}")
+|end
+|
+== send type_at {"file":"fresh/main.nomi","line":7,"col":5}
+source
+|{"id":310,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"fresh/main.nomi","line":7,"col":5}}}
+answer
+|{"id":310,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfound\n```"
+|}
+== write fresh/later.nomi
+source
+|pub fn found() -> Int
+|    1
+|end
+|
+== send type_at {"file":"fresh/main.nomi","line":7,"col":5}
+source
+|{"id":311,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"fresh/main.nomi","line":7,"col":5}}}
+answer
+|{"id":311,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfound: Int\n```"
+|}
+== send definition {"file":"fresh/main.nomi","line":7,"col":19}
+source
+|{"id":312,"jsonrpc":"2.0","method":"tools/call","params":{"name":"definition","arguments":{"file":"fresh/main.nomi","line":7,"col":19}}}
+answer
+|{"id":312,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "locations": [
+|    {
+|      "file": "<project>/fresh/later.nomi",
+|      "line": 1,
+|      "col": 8,
+|      "end_line": 1,
+|      "end_col": 13
+|    }
+|  ]
+|}
+== send references {"file":"fresh/later.nomi","line":1,"col":8}
+source
+|{"id":313,"jsonrpc":"2.0","method":"tools/call","params":{"name":"references","arguments":{"file":"fresh/later.nomi","line":1,"col":8}}}
+answer
+|{"id":313,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "locations": [
+|    {
+|      "file": "<project>/fresh/later.nomi",
+|      "line": 1,
+|      "col": 8,
+|      "end_line": 1,
+|      "end_col": 13
+|    },
+|    {
+|      "file": "<project>/fresh/main.nomi",
+|      "line": 7,
+|      "col": 19,
+|      "end_line": 7,
+|      "end_col": 24
+|    }
+|  ]
+|}
+== write fresh/later.nomi
+source
+|/// Moved.
+|
+|pub type Found Int end
+|
+|pub fn found() -> Found
+|    Found(1)
+|end
+|
+== send type_at {"file":"fresh/main.nomi","line":7,"col":5}
+source
+|{"id":314,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"fresh/main.nomi","line":7,"col":5}}}
+answer
+|{"id":314,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfound: Found\n```"
+|}
+== send definition {"file":"fresh/main.nomi","line":7,"col":19}
+source
+|{"id":315,"jsonrpc":"2.0","method":"tools/call","params":{"name":"definition","arguments":{"file":"fresh/main.nomi","line":7,"col":19}}}
+answer
+|{"id":315,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "locations": [
+|    {
+|      "file": "<project>/fresh/later.nomi",
+|      "line": 5,
+|      "col": 8,
+|      "end_line": 5,
+|      "end_col": 13
+|    }
+|  ]
+|}
+== write fresh/other.nomi
+source
+|import later
+|
+|fn twice() -> List<later.Found>
+|    [later.found(), later.found()]
+|end
+|
+== send references {"file":"fresh/later.nomi","line":5,"col":8}
+source
+|{"id":316,"jsonrpc":"2.0","method":"tools/call","params":{"name":"references","arguments":{"file":"fresh/later.nomi","line":5,"col":8}}}
+answer
+|{"id":316,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "locations": [
+|    {
+|      "file": "<project>/fresh/later.nomi",
+|      "line": 5,
+|      "col": 8,
+|      "end_line": 5,
+|      "end_col": 13
+|    },
+|    {
+|      "file": "<project>/fresh/main.nomi",
+|      "line": 7,
+|      "col": 19,
+|      "end_line": 7,
+|      "end_col": 24
+|    },
+|    {
+|      "file": "<project>/fresh/other.nomi",
+|      "line": 4,
+|      "col": 12,
+|      "end_line": 4,
+|      "end_col": 17
+|    },
+|    {
+|      "file": "<project>/fresh/other.nomi",
+|      "line": 4,
+|      "col": 27,
+|      "end_line": 4,
+|      "end_col": 32
+|    }
+|  ]
+|}
+== write said/nomi.toml
+source
+|[package]
+|name = "said"
+|
+|[i18n]
+|source_locale = "en"
+|locales = ["en", "fr"]
+|
+== write said/main.nomi
+source
+|phrase bye() `Bye.`
+|
+|fn main()
+|    dbg Phrase.format(bye(), Locale"fr")
+|end
+|
+== send type_at {"file":"said/main.nomi","line":1,"col":8}
+source
+|{"id":320,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"said/main.nomi","line":1,"col":8}}}
+answer
+|{"id":320,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfn bye() -\u003e Phrase\n```\n\n**Text by locale**\n\n`en` English, the source\n\n```\nBye.\n```\n\n`fr` French: no translation; shows the `en` text"
+|}
+== write said/locales/fr/main.toml
+source
+|[bye]
+|source = 'Bye.'
+|text = 'Salut.'
+|
+== send type_at {"file":"said/main.nomi","line":1,"col":8}
+source
+|{"id":321,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"said/main.nomi","line":1,"col":8}}}
+answer
+|{"id":321,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfn bye() -\u003e Phrase\n```\n\n**Text by locale**\n\n`en` English, the source\n\n```\nBye.\n```\n\n`fr` French\n\n```\nSalut.\n```"
+|}
+== write said/locales/fr/main.toml
+source
+|[bye]
+|source = 'Bye.'
+|text = 'Au revoir.'
+|
+== send type_at {"file":"said/main.nomi","line":1,"col":8}
+source
+|{"id":322,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"said/main.nomi","line":1,"col":8}}}
+answer
+|{"id":322,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
+|{
+|  "found": true,
+|  "text": "```nomi\nfn bye() -\u003e Phrase\n```\n\n**Text by locale**\n\n`en` English, the source\n\n```\nBye.\n```\n\n`fr` French\n\n```\nAu revoir.\n```"
+|}

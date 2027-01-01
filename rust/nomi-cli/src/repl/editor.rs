@@ -1,5 +1,5 @@
-//! The line that is typed at the REPL's prompt. The keys and what each does are
-//! those of github.com/chzyer/readline.
+//! The line that is typed at the REPL's prompt, with the keys that a shell's line
+//! editor has.
 
 use std::io::Read;
 use std::ops::Range;
@@ -164,12 +164,12 @@ impl Editor {
                 self.history.start_again();
                 return Did::Ends(Line::Interrupted);
             }
-            Key::Delete if end == 0 => {
+            Key::EndInput if end == 0 => {
                 self.history.start_again();
                 return Did::Ends(Line::End);
             }
-            Key::Delete if self.at == end => return Did::Rings,
-            Key::Delete => self.kill(self.at..self.at + 1),
+            Key::EndInput | Key::Delete if self.at == end => return Did::Rings,
+            Key::EndInput | Key::Delete => self.kill(self.at..self.at + 1),
             Key::Backspace if end == 0 => return Did::Rings,
             Key::Backspace => {
                 if let Some(before) = self.at.checked_sub(1) {
@@ -197,14 +197,7 @@ impl Editor {
                 let to = self.word_after(word + 1).map_or(end, |next| next - 1);
                 self.kill(self.at..to);
             }
-            Key::KillWordBack if self.at > 0 => match self.word_before() {
-                // At the first word this takes the whole line.
-                0 => {
-                    self.text.clear();
-                    self.at = 0;
-                }
-                from => self.kill(from..self.at),
-            },
+            Key::KillWordBack if self.at > 0 => self.kill(self.word_before()..self.at),
             Key::KillToStart | Key::KillWord | Key::KillWordBack => {}
             Key::Yank => {
                 let at = self.at;

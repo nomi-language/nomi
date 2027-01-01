@@ -9,6 +9,36 @@ says
 |1 2
 |1 "now a string"
 |
+== repl an interface with a default function is typed whole
+source
+|interface Named
+|  fn name(x: self) -> String
+|
+|  open fn greeting(x: self) -> String
+|    if name(x) == "" then
+|      "hello"
+|    else
+|      "hello ${name(x)}"
+|    end
+|  end
+|
+|  fn size(x: self) -> Int
+|end
+|struct Cat
+|  lives: Int
+|end
+|impl Named for Cat
+|  fn name(_x: Cat) -> String
+|    "cat"
+|  end
+|  fn size(x: Cat) -> Int
+|    x.lives
+|  end
+|end
+|Named.greeting(Cat{lives: 9})
+says
+|1 "hello cat"
+|
 == repl a closure keeps its captured value
 source
 |k = 10

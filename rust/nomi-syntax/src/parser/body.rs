@@ -1,7 +1,7 @@
 //! Bodies: the statements after a header, up to `end`.
 
 use super::*;
-use crate::keyword::is_visibility_modifier;
+use crate::keyword::default_body_follows;
 
 /// What ends a body.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -181,30 +181,8 @@ impl<'t> Parser<'t> {
     /// Whether a method in an interface has a body, rather than the
     /// interface's next member or its `end`.
     pub(super) fn interface_body_follows(&self) -> bool {
-        if self.at_empty_body() {
-            return true;
-        }
-        if !self.at_line_end() {
-            return false;
-        }
         let rest = &self.tokens[self.pos.min(self.tokens.len())..];
-        for (i, t) in rest.iter().enumerate() {
-            let next = rest.get(i + 1).unwrap_or(&END);
-            if i + 1 < rest.len() && is_visibility_modifier(t, next) {
-                return false;
-            }
-            return match t.kind {
-                T::Newline | T::Comment | T::BlankLine => continue,
-                T::End | T::DocComment | T::TestPrompt | T::Eof => false,
-                T::Fn => {
-                    let after = rest.get(i + 2).unwrap_or(&END);
-                    !(matches!(next.kind, T::Ident | T::TypeIdent)
-                        && matches!(after.kind, T::LParen | T::Lt))
-                }
-                _ => !["open", "field", "host"].iter().any(|w| t.is_word(w)),
-            };
-        }
-        false
+        self.at_empty_body() || self.at_line_end() && default_body_follows(rest)
     }
 }
 

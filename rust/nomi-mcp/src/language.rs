@@ -1,8 +1,11 @@
 //! The tools that ask what an editor asks, of a language server in this
 //! process.
 //!
-//! A file that a tool names is opened in the server from the disk, and its
-//! new text is sent when the disk has one.
+//! A file that a tool names is opened in the server from the disk. Before each
+//! question the server is told what changed on the disk since the last one, as
+//! an editor tells it: the text of each open file, and which others of the
+//! files that the answer is read from are another than they were
+//! ([`Language::look`]). So an answer is of the disk as it is at the question.
 
 use std::collections::HashMap;
 use std::fs;
@@ -11,6 +14,9 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
 
+use nomi_compile::command::files::of_a_program;
+use nomi_compile::command::watch::{stamps, Stamps};
+use nomi_lsp::index;
 use nomi_lsp::library::Library;
 use nomi_lsp::position::{Lines, Position};
 use nomi_lsp::rpc::{notification, request};
@@ -26,11 +32,16 @@ use crate::server::Server;
 /// when it gets nothing, and a model does not, so this is long.
 const WAIT: Duration = Duration::from_secs(600);
 
+/// The question whose answer is read from every file of the project.
+const REFERENCES: &str = "textDocument/references";
+
 pub struct Language {
     server: nomi_lsp::server::Server,
     from: Receiver<Value>,
     /// The text of each file that is open, by its URI.
     open: HashMap<String, String>,
+    /// The other files that an answer was read from, as they were then.
+    seen: Stamps,
     asked: u64,
 }
 
@@ -43,6 +54,7 @@ impl Language {
             server,
             from,
             open: HashMap::new(),
+            seen: Stamps::new(),
             asked: 0,
         };
         let params = json!({"rootUri": uri::of(root), "capabilities": {}});
@@ -74,8 +86,44 @@ impl Language {
         }
     }
 
-    /// Gives the language server the text of the file that a tool names. It is
-    /// told of a change to another file only once a tool names that one.
+    /// Tells the language server how the disk is now, before a question whose
+    /// answer is read from `files` and the ones that are open. A file that it
+    /// was told nothing of is new, since the server may have read it before.
+    fn look(&mut self, files: Vec<PathBuf>) {
+        let open: Vec<String> = self.open.keys().cloned().collect();
+        for uri in open {
+            let text = uri::path(&uri).and_then(|x| fs::read_to_string(x).ok());
+            if let Some(text) = text {
+                self.sync(&uri, &text);
+                continue;
+            }
+            self.open.remove(&uri);
+            let document = json!({"uri": uri});
+            self.tell("textDocument/didClose", json!({"textDocument": document}));
+        }
+        let files = files.into_iter().chain(self.seen.keys().cloned());
+        let files = files.filter(|x| !self.open.contains_key(&uri::of(x)));
+        let now = stamps(files.collect());
+        let changes = now.iter().filter_map(|(file, stamp)| {
+            let before = self.seen.get(file);
+            // The kinds of a change that the protocol has.
+            let kind = match (before, stamp) {
+                (Some(before), _) if before == stamp => return None,
+                (_, None) => 3,
+                (Some(Some(_)), Some(_)) => 2,
+                (_, Some(_)) => 1,
+            };
+            Some(json!({"uri": uri::of(file), "type": kind}))
+        });
+        let changes: Vec<Value> = changes.collect();
+        self.seen = now;
+        if !changes.is_empty() {
+            let params = json!({"changes": changes});
+            self.tell("workspace/didChangeWatchedFiles", params);
+        }
+    }
+
+    /// Gives the language server the text of a file, which is open from then on.
     fn sync(&mut self, uri: &str, text: &str) {
         let before = self.open.insert(uri.to_string(), text.to_string());
         match before {
@@ -129,6 +177,12 @@ impl Server {
         let mut held = self.language.lock().unwrap_or_else(PoisonError::into_inner);
         let start = || Language::start(library.clone(), &self.options.root);
         let language = held.get_or_insert_with(start);
+        let mut files = of_a_program(&path);
+        if method == REFERENCES {
+            let root = files::root_of(&path, Some(&self.options.root));
+            files.extend(index::files(&root));
+        }
+        language.look(files);
         language.sync(&uri, &text);
         let place = Lines::new(&text).position(place(&text, line, col)?);
         let params = json!({
@@ -171,7 +225,7 @@ pub fn definition(server: &Server, given: &Arguments) -> Result<Value, String> {
 }
 
 pub fn references(server: &Server, given: &Arguments) -> Result<Value, String> {
-    locations(server.at(given, "textDocument/references")?)
+    locations(server.at(given, REFERENCES)?)
 }
 
 /// The spans of the protocol's `found`, which is one, a list or nothing, with

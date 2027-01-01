@@ -190,8 +190,8 @@ pub fn in_order(files: &mut [PathBuf]) {
 }
 
 /// The files that the program in `entry` is made from: that file, those it
-/// loads that are not of std, and the `nomi.toml` of its project, which need not
-/// be there.
+/// loads that are not of std, and the catalogs and the `nomi.toml` of its
+/// project, which need not be there.
 pub fn of_a_program(entry: &Path) -> Vec<PathBuf> {
     let root = files::root_of(entry, None);
     let own = [entry.to_path_buf(), root.join(nomi_project::manifest::FILE)];

@@ -36,7 +36,8 @@ pub enum Ints {
 /// How the JSON of a declared type is known.
 #[derive(Clone, Copy, PartialEq)]
 enum Json {
-    /// It is an alias, whose JSON is that of the type it names.
+    /// It is an alias or a subtype, whose JSON is that of another type
+    /// ([`json_type`]).
     Alias,
     /// A derived impl writes it, with the keys renamed so.
     Written(Rename),
@@ -251,15 +252,7 @@ impl<'p> Writer<'p> {
         let mut added = 0;
         for at in places {
             let of = &self.all[at];
-            let crosses = match of.json {
-                Json::None => false,
-                Json::Alias => {
-                    let target = alias_target(of.of, of.decl);
-                    target.is_some_and(|x| self.crosses(of.of, x, 0))
-                }
-                _ => true,
-            };
-            if of.is_root && crosses {
+            if of.is_root && self.declares_json(at, 0) {
                 self.reach(at);
                 added += 1;
             }
@@ -400,12 +393,6 @@ impl<'p> Writer<'p> {
         } = self.all[at];
         let from = self.namer(at);
         let called = self.names.get(&at).cloned().unwrap_or_default();
-        if json == Json::Alias {
-            let target = alias_target(of, decl);
-            let target = target.map(|x| self.written(from, x, 1));
-            let target = target.unwrap_or_else(|| UNKNOWN.into());
-            return format!("export type {called} = {target};");
-        }
         let params: Vec<&str> = params(of, decl)
             .iter()
             .map(|&x| param_name(of, x))
@@ -414,6 +401,12 @@ impl<'p> Writer<'p> {
             true => called,
             false => format!("{called}<{}>", params.join(", ")),
         };
+        if json == Json::Alias {
+            let target = json_type(of, decl);
+            let target = target.map(|x| self.written(from, x, 1));
+            let target = target.unwrap_or_else(|| UNKNOWN.into());
+            return format!("export type {called} = {target};");
+        }
         let shape = of.type_decl(decl).map(|x| &x.shape);
         let (Json::Written(rename) | Json::Read(rename), Some(shape)) = (json, shape) else {
             return format!("export type {called} = {UNKNOWN};");
@@ -516,8 +509,14 @@ impl<'p> Writer<'p> {
                 let items = items.iter().map(|&x| self.written(from, x, depth + 1));
                 format!("[{}]", items.collect::<Vec<_>>().join(", "))
             }
+            // A value of several subtypes is one of each, and all have one base.
+            TypeKind::Intersection(items) => match items.first() {
+                Some(&item) => self.written(from, item, depth + 1),
+                None => UNKNOWN.to_string(),
+            },
             TypeKind::Named(decl, args) if is_std(of, *decl) => {
-                let is = match (std_form(of, *decl), &args[..]) {
+                let (decl, args) = std_base(of, *decl, args);
+                let is = match (std_form(of, decl), &args[..]) {
                     (Std::Is(name), _) => return name.to_string(),
                     (Std::Int, _) if self.ints == Ints::Exact => {
                         return "number | bigint".to_string();
@@ -577,24 +576,42 @@ impl<'p> Writer<'p> {
         self.places.get(&(*path, of.text(found.name))).copied()
     }
 
-    /// Whether `ty` crosses as JSON.
+    /// Whether values of the type declared at `at` cross as JSON, for
+    /// arguments that do.
+    fn declares_json(&self, at: usize, depth: usize) -> bool {
+        let Declared { of, decl, json, .. } = self.all[at];
+        match json {
+            Json::None => false,
+            Json::Alias => json_type(of, decl).is_some_and(|x| self.crosses(of, x, depth)),
+            _ => true,
+        }
+    }
+
+    /// Whether `ty` crosses as JSON, where what its parameters are given does.
     fn crosses(&self, of: &'p Program, ty: TypeId, depth: usize) -> bool {
-        let TypeKind::Named(decl, args) = of.types.kind(ty) else {
-            return false;
+        let (decl, args) = match of.types.kind(ty) {
+            _ if depth > DEEPEST => return false,
+            TypeKind::Named(decl, args) if is_std(of, *decl) => std_base(of, *decl, args),
+            TypeKind::Named(decl, args) => (*decl, args.to_vec()),
+            TypeKind::Intersection(items) => {
+                let first = items.first();
+                return first.is_some_and(|&x| self.crosses(of, x, depth + 1));
+            }
+            TypeKind::Param(_) => return true,
+            _ => return false,
         };
-        let itself = match is_std(of, *decl) {
+        let itself = match is_std(of, decl) {
             false => self
-                .place(of, *decl)
-                .is_some_and(|x| !matches!(self.all[x].json, Json::None | Json::Alias)),
-            true => match std_form(of, *decl) {
+                .place(of, decl)
+                .is_some_and(|x| self.declares_json(x, depth + 1)),
+            true => match std_form(of, decl) {
                 Std::Is(name) => name != UNKNOWN,
                 Std::Int => true,
                 Std::Map => args.first().is_some_and(|&x| is_string(of, x)),
                 Std::List | Std::OrNull => true,
             },
         };
-        let all = |x: &TypeId| self.crosses(of, *x, depth + 1);
-        depth <= DEEPEST && itself && args.iter().all(all)
+        itself && args.iter().all(|&x| self.crosses(of, x, depth + 1))
     }
 }
 
@@ -617,9 +634,9 @@ fn declared<'p>(
     let Target::Decl(decl) = found.target else {
         return None;
     };
-    let json = match node.kind {
-        NodeKind::TypeAlias(_) => Json::Alias,
-        _ => json_of(of, decl),
+    let json = match json_type(of, decl) {
+        Some(_) => Json::Alias,
+        None => json_of(of, decl),
     };
     let is_root = of.decls[decl].visibility != Visibility::Private;
     Some(Declared {
@@ -671,23 +688,41 @@ fn json_of(of: &Program, decl: DeclId) -> Json {
     if let Some(rename) = rename(Item::ToJson) {
         return Json::Written(rename);
     }
-    // A subtype has the impls of what it is a subtype of.
-    let is_written = |x: DeclId| match of.type_decl(x).map(|x| &x.shape) {
-        Some(Shape::Subtype { .. }) => true,
-        _ => impls(Item::ToJson).next().is_some(),
-    };
     match rename(Item::FromJson) {
-        _ if is_written(decl) => Json::ByHand,
+        _ if impls(Item::ToJson).next().is_some() => Json::ByHand,
         Some(rename) => Json::Read(rename),
         None => Json::None,
     }
 }
 
-fn alias_target(of: &Program, decl: DeclId) -> Option<TypeId> {
-    match of.type_decl(decl)?.shape {
-        Shape::Alias { target } => Some(target),
+/// The type whose JSON is that of `decl`, which has none of its own: what an
+/// alias names, or what a subtype is one of. Where that is several, they have
+/// one base.
+fn json_type(of: &Program, decl: DeclId) -> Option<TypeId> {
+    match &of.type_decl(decl)?.shape {
+        Shape::Alias { target } => Some(*target),
+        Shape::Subtype { parents, .. } => parents.first().copied(),
         _ => None,
     }
+}
+
+/// The base of a type of std, which has no declaration in what is written: a
+/// subtype's with its arguments, and any other itself. Each argument of a
+/// parent is a parameter of the subtype or has none in it.
+fn std_base(of: &Program, decl: DeclId, args: &[TypeId]) -> (DeclId, Vec<TypeId>) {
+    let (mut decl, mut args) = (decl, args.to_vec());
+    while let Some(TypeKind::Named(parent, given)) = json_type(of, decl).map(|x| of.types.kind(x)) {
+        let own = params(of, decl);
+        let argument = |x: &TypeId| {
+            let at = own
+                .iter()
+                .position(|y| matches!(of.types.kind(*x), TypeKind::Param(x) if x == y));
+            at.and_then(|at| args.get(at)).copied().unwrap_or(*x)
+        };
+        args = given.iter().map(argument).collect();
+        decl = *parent;
+    }
+    (decl, args)
 }
 
 fn params(of: &Program, decl: DeclId) -> &[ParamId] {
