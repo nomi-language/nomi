@@ -384,7 +384,7 @@ impl<'a> Machine<'a> {
             self.stack.walk(walk, base);
             entry.base = 0;
         }
-        self.activate(entry, scope, function.kept)?;
+        self.activate(entry, scope.as_ref(), function.kept)?;
         Ok(Entered::Runs)
     }
 
@@ -424,7 +424,7 @@ impl<'a> Machine<'a> {
     fn activate(
         &mut self,
         entry: Entry,
-        scope: Option<Scope>,
+        scope: Option<&Scope>,
         kept: Option<Shared<Value>>,
     ) -> Result<&'a Code, Halt> {
         let code = self.cx.program.code(entry.func)?;
@@ -439,8 +439,8 @@ impl<'a> Machine<'a> {
 
     /// The scope of a call that has its own.
     #[inline(never)]
-    fn scope_of(&self, scope: Option<Scope>, kept: Option<Shared<Value>>, boot: bool) -> Scope {
-        let mut scope = scope.unwrap_or_else(|| self.scope());
+    fn scope_of(&self, scope: Option<&Scope>, kept: Option<Shared<Value>>, boot: bool) -> Scope {
+        let mut scope = scope.cloned().unwrap_or_else(|| self.scope());
         scope.become_call(kept, boot);
         scope
     }
