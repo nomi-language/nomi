@@ -245,9 +245,8 @@ Not yet implemented:
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.
-- Releases ship archives for four platforms (macOS and Linux, each on arm64 and amd64), archives of the engines alone for each and for `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
-- `nomi upgrade` replaces `nomi` and the engines beside it.
-  - [ ] It does not replace the running program on Windows.
+- Releases ship archives for five platforms (macOS and Linux, each on arm64 and amd64, and Windows on amd64), archives of the engines alone for each and for `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
+- `nomi upgrade` replaces `nomi` and the engines beside it, on Windows too, where the file of a `nomi` that still runs stays as `nomi.exe.old` until the next upgrade.
 
 ## Embedding
 
@@ -265,8 +264,8 @@ Not yet implemented:
 ## Platforms
 
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
-- [ ] Windows (amd64): no release has a build for it, and no CI job runs there. `nomi build --target windows/amd64` needs an engine that you built. What is missing:
-  - The tests of `nomi` were run there by hand, on a debug build. The tests that need what this list says is missing are left out there.
+- [ ] Windows (amd64): a release has a build for it, `scripts/install.ps1` installs it, and the `windows` job of `.github/workflows/test.yml` runs the tests of every crate there. What is missing:
+  - The tests that need what this list says is missing are left out there, and no test runs `scripts/install.ps1` or a whole release there.
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
   - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
   - No test stops a program from the console there: to send Ctrl-Break to another process needs `GenerateConsoleCtrlEvent`.
