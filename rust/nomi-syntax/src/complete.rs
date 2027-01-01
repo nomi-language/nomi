@@ -1,6 +1,6 @@
 //! Whether a text that is typed a line at a time is whole yet.
 
-use crate::keyword::{concurrent_head, is_visibility_modifier};
+use crate::keyword::{concurrent_head, default_body_follows, is_visibility_modifier};
 use crate::lexer::{can_end_statement, lex, UNTERMINATED_RAW, UNTERMINATED_TRIPLE};
 use crate::token::{Token, TokenKind as T};
 
@@ -40,8 +40,7 @@ enum Opener {
     Other,
 }
 
-/// Whether the tokens open a body that they do not close. A function in an
-/// interface counts as one without a body.
+/// Whether the tokens open a body that they do not close.
 fn has_open_body(tokens: &[Token]) -> bool {
     let mut open: Vec<Opener> = Vec::new();
     let kind = |i: usize| tokens.get(i).map(|t| t.kind);
@@ -77,7 +76,13 @@ fn has_open_body(tokens: &[Token]) -> bool {
             T::Fn => {
                 let is_named = kind(i + 1) == Some(T::Ident);
                 let is_named = is_named && matches!(kind(i + 2), Some(T::LParen | T::Lt));
-                if open.last() != Some(&Opener::Interface) && starts_line && is_named {
+                let has_body = match open.last() {
+                    Some(Opener::Interface) => {
+                        before.is_none_or(|b| !b.is_word("host")) && has_default_body(&tokens[i..])
+                    }
+                    _ => starts_line,
+                };
+                if is_named && has_body {
                     open.push(Opener::Other);
                 }
             }
@@ -97,6 +102,31 @@ fn has_open_body(tokens: &[Token]) -> bool {
     !open.is_empty()
 }
 
+/// Whether the function of an interface that starts `tokens` has a body, as far
+/// as it is typed.
+fn has_default_body(tokens: &[Token]) -> bool {
+    let mut depth = 0;
+    for (i, t) in tokens.iter().enumerate() {
+        match t.kind {
+            T::LParen | T::LBracket | T::LBrace => depth += 1,
+            T::RParen | T::RBracket | T::RBrace => depth -= 1,
+            // A body with nothing in it, on the header's line.
+            T::End if depth == 0 => return true,
+            T::Newline | T::Comment if depth == 0 => {
+                let rest = &tokens[i..];
+                let is_end = |t: &&Token| matches!(t.kind, T::Newline | T::BlankLine);
+                let next = rest.iter().find(|t| !is_end(t));
+                // The header goes on with its `where`.
+                if next.is_none_or(|t| t.kind != T::Where) {
+                    return default_body_follows(rest);
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_complete;
@@ -109,6 +139,10 @@ mod tests {
             "if a then b else c",
             "fn f() -> Int\n  1\nend",
             "interface I\n  fn f(self) -> Int\nend",
+            "interface I\n  fn f(self) -> Int\n  fn g(self) -> Int\n    1\n  end\nend",
+            "interface I\n  fn f(self) -> Int // one\n    1\n  end\n\n  fn g(self) -> Int\nend",
+            "interface I\n  open fn f<T>(\n    x: T\n  ) -> Int\n  where T: Display\n    1\n  end\nend",
+            "interface I\n  host fn f(self) -> Int\n  fn g(self) end\nend",
             "f(1,\n2)",
             "\"open",
             "x // note",
@@ -123,6 +157,10 @@ mod tests {
             "if a then\n  1\nelse",
             "xs |> Iter.map(fn x ->",
             "struct P",
+            "interface I\n  fn f(self) -> Int",
+            "interface I\n  fn f(self) -> Int\n    1\n  end",
+            "interface I\n  fn f(self) -> Int\n    if a then\n      1\n    end\n  end",
+            "interface I\n  open fn f(x: T) -> Int\n  where T: Display\n    1\n  end",
             "import",
             "x = \"\"\"",
             "concurrent",

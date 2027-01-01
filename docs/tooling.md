@@ -178,6 +178,12 @@ it everywhere. A type an earlier input declared takes its functions from
 `impl Point` adds functions to `Point` or replaces them, where declaring
 `Point` again would make a new type.
 
+At a terminal, a program that an input runs reads what you type until it
+ends. Ctrl-D typed to it ends the standard input of the rest of the
+session's programs. At an empty prompt, Ctrl-D ends the session. Where
+the inputs come from a file or a pipe (`nomi < inputs.txt`), the programs
+they run have an empty standard input.
+
 ### Checking: `nomi check`
 
 `nomi check [path]` checks a program and compiles it without running it.

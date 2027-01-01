@@ -96,13 +96,6 @@ impl History {
         let new = self.lines.len() - 1;
         let is_again = new > 0 && self.lines[new - 1] == text;
         if !text.is_empty() && !is_again {
-            // An earlier line that is entered as a search found it is an empty
-            // one in the file.
-            let text = match self.edited.get(&self.at) {
-                Some(edited) => edited.as_slice(),
-                None if self.at == new => text,
-                None => &[],
-            };
             if let Some(file) = &mut self.file {
                 let _ = file.write_all(to_line(text).as_bytes());
             }

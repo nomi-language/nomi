@@ -177,6 +177,8 @@ fn keys_edit_the_line() {
         ("one two\x01\x1bf\x1bfx", "one twox"),
         ("one two\x01\x1b[1;5Cx", "oxne two"),
         ("one two\x17x", "one x"),
+        ("one two\x17\x17x", "x"),
+        ("one two\x01\x1bf\x02\x17\x19", "one two"),
         ("one two\x1b\x7f\x19\x19", "one twotwo"),
         ("one two three\x01\x1bd", " two three"),
         ("one two three\x01\x1bd\x1bd\x05\x19", " three two"),
@@ -187,8 +189,7 @@ fn keys_edit_the_line() {
         ("a\x01\x14b", "ab"),
         ("ab\x1b[5~\x1b[20;3~c", "abc"),
         ("ab\x09\x0f\x1b\x1b[Dc", "acb"),
-        // The first word takes the rest of the line with it.
-        ("one two\x01\x1bf\x02\x17x", "x"),
+        ("one two\x01\x1bf\x02\x17x", "x two"),
     ] {
         assert_eq!(typed(keys), wanted, "{keys:?}");
     }
@@ -226,11 +227,11 @@ fn the_file_has_a_line_for_each_that_was_entered() {
 }
 
 #[test]
-fn an_earlier_line_that_a_search_found_is_kept_as_an_empty_one() {
+fn an_earlier_line_that_a_search_found_is_kept_as_what_ran() {
     let kept = Kept::of("found", "one\ntwo\n");
     let (entered, _, _) = lines(&mut kept.editor(), "\x12on\r\x12on\x05\r");
     assert_eq!(entered, ["one", "one"]);
-    assert_eq!(kept.text(), "one\ntwo\n\none\n");
+    assert_eq!(kept.text(), "one\ntwo\none\n");
 }
 
 #[test]
@@ -291,6 +292,8 @@ fn the_input_ends() {
         // What is there when the input ends is a line.
         ("ab", vec!["ab"], Line::End, ">> exit"),
         ("ab\x1b[D\x03c", vec![], Line::Interrupted, ">> ab^C"),
+        // The Delete key ends nothing.
+        ("\x1b[3~ab\r", vec!["ab"], Line::End, ">> exit"),
     ] {
         let (did, ended, drawn) = lines(&mut kept.editor(), keys);
         assert_eq!((did, ended), (own(&entered), end), "{keys:?}");
@@ -305,6 +308,8 @@ fn a_key_that_does_nothing_rings() {
         ("a\x09", 1),
         ("\x7f", 1),
         ("a\x04", 1),
+        ("a\x1b[3~", 1),
+        ("\x1b[3~", 1),
         (UP, 1),
         (DOWN, 1),
         ("a\x1b[D", 0),
