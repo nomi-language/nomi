@@ -124,8 +124,9 @@
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
-//! and checks the certificates, and the program's own functions run between
-//! two records of a handshake. A module in WebAssembly has none.
+//! and checks the certificates, and the program's own functions run between two
+//! records of a handshake. macOS and iOS are asked whether they trust a server.
+//! A module in WebAssembly has no TLS.
 //!
 //! `http2` is HTTP/2, for `client` and `server` alike, over TLS where the two
 //! ends agree on it and without where a program asks for that. The `h2` crate
@@ -135,6 +136,15 @@
 //! What is refused or missing: the records of DNS on Windows, a socket that a
 //! service manager opened there, the memory of a process there, and Multipath
 //! TCP.
+//!
+//! An engine without the feature `net`, which is on by default, has no sockets, no
+//! TLS and no HTTP/2, and links none of the crates that are for them. It is as
+//! one that is a module in WebAssembly: `sockets/none.rs`, `poller/none.rs` and
+//! `tls/none.rs` take the place of what they are named for, so a program that
+//! opens a connection is answered an error, and one that starts TLS stops.
+//! `http2/none.rs` is for this engine alone. A connection in memory, and HTTP/1
+//! over one, work in any. Programs that are started are no part of it: on Unix
+//! they need no crate of their own.
 //!
 //! # The compiler
 //!
@@ -171,6 +181,9 @@
 
 // `files/ofd.rs` and `system/task.rs` alone allow it.
 #![deny(unsafe_code)]
+// What only a socket uses has no use in an engine without them. The one that has
+// them is held to have no dead code.
+#![cfg_attr(any(target_family = "wasm", not(feature = "net")), allow(dead_code))]
 
 mod ask;
 mod asked;
@@ -201,6 +214,7 @@ mod hash;
 mod html;
 mod http;
 mod http1;
+#[cfg_attr(not(feature = "net"), path = "http2/none.rs")]
 mod http2;
 mod inbox;
 mod incoming;
@@ -214,7 +228,10 @@ mod mime;
 mod multipart;
 mod path;
 mod pattern;
-#[cfg_attr(target_family = "wasm", path = "poller/none.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "net")),
+    path = "poller/none.rs"
+)]
 mod poller;
 mod pool;
 mod processes;

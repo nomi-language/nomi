@@ -66,7 +66,7 @@ enum Started {
 }
 
 impl Session {
-    pub(crate) fn new(line: Shared<Line>, limits: &Limits) -> Session {
+    pub(crate) fn new(line: Shared<Line>, limits: &Limits) -> Result<Session, Halt> {
         let heard = Heard::new();
         let io = Io::new(&line, &heard, limits);
         let waiting = Shared::<Waiting>::default();
@@ -78,7 +78,7 @@ impl Session {
             .initial_connection_window_size(limits.connection)
             .initial_window_size(limits.stream)
             .max_header_list_size(limits.head);
-        Session {
+        Ok(Session {
             line,
             limits: limits.clone(),
             heard,
@@ -90,7 +90,7 @@ impl Session {
             waker: Waker::from(waiting.clone()),
             waiting,
             room: OnceLock::new(),
-        }
+        })
     }
 
     /// When it is to be looked at though nothing came.

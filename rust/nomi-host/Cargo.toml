@@ -5,24 +5,29 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["net", "wasmtime"]
+# The network: sockets, TLS and HTTP/2. Without it a program that opens or
+# listens for a connection is answered that there are no sockets, as on a WASI
+# host. A module in WebAssembly has HTTP/2 alone of it, for a connection in
+# memory.
+net = ["dep:bytes", "dep:h2", "dep:http", "dep:listenfd", "dep:rustls", "dep:rustls-native-certs", "dep:security-framework", "dep:socket2", "dep:tokio", "nix/net"]
 # What compiles the modules of `std::wasm` to machine code, which some systems
 # forbid. Without it a program that compiles one stops, as on a WASI host.
-[features]
-default = ["wasmtime"]
 wasmtime = ["nomi-wasm/wasmtime"]
 
 [dependencies]
 adler2 = "2.0"
 blake2 = "0.11"
-bytes = "1"
+bytes = { version = "1", optional = true }
 crc32fast = "1.5"
 # The operating system's random bytes, `random_get` on a WASI host.
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # HTTP/2, whose messages are `http`'s and whose octets are `bytes`'s. It reads and
 # writes over tokio's traits.
-h2 = "0.4"
+h2 = { version = "0.4", optional = true }
 hmac = "0.13"
-http = "1"
+http = { version = "1", optional = true }
 md-5 = "0.11"
 nomi-cache = { path = "../nomi-cache" }
 nomi-crypto = { path = "../nomi-crypto" }
@@ -38,7 +43,7 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.11"
-tokio = { version = "1", default-features = false }
+tokio = { version = "1", default-features = false, optional = true }
 
 # What a Unix system answers that the standard library has no call for. `nix`
 # has what comes from the C library and no system call: the names of users, the
@@ -47,8 +52,8 @@ tokio = { version = "1", default-features = false }
 # process's memory.
 # `listenfd` makes a socket of a descriptor that a service manager passed.
 [target.'cfg(unix)'.dependencies]
-listenfd = "1.0"
-nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
+listenfd = { version = "1.0", optional = true }
+nix = { version = "0.32", default-features = false, features = ["fs", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "param", "process", "system", "termios"] }
 
 # What says the number of a file and how many names it has on Windows, and
@@ -65,15 +70,16 @@ rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 # TLS, whose cipher is `ring`, and a socket whose options are set before it is
 # bound or after: a module in WebAssembly has neither.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-socket2 = { version = "0.6", features = ["all"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+socket2 = { version = "0.6", features = ["all"], optional = true }
 # What says when a socket is ready (`poller`), and a WebSocket when to ping.
-tokio = { version = "1", default-features = false, features = ["net", "rt", "time"] }
+tokio = { version = "1", default-features = false, features = ["net", "rt", "time"], optional = true }
 
-# What this machine trusts. macOS answers whether it trusts a certificate, which
-# Go asks it too. Elsewhere it is a list of roots.
-[target.'cfg(target_os = "macos")'.dependencies]
-security-framework = { version = "3.7", default-features = false, features = ["macos-12"] }
+# What this machine trusts. macOS and iOS answer whether they trust a
+# certificate, which Go asks them too. `macos-12` has the chain that macOS found,
+# which iOS has without it. Elsewhere it is a list of roots.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+security-framework = { version = "3.7", default-features = false, features = ["macos-12"], optional = true }
 
-[target.'cfg(not(any(target_family = "wasm", target_os = "macos")))'.dependencies]
-rustls-native-certs = "0.8"
+[target.'cfg(not(any(target_family = "wasm", target_vendor = "apple")))'.dependencies]
+rustls-native-certs = { version = "0.8", optional = true }

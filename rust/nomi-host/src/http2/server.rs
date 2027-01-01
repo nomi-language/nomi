@@ -85,7 +85,7 @@ impl Hosting {
         headers: i64,
         answers_options: bool,
         keeps_alive: Shared<AtomicBool>,
-    ) -> Shared<Hosting> {
+    ) -> Result<Shared<Hosting>, Halt> {
         let heard = Heard::new();
         let io = Io::new(&line, &heard, limits);
         let waiting = Shared::<Waiting>::default();
@@ -97,7 +97,7 @@ impl Hosting {
             .initial_connection_window_size(limits.connection)
             .initial_window_size(limits.stream)
             .max_header_list_size(limits.head);
-        Shared::new(Hosting {
+        Ok(Shared::new(Hosting {
             line,
             limits: limits.clone(),
             idle: (idle > 0).then(|| Duration::from_nanos(idle.unsigned_abs())),
@@ -112,7 +112,7 @@ impl Hosting {
             turns: Mutex::default(),
             waker: Waker::from(waiting.clone()),
             waiting,
-        })
+        }))
     }
 
     /// Lists whoever is to look at it after this. What it waits for then ends

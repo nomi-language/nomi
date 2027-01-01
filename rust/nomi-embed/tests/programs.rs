@@ -320,6 +320,64 @@ end
     assert_eq!(program.call("one", "[]").as_deref(), Ok("1"));
 }
 
+/// An engine without the network has no sockets and no TLS, and says so to the
+/// program, which still has what of the same modules opens none.
+#[cfg(not(feature = "net"))]
+#[test]
+fn nothing_is_reached_without_the_network() {
+    let text = r#"import
+    std::http
+    std::net
+    std::tls
+end
+
+fn told<T, E>(what: Result<T, E>) -> String where E: Display
+    case what
+        Ok(_) -> "done"
+        Err(e) -> "${e}"
+    end
+end
+
+export fn gets() -> String
+    told(http.get("http://127.0.0.1:1/"))
+end
+
+export fn dials() -> List<String>
+    [
+        told(net.dial("127.0.0.1:1")),
+        told(net.dial_unix("/tmp/none")),
+        told(net.listen("127.0.0.1:0")),
+        told(net.lookup_host("localhost")),
+    ]
+end
+
+export fn secures() -> String
+    (one, _) = net.pipe()
+    told(tls.client(one, tls.ClientConfig{server_name: Some("localhost")}))
+end
+
+export fn pipes() -> String
+    (one, _) = net.pipe()
+    net.Connection.remote_address(one)
+end
+"#;
+    let mut program = Program::from_compiled(&bytes("net", text), Options::new()).unwrap();
+    let none = "this build of the engine has no sockets: it cannot listen for or open connections";
+    let got = program.call("gets", "[]").unwrap();
+    assert_eq!(got, format!("\"connecting to 127.0.0.1:1: {none}\""));
+    let got = program.call("dials", "[]").unwrap();
+    assert_eq!(got.matches(none).count(), 3, "{got}");
+    let want = "this build of the engine has no name server to ask";
+    assert_eq!(got.matches(want).count(), 1, "{got}");
+    let message = "unsupported: TLS in this build of the engine".to_string();
+    let status = 1;
+    assert_eq!(
+        program.call("secures", "[]"),
+        Err(Error::Failed { message, status })
+    );
+    assert_eq!(program.call("pipes", "[]").as_deref(), Ok("\"pipe\""));
+}
+
 #[cfg(feature = "compiler")]
 mod compiled {
     use super::*;
