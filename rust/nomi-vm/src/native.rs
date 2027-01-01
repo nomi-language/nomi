@@ -87,6 +87,8 @@ pub(crate) struct Cx<'a> {
     pub(crate) spare: Vec<Value>,
     /// The same for the nodes of the next run of a sequence.
     pub(crate) nodes: Vec<Option<Node>>,
+    /// And for the text of the next join ([`Cx::gathered`]).
+    pub(crate) text: String,
 }
 
 /// What a host function reaches of a run.
@@ -215,7 +217,22 @@ impl Request {
     }
 }
 
+/// How long a text may be for the next one to take over its memory.
+const KEPT_TEXT: usize = 256;
+
 impl Cx<'_> {
+    /// A text that was put together in the memory of `text`, which gets it
+    /// back. The value has as much as it needs.
+    pub(crate) fn gathered(&mut self, mut text: String) -> Value {
+        if text.capacity() > KEPT_TEXT {
+            return Value::string(text);
+        }
+        let value = Value::string(&*text);
+        text.clear();
+        self.text = text;
+        value
+    }
+
     /// The arguments of a call, in memory that earlier ones had.
     #[inline]
     pub(crate) fn args<const N: usize>(&mut self, args: [Value; N]) -> Vec<Value> {

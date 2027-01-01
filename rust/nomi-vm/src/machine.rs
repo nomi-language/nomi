@@ -113,6 +113,7 @@ impl Run {
                 call: None,
                 spare: Vec::new(),
                 nodes: Vec::new(),
+                text: String::new(),
             },
             stack: &mut self.stack,
             steps_left: steps,

@@ -3,7 +3,7 @@
 use std::mem::take;
 
 use nomi_image::IterOp;
-use nomi_rt::{hash_key, Find, Halt, List, Map, Record, RecordKind, Step, Value};
+use nomi_rt::{hash_key, Find, Halt, List, Map, Record, RecordKind, Step, Str, Value};
 
 use crate::control::Outcome;
 use crate::native::Cx;
@@ -29,6 +29,11 @@ pub(crate) enum Made {
 
 pub(crate) enum Terminal {
     Collect(Vec<Value>, Into),
+    /// `text` is what has come, or `None` before the first.
+    Join {
+        separator: Str,
+        text: Option<String>,
+    },
     Count(i64),
     Empty,
     First(Option<Value>),
@@ -99,7 +104,6 @@ pub(crate) enum Into {
     List,
     Vector,
     Reversed,
-    Joined(Value),
     Sorted(Order),
 }
 
@@ -173,7 +177,10 @@ impl Terminal {
             (IterOp::ToList, []) => collect(Into::List),
             (IterOp::ToVector, []) => collect(Into::Vector),
             (IterOp::Reverse, []) => collect(Into::Reversed),
-            (IterOp::Join, [separator]) => collect(Into::Joined(take(separator))),
+            (IterOp::Join, [separator]) => Terminal::Join {
+                separator: piece(separator)?.clone(),
+                text: None,
+            },
             (IterOp::Sort | IterOp::SortWith, [compare, direction @ ..]) => {
                 collect(Into::Sorted(Order {
                     key: None,
@@ -241,6 +248,16 @@ impl Terminal {
     pub(crate) fn item(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
         match self {
             Terminal::Collect(items, _) => items.push(item),
+            Terminal::Join { separator, text } => {
+                let item = piece(&item)?;
+                match text {
+                    Some(text) => {
+                        text.push_str(separator);
+                        text.push_str(item);
+                    }
+                    None => text.insert(take(&mut cx.text)).push_str(item),
+                }
+            }
             Terminal::Count(n) => *n += 1,
             Terminal::Last(last) => *last = Some(item),
             Terminal::Empty => return Ok(Took::Enough),
@@ -340,9 +357,9 @@ impl Terminal {
                 Into::List => list(items),
                 Into::Vector => Value::Vector(items.into()),
                 Into::Reversed => Value::List(List::onto(items.into_iter().rev(), List::EMPTY)),
-                Into::Joined(separator) => joined(&items, &separator)?,
                 Into::Sorted(order) => return Ok(Made::Sort(Box::new(Sorting::new(items, order)))),
             },
+            Terminal::Join { text, .. } => cx.gathered(text.unwrap_or_default()),
             Terminal::Count(n) => Value::Int(n.into()),
             Terminal::Empty | Terminal::EachWhile(_) => Value::Bool(end == Some(true)),
             Terminal::First(found) | Terminal::Last(found) | Terminal::Get(_, found) => {
@@ -441,18 +458,8 @@ fn call<const N: usize>(cx: &mut Cx<'_>, function: &Value, args: [Value; N]) -> 
     Ok(Took::Call)
 }
 
-fn joined(items: &[Value], separator: &Value) -> Result<Value, Halt> {
-    let text = |value: &Value| {
-        let wrong = || Halt::malformed(format!("{value:?} in a String.join"));
-        value.as_str().cloned().ok_or_else(wrong)
-    };
-    let separator = text(separator)?;
-    let mut out = String::new();
-    for (i, item) in items.iter().enumerate() {
-        if i > 0 {
-            out.push_str(&separator);
-        }
-        out.push_str(&text(item)?);
-    }
-    Ok(Value::string(out))
+/// The text of an operand or an element of a `String.join`.
+fn piece(value: &Value) -> Result<&Str, Halt> {
+    let wrong = || Halt::malformed(format!("{value:?} in a String.join"));
+    value.as_str().ok_or_else(wrong)
 }
