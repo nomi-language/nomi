@@ -159,9 +159,6 @@ analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: a
 analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: a name that a pattern binds is decided by what is written below it
 analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@96ed8c0c :: a private type and what it holds are said at another name
 analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@b2c8f910 :: a private type and what it holds are said at another name
-analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@06208e9b :: the groups of a Regex are written as a record and not as a tuple
-analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@eb92e81a :: the groups of a Regex are written as a record and not as a tuple
-analysis/regex_literal/TestRegexLiteral_TypeNamesItsCaptureGroups@f090a05b :: the groups of a Regex are written as a record and not as a tuple
 analysis/document_project/TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc :: the manifest's reader says a bad table in other words
 analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba :: the manifest's reader says a bad table in other words
 analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@d001f499 :: the manifest's reader says a bad table in other words

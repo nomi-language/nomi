@@ -1161,6 +1161,7 @@ dependencies = [
  "nomi-num",
  "nomi-phrase",
  "nomi-query",
+ "nomi-regex",
  "nomi-syntax",
  "nomi-text",
  "rustc-hash",

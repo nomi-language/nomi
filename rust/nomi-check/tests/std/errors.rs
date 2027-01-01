@@ -307,6 +307,29 @@ fn an_import_that_a_call_of_a_rule_needs() {
     );
 }
 
+/// The groups of a `Regex` are a struct when each has a name that a field can
+/// have, and those of a pattern that is none are not known.
+#[test]
+fn a_regex_has_the_type_of_its_groups() {
+    for (pattern, want) in [
+        (
+            r"(?P<key>\w+)=(?<n>\d+)?",
+            "{key: String, n: Option<String>}",
+        ),
+        (r"(?P<Key>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<fn>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<1st>\w+)=(?P<value>\w+)", "(String, String)"),
+        ("(?P<a>x)(?P<a>y)", "(String, String)"),
+        ("(?P<a>x)(y)|z", "(Option<String>, Option<String>)"),
+        ("(", "List<Option<String>>"),
+    ] {
+        let text =
+            format!("import std::regex.Regex\n\nfn main()\n    _: Int = Regex`{pattern}`\nend\n");
+        let want = format!("4:19 type mismatch: expected Int, got Regex<{want}>");
+        assert_eq!(errors(&text), [want]);
+    }
+}
+
 /// The errors of a function whose body is `body`, below some declarations.
 fn errors_in(body: &str) -> Vec<String> {
     let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
