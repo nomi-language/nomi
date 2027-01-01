@@ -2095,8 +2095,9 @@ let state = program.call("new_game", "[\"pipeline\"]")?;
   the same keys as [a reactor's](#host-functions-the-runner-answers). A
   program that declares another one is refused by the load.
 - Without the crate's feature `compiler`, which is on by default, the Rust
-  program has the engine alone and loads compiled programs. Without
-  `wasmtime`, the engine makes no machine code as it runs, and `std::wasm`
+  program has the engine alone and loads compiled programs. Without `net`, it
+  links no network code, and a program that opens a connection is answered an
+  error. Without `wasmtime`, the engine makes no machine code as it runs, and `std::wasm`
   runs no module.
 
 The reactor below is this crate behind the exports of a WebAssembly module.

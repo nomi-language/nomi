@@ -7,16 +7,19 @@
 //! is dialed or accepted with a configuration, before the program has it.
 //!
 //! `system` makes them and has their options. A module in WebAssembly has no
-//! sockets. `resolver` asks DNS for the records of a name. Windows says which
-//! servers there are in no file, so there only the addresses of a name are
-//! looked up. Nothing here speaks Multipath TCP. What asks for one of these is
-//! unsupported.
+//! sockets, nor has an engine without the feature `net`. `resolver` asks DNS for
+//! the records of a name. Windows says which servers there are in no file, so
+//! there only the addresses of a name are looked up. Nothing here speaks
+//! Multipath TCP. What asks for one of these is unsupported.
 
-#[cfg(unix)]
+#[cfg(all(unix, feature = "net"))]
 mod inherited;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "net"))]
 mod resolver;
-#[cfg_attr(target_family = "wasm", path = "sockets/none.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "net")),
+    path = "sockets/none.rs"
+)]
 mod system;
 
 use std::io::{Error, ErrorKind};
@@ -71,10 +74,9 @@ fn unresolved(name: &str, why: &str, known: bool) -> Parts {
     ]
 }
 
-/// What is set of a socket before it has an address. In WebAssembly a program
-/// says it too, and there is no socket to set it of.
+/// What is set of a socket before it has an address. A program says it too where
+/// there are no sockets to set it of.
 #[derive(Clone, Copy, Debug, Default)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Before {
     /// Whether it may have an address that one lately had.
     reuse_address: bool,
@@ -84,7 +86,6 @@ struct Before {
     only_v6: bool,
 }
 
-#[cfg(not(target_family = "wasm"))]
 impl Before {
     /// Of a socket that listens. On Windows two could share the address with
     /// `reuse_address`.
@@ -98,10 +99,9 @@ impl Before {
 
 /// How the system asks an idle TCP connection whether its other end is there:
 /// two times in nanoseconds and how often it asks before it gives up. 0 is what
-/// Go does, and a number below 0 what the system does. In WebAssembly a program
-/// says it too, and there is no connection to ask on.
+/// Go does, and a number below 0 what the system does. A program says it too
+/// where there is no connection to ask on.
 #[derive(Clone, Copy, Debug)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Probes {
     on: bool,
     idle: i64,
@@ -826,7 +826,6 @@ fn has_datagrams(line: &Line) -> bool {
     line.on(|wire| {
         Ok(match wire {
             Wire::Pipe(_) | Wire::Tcp(_) => false,
-            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(_) => false,
             #[cfg(unix)]
             Wire::Unix(_) => false,
@@ -1097,8 +1096,8 @@ fn multicast_interface(line: &Line, on: &str) -> Result<Result<(), Parts>, Halt>
 }
 
 /// The sockets a service manager started the program with, which Windows has no
-/// way to do.
-#[cfg(unix)]
+/// way to do and an engine without sockets does not take.
+#[cfg(all(unix, feature = "net"))]
 fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
     if let Err(why) = exist("inherit", "") {
         return answer(Tried::<(), _>(Err(why.parts)));
@@ -1109,7 +1108,7 @@ fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
 }
 
 // It is called as the one of Unix is, which makes what `K` says.
-#[cfg(not(unix))]
+#[cfg(not(all(unix, feature = "net")))]
 #[allow(clippy::extra_unused_type_parameters)]
 fn inherited<K>(_: &[Value]) -> Result<Reply, Halt> {
     let none = exist("inherit", "").map(|()| Vec::<()>::new());
@@ -1122,10 +1121,13 @@ fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
         _ if system::none_here().is_some() && name.parse::<IpAddr>().is_err() => {
-            let why = "a WebAssembly program has no name server to ask";
+            let why = match cfg!(target_family = "wasm") {
+                true => "a WebAssembly program has no name server to ask",
+                false => "this build of the engine has no name server to ask",
+            };
             Err(unresolved(name, why, false))
         }
-        #[cfg(unix)]
+        #[cfg(all(unix, feature = "net"))]
         "address" | "cname" | "txt" | "ns" | "mx" | "srv" => resolver::look_up(kind, name),
         _ => {
             let found = addresses(name)?;

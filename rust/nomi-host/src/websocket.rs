@@ -412,9 +412,8 @@ impl Socket {
     }
 }
 
-/// A ping that a socket sends of itself. In WebAssembly nothing would send it
+/// A ping that a socket sends of itself. Without sockets nothing would send it
 /// (`poller::every`).
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Ping {
     sending: Sending,
     wait: Option<Outside>,
@@ -428,7 +427,6 @@ impl Ping {
     }
 }
 
-#[cfg(not(target_family = "wasm"))]
 impl poller::Task for Ping {
     fn go(&mut self, waker: &Waker) -> Option<bool> {
         self.wait = None;

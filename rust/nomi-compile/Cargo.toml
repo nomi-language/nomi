@@ -6,7 +6,8 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["wasmtime"]
+default = ["net", "wasmtime"]
+net = ["nomi-host/net", "nomi-vm/net"]
 wasmtime = ["nomi-host/wasmtime", "nomi-vm/wasmtime"]
 
 [dependencies]

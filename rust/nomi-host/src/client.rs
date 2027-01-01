@@ -669,7 +669,7 @@ impl Send {
             None => options.is_bare_http2,
         };
         if is_http2 {
-            let session = Shared::new(Session::new(line, &options.http2));
+            let session = Shared::new(Session::new(line, &options.http2)?);
             let pool = &self.client.transport.pool;
             return self.join(pool.share(&self.place()?, session));
         }

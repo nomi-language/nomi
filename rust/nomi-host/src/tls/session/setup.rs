@@ -4,13 +4,13 @@
 //! answered, and why, is left in [`HEARD`] for the handshake to take up when
 //! rustls returns.
 //!
-//! macOS is asked whether it trusts a server, as Go asks it. Elsewhere the
-//! roots that the machine lists are checked against by the code that checks
-//! against a program's own.
+//! macOS and iOS are asked whether they trust a server, as Go asks them.
+//! Elsewhere the roots that the machine lists are checked against by the code
+//! that checks against a program's own.
 
 use std::cell::RefCell;
 use std::sync::Arc;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(target_vendor = "apple"))]
 use std::sync::OnceLock;
 
 use nomi_crypto::x509::{self, Chain, Check, Pool, Refusal, Usage, Why};
@@ -91,8 +91,9 @@ pub(super) fn hearing<T>(host: &str, call: impl FnOnce() -> T) -> (T, Heard) {
     (call(), HEARD.take())
 }
 
-/// Go's `systemVerify`: whether macOS trusts a server's certificate.
-#[cfg(target_os = "macos")]
+/// Go's `systemVerify`: whether the system trusts a server's
+/// certificate.
+#[cfg(target_vendor = "apple")]
 fn trusted(chain: &[Arc<x509::Certificate>], host: &str) -> Result<Vec<Chain>, Refusal> {
     use security_framework::certificate::SecCertificate;
     use security_framework::policy::SecPolicy;
@@ -143,7 +144,7 @@ fn trusted(chain: &[Arc<x509::Certificate>], host: &str) -> Result<Vec<Chain>, R
 }
 
 /// The roots that this machine lists.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(target_vendor = "apple"))]
 fn listed() -> &'static Pool {
     static LISTED: OnceLock<Pool> = OnceLock::new();
     LISTED.get_or_init(|| {
@@ -168,14 +169,14 @@ impl Roots {
     ) -> Result<Vec<Chain>, Refusal> {
         let roots = match self {
             Roots::Own(roots) => &**roots,
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             Roots::System if usage == Usage::Server => return trusted(chain, host),
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             Roots::System => {
-                let why = "a client's certificate against the roots of macOS";
+                let why = "a client's certificate against the roots of this system";
                 return Err(Refusal::Unsupported(why.to_owned()));
             }
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(target_vendor = "apple"))]
             Roots::System => listed(),
         };
         let mut intermediates = Pool::default();
