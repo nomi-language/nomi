@@ -153,6 +153,12 @@ pub enum Body {
     /// It is the `yield` of one walk: it gives its argument to whatever
     /// drives the walk.
     Yield(u64),
+    /// It is the function `func`, and runs as the region `at` of the function
+    /// that made the value, which alone can call it.
+    Region {
+        func: u32,
+        at: u32,
+    },
 }
 
 impl Default for Body {

@@ -101,7 +101,7 @@ impl Debug {
     ) -> Vec<Variable> {
         let program = &self.program;
         let func = &program.image[at.func];
-        let Some(pipe) = pipe_at(func, point.pos) else {
+        let Some(pipe) = pipe_at(&program.image[at.called(program)], point.pos) else {
             return Vec::new();
         };
         let stages = pipe.stages.iter().map(|stage| {

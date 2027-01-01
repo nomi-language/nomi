@@ -137,15 +137,7 @@ impl Image {
     /// What `named` names, in the order that it is here.
     fn taken(&self, named: Writer) -> Result<Image, String> {
         let mut all = named.named.unwrap_or_default();
-        let counts = Counts {
-            strings: self.strings.len(),
-            symbols: self.symbols.len(),
-            tables: self.tables as usize,
-            val_types: self.val_types.len(),
-            types: self.types.len(),
-            funcs: self.funcs.len(),
-            instrs: 0,
-        };
+        let counts = self.counts();
         let places = Places {
             strings: places(&mut all.strings, counts.strings),
             symbols: places(&mut all.symbols, counts.symbols),

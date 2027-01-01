@@ -50,6 +50,10 @@
 //! of a function value that kept the same: it makes its own the first time it
 //! replaces a field.
 //!
+//! The value of a lambda whose body is a region says only which one. The region
+//! reads what it captured, and the app fields, where its function has them, so
+//! the value holds neither.
+//!
 //! # Which impl answers for a value
 //!
 //! A call dispatched on a value finds its function by the type that the value
@@ -137,6 +141,17 @@
 //! then gives its elements away as it is walked, and a callback that updates
 //! the element it is given changes it in place. A callback says that it ended
 //! early with a control signal (`control.rs`).
+//!
+//! The body of a callback can be a region of the function that calls it
+//! (nomi-image crate doc, "Regions"). It runs in a frame of its own, as a call
+//! of any function does, and that frame's cells are its function's (`region.rs`).
+//! So a region's frame stands on the stack with the others, and whatever reads
+//! the stack sees the same calls with a region and without one. What shows a
+//! frame names the function that was called (`Activation::called`), and what
+//! reads its code or its cells uses the function that holds them. When a region
+//! ends and the operation calls one of the same function next, as it does for
+//! each element, the frame stays and the arguments go to their cells
+//! (`Machine::yields`).
 //!
 //! The memory that one element is done with serves the next. A window is the
 //! cells of the one before it, unless something holds that one
@@ -461,6 +476,7 @@ mod profile;
 mod program;
 mod queue;
 mod range;
+mod region;
 mod render;
 mod run;
 mod schedule;

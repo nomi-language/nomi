@@ -28,11 +28,13 @@
 //!
 //! What a function gives away is no longer its cells': a closure holds its
 //! own captures and a deferred call its own arguments, both read where they
-//! are made. A step is never run twice, whether the task waits in it, gives
-//! its turn to another or is canceled, and a fault or a cancel leaves the
-//! function, so neither reads a cell after a step has taken from it. A
-//! function with a fault edge would, and none of its reads is marked. The
-//! image format has such edges and the compiler makes none.
+//! are made. A region of the function runs for each element, so what it reads
+//! of the function's own cells is read again and never taken (`region.rs`). A
+//! step is never run twice, whether the task waits in it, gives its turn to
+//! another or is canceled, and a fault or a cancel leaves the function, so
+//! neither reads a cell after a step has taken from it. A function with a fault
+//! edge would, and none of its reads is marked. The image format has such edges
+//! and the compiler makes none.
 //!
 //! A step that only looks at an operand leaves it in the cell, marked or not,
 //! and there it stays until the cell is written again or the call ends
@@ -40,12 +42,13 @@
 
 use std::collections::HashMap;
 
-use nomi_image::{ProjKind, Temp};
+use nomi_image::{BlockId, ProjKind, Temp};
 use nomi_rt::Str;
 
-use crate::link::{Exit, Link, Operand, Step, Steps};
+use crate::link::{Code, Exit, Link, Operand, Step, Steps};
 use crate::make::{Change, Plan};
 use crate::program::Program;
+use crate::region::Flow;
 
 /// A set of cells, and of fields of the records in them.
 #[derive(Clone, PartialEq, Eq)]
@@ -201,6 +204,8 @@ struct Reads<'a> {
     fields: &'a Fields,
     /// The places that are read from here on.
     needed: Places,
+    /// Those that are read after the region that the block is in.
+    after: Places,
     /// Each last read is marked.
     marks: bool,
 }
@@ -262,21 +267,30 @@ impl Reads<'_> {
             if step.link.ends_the_run() {
                 self.needed.clear();
             }
+            if step.link.may_leave() {
+                self.needed.add_all(&self.after);
+            }
             if let Some(written) = cell(step.dst) {
-                self.needed.remove(written);
-                for (_, place) in self.fields.of(written) {
-                    self.needed.remove(*place);
-                }
+                self.writes(written);
             }
             self.link(&mut step.link);
         }
     }
+
+    /// Nothing before this reads what the cell has from here on.
+    fn writes(&mut self, cell: usize) {
+        self.needed.remove(cell);
+        for (_, place) in self.fields.of(cell) {
+            self.needed.remove(*place);
+        }
+    }
 }
 
-/// The places that are read after a block, by what each block needs.
-fn after(block: &mut Steps, needs: &[Places], places: usize) -> Places {
+/// The places that are read from the start of any of these blocks on, by what
+/// each block needs.
+fn after(targets: &[BlockId], needs: &[Places], places: usize) -> Places {
     let mut after = Places::none(places);
-    for target in block.exit.targets() {
+    for target in targets {
         if let Some(needs) = needs.get(target.0 as usize) {
             after.add_all(needs);
         }
@@ -288,24 +302,37 @@ fn after(block: &mut Steps, needs: &[Places], places: usize) -> Places {
 /// updates replace. Answers the cells that are read before anything writes
 /// them, which are parameters'. With `in_order` each step stays where the
 /// function has it.
-pub(crate) fn mark(
-    program: &Program,
-    blocks: &mut [Steps],
-    cells: usize,
-    in_order: bool,
-) -> Vec<usize> {
+pub(crate) fn mark(program: &Program, code: &mut Code, flow: &Flow, in_order: bool) -> Vec<usize> {
+    let Code {
+        blocks,
+        cells,
+        regions,
+        ..
+    } = code;
+    let cells = *cells;
     let fields = Fields::new(blocks, cells);
     for block in blocks.iter_mut().filter(|_| !in_order) {
         fields.sink(program, &mut block.steps);
     }
-    let needed_from = |block: &mut Steps, needs: &[Places], marks: bool| {
+    let needed_from = |at: usize, block: &mut Steps, needs: &[Places], marks: bool| {
         let mut reads = Reads {
             program,
             fields: &fields,
-            needed: after(block, needs, fields.places),
+            needed: after(flow.next(at), needs, fields.places),
+            after: after(flow.leaves(at), needs, fields.places),
             marks,
         };
         reads.block(block);
+        // What calls the region writes these.
+        let starts = regions
+            .iter()
+            .filter(|region| region.first.0 as usize == at);
+        for param in starts
+            .flat_map(|region| &region.params)
+            .filter_map(|x| cell(*x))
+        {
+            reads.writes(param);
+        }
         reads.needed
     };
     let mut needs = vec![Places::none(fields.places); blocks.len()];
@@ -313,15 +340,15 @@ pub(crate) fn mark(
     while changed {
         changed = false;
         for (at, block) in blocks.iter_mut().enumerate().rev() {
-            let needed = needed_from(block, &needs, false);
+            let needed = needed_from(at, block, &needs, false);
             if needed != needs[at] {
                 needs[at] = needed;
                 changed = true;
             }
         }
     }
-    for block in blocks {
-        needed_from(block, &needs, true);
+    for (at, block) in blocks.iter_mut().enumerate() {
+        needed_from(at, block, &needs, true);
     }
     let at_start = needs.first();
     (0..cells)

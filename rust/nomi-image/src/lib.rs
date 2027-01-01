@@ -42,6 +42,28 @@
 //! its end. One in std says so, and a fault there is reported at the program's
 //! own call into std.
 //!
+//! # Regions
+//!
+//! A lambda that is written in the call of an `Iter` function is no body of its
+//! own. Its blocks are among those of the function that it is written in, as a
+//! [`Region`], and they read and write that one's temporaries. So what it
+//! captures it reads where it is.
+//!
+//! The function of the lambda is still in the image, with no blocks. Its
+//! parameters are temporaries that are written for each element, and then those
+//! that it captures. Its names are what a debugger shows in it. The value that
+//! the `Iter` instruction is given is made as any other function's is, and what
+//! calls it runs the region.
+//!
+//! The instruction that calls a region is the last of its block. Control goes
+//! from there to any of the block's regions or past the block, and it goes to
+//! the same places from the end of each region: [`Func::after`]. A `Return` or
+//! a failed `Try` in a region ends the region. A region can hold others, and
+//! [`Func::blocks_of`] tells the blocks of each apart.
+//!
+//! [`Image::inline`] makes a region of a function. Which ones it makes them of
+//! is the builder's to say (nomi-build crate doc, "Regions").
+//!
 //! # Names
 //!
 //! A [`Symbol`] is one declaration, and two of one printed name are two. One
@@ -61,6 +83,7 @@ mod extend;
 mod image;
 mod model;
 mod prune;
+mod region;
 mod search;
 mod wire;
 
@@ -68,4 +91,6 @@ pub use code::code_of;
 pub use extend::Instead;
 pub use image::*;
 pub use model::*;
+pub use region::{after, temps, Homes};
+pub use search::{first_writers, written};
 pub use wire::{DecodeError, List};

@@ -125,8 +125,8 @@ impl Given {
         for &func in &w.order {
             let Some(name) = of.get(&func) else { continue };
             bodies.entry(name).or_default().push(func);
-            let body = &l.image[func];
-            let first = body.params.first().and_then(|x| holds(body, x.temp));
+            let first = l.image[func].params.first();
+            let first = first.and_then(|x| holds(l.home(func), x.temp));
             if first.is_some_and(|x| l.image[x].kind == ValKind::Struct) {
                 structs.insert(name.as_str());
             }

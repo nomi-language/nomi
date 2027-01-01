@@ -32,6 +32,21 @@ pub(crate) fn value(
     })))
 }
 
+/// The lambda `body` as a value, which the function that makes it has as its
+/// region `at`. Its captures are where the region reads them.
+pub(crate) fn region(body: FuncId, at: usize, arity: usize) -> Value {
+    Value::Function(Shared::new(Function {
+        body: Body::Region {
+            func: body.0,
+            at: at as u32,
+        },
+        arity,
+        recursive: false,
+        captures: Values::None,
+        app: None,
+    }))
+}
+
 /// The `yield` of a walk, which hands its argument to whatever drives the
 /// walk and answers whether to go on.
 pub(crate) fn yields(walk: WalkId) -> Value {
@@ -47,7 +62,10 @@ pub(crate) fn yields(walk: WalkId) -> Value {
 /// What a call of a function value runs.
 pub(crate) fn runs(function: &Value) -> Result<Runs, Halt> {
     match function {
-        Value::Function(f) => Ok(Runs::Value(f.clone())),
+        Value::Function(f) => Ok(match f.body {
+            Body::Region { func, at } => Runs::Region(FuncId(func), at),
+            Body::Func(_) | Body::Yield(_) => Runs::Value(f.clone()),
+        }),
         other => Err(Halt::malformed(format!("a call of {other:?}"))),
     }
 }

@@ -193,11 +193,11 @@ impl<'i> Walk<'i> {
         let Some(func) = self.linked.function(sym) else {
             return;
         };
-        let func = &self.linked.image[func];
-        for block in &func.blocks {
+        let home = self.linked.home(func);
+        for block in self.linked.blocks(func) {
             if let Some(Term::Return(x)) = &block.term {
                 if x.has_val {
-                    let held = self.returned(holds(func, x.val));
+                    let held = self.returned(holds(home, x.val));
                     self.row_debugs(&held, "boot");
                 }
             }
@@ -330,7 +330,7 @@ impl<'i> Walk<'i> {
     }
 
     fn visit(&mut self, id: FuncId, instr: &'i Instr) {
-        let func = &self.linked.image[id];
+        let func = self.linked.home(id);
         let from = self.linked.name(id).to_string();
         let keys = keyed(instr);
         if !keys.is_empty() {

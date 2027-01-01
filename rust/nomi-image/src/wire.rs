@@ -91,8 +91,11 @@ pub(crate) struct Places {
     pub val_types: Vec<u32>,
     pub types: Vec<u32>,
     pub funcs: Vec<u32>,
-    /// An instruction's place is its function's own.
+    /// The place of an instruction, a temporary or a block is its function's
+    /// own.
     pub instrs: Vec<u32>,
+    pub temps: Vec<u32>,
+    pub blocks: Vec<u32>,
     /// How many lines each file, by the place of its name, has above what a
     /// position counts from.
     pub above: Vec<(StrId, i32)>,

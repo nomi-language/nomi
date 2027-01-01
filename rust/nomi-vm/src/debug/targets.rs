@@ -108,6 +108,7 @@ impl Looking<'_> {
     fn sites(&self) -> Vec<Site> {
         let program = self.program;
         let func = &program.image[self.at.func];
+        let vars = &program.image[self.at.called(program)].vars;
         let instrs = statement(func, self.point);
         let mut sites = Vec::new();
         let mut site = |at: usize, label: String, pos: Pos, funcs: HashSet<FuncId>| {
@@ -146,7 +147,7 @@ impl Looking<'_> {
                         }
                         let body = self.function(func, call.func);
                         if let Some(body) = body.filter(|&f| self.is_one(f)) {
-                            let named = func.vars.iter().rfind(|var| var.temp == call.func);
+                            let named = vars.iter().rfind(|var| var.temp == call.func);
                             let label = named.map(|var| program.str(var.name).to_string());
                             let label = label.unwrap_or_else(|| shown_name(program, body));
                             site(i, label, call.pos, HashSet::from([body]));
@@ -181,7 +182,7 @@ impl Looking<'_> {
         let is_made = self.defined.before(func, self.point, temp);
         match read(self.program, self.at.func, self.cells, temp).filter(|_| is_made)? {
             Value::Function(f) => match f.body {
-                Body::Func(body) => Some(FuncId(body)),
+                Body::Func(body) | Body::Region { func: body, .. } => Some(FuncId(body)),
                 Body::Yield(_) => None,
             },
             _ => None,
@@ -309,6 +310,7 @@ impl Entering {
     /// first.
     pub(super) fn ends(
         &mut self,
+        program: &Program,
         mark: &Mark,
         entered: bool,
         skipped: bool,
@@ -328,7 +330,7 @@ impl Entering {
             let between = &calls[1..depth - self.depth];
             !between
                 .iter()
-                .any(|at| self.target.funcs.contains(&at.func))
+                .any(|at| self.target.funcs.contains(&at.called(program)))
         };
         if entered && self.target.funcs.contains(&mark.func) && (replaced || below) {
             self.seen += 1;

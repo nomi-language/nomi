@@ -289,7 +289,7 @@ impl RenderHooks for Hooks<'_> {
 /// How a row names a function.
 fn function_text(program: &Program, f: &Function) -> String {
     let lambda = || function_row_text("<lambda>");
-    let Body::Func(func) = f.body else {
+    let (Body::Func(func) | Body::Region { func, .. }) = f.body else {
         return lambda();
     };
     let func = FuncId(func);

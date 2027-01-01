@@ -58,11 +58,13 @@ enum Means {
 
 impl Folding {
     /// `types` holds, for each temporary, the one value of its type when that
-    /// has just one, and whether its type is a scalar's. `whole` keeps a cell
-    /// for each other temporary, and each step that writes one.
+    /// has just one, and whether its type is a scalar's. `given` are those that
+    /// the arguments of the function's regions go to. `whole` keeps a cell for
+    /// each other temporary, and each step that writes one.
     pub(crate) fn new(
         types: Vec<(Option<Value>, bool)>,
         params: &[Temp],
+        given: Vec<Temp>,
         blocks: Vec<Steps>,
         whole: bool,
     ) -> Folding {
@@ -85,7 +87,7 @@ impl Folding {
                 cell: None,
             });
         }
-        let given = params.iter().copied();
+        let given = given.into_iter().chain(params.iter().copied());
         let written = blocks.iter().flat_map(|b| b.steps.iter().map(|s| s.dst));
         for temp in given.chain(written) {
             if let Some(named) = folding.named(temp) {
@@ -281,6 +283,7 @@ impl Folding {
             constants: self.constants,
             fields: Vec::new(),
             blocks,
+            regions: Vec::new(),
             boot: false,
             outside: false,
             reads_unwritten: true,

@@ -9,6 +9,7 @@ mod iter;
 mod loops;
 mod pattern;
 mod record;
+mod regions;
 mod routes;
 mod tests;
 mod value;
@@ -473,11 +474,12 @@ impl<'c> Builder<'c> {
     }
 
     /// Adds the function that was just closed to the image.
-    fn built(&mut self, func: Func) -> FuncId {
+    fn built(&mut self, func: Func) -> Result<FuncId> {
+        let func = self.with_regions(func)?;
         let id = self.pool.func(func);
         let shows = self.shows.drain(..).map(|(t, ty)| (id, t, ty));
         self.shown.extend(shows);
-        id
+        Ok(id)
     }
 
     fn close(&mut self) -> Func {
@@ -508,8 +510,9 @@ impl<'c> Builder<'c> {
             next: Temp(f.types.len() as u32 - 1),
             params: List::from(f.params),
             types: List::from(f.types),
-            defs: defs(&blocks, temps),
+            defs: first_writers(&blocks, temps),
             blocks: List::from(blocks),
+            regions: List::NIL,
             vars: list(f.vars),
             pipes: match f.pipes.is_empty() {
                 true => List::NIL,
@@ -630,49 +633,4 @@ impl<'c> Builder<'c> {
 /// Whether a name says its value is not used.
 pub fn discarded(name: &str) -> bool {
     name.starts_with('_')
-}
-
-/// The first instruction that writes each temporary.
-fn defs(blocks: &[Block], temps: usize) -> List<Option<InstrId>> {
-    let mut out = vec![None; temps];
-    let instrs = blocks.iter().flat_map(|b| b.instrs.iter());
-    for (id, instr) in instrs.enumerate() {
-        if let Some(def) = written(instr).and_then(|t| out.get_mut(t.0 as usize)) {
-            def.get_or_insert(InstrId(id as u32));
-        }
-    }
-    List::from(out)
-}
-
-fn written(instr: &Instr) -> Option<Temp> {
-    let t = match instr {
-        Instr::Arith(i) => i.dst,
-        Instr::Call(i) => i.dst,
-        Instr::Concat(i) => i.dst,
-        Instr::FuncValue(i) => i.dst,
-        Instr::Assert(i) => i.dst,
-        Instr::Iter(i) => i.dst,
-        Instr::Compare(i) => i.dst,
-        Instr::Const(i) => i.dst,
-        Instr::Bind(i) => i.dst,
-        Instr::Match(i) => i.dst,
-        Instr::Not(i) => i.dst,
-        Instr::Proj(i) => i.dst,
-        Instr::Make(i) => i.dst,
-        Instr::Slot(i) => i.slot,
-        Instr::Ref(i) => i.dst,
-        Instr::Copy(i) => i.dst,
-        Instr::Render(i) => i.dst,
-        Instr::Todo(i) => i.dst,
-        Instr::CtlRead(i) => i.dst,
-        Instr::Unreachable(i) => i.dst,
-        Instr::Defer(_)
-        | Instr::RunDefer(_)
-        | Instr::Record(_)
-        | Instr::NoMatch(_)
-        | Instr::Store(_)
-        | Instr::Try(_)
-        | Instr::Subtests(_) => return None,
-    };
-    (t != Temp::NONE).then_some(t)
 }

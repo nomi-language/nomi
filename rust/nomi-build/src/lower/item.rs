@@ -825,7 +825,7 @@ impl Builder<'_> {
                 let site = self.checker.site(*n)?;
                 let mut func = self.site(&site)?;
                 func.name = self.pool.str(&site.name);
-                return Ok(self.built(func));
+                return self.built(func);
             }
             Item::Check(file, _) => {
                 let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
@@ -866,7 +866,7 @@ impl Builder<'_> {
             Item::Site(_) => None,
             _ => Some(sym),
         };
-        Ok(self.built(func))
+        self.built(func)
     }
 
     /// The body of `code`: the checker's, or the one that is made here.
@@ -892,11 +892,16 @@ impl Builder<'_> {
     /// Reads `code` and goes on in it.
     fn enter_code(&mut self, code: &Code, args: &[(Str, Ty)]) -> Result<Rc<body::Body>> {
         let body = self.code(code)?;
+        self.enter_body(&body, matches!(code, Code::Function(_)), args);
+        Ok(body)
+    }
+
+    /// Goes on in `body`. `answers`: it is a function's own.
+    fn enter_body(&mut self, body: &Rc<body::Body>, answers: bool, args: &[(Str, Ty)]) {
         self.args = args.to_vec();
         self.file = body.file;
-        self.last = exits::last_calls(&body, matches!(code, Code::Function(_)));
-        self.body = Some(Rc::clone(&body));
-        Ok(body)
+        self.last = exits::last_calls(body, answers);
+        self.body = Some(Rc::clone(body));
     }
 
     fn made_decl(&self, file: FileId, pos: Point, result: Ty) -> FnDecl {
@@ -982,9 +987,7 @@ impl Builder<'_> {
     }
 
     fn site(&mut self, site: &body::Site) -> Result<Func> {
-        self.args.clear();
-        self.file = site.body.file;
-        self.body = Some(Rc::clone(&site.body));
+        self.enter_body(&site.body, false, &[]);
         let (reads, rules) = match site.check {
             Check::Reads(ty) => (self.plain(ty), None),
             Check::Rules(ty) => {
@@ -1575,7 +1578,7 @@ impl Builder<'_> {
         self.give_back(e.pos, Some(v.t), Ctl::None);
         let func = self.close();
         let name = self.pool.str(&name);
-        let body = self.built(Func { name, ..func });
+        let body = self.built(Func { name, ..func })?;
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(e.pos, body, ty, Vec::new(), false))
     }

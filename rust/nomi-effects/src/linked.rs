@@ -12,6 +12,7 @@ pub(crate) type ByType = BTreeMap<String, SymbolId>;
 
 pub(crate) struct Linked<'i> {
     pub image: &'i Image,
+    homes: Homes,
     text: Vec<Cow<'i, str>>,
     /// The tests' names, which are those of their functions.
     tests: HashMap<FuncId, StrId>,
@@ -41,6 +42,7 @@ impl<'i> Linked<'i> {
         let is_there = |x: &FuncId| (x.0 as usize) < count;
         let mut out = Linked {
             image,
+            homes: image.homes(),
             text: image.texts().collect(),
             tests: HashMap::new(),
             own: HashMap::new(),
@@ -140,9 +142,20 @@ impl<'i> Linked<'i> {
         self.once.get(&once).copied()
     }
 
+    /// The function whose temporaries the code of `func` names.
+    pub fn home(&self, func: FuncId) -> &'i Func {
+        &self.image[self.homes.of(func).0]
+    }
+
+    /// The blocks of `func` itself, and not those of the lambdas that are
+    /// regions of it.
+    pub fn blocks(&self, func: FuncId) -> impl Iterator<Item = &'i Block> {
+        let (home, region) = self.homes.of(func);
+        self.image[home].blocks_of(region).map(|(_, x)| x)
+    }
+
     pub fn instrs(&self, func: FuncId) -> impl Iterator<Item = &'i Instr> {
-        let blocks = self.image[func].blocks.iter();
-        blocks.flat_map(|x| x.instrs.iter())
+        self.blocks(func).flat_map(|x| x.instrs.iter())
     }
 
     /// The order of two places in the source.

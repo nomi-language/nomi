@@ -1,7 +1,7 @@
 //! What a stopped program looks like: the calls of each task, and the names
 //! that each call can read.
 
-use nomi_image::{Func, FuncId, Instr, Pos, Temp, Term, Var};
+use nomi_image::{BlockId, Func, FuncId, Instr, Pos, Temp, Var};
 use nomi_rt::{Shared, Value};
 
 use super::inspect::Inspected;
@@ -202,7 +202,7 @@ impl Shown<'_> {
         match self {
             Shown::Call { at, point, .. } => StackFrame {
                 id,
-                name: shown_name(program, at.func),
+                name: shown_name(program, at.called(program)),
                 pos: Position::of(program, point.pos),
                 replaced: at.replaced,
                 native: false,
@@ -236,6 +236,11 @@ impl Defined {
             }
         };
         func.params.iter().for_each(|p| write(&mut entry, p.temp));
+        // What calls a region writes its parameters first.
+        let given = |to: BlockId| {
+            let regions = func.regions.iter().filter(move |region| region.first == to);
+            regions.flat_map(|region| region.params.iter().copied())
+        };
         let mut pending = Vec::new();
         if let Some(first) = starts.first_mut() {
             *first = Some(entry);
@@ -251,19 +256,19 @@ impl Defined {
                 .instrs
                 .iter()
                 .for_each(|i| write(&mut end, destination(i)));
-            let next = match &block.term {
-                Some(Term::Jump(jump)) => vec![jump.target],
-                Some(Term::Branch(branch)) => vec![branch.if_true, branch.if_false],
-                _ => Vec::new(),
-            };
-            let faults = block.fault.iter().map(|edge| (edge.block, &start));
-            for (to, set) in next.into_iter().map(|to| (to, &end)).chain(faults) {
+            let next = func.after(BlockId(at as u32)).into_iter().map(|to| {
+                let mut set = end.clone();
+                given(to).for_each(|param| write(&mut set, param));
+                (to, set)
+            });
+            let faults = block.fault.iter().map(|edge| (edge.block, start.clone()));
+            for (to, set) in next.chain(faults) {
                 let Some(known) = starts.get_mut(to.0 as usize) else {
                     continue;
                 };
                 let both = match known {
-                    Some(known) => known.iter().zip(set).map(|(a, b)| *a && *b).collect(),
-                    None => set.clone(),
+                    Some(known) => known.iter().zip(set).map(|(a, b)| *a && b).collect(),
+                    None => set,
                 };
                 if known.as_ref() != Some(&both) {
                     *known = Some(both);
@@ -338,16 +343,16 @@ pub(super) fn visible(func: &Func, pos: Pos, is_set: impl Fn(&Var) -> bool) -> V
 pub(crate) fn variables(
     program: &Shared<Program>,
     defined: &Defined,
-    func: FuncId,
+    at: &Activation,
     cells: &[Option<Value>],
     point: Point,
 ) -> Vec<Variable> {
-    let body = &program.image[func];
-    let is_set = |var: &Var| defined.before(body, point, var.temp);
-    let mut bound = visible(body, point.pos, is_set);
+    let holds = &program.image[at.func];
+    let is_set = |var: &Var| defined.before(holds, point, var.temp);
+    let mut bound = visible(&program.image[at.called(program)], point.pos, is_set);
     bound.sort_by_key(|var| (var.scope.line, var.scope.col, program.str(var.name)));
     let shown = bound.into_iter().filter_map(|var| {
-        let value = read(program, func, cells, var.temp)?;
+        let value = read(program, at.func, cells, var.temp)?;
         let (value, text) = match value {
             Value::Skip => (&Value::Unit, Some(GIVEN_AWAY.to_owned())),
             value => (value, None),

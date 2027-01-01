@@ -51,6 +51,7 @@ use crate::make::Plan;
 use crate::parts::{Pattern, Projection};
 use crate::profile;
 use crate::program::Program;
+use crate::region::{Flow, Inlined};
 use crate::render::Parts;
 use crate::tail::Transfers;
 use crate::world::EmbeddedFile;
@@ -69,6 +70,8 @@ pub(crate) struct Code {
     /// The fields that its operands read where they stand.
     pub(crate) fields: Vec<Projection>,
     pub(crate) blocks: Vec<Steps>,
+    /// By their places in the image's list.
+    pub(crate) regions: Vec<Inlined>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
     /// It is none of the program's own code: the standard library's, or what
@@ -116,6 +119,8 @@ pub(crate) enum Exit {
     /// Returns the value, or Unit without one, and frees what these cells
     /// hold (`ends.rs`).
     Return(Option<Temp>, Ctl, Box<[u32]>),
+    /// The same of a region.
+    Yields(Option<Temp>, Ctl, Box<[u32]>),
     Missing,
 }
 
@@ -295,8 +300,9 @@ impl Code {
     pub(crate) fn link(program: &Program, id: FuncId) -> Result<Code, Halt> {
         let func = &program.image[id];
         let transfers = Transfers::new(func);
-        let marks = program.all_marks().map(|marks| marks.first(id));
+        let marks = program.all_marks();
         let block = |(b, block): (usize, &Block)| {
+            let region = func.region_of(BlockId(b as u32));
             let step = |(i, instr): (usize, &Instr)| {
                 let tail = |call: &Call| transfers.at(call, BlockId(b as u32), i);
                 let link = link(program, func, instr, tail)
@@ -310,14 +316,18 @@ impl Code {
             let steps = block.instrs.iter().enumerate().filter_map(step);
             Steps {
                 steps: match marks {
-                    Some(first) => debug::marked(program, id, first, BlockId(b as u32), steps),
+                    Some(marks) => debug::marked(program, marks, id, BlockId(b as u32), steps),
                     None => steps.collect(),
                 },
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
                     Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
                     Some(Term::Return(ret)) => {
-                        Exit::Return(ret.has_val.then_some(ret.val), ret.ctl, Box::default())
+                        let value = ret.has_val.then_some(ret.val);
+                        match region {
+                            Some(_) => Exit::Yields(value, ret.ctl, Box::default()),
+                            None => Exit::Return(value, ret.ctl, Box::default()),
+                        }
                     }
                     None => Exit::Missing,
                 },
@@ -331,38 +341,52 @@ impl Code {
         let types = func.types.iter();
         let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
-        let mut folding = Folding::new(types.collect(), &params, blocks, marks.is_some());
+        let given = func
+            .regions
+            .iter()
+            .flat_map(|x| x.params.to_vec())
+            .collect();
+        let whole = marks.is_some();
+        let mut folding = Folding::new(types.collect(), &params, given, blocks, whole);
         let mut seen = Vec::new();
         if marks.is_some() {
             seen.extend((0..folding.temps()).map(|temp| folding.operand(Temp(temp as u32))));
         }
+        let regions = func.regions.iter();
+        let regions = regions.map(|x| Inlined::new(x, |temp| folding.operand(temp)));
+        let regions = regions.collect();
         let mut code = folding.fold();
+        code.regions = regions;
+        let flow = Flow::new(func, &mut code);
         code.boot = program.is_boot(id);
         code.outside = func.pos.stdlib || is_answered(program, func);
         if marks.is_some() {
-            live::mark(program, &mut code.blocks, code.cells, true);
+            live::mark(program, &mut code, &flow, true);
             debug::keep(program, func, &mut code, seen);
-            ends::settle(&mut code);
+            ends::settle(&mut code, &flow);
             return Ok(code);
         }
         let faults = func.blocks.iter().any(|block| block.fault.is_some());
         if !faults && !program.copies {
-            let needed = live::mark(program, &mut code.blocks, code.cells, false);
+            let needed = live::mark(program, &mut code, &flow, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
             fields::settle(&mut code, id);
-            ends::settle(&mut code);
+            ends::settle(&mut code, &flow);
             code.settle_loops(id);
         } else {
-            ends::settle(&mut code);
+            ends::settle(&mut code, &flow);
         }
         Ok(code)
     }
 
     /// Settles what each call moves by which the function `id`, this one,
-    /// starts again.
+    /// starts again. A region's call of it starts another.
     fn settle_loops(&mut self, id: FuncId) {
-        for step in self.blocks.iter_mut().flat_map(|block| &mut block.steps) {
+        let regions = &self.regions;
+        let blocks = self.blocks.iter_mut().zip(0..);
+        let own = blocks.filter(|(_, at)| !regions.iter().any(|x| x.holds(*at)));
+        for step in own.flat_map(|(block, _)| &mut block.steps) {
             let Link::Call(calling) = &mut step.link else {
                 continue;
             };
@@ -499,8 +523,8 @@ impl Exit {
             Exit::Branch(Test::Is(cond) | Test::Found(cond), _, _) => see(cond),
             Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
             Exit::Branch(Test::Match(m), _, _) => matched(&mut m.question, see),
-            Exit::Return(Some(value), ..) => see(value),
-            Exit::Return(None, ..) | Exit::Jump(_) | Exit::Missing => {}
+            Exit::Return(Some(value), ..) | Exit::Yields(Some(value), ..) => see(value),
+            Exit::Return(None, ..) | Exit::Yields(None, ..) | Exit::Jump(_) | Exit::Missing => {}
         }
     }
 
@@ -508,7 +532,7 @@ impl Exit {
         let (first, second) = match self {
             Exit::Jump(to) => (Some(to), None),
             Exit::Branch(_, yes, no) => (Some(yes), Some(no)),
-            Exit::Return(..) | Exit::Missing => (None, None),
+            Exit::Return(..) | Exit::Yields(..) | Exit::Missing => (None, None),
         };
         first.into_iter().chain(second)
     }
@@ -579,6 +603,11 @@ impl Link {
             self,
             Link::NoMatch | Link::Todo(_) | Link::Unreachable(_) | Link::Stop(_)
         )
+    }
+
+    /// Whether the function may end at it with an answer, as a `try` does.
+    pub(crate) fn may_leave(&self) -> bool {
+        matches!(self, Link::Try(_) | Link::Assert(_) | Link::Subtests(_))
     }
 
     /// Whether running it takes each operand out of a cell that nothing reads
@@ -845,7 +874,19 @@ fn link(
             Plan::Itself(operand) => Link::Move(operand),
             plan => Link::Make(Box::new(plan)),
         },
-        Instr::FuncValue(function) => Link::Function(Box::new(function.clone())),
+        Instr::FuncValue(function) => {
+            let mut regions = func.regions.iter();
+            match regions.position(|region| region.func == function.body) {
+                Some(at) => {
+                    let arity = func.regions[at].params.len();
+                    Link::Value(function::region(function.body, at, arity))
+                }
+                None if program.image[function.body].blocks.is_empty() => {
+                    return Err(Halt::malformed("a region's value outside its function"))
+                }
+                None => Link::Function(Box::new(function.clone())),
+            }
+        }
         Instr::Call(call) => Link::Call(Box::new(Calling {
             target: target(program, call)?,
             call: call.clone(),

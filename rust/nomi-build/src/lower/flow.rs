@@ -1141,7 +1141,7 @@ impl Builder<'_> {
         }
         let captures = std::mem::take(&mut self.frame().captures);
         let func = self.close();
-        let body = self.built(func);
+        let body = self.built(func)?;
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(l.pos, body, ty, captures, itself.is_some()))
     }
