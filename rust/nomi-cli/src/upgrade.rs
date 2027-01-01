@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use nomi_cache::disk::beside;
+use nomi_cache::disk::{beside, replace, Mode, SHARED};
 use nomi_cache::version::{is_release, release_of};
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::release::{File, Releases};
@@ -305,7 +305,12 @@ fn replace_all(exe: &Path, files: Vec<File>) -> Result<(), String> {
             place,
             is_done: false,
         };
-        let wrote = fs::write(&swap.new, octets).and_then(|()| runs(&swap.new, &name));
+        // Each is run, but a module, which nothing runs by itself.
+        let mode = match name.ends_with(".wasm") {
+            true => SHARED,
+            false => Mode(0o755),
+        };
+        let wrote = replace(&swap.new, &octets, mode);
         made.0.push(swap);
         wrote.map_err(|why| {
             let (dir, why) = (dir.display(), words(&why));
@@ -322,21 +327,6 @@ fn replace_all(exe: &Path, files: Vec<File>) -> Result<(), String> {
         })?;
     }
     made.0.iter_mut().for_each(|x| x.is_done = false);
-    Ok(())
-}
-
-/// Lets a file be run, but a module, which nothing runs by itself.
-fn runs(path: &Path, name: &str) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = match name.ends_with(".wasm") {
-            true => 0o644,
-            false => 0o755,
-        };
-        fs::set_permissions(path, fs::Permissions::from_mode(mode))?;
-    }
-    let _ = (path, name);
     Ok(())
 }
 

@@ -1,12 +1,13 @@
 //! Neovim, which gets the plugin and a parser that the C compiler makes.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use nomi_compile::command::on_path;
+use nomi_project::files::joined;
 
 use super::files::{below, GRAMMAR, NVIM};
 use super::places::{self, is_there, marker, Found};
 use super::plan::{Plan, Planned};
+use crate::system::command;
 
 pub fn find() -> Result<Found, String> {
     let dir = places::nvim()?;
@@ -39,7 +40,7 @@ pub fn install(plan: &mut Plan) -> Planned {
     args.push(source.display().to_string());
     let files = below(GRAMMAR, "src").map(|x| x.0);
     let files = files.filter(|x| x.ends_with(".c"));
-    args.extend(files.map(|x| source.join(x).display().to_string()));
+    args.extend(files.map(|x| joined(&source, x).display().to_string()));
     let to = parser.join("nomi.so").display().to_string();
     args.extend(["-o".to_string(), to]);
     plan.run(compiler, args);
@@ -52,7 +53,7 @@ fn compiler() -> Result<(PathBuf, Vec<String>), String> {
     let set = std::env::var("CC").unwrap_or_default();
     let mut words = set.split_whitespace();
     let name = words.next();
-    let found = on_path(Path::new(name.unwrap_or("cc"))).filter(|x| x.is_absolute());
+    let found = command(name.unwrap_or("cc"));
     let absent = || match name {
         Some(name) => format!("CC names {name}, which is not on PATH"),
         None => "CC is not set and cc is not on PATH".to_string(),

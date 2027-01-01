@@ -7,13 +7,13 @@
 //! the input's program has an empty standard input.
 
 use std::io::{empty, stdin, IsTerminal};
-use std::path::Path;
 
 use nomi_compile::command::{say, Ended};
 use nomi_compile::repl::{lines, run, Session, BANNER};
 use nomi_host::{columns, raw_mode, suspend, Held};
 use nomi_vm::{write_standard, Standard};
 
+use crate::system::home;
 use crate::version::version;
 use editor::{Editor, Line, Terminal};
 use history::History;
@@ -37,8 +37,8 @@ pub fn repl(args: &[String]) -> Ended {
         run(&mut session, lines(stdin().lock()));
         return Ok(0);
     }
-    let home = std::env::var_os("HOME").unwrap_or_default();
-    let history = History::open(Path::new(&home).join(".nomi_history"));
+    let home = home().unwrap_or_default();
+    let history = History::open(home.join(".nomi_history"));
     let mut editor = Editor::new(history);
     run(&mut session, |goes_on| {
         let prompt = if goes_on { ".. " } else { ">> " };

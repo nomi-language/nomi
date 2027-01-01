@@ -122,6 +122,7 @@ pub fn command(command: &str, name: &str, program: &str) -> Command {
 }
 
 /// An empty directory whose path is short enough for that of a Unix socket.
+#[cfg(unix)]
 pub fn short_dir(name: &str) -> String {
     let name = format!("nomi-{}-{name}", std::process::id());
     let dir = std::env::temp_dir().join(name);

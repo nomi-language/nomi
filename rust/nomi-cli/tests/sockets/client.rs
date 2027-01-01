@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use nomi_crypto::compress::{encode, Encoding, Format};
 
-use crate::support::{prints, short_dir, soon, Message, Peer};
+use crate::support::{prints, soon, Message, Peer};
 
 /// The value of a field of a request's target.
 fn query(request: &Message, name: &str) -> String {
@@ -456,7 +456,7 @@ fn a_request_names_nomi_or_nothing() {
 #[cfg(unix)]
 #[test]
 fn a_server_and_a_client_speak_over_a_unix_socket() {
-    let dir = short_dir("http");
+    let dir = crate::support::short_dir("http");
     let program = include_str!("programs/unix_http.nomi").replace("DIR", &dir);
     let want = "address True\nunix host=docker path=/v1.43/info\nno socket True\nfile Ok(False)\n";
     prints("unix_http.nomi", &program, want);
