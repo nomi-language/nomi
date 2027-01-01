@@ -575,7 +575,9 @@ impl Link {
     pub(crate) fn slots(&self) -> Option<&[Temp]> {
         match self {
             Link::Make(plan) => match &**plan {
-                Plan::Record { desc, fields, .. } if desc.kind == RecordKind::Tuple => Some(fields),
+                Plan::Record { shape, fields } if shape.desc().kind == RecordKind::Tuple => {
+                    Some(fields)
+                }
                 _ => None,
             },
             _ => None,

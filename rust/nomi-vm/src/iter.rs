@@ -109,8 +109,10 @@ fn view(over: IterDomain) -> Option<SeqKind> {
 pub(crate) fn length(value: &Value) -> Option<usize> {
     match value {
         Value::Map(map) => Some(map.len()),
-        Value::Record(set) => members(set).map(|items| items.len()),
-        items => Elements::of(items).map(|items| items.len()),
+        value => match value.as_record() {
+            Some(set) => members(set).map(|items| items.len()),
+            None => Elements::of(value).map(|items| items.len()),
+        },
     }
 }
 

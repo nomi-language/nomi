@@ -189,7 +189,7 @@ impl Prelude {
 
 /// The members of a Set, as the keys of a Map, or `None` for a record that
 /// is no Set.
-pub fn members(record: &Record) -> Option<&Map> {
+pub fn members(record: Record<'_>) -> Option<&Map> {
     let items = (*record.desc().name == *SET).then(|| record.fields().first());
     items.flatten()?.as_map()
 }
@@ -218,7 +218,7 @@ mod tests {
     fn every_built_value_is_its_variant() {
         let prelude = Prelude::default();
         let of = |value: Value, name: &str| {
-            let record = value.as_variant().cloned();
+            let record = value.as_variant();
             record.and_then(|r| r.variant_of(name).map(str::to_owned))
         };
         assert_eq!(
@@ -234,7 +234,7 @@ mod tests {
         let of_set = prelude.set(Map::default());
         assert!(of_set
             .as_record()
-            .and_then(|r| members(r))
+            .and_then(members)
             .is_some_and(Map::is_empty));
         let range = prelude.range(Value::Byte(1), None, false);
         let range = range.as_struct(RANGE).expect("three fields fit");

@@ -459,8 +459,8 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "Result.map_err" => |cx, _, args| {
             let [result, function] = two(args)?;
             let record = result.as_variant();
-            let read = |r: &Record| Some((r.variant_of(RESULT)? == "Ok", whole_payload(r)?));
-            match record.and_then(|r| read(r)) {
+            let read = |r: Record| Some((r.variant_of(RESULT)? == "Ok", whole_payload(r)?));
+            match record.and_then(read) {
                 Some((true, value)) => Ok(Answer::Value(cx.program.prelude.ok(value))),
                 Some((false, error)) => cx.start(Apply {
                     function,
@@ -514,8 +514,9 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             Err(args) => Err(refused(&args)),
         },
         "phrase/format.variant_name" => |_, _, args| match &args[..] {
-            [Value::Record(r)] => {
-                let variant = r.variant_desc().ok_or_else(|| refused(&args))?;
+            [value] => {
+                let variant = value.as_record().and_then(Record::variant_desc);
+                let variant = variant.ok_or_else(|| refused(&args))?;
                 Ok(Answer::Value(Value::String(variant.name.clone())))
             }
             _ => Err(refused(&args)),
@@ -588,12 +589,12 @@ fn map_and(args: Values) -> Result<(Map, Value), Halt> {
 
 /// A Set's members.
 fn items(set: Value) -> Result<Map, Halt> {
-    match set {
-        Value::Record(set) if members(&set).is_some() => match set.into_field(0) {
-            Some(Value::Map(items)) => Ok(items),
-            _ => Err(refused(&Values::None)),
-        },
-        other => Err(refused(&[other])),
+    if set.as_record().and_then(members).is_none() {
+        return Err(refused(&[set]));
+    }
+    match Record::into_field(set, 0) {
+        Some(Value::Map(items)) => Ok(items),
+        _ => Err(refused(&Values::None)),
     }
 }
 
@@ -641,7 +642,7 @@ fn with_default(present: &str, args: Values) -> Result<Answer, Halt> {
         return Err(refused(&[value]));
     };
     let payload = match variant == present {
-        true => record.and_then(|r| whole_payload(r)),
+        true => record.and_then(whole_payload),
         false => None,
     };
     Ok(Answer::Value(payload.unwrap_or(default)))

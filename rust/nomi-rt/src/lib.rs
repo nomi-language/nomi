@@ -85,6 +85,7 @@ mod list;
 mod map;
 mod order;
 mod prelude;
+mod record;
 mod render;
 mod seq;
 mod stack;
@@ -107,10 +108,11 @@ pub use order::{order, rank};
 pub use prelude::{
     members, tuple, Prelude, Reported, OPTION, ORDERING, RANGE, RESULT, SET, STARTUP,
 };
+pub use record::{Record, Shape};
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
 pub use stack::Stack;
-pub use value::{Body, Bytes, Function, Record, Str, Value};
+pub use value::{Body, Bytes, Function, Str, Value};
 pub use values::{Values, ValuesIter};
 pub use vector::Vector;
 

@@ -2,7 +2,7 @@
 //! program's value has no diff.
 
 use nomi_report::{AssertionFailure, Binding, Detail, Observed, Stage, SubtestFailure};
-use nomi_rt::{Halt, List, Prelude, Record, Reported, Shared, Value, OPTION};
+use nomi_rt::{Halt, List, Prelude, Reported, Value, OPTION};
 
 fn list<T>(items: &[T], value: impl Fn(&T) -> Value) -> Value {
     let items: Vec<Value> = items.iter().map(value).collect();
@@ -112,17 +112,23 @@ pub(crate) fn read(value: &Value) -> Result<AssertionFailure, Halt> {
 }
 
 /// A struct of std's `assertions`, to read.
-pub(crate) struct Fields(Shared<Record>);
+pub(crate) struct Fields(Value);
 
 impl Fields {
     pub(crate) fn of(value: &Value, name: &str) -> Result<Fields, Halt> {
-        let record = value.as_struct(name).cloned().map(Fields);
-        record.ok_or_else(|| Halt::malformed(format!("{value:?} where {name} belongs")))
+        let fields = value.as_struct(name).map(|_| Fields(value.clone()));
+        fields.ok_or_else(|| Halt::malformed(format!("{value:?} where {name} belongs")))
     }
 
     fn field(&self, name: &str) -> Result<&Value, Halt> {
-        let missing = || Halt::malformed(format!("{:?} has no {name}", self.0.desc().name));
-        self.0.field_named(name).ok_or_else(missing)
+        let record = self.0.as_record();
+        let missing = || {
+            let of = record.map(|record| &record.desc().name);
+            Halt::malformed(format!("{:?} has no {name}", of.map_or("", |of| of)))
+        };
+        record
+            .and_then(|record| record.field_named(name))
+            .ok_or_else(missing)
     }
 
     pub(crate) fn text(&self, name: &str) -> Result<String, Halt> {

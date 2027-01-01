@@ -152,12 +152,14 @@ impl Equality {
                 self.pending.push(Pending::Entries(a.clone(), b.clone(), 0));
                 a.len() == b.len()
             }
-            (Value::Record(a), Value::Record(b)) => self.records(a, b),
             (Value::Handle(a), Value::Handle(b)) => match (a.key(), b.key()) {
                 (Some(x), Some(y)) => a.type_name() == b.type_name() && self.push(&x, &y),
                 _ => a.same(b),
             },
-            _ => false,
+            _ => match (a.as_record(), b.as_record()) {
+                (Some(a), Some(b)) => self.records(a, b),
+                _ => false,
+            },
         })
     }
 
@@ -169,7 +171,7 @@ impl Equality {
         true
     }
 
-    fn records(&mut self, a: &Record, b: &Record) -> bool {
+    fn records(&mut self, a: Record, b: Record) -> bool {
         let (ad, bd) = (a.desc(), b.desc());
         if family(ad.kind) != family(bd.kind) || ad.short != bd.short {
             return false;
@@ -187,18 +189,18 @@ impl Equality {
             (VariantShape::Bare, _) | (_, VariantShape::Bare) => av.shape == bv.shape,
             (VariantShape::Fields, VariantShape::Fields) => self.by_name(a, b),
             (VariantShape::Fields, _) => match (a.payload_struct(), b.payload()) {
-                (Some(a), Some(b)) => self.push(&a.into(), b),
+                (Some(a), Some(b)) => self.push(&a, b),
                 _ => false,
             },
             (_, VariantShape::Fields) => match (a.payload(), b.payload_struct()) {
-                (Some(a), Some(b)) => self.push(a, &b.into()),
+                (Some(a), Some(b)) => self.push(a, &b),
                 _ => false,
             },
             _ => self.in_order(a, b),
         }
     }
 
-    fn in_order(&mut self, a: &Record, b: &Record) -> bool {
+    fn in_order(&mut self, a: Record, b: Record) -> bool {
         let (af, bf) = (a.fields(), b.fields());
         if af.len() != bf.len() {
             return false;
@@ -210,7 +212,7 @@ impl Equality {
     }
 
     /// Fields compare by name, whatever order each value keeps them in.
-    fn by_name(&mut self, a: &Record, b: &Record) -> bool {
+    fn by_name(&mut self, a: Record, b: Record) -> bool {
         let names = &a.layout().fields;
         if *names == b.layout().fields {
             return self.in_order(a, b);
@@ -269,14 +271,12 @@ fn one_type(a: &Value, b: &Value) -> bool {
 
 /// The value an `embeds` variant carries, or the value itself.
 pub(crate) fn embedded(value: &Value) -> &Value {
-    let payload = |record: &Record| {
-        let shape = record.variant_desc()?.shape;
-        (shape == VariantShape::Embedded).then_some(())
+    let embeds = |record: &Record| {
+        let variant = record.variant_desc();
+        variant.is_some_and(|v| v.shape == VariantShape::Embedded)
     };
-    match value {
-        Value::Record(r) if payload(r).is_some() => r.payload().unwrap_or(value),
-        _ => value,
-    }
+    let holder = value.as_record().filter(embeds);
+    holder.and_then(Record::payload).unwrap_or(value)
 }
 
 /// A named struct and an anonymous record can be equal: only their names
@@ -310,7 +310,7 @@ mod tests {
         };
         let desc = TypeDesc::structure(name.into(), Str::default(), layout);
         let values: Vec<_> = fields.iter().map(|f| f.1.clone()).collect();
-        Record::new(Shared::new(desc), values).unwrap().into()
+        Record::new(Shared::new(desc), values).unwrap()
     }
 
     #[test]
@@ -428,10 +428,10 @@ mod tests {
         struct Own;
         impl KeyHooks for Own {
             type Body = &'static str;
-            fn hash_body(&self, _: &Record) -> Result<Option<&'static str>, Halt> {
+            fn hash_body(&self, _: Record) -> Result<Option<&'static str>, Halt> {
                 Ok(None)
             }
-            fn equal_body(&self, record: &Record) -> Result<Option<&'static str>, Halt> {
+            fn equal_body(&self, record: Record) -> Result<Option<&'static str>, Halt> {
                 Ok((*record.desc().name == *"m.Id").then_some("equal"))
             }
         }

@@ -480,7 +480,7 @@ fn find<'a, T>(found: Option<Option<T>>, name: impl Fn() -> &'a Str) -> Result<T
 }
 
 /// The impl for a record's type: its instance's own, else the declaration's.
-pub(crate) fn impl_of(impls: &Impls, record: &Record) -> Option<SymbolId> {
+pub(crate) fn impl_of(impls: &Impls, record: Record) -> Option<SymbolId> {
     let desc = record.desc();
     let instance = match &*desc.inst {
         "" => None,
@@ -497,11 +497,12 @@ pub(crate) fn run_time_name(value: &Value) -> &str {
         Value::Float(_) => "Float",
         Value::Bool(_) => "Bool",
         Value::String(_) => "String",
-        Value::Record(r) => match r.desc().kind {
-            RecordKind::Struct | RecordKind::Distinct => &r.desc().name,
+        Value::Handle(handle) => handle.type_name(),
+        value => match value.as_record().map(Record::desc) {
+            Some(desc) if matches!(desc.kind, RecordKind::Struct | RecordKind::Distinct) => {
+                &desc.name
+            }
             _ => "",
         },
-        Value::Handle(handle) => handle.type_name(),
-        _ => "",
     }
 }

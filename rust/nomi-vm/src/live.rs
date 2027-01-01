@@ -96,7 +96,7 @@ fn cell(operand: Temp) -> Option<usize> {
 fn update(link: &Link) -> Option<(usize, &[Change])> {
     let Link::Make(plan) = link else { return None };
     match &**plan {
-        Plan::Update(base, changes) => Some((cell(*base)?, changes)),
+        Plan::Update(base, changes, _) => Some((cell(*base)?, changes)),
         _ => None,
     }
 }

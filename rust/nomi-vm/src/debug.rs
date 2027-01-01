@@ -31,7 +31,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use nomi_image::{BlockId, Func, FuncId, Instr, StmtKind, Temp};
 use nomi_report::{format_assertion_failure, AssertionFailure};
-use nomi_rt::{Fault, Shared, Value, RESULT};
+use nomi_rt::{Fault, Record, Shared, Value, RESULT};
 
 use crate::evaluate::Standing;
 use crate::failure;
@@ -467,11 +467,11 @@ pub(crate) fn kept(before: Option<&Value>, value: Option<&Value>) -> Value {
 fn holds_a_large_map(value: &Value, depth: usize) -> bool {
     match value {
         Value::Map(map) => map.len() > KEPT,
-        Value::Record(record) if depth > 0 => {
-            let mut parts = record.fields().iter();
+        value => {
+            let record = value.as_record().filter(|_| depth > 0);
+            let mut parts = record.map_or(&[][..], Record::fields).iter();
             parts.any(|part| holds_a_large_map(part, depth - 1))
         }
-        _ => false,
     }
 }
 
