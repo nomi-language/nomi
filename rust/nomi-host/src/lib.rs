@@ -115,7 +115,10 @@
 //! redirects, `pool` keeps its connections, `proxy` has the ones it goes
 //! through, `flight` is one of its requests and `trace` what it tells of them.
 //! `get` asks for a page over it for a caller that is no program. `handshake`
-//! opens a WebSocket and `websocket` carries its frames. `http` has the
+//! opens a WebSocket and `websocket` carries its frames. A program has a URL's
+//! parts and a header's value as Strings and a body as octets. So `url` and the
+//! block of headers in `mime` hold text, and what is not UTF-8 fails where it is
+//! read: the server answers it 400, and a client's call is an error. `http` has the
 //! functions of `http/host` that open no connection, with `cookie` and the
 //! `jar` a client keeps cookies in, `mime` for headers, `sniff` for what kind
 //! of file octets are, `router` for which pattern takes a request, `content`
@@ -907,11 +910,9 @@ fn pure(name: &str) -> Option<Pure> {
 
         "html/host.escape" => |a| one(a, html::escape),
         "html/host.filter_url" => |a| one(a, html::filter_url),
-        "html/host.escape_url_path" => |a| {
-            one(a, |s: &str| {
-                url::escape_segment(s).map(|s| s.replace(':', "%3A"))
-            })
-        },
+        "html/host.escape_url_path" => {
+            |a| one(a, |s: &str| url::escape_segment(s).replace(':', "%3A"))
+        }
         "html/host.unescape_references" => |a| one(a, html::unescape),
         "html/host.named_reference" => |a| one(a, html::named_reference),
 

@@ -73,17 +73,18 @@ pub(crate) struct Head {
 
 pub(crate) struct Request {
     pub(crate) method: String,
-    pub(crate) target: Vec<u8>,
-    pub(crate) host: Vec<u8>,
+    pub(crate) target: String,
+    pub(crate) host: String,
     /// Those of its Host headers, one at most.
-    pub(crate) hosts: Vec<Vec<u8>>,
+    pub(crate) hosts: Vec<String>,
     pub(crate) head: Head,
 }
 
 pub(crate) struct Response {
     pub(crate) status: i64,
-    /// The status as the server said it, its reason too.
-    pub(crate) said: Vec<u8>,
+    /// The status as the server said it, its reason too. An octet of it that is
+    /// not UTF-8 is a replacement character, since it is for a person to read.
+    pub(crate) said: String,
     pub(crate) head: Head,
 }
 
@@ -123,9 +124,9 @@ fn read_headers(
         Err(BadBlock::TooLarge) => return Err(Bad::TooLarge(too_large)),
         Err(BadBlock::Malformed(why)) => return Err(Bad::Malformed(why)),
     };
-    let pragma = values(&block, "Pragma").next() == Some(b"no-cache");
+    let pragma = values(&block, "Pragma").next() == Some("no-cache");
     if pragma && values(&block, "Cache-Control").next().is_none() {
-        block.push(("Cache-Control".to_owned(), b"no-cache".to_vec()));
+        block.push(("Cache-Control".to_owned(), "no-cache".to_owned()));
     }
     Ok(Some(block))
 }
@@ -144,22 +145,25 @@ pub(crate) fn read_request(
         None if ended => return Err(Bad::Ended("EOF")),
         None => return Ok(None),
     };
-    let mut words = line.splitn(3, |&b| b == b' ');
+    let malformed = || Bad::of("malformed HTTP request", line);
+    let text = std::str::from_utf8(line).map_err(|_| malformed())?;
+    let mut words = text.splitn(3, ' ');
     let (Some(method), Some(target), Some(said)) = (words.next(), words.next(), words.next())
     else {
-        return Err(Bad::of("malformed HTTP request", line));
+        return Err(malformed());
     };
-    let named = std::str::from_utf8(method).ok().filter(|m| is_token(m));
-    let method = named.ok_or_else(|| Bad::of("invalid method", method))?;
-    let version = read_version(said)?;
+    if !is_token(method) {
+        return Err(Bad::of("invalid method", method.as_bytes()));
+    }
+    let version = read_version(said.as_bytes())?;
     // A request for a tunnel names a host and a port alone.
-    let is_tunnel = method == "CONNECT" && !target.starts_with(b"/");
+    let is_tunnel = method == "CONNECT" && !target.starts_with('/');
     let address = match is_tunnel {
-        true => [b"http://", target].concat(),
-        false => target.to_vec(),
+        true => format!("http://{target}"),
+        false => target.to_owned(),
     };
     let url = Url::parse(&address, true)
-        .map_err(|why| Bad::Malformed(format!("parse {}: {why}", quote(&address))))?;
+        .map_err(|why| Bad::Malformed(format!("parse {}: {why}", quote(address.as_bytes()))))?;
     let Some(headers) = read_headers(&mut rest, ended, most, "http: request too large")? else {
         return Ok(None);
     };
@@ -168,19 +172,19 @@ pub(crate) fn read_request(
     }
     let named = values(&headers, "Host").next().unwrap_or_default();
     let host = match url.host.is_empty() {
-        true => named.to_vec(),
+        true => named.to_owned(),
         false => url.host.clone(),
     };
     let mut head = Head::of(version, headers, Of::Request)?;
     // How HTTP/2 starts.
-    if method == "PRI" && version == (2, 0) && url.path == b"*" && head.headers.is_empty() {
+    if method == "PRI" && version == (2, 0) && url.path == "*" && head.headers.is_empty() {
         head.length = -1;
         head.closes = true;
     }
     let hosts = remove(&mut head.headers, "Host");
     let request = Request {
         method: method.to_owned(),
-        target: target.to_vec(),
+        target: target.to_owned(),
         host,
         hosts,
         head,
@@ -218,7 +222,7 @@ pub(crate) fn read_response(
         return Ok(None);
     };
     let head = Head::of(version, headers, Of::Response { status, method })?;
-    let said = said.to_vec();
+    let said = String::from_utf8_lossy(said).into_owned();
     let response = Response { status, said, head };
     Ok(Some((response, whole.len() - rest.len())))
 }
@@ -236,20 +240,20 @@ pub(crate) fn has_body(status: i64) -> bool {
 }
 
 /// Whether one of the values has the token in its list.
-pub(crate) fn lists<'a>(mut values: impl Iterator<Item = &'a [u8]>, token: &str) -> bool {
+pub(crate) fn lists<'a>(mut values: impl Iterator<Item = &'a str>, token: &str) -> bool {
     values.any(|value| {
-        let mut items = value.split(|&b| b == b',');
-        items.any(|item| trimmed(item).eq_ignore_ascii_case(token.as_bytes()))
+        let mut items = value.split(',');
+        items.any(|item| trimmed(item).eq_ignore_ascii_case(token))
     })
 }
 
 /// A header's value may hold no other space than these two.
-fn trimmed(value: &[u8]) -> &[u8] {
+fn trimmed(value: &str) -> &str {
     value.trim_ascii()
 }
 
 /// Takes the headers of one name out.
-pub(crate) fn remove(headers: &mut Block, name: &str) -> Vec<Vec<u8>> {
+pub(crate) fn remove(headers: &mut Block, name: &str) -> Vec<String> {
     let (out, kept) = std::mem::take(headers)
         .into_iter()
         .partition(|header| header.0 == name);
@@ -258,8 +262,9 @@ pub(crate) fn remove(headers: &mut Block, name: &str) -> Vec<Vec<u8>> {
     out.into_iter().map(|header| header.1).collect()
 }
 
-fn quoted(values: &[Vec<u8>]) -> String {
-    let values: Vec<String> = values.iter().map(|value| quote(value)).collect();
+fn quoted(values: &[String]) -> String {
+    let values = values.iter().map(|value| quote(value.as_bytes()));
+    let values: Vec<String> = values.collect();
     format!("[{}]", values.join(" "))
 }
 
@@ -279,9 +284,9 @@ impl Head {
         let chunked = match &encodings[..] {
             [] => false,
             _ if ignored => false,
-            [one] if one.eq_ignore_ascii_case(b"chunked") => true,
+            [one] if one.eq_ignore_ascii_case("chunked") => true,
             [one] => {
-                let why = format!("unsupported transfer encoding: {}", quote(one));
+                let why = format!("unsupported transfer encoding: {}", quote(one.as_bytes()));
                 return Err(Bad::Encoding(why));
             }
             many => {
@@ -338,7 +343,7 @@ fn declared_length(headers: &mut Block) -> Result<Option<i64>, Bad> {
     const NAME: &str = "Content-Length";
     if values(headers, NAME).count() > 1 {
         let lengths = remove(headers, NAME);
-        let first = trimmed(&lengths[0]).to_vec();
+        let first = trimmed(&lengths[0]).to_owned();
         if lengths.iter().any(|length| trimmed(length) != first) {
             let what = "http: message cannot contain multiple Content-Length headers; got";
             return Err(Bad::Malformed(format!("{what} {}", quoted(&lengths))));
@@ -349,22 +354,21 @@ fn declared_length(headers: &mut Block) -> Result<Option<i64>, Bad> {
         return Ok(None);
     };
     if length.is_empty() {
-        return Err(Bad::of("invalid empty Content-Length", length));
+        return Err(Bad::of("invalid empty Content-Length", b""));
     }
-    let digits = length.iter().all(u8::is_ascii_digit);
-    let number = std::str::from_utf8(length).ok().filter(|_| digits);
+    let number = Some(length).filter(|length| length.bytes().all(|b| b.is_ascii_digit()));
     let number = number.and_then(|digits| digits.parse().ok());
     number
         .map(Some)
-        .ok_or_else(|| Bad::of("bad Content-Length", length))
+        .ok_or_else(|| Bad::of("bad Content-Length", length.as_bytes()))
 }
 
 /// Takes the names of the headers to come after the body out. None of them may
 /// say how the message comes.
 fn check_trailers(headers: &mut Block) -> Result<(), Bad> {
     for names in remove(headers, "Trailer") {
-        for name in names.split(|&b| b == b',').map(trimmed) {
-            let name = canonical_key(&String::from_utf8_lossy(name));
+        for name in names.split(',').map(trimmed) {
+            let name = canonical_key(name);
             if is_framing(&name) {
                 return Err(Bad::of("bad trailer key", name.as_bytes()));
             }
@@ -484,7 +488,7 @@ impl Decoder {
     }
 
     /// The headers that came after the body, once it is read.
-    pub(crate) fn trailers(&self) -> &[(String, Vec<u8>)] {
+    pub(crate) fn trailers(&self) -> &[(String, String)] {
         self.trailers.as_deref().unwrap_or_default()
     }
 
@@ -657,20 +661,13 @@ pub(crate) fn chunk(octets: &[u8]) -> Vec<u8> {
 }
 
 /// A block's headers as they cross to a program: names and values, by name.
-pub(crate) fn flat(headers: &[(String, Vec<u8>)]) -> Result<Vec<String>, Halt> {
-    let mut sorted: Vec<&(String, Vec<u8>)> = headers.iter().collect();
+pub(crate) fn flat(headers: &[(String, String)]) -> Vec<String> {
+    let mut sorted: Vec<&(String, String)> = headers.iter().collect();
     sorted.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut flat = Vec::with_capacity(2 * sorted.len());
-    for (name, value) in sorted {
-        flat.extend([name.clone(), text(value)?]);
-    }
-    Ok(flat)
-}
-
-/// Text that came in a message.
-pub(crate) fn text(octets: &[u8]) -> Result<String, Halt> {
-    let refused = |_| Halt::unsupported("a header or a target that is not UTF-8");
-    String::from_utf8(octets.to_vec()).map_err(refused)
+    let pairs = sorted.into_iter();
+    pairs
+        .flat_map(|(name, value)| [name.clone(), value.clone()])
+        .collect()
 }
 
 /// How a message says that its body comes.
@@ -833,7 +830,7 @@ pub(crate) fn host_header(host: &str) -> Result<Result<String, &'static str>, Ha
     if !host.is_ascii() {
         return Err(Halt::unsupported("a request to a host outside ASCII"));
     }
-    if !is_host(host.as_bytes()) {
+    if !is_host(host) {
         return Ok(Err("http: invalid Host header"));
     }
     // A zone is this machine's alone.
@@ -846,9 +843,9 @@ pub(crate) fn host_header(host: &str) -> Result<Result<String, &'static str>, Ha
 }
 
 /// Whether a `Host` header may be this.
-pub(crate) fn is_host(host: &[u8]) -> bool {
-    let valid = |b: &u8| b.is_ascii_alphanumeric() || b"!$%&()*+,-.:;=['']_~".contains(b);
-    host.iter().all(valid)
+pub(crate) fn is_host(host: &str) -> bool {
+    let valid = |b: u8| b.is_ascii_alphanumeric() || b"!$%&()*+,-.:;=['']_~".contains(&b);
+    host.bytes().all(valid)
 }
 
 /// The head of a request for `url`, up to the empty line. `extra` is what the
@@ -865,13 +862,13 @@ pub(crate) fn request_head(
         Err(_) if !through_proxy => String::new(),
         Err(why) => return Ok(Err(why.to_owned())),
     };
-    let mut target = text(&url.request_uri())?;
+    let mut target = url.request_uri();
     if through_proxy && !url.scheme.is_empty() && url.opaque.is_empty() {
-        target = format!("{}://{host}{target}", text(&url.scheme)?);
+        target = format!("{}://{host}{target}", url.scheme);
     } else if out.method == "CONNECT" && url.path.is_empty() {
         target = match url.opaque.is_empty() {
             true => host.clone(),
-            false => text(&url.opaque)?,
+            false => url.opaque.clone(),
         };
     }
     if target.bytes().any(|b| b.is_ascii_control()) {
@@ -921,7 +918,7 @@ pub(crate) fn with_agent(mut headers: Vec<&str>) -> Vec<&str> {
 
 /// Why a client does not send a request, or nothing.
 pub(crate) fn unsendable(url: &Url, out: &Outgoing) -> Option<String> {
-    let is_http = url.scheme == b"http" || url.scheme == b"https";
+    let is_http = url.scheme == "http" || url.scheme == "https";
     let wrong = || {
         let header = wrong_header(&headers(out.headers));
         let trailer = || wrong_header(&headers(out.trailers));
@@ -930,7 +927,7 @@ pub(crate) fn unsendable(url: &Url, out: &Outgoing) -> Option<String> {
             .or_else(|| trailer().map(|why| format!("net/http: invalid trailer {why}")))
     };
     if !is_http {
-        return Some(format!("{UNKNOWN_SCHEME} {}", quote(&url.scheme)));
+        return Some(format!("{UNKNOWN_SCHEME} {}", quote(url.scheme.as_bytes())));
     }
     if let Some(why) = wrong() {
         return Some(why);
@@ -1029,13 +1026,13 @@ pub(crate) fn dump_request(
     out: &Outgoing,
     encodings: &[&str],
     body: Option<&[u8]>,
-) -> Result<Vec<u8>, Halt> {
+) -> Vec<u8> {
     let method = if out.method.is_empty() {
         "GET"
     } else {
         out.method
     };
-    let target = text(&url.request_uri())?;
+    let target = url.request_uri();
     let mut dump = format!("{method} {target} HTTP/1.1\r\n");
     if !target.starts_with("http://") && !target.starts_with("https://") && !host.is_empty() {
         dump.push_str(&format!("Host: {host}\r\n"));
@@ -1053,5 +1050,5 @@ pub(crate) fn dump_request(
             false => dump.extend(body),
         }
     }
-    Ok(dump)
+    dump
 }

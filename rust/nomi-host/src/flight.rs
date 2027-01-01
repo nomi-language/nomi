@@ -55,7 +55,6 @@ pub(crate) enum Lost {
     /// The server says that it did not look at the request.
     Refused(String),
     Failed(String),
-    Halted(Halt),
 }
 
 /// A request on its way over either version of HTTP.
@@ -346,7 +345,7 @@ impl Flight {
             if self.trace.is_on() {
                 // The count starts anew when a tracer is told.
                 self.most = self.room;
-                let headers = flat(&response.head.headers).map_err(Lost::Halted)?;
+                let headers = flat(&response.head.headers);
                 let mut event = vec!["Informational".to_owned(), response.status.to_string()];
                 event.extend(headers);
                 self.trace.with(|| vec![event]);
@@ -483,7 +482,7 @@ impl Arriving {
     }
 
     /// What came after it, once it is read.
-    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
+    pub(crate) fn trailers(&self) -> Vec<String> {
         match &self.from {
             From::One(_, body) => body.trailers(),
             From::Two(flight) => flight.trailers(),

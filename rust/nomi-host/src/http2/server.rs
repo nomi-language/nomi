@@ -265,20 +265,28 @@ impl Hosting {
         own: &mut Vec<Stream>,
     ) -> Option<(Request, Stream)> {
         let (parts, from) = request.into_parts();
-        let mut headers = block(&parts.headers);
+        let read = block(&parts.headers);
+        let mut is_bad = read.is_err();
+        let mut headers = read.unwrap_or_default();
         let has_ended = from.is_end_stream();
         let is_tunnel = parts.method == http::Method::CONNECT;
         let host = parts.uri.authority().map(|host| host.as_str());
-        let own_host = || values(&headers, "Host").next().unwrap_or_default().to_vec();
-        let host = host.map_or_else(own_host, |host| host.as_bytes().to_vec());
+        let own_host = || {
+            values(&headers, "Host")
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let host = host.map_or_else(own_host, str::to_owned);
         let target = match (is_tunnel, parts.uri.path_and_query()) {
-            (false, Some(path)) => path.as_str().as_bytes().to_vec(),
+            (false, Some(path)) => path.as_str().to_owned(),
             _ => host.clone(),
         };
-        let is_path = target.starts_with(b"/") || target == b"*";
-        let lengths: Vec<&[u8]> = values(&headers, "Content-Length").collect();
-        let is_wrong = host.contains(&b'@')
-            || !is_tunnel && (!is_path || Url::parse(&target, true).is_err())
+        let is_path = target.starts_with('/') || target == "*";
+        let lengths: Vec<&str> = values(&headers, "Content-Length").collect();
+        is_bad |= !is_tunnel && is_path && Url::parse(&target, true).is_err();
+        let is_wrong = host.contains('@')
+            || !is_tunnel && !is_path
             || lengths.windows(2).any(|two| two[0] != two[1]);
         if is_wrong {
             to.send_reset(Reason::PROTOCOL_ERROR);
@@ -300,11 +308,10 @@ impl Hosting {
         }
         let crumbs = remove(&mut headers, "Cookie");
         if !crumbs.is_empty() {
-            headers.push(("Cookie".to_owned(), crumbs.join(&b"; "[..])));
+            headers.push(("Cookie".to_owned(), crumbs.join("; ")));
         }
         let names = remove(&mut headers, "Trailer");
-        let names = names.iter().flat_map(|list| list.split(|&b| b == b','));
-        let names = names.filter_map(|name| std::str::from_utf8(name).ok());
+        let names = names.iter().flat_map(|list| list.split(','));
         let names = names.map(|name| canonical_key(name.trim_matches([' ', '\t'])));
         let method = parts.method.as_str().to_owned();
         if self.open.fetch_add(1, Ordering::Relaxed) == 0 {
@@ -334,16 +341,21 @@ impl Hosting {
             lost: None,
             is_counted: true,
         };
-        let too_many = headers.len() > self.headers;
-        if too_many || self.answers_options && method == "OPTIONS" && target == b"*" {
-            if too_many {
-                stream.begin(431, Vec::new());
-                let why = "<h1>HTTP Error 431</h1><p>Request Header Field(s) Too Large</p>";
-                // It has a body, and no length to be longer than.
-                let _ = stream.write(why.as_bytes());
-            } else {
-                stream.begin(200, vec!["Content-Length".to_owned(), "0".to_owned()]);
-            }
+        let refusal = if headers.len() > self.headers {
+            let why = "<h1>HTTP Error 431</h1><p>Request Header Field(s) Too Large</p>";
+            Some((431, why))
+        } else {
+            is_bad.then_some((400, "400 Bad Request"))
+        };
+        if let Some((status, why)) = refusal {
+            stream.begin(status, Vec::new());
+            // It has a body, and no length to be longer than.
+            let _ = stream.write(why.as_bytes());
+            own.push(stream);
+            return None;
+        }
+        if self.answers_options && method == "OPTIONS" && target == "*" {
+            stream.begin(200, vec!["Content-Length".to_owned(), "0".to_owned()]);
             own.push(stream);
             return None;
         }
@@ -483,7 +495,11 @@ impl Stream {
                 Poll::Ready(None) => match look(&self.hosting.waker, |cx| from.poll_trailers(cx)) {
                     Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                     Poll::Ready(Ok(after)) => {
-                        self.after = after.as_ref().map(block).unwrap_or_default();
+                        let after = after.as_ref().map(block).transpose().map_err(|why| {
+                            self.broke = true;
+                            Error::new(ErrorKind::InvalidData, why)
+                        })?;
+                        self.after = after.unwrap_or_default();
                         self.after.retain(|(name, _)| self.names.contains(name));
                         self.is_read = true;
                     }
@@ -711,7 +727,7 @@ impl Arrives for Stream {
         })
     }
 
-    fn trailers(&self) -> Result<Vec<String>, Halt> {
+    fn trailers(&self) -> Vec<String> {
         flat(&self.after)
     }
 

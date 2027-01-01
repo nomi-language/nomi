@@ -5,9 +5,6 @@
 //! are its text in quotes ([`text`] says how a value is written), and the first
 //! line names the locales. This test requires every case to agree.
 //!
-//! A case can answer a String that is not UTF-8 (`s?`), which none here can be,
-//! so the function has to answer that it does not support it.
-//!
 //! The second test runs the scripts of file operations of `cases/files.txt`,
 //! which are written in the same way, each on a disk's directory or a sandbox
 //! of its own. Their answers are those of macOS, and [`on`] has the ones that
@@ -36,9 +33,6 @@ mod programs;
 /// The seed that the hashes of the cases are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
 
-/// A String that is not UTF-8.
-const NOT_TEXT: &str = "s?";
-
 #[test]
 fn every_case_agrees() {
     let file = json::cases("calls.txt");
@@ -46,7 +40,7 @@ fn every_case_agrees() {
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
-    let (mut failures, mut refused) = (BTreeMap::new(), 0);
+    let mut failures = BTreeMap::new();
     let mut program = Program::default();
     for (number, line) in file.lines().enumerate() {
         if line.starts_with(r#"{"locales":["#) {
@@ -59,10 +53,6 @@ fn every_case_agrees() {
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         let got = match host.call(&mut program, &args) {
-            Err(Halt::Unsupported(_)) if case.want.iter().any(|w| w.contains(NOT_TEXT)) => {
-                refused += 1;
-                case.want.clone()
-            }
             Ok(Reply::Value(value)) => Ok(text(&value)),
             Ok(Reply::Ask(_)) => Err("a function that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
@@ -96,7 +86,6 @@ fn every_case_agrees() {
         total - failures.len(),
         functions.len()
     );
-    println!("{refused} of them are of a String that is not UTF-8, which is refused");
     for (prefix, count) in &counts {
         println!("  {prefix}: {count}");
     }
