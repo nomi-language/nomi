@@ -1,0 +1,48 @@
+import std::json.{FromJson, ToJson}
+
+/// A port that a program may listen on.
+pub subtype Port Int
+    when fn p -> p > 0 and p < 65536
+end
+
+pub subtype LowPort Port
+    when fn p -> p < 1024
+end
+
+pub subtype Few<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
+
+pub subtype Code String
+    when fn s -> String.length(s) == 3
+end
+
+pub subtype Word String
+    when fn s -> s != ""
+end
+
+pub typealias Short Code and Word
+
+pub typealias Codes<T> Map<String, T>
+
+/// Becomes no JSON, and so neither does its subtype.
+pub struct Plain
+    x: Int
+end
+
+pub subtype Plainer Plain
+    when fn p -> p.x > 0
+end
+
+pub struct Server
+    port:   Port
+    low:    Option<LowPort>
+    ports:  Few<Port>
+    count:  PositiveInt
+    names:  NonEmptyList<Code>
+    shares: NonEmptyMap<String, NonNegativeDecimal>
+    short:  Code and Word
+end
+
+derive ToJson for Server
+derive FromJson for Server

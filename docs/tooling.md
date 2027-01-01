@@ -280,8 +280,9 @@ $ nomi types models.nomi api -o ../web/src/api-types.ts
 ```
 
 It declares each type the named files and directories declare that
-becomes JSON (it derives or implements `ToJson`, or derives `FromJson`),
-and every type those reach, each once. The output goes to standard
+becomes JSON (it derives or implements `ToJson`, or derives `FromJson`, or is
+an alias or a subtype of a type that becomes JSON), and every type those
+reach, each once. The output goes to standard
 output, or to the file `-o` names, and holds types only: no client and no
 validation.
 
@@ -303,6 +304,7 @@ validation.
 | a struct | an `interface` of its fields under their JSON keys, `rename_all` applied |
 | an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
 | a distinct type | a `type` of its inner type |
+| `subtype A B` | `type A = B`. A subtype of std is its base: `PositiveInt` is `number`. The rule is not written. |
 | `typealias A B` | `type A = B` |
 | a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>` |
 | a type whose `ToJson` is written by hand | `unknown`, with a comment that says so |
