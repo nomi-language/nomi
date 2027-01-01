@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use nomi_text::literal::decode_escape;
 
 use crate::keyword::{keyword_kind, takes_question_mark};
+use crate::parser::MAX_DEPTH;
 use crate::strlit::{decode_codepoint, decode_unicode_escape};
 use crate::token::{
     DollarRef, Extra, Pos, Token, TokenKind, AMPERSAND_CODE, AMPERSAND_PROBLEM, BANG_PROBLEM,
@@ -61,10 +62,6 @@ struct Lexer<'s> {
     /// How many interpolations the cursor is in.
     interpolations: u32,
 }
-
-/// How many interpolations nest before the rest of the source is passed over.
-/// The parser refuses fewer, with an error of its own.
-const MAX_INTERPOLATIONS: u32 = 1000;
 
 /// A piece of a multi-line string: a text, or the tokens of an interpolation.
 enum Piece<'s> {
@@ -409,7 +406,8 @@ impl<'s> Lexer<'s> {
     }
 
     fn scan_to_closing_brace(&mut self) -> bool {
-        if self.interpolations > MAX_INTERPOLATIONS {
+        // The parser refuses what nests this deep, so the rest is passed over.
+        if self.interpolations > MAX_DEPTH {
             self.advance_by(self.source.len() - self.at);
         }
         let mut depth = 1;

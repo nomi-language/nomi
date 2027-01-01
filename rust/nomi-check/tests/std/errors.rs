@@ -912,3 +912,29 @@ end
     ];
     assert_eq!(found.collect::<Vec<_>>(), want);
 }
+
+/// The value a pipe passes is the first argument, so a type argument says
+/// what a literal there is, and refuses a value of another type.
+#[test]
+fn a_type_argument_says_what_a_piped_literal_is() {
+    let text = "fn kept<T>(x: T) -> T
+    x
+end
+
+fn literals() -> Float
+    (1 |> Add.add<Float>(2)) + (1 |> kept<Float>()) + ((1 + 1) |> kept<Float>())
+end
+
+fn bound() -> Float
+    i = 1
+    a = i |> Add.add<Float>(2.0)
+    b = i |> kept<Float>()
+    a + b
+end
+";
+    let want = [
+        "11:9 argument 1: expected Float, got Int",
+        "12:14 `kept` takes a Float as its first argument, but the pipe passes an Int",
+    ];
+    assert_eq!(errors(text), want);
+}
