@@ -1380,6 +1380,7 @@ dependencies = [
  "sha3",
  "socket2",
  "tokio",
+ "winapi-util",
 ]
 
 [[package]]

@@ -1,54 +1,68 @@
 //! The operating system's file system: the whole of it, or what is under a
 //! directory that no path leads out of ([`Root`]).
 //!
-//! An operation is one call of the operating system at a [`Place`], which
-//! [`Disk::at`] finds for both.
+//! An operation is one of a [`Place`], which [`Disk::at`] finds for both.
+//! `system` has the places, the paths and what else differs from one kind of
+//! system to another, under the same names for each: `posix` holds what Unix
+//! and a WASI host have in common, and `windows_paths` how Windows reads a path.
 //!
 //! A lock is one of the open file, which no other handle of the program has
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
-//! Linux and `ofd` on macOS. A program on a WASI host keeps its own, and
-//! another system has none, as with Go. `system` has what is of one kind of
-//! system alone.
+//! Linux and `ofd` on macOS. On Windows the standard library makes one on the
+//! whole of a file. A program on a WASI host keeps its own, and another system
+//! has none, as with Go.
 
-use std::fs::DirBuilder;
 use std::io::{ErrorKind, Write};
 
-use nomi_num::Int;
 use nomi_rt::{Halt, Shared, Str};
-use rustix::fs::{
-    linkat, readlinkat, renameat, symlinkat, utimensat, AtFlags, Dir, FileType, Mode, OFlags, Stat,
-    Timespec, Timestamps, UTIME_OMIT,
-};
-use rustix::io::{pread, pwrite, retry_on_intr, Errno};
 
-use super::beneath::{entries, file_type, Fault, Place, Root, Slash, Stop};
+use super::beneath::{ends_in_slash, Fault, Root, Slash, Stop};
 use super::{
     escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode, NO_TEMP_DIR,
 };
 use crate::io_error::{At, Did, IoError};
-use crate::path::{clean, join};
 use crate::random;
 use crate::streams::Input;
 use crate::writers::Sink;
 
 #[cfg(target_os = "macos")]
 pub(super) use system::flock;
-use system::{DirBuilderExt, OsStrExt, OsStringExt};
+use system::{Errno, Place, Stat};
 
+#[cfg(not(windows))]
+mod posix;
 #[cfg_attr(unix, path = "disk/unix.rs")]
 #[cfg_attr(target_os = "wasi", path = "disk/wasi.rs")]
-mod system;
+#[cfg_attr(windows, path = "disk/windows.rs")]
+pub(super) mod system;
+#[cfg(any(windows, test))]
+mod windows_paths;
 
 type File = std::fs::File;
 
-const FILE_MODE: Mode = Mode::from_raw_mode(0o644);
-const DIR_MODE: Mode = Mode::from_raw_mode(0o755);
+/// How a file is opened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum How {
+    /// To read it. A directory can be opened so.
+    Read,
+    ReadWrite,
+    /// As `ReadWrite`, and it is made when it is missing.
+    Create,
+    /// To write one that is made, or emptied when it is there.
+    Replace,
+    /// To write at its end. It is made when it is missing.
+    Append,
+    /// To write one that is not there yet.
+    New,
+    /// To read and write one that is not there yet, and that is this user's
+    /// alone.
+    Temporary,
+}
 
 /// What an error calls an operation: of the whole disk, and under a directory.
 type Word = [&'static str; 2];
 
 const OPEN: Word = ["open", "openat"];
-const READ_DIR: Word = ["readdirent", "readdirent"];
 const STAT: Word = ["stat", "statat"];
 const LSTAT: Word = ["lstat", "statat"];
 const MKDIR: Word = ["mkdir", "mkdirat"];
@@ -71,82 +85,32 @@ pub(crate) enum Disk {
     Under(Shared<Root>),
 }
 
-fn kind_of(file: FileType) -> Kind {
-    match file {
-        FileType::RegularFile => Kind::File,
-        FileType::Directory => Kind::Directory,
-        FileType::Symlink => Kind::Symlink,
-        _ => Kind::Other,
-    }
-}
-
 fn is_dir(info: &Stat) -> bool {
-    file_type(info) == FileType::Directory
-}
-
-/// Nanoseconds since 1970.
-fn moment(seconds: i64, nanos: i64) -> Int {
-    &(&Int::from(seconds) * &Int::from(1_000_000_000_i64)) + &Int::from(nanos)
-}
-
-/// When a file was made. Go does not ask Linux for it.
-#[cfg(target_os = "macos")]
-fn created(info: &Stat) -> Option<Int> {
-    match (info.st_birthtime, info.st_birthtime_nsec) {
-        (0, 0) => None,
-        (seconds, nanos) => Some(moment(seconds, nanos)),
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn created(_: &Stat) -> Option<Int> {
-    None
-}
-
-/// What a system call answers, as an operation at a place does.
-fn done<T>(call: impl FnMut() -> rustix::io::Result<T>) -> Result<T, Stop> {
-    Ok(retry_on_intr(call)?)
-}
-
-/// Why `from` was not moved to `to`, when a system says `error`. A directory
-/// moved over a file inside it goes into itself, which is what Linux says, and
-/// the file is no directory, which is what macOS says. Both say the second of a
-/// file that is elsewhere, so a program gets that one.
-fn unmoved(error: Errno, from: &Place, to: &Place) -> Errno {
-    let in_the_way = || match to.stat(false) {
-        Ok(info) => !is_dir(&info),
-        Err(Stop::Fault(Fault::Os(error))) => error.kind() == ErrorKind::NotADirectory,
-        Err(_) => false,
-    };
-    let mut names = from.name.split(|&octet| octet == b'/');
-    let last = names.rfind(|name| !name.is_empty());
-    // macOS says the same of a `.`, which may not be moved anywhere.
-    let may_move = !matches!(last, Some(b"." | b".."));
-    let is_directory = || from.stat(false).is_ok_and(|info| is_dir(&info));
-    match error == Errno::INVAL && may_move && is_directory() && in_the_way() {
-        true => Errno::NOTDIR,
-        false => error,
-    }
+    system::kind(info) == Kind::Directory
 }
 
 impl Disk {
+    /// The whole of it, seen from a directory as the operating system writes
+    /// its path.
+    pub(super) fn whole(cwd: Option<&str>) -> Disk {
+        Disk::Whole(cwd.map(|cwd| system::slashed(cwd).into_owned()))
+    }
+
     /// A path as `at` takes it. An absolute one that is not under the
     /// directory leads out of it.
     fn native(&self, path: &str) -> Did<String> {
+        let native = system::slashed(path);
         match self {
-            // As written: a `..` after a link leaves the directory it leads to.
-            Disk::Whole(Some(cwd)) if !path.is_empty() && !path.starts_with('/') => {
-                Ok(format!("{cwd}/{path}"))
-            }
-            Disk::Under(root) if path.starts_with('/') => {
-                let whole = clean(path);
-                match whole.strip_prefix(root.path.trim_end_matches('/')) {
+            Disk::Whole(Some(cwd)) if !path.is_empty() => Ok(system::join(cwd, &native)),
+            Disk::Under(root) if system::is_rooted(&native) => {
+                let whole = system::clean(&native);
+                match system::after(root.path.trim_end_matches('/'), &whole) {
                     Some("" | "/") => Ok(".".to_owned()),
                     Some(rest) if rest.starts_with('/') => Ok(rest[1..].to_owned()),
                     _ => Err(escapes(path)),
                 }
             }
-            _ => Ok(path.to_owned()),
+            _ => Ok(native.into_owned()),
         }
     }
 
@@ -159,11 +123,15 @@ impl Disk {
     ) -> Result<T, Fault> {
         match self {
             Disk::Under(root) => root.at(native, slash, act),
-            Disk::Whole(_) => act(&Place::whole(native)).map_err(|stop| match stop {
-                Stop::Fault(fault) => fault,
-                // The operating system follows a link of the whole disk.
-                Stop::Link(_) => Errno::LOOP.into(),
-            }),
+            Disk::Whole(_) => {
+                let place = Place::whole(native);
+                let did = ends_in_slash(&place, slash).and_then(|()| act(&place));
+                did.map_err(|stop| match stop {
+                    Stop::Fault(fault) => fault,
+                    // The operating system follows a link of the whole disk.
+                    Stop::Link(_) => Errno::LOOP.into(),
+                })
+            }
         }
     }
 
@@ -171,12 +139,12 @@ impl Disk {
         self.at(native, Slash::Directory, |place| place.stat(follow))
     }
 
-    fn open_as(&self, native: &str, flags: OFlags, mode: Mode) -> Result<File, Fault> {
-        self.at(native, Slash::Directory, |place| place.open(flags, mode))
+    fn open_as(&self, native: &str, how: How) -> Result<File, Fault> {
+        self.at(native, Slash::Directory, |place| place.open(how))
     }
 
     fn remove_at(&self, native: &str) -> Result<(), Fault> {
-        self.at(native, Slash::Directory, |place| Ok(place.remove()?))
+        self.at(native, Slash::Directory, |place| place.remove())
     }
 
     fn chmod(&self, native: &str, mode: u32) -> Result<(), Fault> {
@@ -192,13 +160,12 @@ impl Disk {
                 }
                 if let Some(there) = to.stat(false).ok().filter(is_dir) {
                     let here = from.stat(false)?;
-                    let same = (here.st_dev, here.st_ino) == (there.st_dev, there.st_ino);
-                    if from.name == to.name || !same {
+                    let same = system::id(&here) == system::id(&there);
+                    if from.is_named_as(to) || !same {
                         return Err(Errno::EXIST.into());
                     }
                 }
-                let moved = retry_on_intr(|| renameat(from.dir, from.name, to.dir, to.name));
-                Ok(moved.map_err(|error| unmoved(error, from, to))?)
+                from.rename_to(to)
             });
             Ok(renamed?)
         })
@@ -222,12 +189,12 @@ impl Disk {
         let failure = self.plain(word, path, fault);
         let there = || self.stat(&self.native(path).ok()?, true).ok();
         let is_slash = failure.is(At::IsADirectory)
-            && path.ends_with('/')
+            && system::slashed(path).ends_with('/')
             && !there().is_some_and(|info| is_dir(&info));
         if !is_slash && !failure.is(At::NotADirectory) {
             return failure;
         }
-        let why = match self.not_a_directory(path) {
+        let why = match self.not_a_directory(&system::slashed(path)) {
             true => At::NotADirectory,
             false => At::NotFound,
         };
@@ -254,7 +221,8 @@ impl Disk {
     /// directory above it.
     fn making(&self, word: Word, path: &str, fault: &Fault) -> IoError {
         let failure = self.failure(word, path, fault);
-        let above = parent_of(path).filter(|_| failure.is(At::NotFound));
+        let slashed = system::slashed(path);
+        let above = parent_of(&slashed).filter(|_| failure.is(At::NotFound));
         let absent = |above: &&str| {
             let looked = self.native(above).map(|above| self.stat(&above, true));
             matches!(looked, Ok(Err(fault)) if fault.is_missing())
@@ -265,33 +233,31 @@ impl Disk {
         }
     }
 
+    /// Opens a file, or a directory, to read it.
     fn opened(&self, path: &str) -> Did<File> {
-        let file = self.open_as(&self.native(path)?, OFlags::RDONLY, Mode::empty());
+        let file = self.open_as(&self.native(path)?, How::Read);
         file.map_err(|fault| self.failure(OPEN, path, &fault))
     }
 
     /// Opens a file that takes the place of the one at `path` when it is
     /// closed. It keeps that one's permissions.
-    // A mode is a `u32` already but on macOS, where it is a `u16`.
-    #[allow(clippy::useless_conversion)]
     fn beside(&self, path: &str) -> Did<Beside> {
         let native = self.native(path)?;
-        let mut mode = FILE_MODE.as_raw_mode().into();
+        let mut mode = 0o644;
         if let Ok(info) = self.stat(&native, true) {
             if is_dir(&info) {
                 return Err(IoError::at(At::IsADirectory, path));
             }
-            mode = u32::from(info.st_mode) & 0o777;
+            mode = system::permissions(&info);
         }
         let (dir, base) = native.split_at(native.rfind('/').map_or(0, |at| at + 1));
-        let flags = OFlags::RDWR | OFlags::CREATE | OFlags::EXCL;
         let taken =
             |fault: &Fault| matches!(fault, Fault::Os(e) if e.kind() == ErrorKind::AlreadyExists);
         let mut tries = 0;
         loop {
             let name = u64::from_le_bytes(random::drawn()?);
-            let temporary = join(vec![dir, &format!(".{base}.tmp-{name:x}")]);
-            match self.open_as(&temporary, flags, Mode::from_raw_mode(0o600)) {
+            let temporary = system::clean(&format!("{dir}.{base}.tmp-{name:x}"));
+            match self.open_as(&temporary, How::Temporary) {
                 Ok(file) => {
                     return Ok(Beside {
                         disk: self.clone(),
@@ -389,13 +355,13 @@ impl Opened for Named {
         let mut octets = vec![0; max];
         let mut read = 0;
         while read < max {
-            match pread(&self.file, &mut octets[read..], at + read as u64) {
+            match system::read_at(&self.file, &mut octets[read..], at + read as u64) {
                 Ok(0) => break,
                 Ok(count) => read += count,
-                Err(Errno::INTR) => {}
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
                 // What was read before it is answered.
                 Err(_) if read > 0 => break,
-                Err(error) => return self.did("read", Err(error.into())),
+                Err(error) => return self.did("read", Err(error)),
             }
         }
         octets.truncate(read);
@@ -405,11 +371,11 @@ impl Opened for Named {
     fn write_at(&mut self, _: i64, at: u64, octets: &[u8]) -> Did<()> {
         let mut wrote = 0;
         while wrote < octets.len() {
-            match pwrite(&self.file, &octets[wrote..], at + wrote as u64) {
+            match system::write_at(&self.file, &octets[wrote..], at + wrote as u64) {
                 Ok(0) => return self.did("write", Err(ErrorKind::WriteZero.into())),
                 Ok(count) => wrote += count,
-                Err(Errno::INTR) => {}
-                Err(error) => return self.did("write", Err(error.into())),
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Err(error) => return self.did("write", Err(error)),
             }
         }
         Ok(())
@@ -423,14 +389,8 @@ impl Opened for Named {
         self.did("stat", self.file.metadata().map(|info| info.len()))
     }
 
-    /// On macOS both wait for the drive to write its cache, where Go's
-    /// `sync_data` does not.
     fn sync(&mut self, data_only: bool) -> Did<()> {
-        let done = match data_only {
-            true => self.file.sync_data(),
-            false => self.file.sync_all(),
-        };
-        self.did("sync", done)
+        self.did("sync", system::sync(&self.file, data_only))
     }
 
     fn lock(&mut self, lock: Lock, start: i64, length: i64) -> Did<bool> {
@@ -454,23 +414,22 @@ impl Backend for Disk {
     fn create(&self, path: &str, mode: WriteMode) -> Did<Box<dyn Sink>> {
         let how = match mode {
             WriteMode::ReplaceAtomically => return Ok(Box::new(self.beside(path)?)),
-            WriteMode::Replace => OFlags::TRUNC,
-            WriteMode::Append => OFlags::APPEND,
-            WriteMode::New => OFlags::EXCL,
+            WriteMode::Replace => How::Replace,
+            WriteMode::Append => How::Append,
+            WriteMode::New => How::New,
         };
-        let flags = OFlags::WRONLY | OFlags::CREATE | how;
-        let file = self.open_as(&self.native(path)?, flags, FILE_MODE);
+        let file = self.open_as(&self.native(path)?, how);
         let file = file.map_err(|fault| self.making(OPEN, path, &fault))?;
         Ok(Box::new(Named::of(path, file)))
     }
 
     fn open_file(&self, path: &str, access: Access) -> Did<Box<dyn Opened>> {
-        let flags = match access {
-            Access::Read => OFlags::RDONLY,
-            Access::ReadWrite => OFlags::RDWR,
-            Access::Create => OFlags::RDWR | OFlags::CREATE,
+        let how = match access {
+            Access::Read => How::Read,
+            Access::ReadWrite => How::ReadWrite,
+            Access::Create => How::Create,
         };
-        let file = self.open_as(&self.native(path)?, flags, FILE_MODE);
+        let file = self.open_as(&self.native(path)?, how);
         let file = file.map_err(|fault| match access {
             Access::Create => self.making(OPEN, path, &fault),
             _ => self.failure(OPEN, path, &fault),
@@ -488,37 +447,32 @@ impl Backend for Disk {
         if !info.is_dir() {
             return Err(IoError::at(At::NotADirectory, path));
         }
-        dir.did("sync", dir.file.sync_all())
+        dir.did("sync", system::sync(&dir.file, false))
     }
 
     fn list(&self, path: &str) -> Did<Vec<(Vec<u8>, Kind)>> {
-        let failed = |word, error: Errno| self.failure(word, path, &error.into());
-        let mut dir = Dir::new(self.opened(path)?).map_err(|error| failed(OPEN, error))?;
-        let read = entries(&mut dir).map_err(|error| failed(READ_DIR, error))?;
-        let entries = read.into_iter().map(|(name, kind)| (name, kind_of(kind)));
-        let mut entries: Vec<_> = entries.collect();
+        let entries = self.at(&self.native(path)?, Slash::Directory, |place| {
+            place.entries()
+        });
+        let mut entries = entries.map_err(|fault| self.failure(OPEN, path, &fault))?;
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(entries)
     }
 
-    // A mode is a `u32` already but on macOS, where it is a `u16`.
-    #[allow(clippy::useless_conversion)]
     fn create_dir(&self, path: &str, parents: bool) -> Did<()> {
         let native = &self.native(path)?;
         let made = match (self, parents) {
-            (Disk::Under(root), true) => root.make_dirs(native, DIR_MODE),
-            (Disk::Under(root), false) => root.make_dir(native, DIR_MODE),
+            (Disk::Under(root), true) => root.make_dirs(native),
+            (Disk::Under(root), false) => root.make_dir(native),
             (Disk::Whole(_), false) => {
-                let made = Place::whole(native).make_dir(DIR_MODE);
+                let made = Place::whole(native).make_dir();
                 made.map_err(Fault::from)
             }
             (Disk::Whole(_), true) => {
                 if self.stat(native, true).is_ok_and(|info| !is_dir(&info)) {
                     return Err(IoError::at(At::NotADirectory, path));
                 }
-                let mut builder = DirBuilder::new();
-                builder.mode(DIR_MODE.as_raw_mode().into()).recursive(true);
-                builder.create(native).map_err(Fault::from)
+                system::make_dirs(native).map_err(Fault::from)
             }
         };
         made.map_err(|fault| match parents {
@@ -547,7 +501,7 @@ impl Backend for Disk {
         if last == "." || last.ends_with("/.") {
             return Err(IoError::of("RemoveAll", path, &Errno::INVAL.into()));
         }
-        let tree = || self.at(name, Slash::Directory, |place| Ok(place.remove_all()?));
+        let tree = || self.at(name, Slash::Directory, |place| place.remove_all());
         let removed = match self {
             Disk::Whole(_) => match self.remove_at(native) {
                 Err(fault) if !fault.is_missing() => tree(),
@@ -573,40 +527,27 @@ impl Backend for Disk {
         let word = if follow { STAT } else { LSTAT };
         let info = self.stat(&self.native(path)?, follow);
         let info = info.map_err(|fault| self.failure(word, path, &fault))?;
-        let device: u64 = info.st_dev as _;
-        // macOS numbers a device with 32 bits.
-        let device = match cfg!(target_os = "macos") {
-            true => device & u64::from(u32::MAX),
-            false => device,
-        };
-        let [modified, accessed, changed] = system::times(&info);
-        Ok(Info {
-            kind: kind_of(file_type(&info)),
-            size: info.st_size.unsigned_abs(),
-            mode: system::mode(&info),
-            modified,
-            accessed: Some(accessed),
-            changed: Some(changed),
-            created: created(&info),
-            links: Some(info.st_nlink as _),
-            id: Some((device, info.st_ino)),
-            owner: system::owner(&info),
-        })
+        Ok(system::info(info))
     }
 
     fn symlink(&self, path: &str, target: &str) -> Did<()> {
-        let made = self.at(&self.native(path)?, Slash::Directory, |place| {
-            done(|| symlinkat(target, place.dir, place.name))
+        let native = self.native(path)?;
+        let is_dir = || {
+            let above = parent_of(&native).unwrap_or(".");
+            let target = self.native(&system::join(above, &system::slashed(target)));
+            target.is_ok_and(|target| self.stat(&target, true).is_ok_and(|info| is_dir(&info)))
+        };
+        let made = self.at(&native, Slash::Directory, |place| {
+            place.symlink(target, is_dir)
         });
         made.map_err(|fault| self.making(SYMLINK, path, &fault))
     }
 
     fn read_link(&self, path: &str) -> Did<String> {
         let target = self.at(&self.native(path)?, Slash::Directory, |place| {
-            done(|| readlinkat(place.dir, place.name, Vec::new()))
+            place.read_link()
         });
-        let target = target.map_err(|fault| self.failure(READLINK, path, &fault))?;
-        said(target.into_bytes())
+        said(target.map_err(|fault| self.failure(READLINK, path, &fault))?)
     }
 
     fn set_mode(&self, path: &str, mode: u32) -> Did<()> {
@@ -615,25 +556,8 @@ impl Backend for Disk {
     }
 
     fn set_times(&self, path: &str, modified: Option<i64>, accessed: Option<i64>) -> Did<()> {
-        let time = |at: Option<i64>| {
-            const SECOND: i64 = 1_000_000_000;
-            // A time that is not given stays what it is.
-            let left = Timespec {
-                tv_sec: 0,
-                tv_nsec: UTIME_OMIT,
-            };
-            at.map_or(left, |at| Timespec {
-                tv_sec: at.div_euclid(SECOND),
-                tv_nsec: at.rem_euclid(SECOND) as _,
-            })
-        };
-        let times = Timestamps {
-            last_access: time(accessed),
-            last_modification: time(modified),
-        };
         let set = self.at(&self.native(path)?, Slash::Directory, |place| {
-            let flags = place.followed()?;
-            done(|| utimensat(place.dir, place.name, &times, flags))
+            place.set_times(modified, accessed)
         });
         set.map_err(|fault| self.failure(CHTIMES, path, &fault))
     }
@@ -646,10 +570,7 @@ impl Backend for Disk {
             return Err(IoError::at(At::PermissionDenied, target));
         }
         let made = self.at(&file, Slash::Directory, |file| {
-            let made = self.at(&name, Slash::Directory, |name| {
-                let flags = AtFlags::empty();
-                done(|| linkat(file.dir, file.name, name.dir, name.name, flags))
-            });
+            let made = self.at(&name, Slash::Directory, |name| file.link_at(name));
             Ok(made?)
         });
         made.map_err(|fault| self.making(LINK, path, &fault))
@@ -683,35 +604,34 @@ impl Backend for Disk {
         Ok(system::owner_name(id, group))
     }
 
-    fn within(&self, path: &str) -> Did<Box<dyn Backend>> {
+    fn within(&self, path: &str) -> Did<Shared<dyn Backend>> {
         let native = self.native(path)?;
-        let above = match self {
-            Disk::Under(root) => root.path.clone(),
-            Disk::Whole(_) if native.starts_with('/') => String::new(),
-            Disk::Whole(_) => self.current_dir()?,
+        let whole = match system::is_rooted(&native) {
+            true => native.clone(),
+            false => system::join(&self.current_dir()?, &native),
         };
-        let dir = self.open_as(&native, OFlags::RDONLY, Mode::empty());
-        let root = dir.and_then(|dir| Root::of(dir, clean(&format!("{above}/{native}"))));
+        let whole = system::clean(&whole);
+        let dir = self.at(&native, Slash::Directory, |place| place.anchor());
+        let root = dir.map(|dir| Root { dir, path: whole });
         let root = root.map_err(|fault| self.failure(OPEN, path, &fault))?;
-        Ok(Box::new(Disk::Under(Shared::new(root))))
+        Ok(Shared::new(Disk::Under(Shared::new(root))))
     }
 
     fn temp_dir(&self) -> Did<String> {
-        let dir = std::env::var_os("TMPDIR").filter(|dir| !dir.is_empty());
-        dir.map_or_else(|| Ok("/tmp".to_owned()), |dir| said(dir.into_vec()))
+        said(system::temp_dir())
     }
 
     fn make_temp_dir(&self) -> Did<String> {
         if let Disk::Under(_) = self {
             return Err(NO_TEMP_DIR);
         }
-        let base = system::temp_dir(self.temp_dir()?)?;
+        let base = system::reached(self.temp_dir()?)?;
         let slash = if base.ends_with('/') { "" } else { "/" };
         let mut tries = 0;
         loop {
             let name = u32::from_le_bytes(random::drawn()?);
             let path = format!("{base}{slash}nomi-{name}");
-            match DirBuilder::new().mode(0o700).create(&path) {
+            match system::make_private_dir(&path) {
                 Ok(()) => return Ok(path),
                 Err(error) if error.kind() == ErrorKind::AlreadyExists && tries < 10_000 => {
                     tries += 1;
@@ -727,20 +647,7 @@ impl Backend for Disk {
             Disk::Under(root) => return Ok(root.path.clone()),
             Disk::Whole(None) => {}
         }
-        // `$PWD` keeps the symlinks a shell went through.
-        let shell = std::env::var_os("PWD").filter(|dir| dir.as_bytes().starts_with(b"/"));
-        let same = |dir: &std::ffi::OsString| {
-            let info = |dir: &[u8]| rustix::fs::stat(dir).map(|x| (x.st_dev, x.st_ino));
-            info(b".").is_ok_and(|here| info(dir.as_bytes()) == Ok(here))
-        };
-        let dir = match shell.filter(same) {
-            Some(dir) => Ok(dir),
-            None => std::env::current_dir().map(std::path::PathBuf::into_os_string),
-        };
-        said(
-            dir.map_err(|error| IoError::of("getwd", ".", &error))?
-                .into_vec(),
-        )
+        said(system::current_dir().map_err(|error| IoError::of("getwd", ".", &error))?)
     }
 }
 
@@ -761,7 +668,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nomi-slash-{}", std::process::id()));
         fs::create_dir_all(dir.join("d")).unwrap();
         fs::write(dir.join("a"), "").unwrap();
-        let disk = Disk::Whole(Some(dir.to_str().unwrap().to_owned()));
+        let disk = Disk::whole(dir.to_str());
         for (path, want) in [
             ("a/", At::NotADirectory),
             ("missing/", At::NotFound),
@@ -775,55 +682,7 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// What Linux says of a directory moved to any path inside it is EINVAL.
-    #[test]
-    fn a_directory_moved_over_a_file_inside_it_needs_a_directory_there() {
-        let base = std::env::temp_dir().join(format!("nomi-into-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&base);
-        fs::create_dir_all(base.join("d/c")).unwrap();
-        for file in ["a", "d/file", "d/c/file"] {
-            fs::write(base.join(file), "").unwrap();
-        }
-        let whole = Disk::Whole(Some(base.to_str().unwrap().to_owned()));
-        whole.symlink("d/nowhere", "missing").ok().unwrap();
-        whole.symlink("d/link", "file").ok().unwrap();
-        let under = || whole.within(".").ok().unwrap();
-        let of = |path: &str| whole.native(path).ok().unwrap();
-        for (from, to, said, want) in [
-            ("d", "d/file", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d/", "d/file", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d", "d/file/", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d", "d/c/file", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d", "d/link", Errno::NOTDIR, Some(At::NotADirectory)),
-            ("d", "d/nowhere", Errno::NOTDIR, Some(At::NotFound)),
-            ("d", "d/new", Errno::INVAL, None),
-            ("d", "d/c/new", Errno::INVAL, None),
-            // What is no directory is not moved into itself.
-            ("a", "d/file", Errno::INVAL, None),
-        ] {
-            let [source, target] = [of(from), of(to)];
-            let places = [&source, &target].map(|path| Place::whole(path));
-            let got = unmoved(Errno::INVAL, &places[0], &places[1]);
-            assert_eq!(got, said, "{from} to {to}");
-            if from == "a" {
-                continue;
-            }
-            for moved in [whole.rename(from, to), under().rename(from, to)] {
-                let failure = moved.err().unwrap();
-                let agrees = match want {
-                    Some(want) => failure.is(want),
-                    None => matches!(&failure, IoError::Other { code, .. } if &**code == "EINVAL"),
-                };
-                assert!(agrees, "{from} to {to}: {failure:?}");
-            }
-        }
-        // Each system has a code of its own for this.
-        let [dot, file] = [of("."), of("d/file")];
-        let got = unmoved(Errno::INVAL, &Place::whole(&dot), &Place::whole(&file));
-        assert_eq!(got, Errno::INVAL);
-        fs::remove_dir_all(&base).unwrap();
-    }
-
+    #[cfg(unix)]
     #[test]
     fn a_file_system_has_the_size_that_df_prints() {
         let disk = Disk::Whole(None);
@@ -846,6 +705,8 @@ mod tests {
     mod locks {
         use std::fs;
         use std::sync::Mutex;
+
+        use nomi_num::Int;
 
         use super::*;
         use crate::ask::begin;
@@ -973,6 +834,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_file_that_may_not_be_opened_has_its_times_set() {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
@@ -999,14 +861,14 @@ mod tests {
     #[test]
     fn no_operation_of_a_directory_leads_out_of_it() {
         let base = std::env::temp_dir().join(format!("nomi-within-{}", std::process::id()));
-        let base = base.to_str().unwrap();
+        let base = &*system::slashed(base.to_str().unwrap());
         let _ = fs::remove_dir_all(base);
         fs::create_dir_all(format!("{base}/site/d")).unwrap();
         fs::create_dir_all(format!("{base}/out")).unwrap();
         for file in ["secret", "out/secret", "site/in", "site/d/in"] {
             fs::write(format!("{base}/{file}"), "as it was").unwrap();
         }
-        let whole = Disk::Whole(Some(base.to_owned()));
+        let whole = Disk::whole(Some(base));
         // The directory is itself reached through a link.
         whole.symlink("here", "site").ok().unwrap();
         for (name, target) in [("up", ".."), ("file", "../secret"), ("chain", "d/on")] {
@@ -1061,7 +923,11 @@ mod tests {
             assert!(refused(site.set_times(path, Some(0), None), path), "{path}");
             assert!(refused(site.disk_usage(path), path), "{path}");
             assert!(refused(site.within(path), path), "{path}");
-            assert!(refused(site.set_owner(path, (1, 1), true), path), "{path}");
+            let owned = site.set_owner(path, (1, 1), true);
+            assert!(
+                system::OWNERLESS.is_some() || refused(owned, path),
+                "{path}"
+            );
         }
         for path in above.iter().map(|path| &**path) {
             for mode in [WriteMode::New, WriteMode::ReplaceAtomically] {
@@ -1078,7 +944,11 @@ mod tests {
             assert!(refused(site.read_link(path), path), "{path}");
             assert!(refused(site.link(path, "in"), path), "{path}");
             assert!(refused(site.link("new", path), path), "{path}");
-            assert!(refused(site.set_owner(path, (1, 1), false), path), "{path}");
+            let owned = site.set_owner(path, (1, 1), false);
+            assert!(
+                system::OWNERLESS.is_some() || refused(owned, path),
+                "{path}"
+            );
         }
         assert_eq!(outside(), before);
         assert_eq!(whole.list("site").ok().map(|names| names.len()), Some(6));
@@ -1096,6 +966,7 @@ mod tests {
         // The directory is let go of before the file has its place.
         drop(site);
         assert!(sink.commit().is_ok());
+        drop(sink);
         let holds = |file: &str| fs::read_to_string(format!("{base}/{file}")).unwrap();
         assert_eq!([holds("site/file"), holds("secret")], ["new", "as it was"]);
         assert_eq!(outside(), before);

@@ -51,6 +51,11 @@ listenfd = "1.0"
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "param", "process", "system", "termios"] }
 
+# What says the number of a file and how many names it has on Windows, and
+# whether it is one: the standard library has no stable call for either.
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1.11"
+
 # The files of a WASI host.
 [target.'cfg(target_os = "wasi")'.dependencies]
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
