@@ -140,7 +140,7 @@ pub enum Error
     IsADirectory {path: String}
     /// The directory at `path` still holds entries.
     DirectoryNotEmpty {path: String}
-    /// `path` cannot name a file: it is empty or holds a NUL byte.
+    /// `path` cannot be used here, and `reason` says why: it is empty, holds a NUL byte, leads outside its `Dir`, or names the file being copied.
     InvalidPath {path: String, reason: String}
     /// What was read is not UTF-8 text. `offset` is the byte offset of the
     /// first sequence that is not, from the start of the file, or of the
