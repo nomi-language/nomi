@@ -7,12 +7,11 @@
 use std::io::{Error, ErrorKind};
 use std::sync::OnceLock;
 
-use nomi_rt::Halt;
 use nomi_text::quote::quote;
 
 use crate::http::{canonical_key, headers, headers_wire, is_token, status_text, version, Headers};
 use crate::mime::{in_value, read_block, take_line, values, BadBlock, Block, Room};
-use crate::url::Url;
+use crate::url::{ascii_host, Url};
 
 /// The longest line of a chunk, and the longest trailer.
 const LONGEST: usize = 4096;
@@ -825,21 +824,22 @@ pub(crate) fn rarely_has_body(method: &str) -> bool {
     METHODS.contains(&method)
 }
 
+/// Why a request names no such host.
+pub(crate) const INVALID_HOST: &str = "http: invalid Host header";
+
 /// A host as a request names it.
-pub(crate) fn host_header(host: &str) -> Result<Result<String, &'static str>, Halt> {
-    if !host.is_ascii() {
-        return Err(Halt::unsupported("a request to a host outside ASCII"));
-    }
-    if !is_host(host) {
-        return Ok(Err("http: invalid Host header"));
+pub(crate) fn host_header(host: &str) -> Result<String, &'static str> {
+    let host = ascii_host(host).map_err(|_| INVALID_HOST)?;
+    if !is_host(&host) {
+        return Err(INVALID_HOST);
     }
     // A zone is this machine's alone.
     let end = host.rfind(']').filter(|_| host.starts_with('['));
     let zone = end.and_then(|end| Some((host[..end].rfind('%')?, end)));
-    Ok(Ok(match zone {
+    Ok(match zone {
         Some((zone, end)) => format!("{}{}", &host[..zone], &host[end..]),
-        None => host.to_owned(),
-    }))
+        None => host.into_owned(),
+    })
 }
 
 /// Whether a `Host` header may be this.
@@ -856,11 +856,12 @@ pub(crate) fn request_head(
     out: &Outgoing,
     through_proxy: bool,
     extra: &str,
-) -> Result<Result<String, String>, Halt> {
-    let host = match host_header(host)? {
+) -> Result<String, String> {
+    let host = match host_header(host) {
         Ok(host) => host,
-        Err(_) if !through_proxy => String::new(),
-        Err(why) => return Ok(Err(why.to_owned())),
+        // The server is told of none when a name in ASCII is wrong.
+        Err(_) if !through_proxy && host.is_ascii() => String::new(),
+        Err(why) => return Err(why.to_owned()),
     };
     let mut target = url.request_uri();
     if through_proxy && !url.scheme.is_empty() && url.opaque.is_empty() {
@@ -873,7 +874,7 @@ pub(crate) fn request_head(
     }
     if target.bytes().any(|b| b.is_ascii_control()) {
         let why = "net/http: can't write control character in Request.URL";
-        return Ok(Err(why.to_owned()));
+        return Err(why.to_owned());
     }
     let method = if out.method.is_empty() {
         "GET"
@@ -886,9 +887,8 @@ pub(crate) fn request_head(
         [_, ""] => {}
         ref agent => head.push_str(&headers_wire(agent.to_vec(), Vec::new())),
     }
-    Ok(out
-        .lines(&["Host", "User-Agent"])
-        .map(|lines| format!("{head}{lines}{extra}\r\n")))
+    let lines = out.lines(&["Host", "User-Agent"])?;
+    Ok(format!("{head}{lines}{extra}\r\n"))
 }
 
 /// The first `User-Agent` of a request, which has one.
@@ -960,15 +960,11 @@ pub(crate) fn write_request(
     through_proxy: bool,
     extra: &str,
     body: &[u8],
-) -> Result<Result<Vec<u8>, String>, Halt> {
+) -> Result<Vec<u8>, String> {
     let first = usize::from(out.frame(!body.is_empty()));
-    Ok(match request_head(url, host, out, through_proxy, extra)? {
-        Ok(head) => {
-            let body = out.whole(body, first);
-            body.map(|body| [head.into_bytes(), body].concat())
-        }
-        Err(why) => Err(why),
-    })
+    let head = request_head(url, host, out, through_proxy, extra)?;
+    let body = out.whole(body, first)?;
+    Ok([head.into_bytes(), body].concat())
 }
 
 /// A response whose body is all there, as its octets. `body` is `None` for its

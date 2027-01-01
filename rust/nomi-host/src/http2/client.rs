@@ -307,7 +307,7 @@ impl Asks<'_> {
         if let Some(why) = self.is_wrong() {
             return Ok(Err(why));
         }
-        let host = match host_header(self.host)? {
+        let host = match host_header(self.host) {
             Ok(host) => host,
             Err(_) => return Ok(Err("invalid Host header".to_owned())),
         };
