@@ -160,7 +160,10 @@ enum Stage {
     },
     Windows {
         size: usize,
-        items: VecDeque<Value>,
+        /// The elements before the first window.
+        items: Vec<Value>,
+        /// The window it gave last.
+        window: List,
     },
     ChunkBy {
         function: Value,
@@ -313,8 +316,12 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
             (Stage::Chunks { size, items }, over(source))
         }
         (SeqKind::Windows, [source, Value::Int(n)]) => {
-            let (size, items) = (n.saturated().max(1) as usize, VecDeque::new());
-            (Stage::Windows { size, items }, over(source))
+            let stage = Stage::Windows {
+                size: n.saturated().max(1) as usize,
+                items: Vec::new(),
+                window: List::EMPTY,
+            };
+            (stage, over(source))
         }
         (SeqKind::Scan, [source, state, function]) => {
             let [state, function] = [state, function].map(Value::clone);
@@ -807,18 +814,24 @@ impl Pipeline {
                 items.push(item);
                 match items.len() < *size {
                     true => Turn::Ask(at),
-                    false => Turn::Item(at, list(std::mem::take(items))),
+                    false => Turn::Item(at, list(items.drain(..))),
                 }
             }
-            Stage::Windows { size, items } => {
-                if items.len() == *size {
-                    items.pop_front();
+            Stage::Windows {
+                size,
+                items,
+                window,
+            } => {
+                if window.is_empty() {
+                    items.push(item);
+                    if items.len() < *size {
+                        return Ok(Turn::Ask(at));
+                    }
+                    *window = List::onto(std::mem::take(items), List::EMPTY);
+                } else {
+                    window.slide(item);
                 }
-                items.push_back(item);
-                match items.len() < *size {
-                    true => Turn::Ask(at),
-                    false => Turn::Item(at, list(items.iter().cloned())),
-                }
+                Turn::Item(at, Value::List(window.clone()))
             }
             Stage::Zip { left } if which == 0 => {
                 *left = item;
@@ -846,7 +859,7 @@ impl Pipeline {
                 if done && !items.is_empty() =>
             {
                 node.finished = true;
-                Turn::Item(at, list(std::mem::take(items)))
+                Turn::Item(at, list(items.drain(..)))
             }
             Stage::FlatMap { last, .. } if which == 1 && done && !*last => Turn::Ask(at),
             Stage::Zip { .. } if which == 1 => Turn::End(at, true),
@@ -901,7 +914,9 @@ impl Pipeline {
                     }
                     Step::Done(false) => {
                         *key = new;
-                        Turn::Item(at, list(std::mem::replace(run, vec![item])))
+                        let given = list(run.drain(..));
+                        run.push(item);
+                        Turn::Item(at, given)
                     }
                 });
             }
