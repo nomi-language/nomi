@@ -4,6 +4,10 @@ use crate::{List, Value, Vector};
 
 /// What is left of a List or a Vector that is being walked, a Vector from a
 /// position on. A resumable walk holds one between two steps.
+///
+/// An element is moved out when the walk alone holds the collection, so what
+/// takes it can change it in place. The walk does not look again at where it
+/// was.
 #[derive(Clone)]
 pub enum Elements {
     List(List),
@@ -37,13 +41,9 @@ impl Iterator for Elements {
 
     fn next(&mut self) -> Option<Value> {
         match self {
-            Elements::List(xs) => {
-                let (first, rest) = (xs.first()?.clone(), xs.rest()?.clone());
-                *xs = rest;
-                Some(first)
-            }
+            Elements::List(xs) => xs.pop(),
             Elements::Vector(xs, at) => {
-                let first = xs.get(*at)?.clone();
+                let first = xs.take(*at)?;
                 *at += 1;
                 Some(first)
             }

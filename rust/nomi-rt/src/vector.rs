@@ -135,6 +135,36 @@ impl Vector {
         }
     }
 
+    /// The element at `index`, for what does not look there again: it is moved
+    /// out when nothing else holds it.
+    pub(crate) fn take(&mut self, index: usize) -> Option<Value> {
+        let item = self.get(index)?;
+        if item.is_plain() {
+            return Some(item.another());
+        }
+        match self.own(index) {
+            Some(item) => Some(std::mem::take(item)),
+            None => self.get(index).cloned(),
+        }
+    }
+
+    /// The element at `index`, when nothing else holds it or what it is in.
+    fn own(&mut self, index: usize) -> Option<&mut Value> {
+        let at = self.position(index)?;
+        let window = Shared::get_mut(&mut self.0)?;
+        let mut node = Shared::get_mut(&mut window.root)?;
+        let mut height = window.height;
+        loop {
+            match node {
+                Node::Leaf(items) => return items.get_mut(digit(at, 0)),
+                Node::Branch(nodes) => {
+                    node = Shared::get_mut(nodes.get_mut(digit(at, height))?)?;
+                }
+            }
+            height = height.saturating_sub(1);
+        }
+    }
+
     /// Where the tree holds the element at `index`.
     fn position(&self, index: usize) -> Option<usize> {
         (index < self.len()).then(|| self.0.from + index)
@@ -254,6 +284,30 @@ mod tests {
             (show(&xs), show(&middle)),
             ("[1, 2, 3, 4]".into(), "[2, 3]".into())
         );
+    }
+
+    /// An element that is taken is gone from a vector that nothing else holds,
+    /// and stays in every other, whatever the height of its tree.
+    #[test]
+    fn an_element_is_taken_from_the_last_holder_alone() {
+        let text = |n: usize| Value::string(format!("text {n}"));
+        for len in [3, 40, 1100] {
+            let at = len - 1;
+            let want = format!("{:?}", text(at));
+            let mut own: Vector = (0..len).map(text).collect();
+            let other = own.clone();
+            assert_eq!(format!("{:?}", own.take(at).unwrap()), want);
+            assert_eq!(format!("{:?}", own.get(at).unwrap()), want);
+            drop(other);
+            // A slice shares the tree and not the window.
+            let slice = own.slice(0, len);
+            assert_eq!(format!("{:?}", own.take(at).unwrap()), want);
+            assert_eq!(format!("{:?}", slice.get(at).unwrap()), want);
+            drop(slice);
+            assert_eq!(format!("{:?}", own.take(at).unwrap()), want);
+            assert!(matches!(own.get(at), Some(Value::Unit)));
+            assert!(own.take(len).is_none());
+        }
     }
 
     #[test]
