@@ -286,7 +286,7 @@ first `name` is never read.
   starts with two underscores, such as `__x`, is an ordinary binding.
 - The read rule covers every name a pattern binds: a destructured
   parameter, a `case` arm, an `if` condition.
-- Two statements need a newline, a space or `;` between them.
+- Each statement stands on its own line.
 
 ```nomi
 fn main()
@@ -394,8 +394,6 @@ outside it. That makes a block a tidy place for intermediate steps.
 - A block whose last statement is a binding has the value `Unit`.
 - An expression before the last line must be `Unit`, except a `dbg`. A
   function that returns `Unit` may end with `dbg expr` or `|> dbg`.
-- `;` ends a statement, so two short statements fit on one line:
-  `a = 1; a + 1`.
 - A line that starts with `|>`, `and`, `or`, `is`, `in` or a comparison
   continues the line above. A line that starts with `+` or `-` does not, so
   a long sum breaks after its operator.

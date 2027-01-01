@@ -4290,7 +4290,7 @@ C TestParser_LiteralAttach_ModuleQualifiedHeadLeavesMemberAccessAlone@98bc4bbc
 A check main.nomi
 E 1
 N 0
-H 8915ed81c9a9d41b2e059968caa49e5a6bdd9722305dbc2f6eca90aaa3c1befb
+H 6e89bf5f59d7a4760895cbbf984cb7a636919db4b9f1fe588766c99176580808
 S -- main.nomi 32 --
 S fn main()
 S   a.b.Outer{v: 1}
@@ -4298,7 +4298,7 @@ S end
 S
 S
 T --- stderr ---
-T error: unexpected `{` right after the end of a statement
+T error: unexpected `{` after a statement: each statement stands on its own line
 T  --> main.nomi:2:12
 T   |
 T 2 |   a.b.Outer{v: 1}

@@ -15,7 +15,7 @@ use nomi_syntax::ast::{Head, Node, NodeKind, Span, Spread, TaggedString};
 use nomi_syntax::diagnostic::{Failure, ParseError};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::{parse_file, parse_resilient, Recovered};
-use nomi_syntax::token::Pos;
+use nomi_syntax::token::{Pos, Token, TokenKind};
 
 use crate::arena::{Arena, FileId, Id};
 use crate::diagnostic::Missing;
@@ -79,8 +79,25 @@ impl<'a> IntoIterator for &'a Tree {
 
 /// What the parser reads of a text that has no syntax errors.
 fn whole(text: &str) -> Result<Recovered, Failure> {
+    whole_importing(text, &[])
+}
+
+/// [`whole`], with `imports` before the text, each the path of one. They have
+/// the places past the end of the text's first line, so every line and column
+/// of the text keeps its number.
+fn whole_importing(text: &str, imports: &[String]) -> Result<Recovered, Failure> {
+    let mut past = text.lines().next().map_or(0, str::len);
+    let lines = imports.iter().map(|path| {
+        let line = format!("{:past$} import {path}\n", "");
+        past = line.len();
+        line
+    });
+    let lines: Vec<String> = lines.collect();
+    let before = lines.iter().flat_map(|x| lex(x.as_bytes()));
+    let mut tokens: Vec<Token> = before.filter(|x| !x.is(TokenKind::Eof)).collect();
+    tokens.extend(lex(text.as_bytes()));
     Ok(Recovered {
-        nodes: parse_file(&lex(text.as_bytes()))?.nodes,
+        nodes: parse_file(&tokens)?.nodes,
         errors: Vec::new(),
         damaged: Vec::new(),
     })
@@ -539,11 +556,24 @@ impl Sources {
     /// its own. It keeps its id, its module, its package and its catalogs. On
     /// an error it is as it was.
     pub fn replace(&mut self, file: FileId, text: &str) -> Result<(), Failure> {
+        self.replace_importing(file, text, &[])
+    }
+
+    /// [`Sources::replace`], where the file also has `imports`, each a path
+    /// such as `shapes.Point`, that are not in its text. The text keeps its
+    /// places.
+    pub fn replace_importing(
+        &mut self,
+        file: FileId,
+        text: &str,
+        imports: &[String],
+    ) -> Result<(), Failure> {
+        let read = whole_importing(text, imports)?;
         let (package, module) = (self[file].package.clone(), self[file].module.clone());
         if &*package == "std" {
             self.kept = None;
         }
-        self.files[file] = Arc::new(Source::new(&package, &module, text, whole(text)?));
+        self.files[file] = Arc::new(Source::new(&package, &module, text, read));
         Ok(())
     }
 
@@ -1123,6 +1153,33 @@ mod tests {
         assert!(!new.is_empty());
         assert!(new.iter().all(|&x| program.decls[x].file == file));
         assert_eq!(program.new_files(&sources), [file]);
+    }
+
+    #[test]
+    fn an_import_that_is_not_in_the_text_moves_none_of_it() {
+        let mut sources = Sources::default();
+        sources.add_std(&MODULES);
+        let file = sources.add("", "main", "").expect("it parses");
+        let text = "fn f(x: Two) -> Three\n    _ = x\n    Three{}\nend\n";
+        sources.replace(file, text).expect("it parses");
+        let places = |x: &Sources| x[file].tree.iter().map(Node::pos).collect::<Vec<Pos>>();
+        let alone = places(&sources);
+        let imports = ["std::twos.Two", "std::threes.Three"].map(String::from);
+        let replaced = sources.replace_importing(file, text, &imports);
+        replaced.expect("it parses");
+        assert_eq!(&*sources[file].text, text);
+        let all = places(&sources);
+        assert_eq!(all[2..], alone);
+        let (one, two) = (all[0], all[1]);
+        assert_eq!((one.line, two.line), (1, 1));
+        let width = text.lines().next().map_or(0, str::len);
+        assert!(one.col as usize > width && two.col > one.col);
+        let program = crate::check(&sources);
+        let said = program
+            .diagnostics
+            .iter()
+            .map(|x| x.problem.message(&program));
+        assert_eq!(said.collect::<Vec<_>>(), [""; 0]);
     }
 
     #[test]

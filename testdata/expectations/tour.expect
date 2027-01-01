@@ -192,7 +192,7 @@ N 0
 H b9587e4c0e70e3f4fa162783e54bc0e50899275d04d7fefe6b6e07b04d018c06
 T dbg line 9: total = 30
 T
-C bindings-and-expressions.md:L413
+C bindings-and-expressions.md:L411
 E 0
 N 0
 H 3b33bb86248335ed4db6d88295eca972da727ea74c8513b4e3c930b277af0931
@@ -200,7 +200,7 @@ T dbg line 5: size = "small"
 T dbg line 14: label = "many"
 T dbg line 24: range = "medium"
 T
-C bindings-and-expressions.md:L464
+C bindings-and-expressions.md:L462
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7

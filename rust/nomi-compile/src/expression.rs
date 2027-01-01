@@ -15,7 +15,8 @@
 //! So it sees what the frame's own code sees, and every line of the file keeps
 //! its number. A first check, with the expression bound to a name, says what
 //! its type is. A type that the file does not import is imported from the one
-//! file that declares it, before the text of the first line.
+//! file that declares it, by an import that is not in the text
+//! ([`Sources::replace_importing`]).
 //!
 //! The image is the whole program's, with that function after all that the
 //! program has ([`nomi_build::program::image_ending_in`]). The program's own
@@ -193,8 +194,8 @@ struct Copy<'c> {
     /// The file's text, down to the function.
     text: String,
     line: u32,
-    /// The types that were imported.
-    imported: Vec<String>,
+    /// The paths of the types that it imports too.
+    imports: Vec<String>,
 }
 
 impl<'c> Copy<'c> {
@@ -223,13 +224,15 @@ impl<'c> Copy<'c> {
             file,
             std,
             text,
-            imported: Vec::new(),
+            imports: Vec::new(),
         })
     }
 
     fn write(&mut self, function: &str) -> Result<(), Vec<Report>> {
         let text = format!("{}{function}", self.text);
-        let replaced = self.sources.replace(self.file, &text);
+        let replaced = self
+            .sources
+            .replace_importing(self.file, &text, &self.imports);
         replaced.map_err(|why: Failure| {
             let all = load::every_error(&text, why.at(Pos::default()));
             let path = self.path();
@@ -297,22 +300,16 @@ impl<'c> Copy<'c> {
         let unknown = unknown
             .filter(|x| matches!(x.code, "unknown-type" | "undefined-type-or-variant"))
             .filter_map(|x| x.args.first().filter(|x| is_type_name(x)));
-        let before = self.imported.len();
+        let before = self.imports.len();
         for name in unknown {
-            if self.imported.contains(name) {
-                continue;
-            }
             if let Some(module) = self.declares(name) {
-                let start = match self.text.starts_with("#!") {
-                    true => self.text.find('\n').map_or(0, |x| x + 1),
-                    false => 0,
-                };
-                let import = format!("import {}.{name}; ", module.replace('/', "::"));
-                self.text.insert_str(start, &import);
-                self.imported.push(name.clone());
+                let path = format!("{}.{name}", module.replace('/', "::"));
+                if !self.imports.contains(&path) {
+                    self.imports.push(path);
+                }
             }
         }
-        match self.imported.len() > before {
+        match self.imports.len() > before {
             true => Ok(()),
             false => Err(self.words(&errors)),
         }

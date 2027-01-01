@@ -231,7 +231,7 @@ contexts:
   punctuation:
     # A literal has no symbol: `[1, 2]`, `{"k" => 1}`, `Point{x: 1}`,
     # `Path[1, 2]`, `Pair(1, "x")`.
-    - match: '[,.:;]'
+    - match: '[,.:]'
       scope: punctuation.separator.nomi
     - match: '[(){}\[\]]'
       scope: punctuation.section.nomi

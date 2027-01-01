@@ -422,7 +422,6 @@ impl<'t> Parser<'t> {
             self.kind(),
             T::Eof
                 | T::Newline
-                | T::Semicolon
                 | T::RBrace
                 | T::Comment
                 | T::BlankLine

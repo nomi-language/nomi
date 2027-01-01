@@ -531,8 +531,8 @@ fn variants(tokens: &[Written]) -> Vec<Range<usize>> {
                     _ => 0,
                 };
                 let after = &tokens[i + 1];
-                let goes_on = after.line == tokens[i].line
-                    && !matches!(after.kind, Comment | Semicolon | Comma);
+                let goes_on =
+                    after.line == tokens[i].line && !matches!(after.kind, Comment | Comma);
                 depth <= 0 && (i + 1 == end || !goes_on)
             };
             if let Some(last) = (name..end).find(is_last) {

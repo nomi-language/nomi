@@ -283,13 +283,13 @@ with it always starts a declaration. So `derive + 1` is an error
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant` |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `,` `:` `;` | separators |
+| `,` `:` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
 
 The C-family spellings are errors that name Nomi's: `a && b` is
 `` Nomi spells logical and `and`: write `a and b`, not `a && b` ``, and
-`||`, `!x`, `<<` and `~` get the same kind of message. `@`, `^` and a lone
-`|` are not operators.
+`||`, `!x`, `<<`, `~` and `;` get the same kind of message. `@`, `^` and a
+lone `|` are not operators.
 
 `=` matches a pattern only where its left side is a pattern: a local binding,
 a destructure, a parameter pattern, `if Pattern = expr`, a binding with
@@ -300,9 +300,9 @@ initializer, and `with App.logger = logger`. `=` is never assignment.
 
 ### Statement ends
 
-A newline ends a statement where the statement could end. After a token that
-cannot end one, such as an operator, `,`, `=` or an opening bracket, the
-statement continues on the next line.
+A statement ends at a newline, and each statement stands on its own line.
+After a token that cannot end a statement, such as an operator, `,`, `=` or
+an opening bracket, the statement continues on the next line.
 
 A line that starts with a token no expression can start with continues the
 line above: `|>`, `)`, `]`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`),
@@ -340,12 +340,16 @@ also starts an expression: `+ 2` alone on a line is the error
 `` `+` cannot start a line: the line break ended the expression before it ``.
 The operator goes at the end of the line above.
 
-`;` ends a statement explicitly, so several fit on one line:
-`try database.save(db, page); count + 1`.
+A second statement on a line is an error at its first token, with a space
+before it or not. `x = 1 dbg x` is
+`` unexpected `dbg` after a statement: each statement stands on its own line ``,
+and `"a"[1]`, a string followed by a list, is the same error at its `[`. So is
+a second declaration on a line, at the top of a file or in a type's body. A
+form that holds its parts on one line, such as `if c then a else b`, a `case`
+arm `p -> value` or `fn x -> value`, is one statement.
 
-A statement that starts right after the end of another, with no space,
-newline or `;` between them, is an error at its first token: `"a"[1]` is a
-string followed by a list, `` unexpected `[` right after the end of a statement ``.
+`;` is not a token: it is the error
+`` Nomi has no `;`: a newline ends a statement ``.
 
 ### Bodies
 
@@ -1468,8 +1472,8 @@ A bracket pattern over a set tests membership and never covers every set
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs).
 
-A `struct` body is a list of fields, one `name: Type` per line (or separated
-by `;`), with an optional default, then the struct's rule and its functions
+A `struct` body is a list of fields, one `name: Type` per line, with an
+optional default, then the struct's rule and its functions
 (§4). Field names are snake_case.
 
 ```nomi
@@ -1493,11 +1497,11 @@ that does not hold it), so `struct S` with a field `s: S` is
 `` struct 'S' is defined in terms of itself (S.s → S) ``, and an enum every
 variant of which holds itself is the same error.
 
-Two fields on one line with no `;` between them, `x: Int y: Int`, are the
-error `struct fields are newline- or semicolon-separated`, and a comma
-between fields is an error too. The newline rule is for
-declaration bodies only: an anonymous struct type, a struct literal and a
-struct-shaped variant (`Card {rank: Int}`) keep commas.
+Two fields on one line, `x: Int y: Int`, are the error
+`struct fields are newline-separated`, and a comma between fields is an error
+too. The newline rule is for declaration bodies only: an anonymous struct
+type, a struct literal and a struct-shaped variant (`Card {rank: Int}`) keep
+commas.
 
 #### Default Values
 
@@ -5068,8 +5072,8 @@ with a note at the first: ``field 'x' is declared twice in struct `Point` ``.
 So is a repeated field in an anonymous struct type.
 
 Two functions on one line of an interface body are a parse error,
-`interface functions are newline- or semicolon-separated`, as two fields on
-one line of a struct body are (§4 *Structs*); a `;` may separate them.
+`interface functions are newline-separated`, as two fields on one line of a
+struct body are (§4 *Structs*).
 
 ### Resolution and declaration order
 

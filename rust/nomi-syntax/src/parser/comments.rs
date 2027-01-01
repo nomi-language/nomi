@@ -29,7 +29,7 @@ impl Parser<'_> {
                     text: "".into(),
                     pos: t.pos,
                 }),
-                T::Newline | T::Semicolon => {}
+                T::Newline => {}
                 _ => return out,
             }
             self.pos += 1;
@@ -55,17 +55,14 @@ impl Parser<'_> {
 
     /// Passes over line ends, blank lines and comments.
     pub(super) fn skip_newlines(&mut self) {
-        while matches!(
-            self.kind(),
-            T::Newline | T::Semicolon | T::BlankLine | T::Comment
-        ) {
+        while matches!(self.kind(), T::Newline | T::BlankLine | T::Comment) {
             self.pos += 1;
         }
     }
 
-    /// Passes over line ends and semicolons.
+    /// Passes over line ends.
     pub(super) fn skip_separators(&mut self) {
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
+        while self.at(T::Newline) {
             self.pos += 1;
         }
     }
@@ -154,7 +151,7 @@ impl Parser<'_> {
     pub(super) fn list_gap(&mut self, list: &mut ListComments) {
         loop {
             self.list_after(list);
-            if !matches!(self.kind(), T::Newline | T::Semicolon | T::BlankLine) {
+            if !matches!(self.kind(), T::Newline | T::BlankLine) {
                 return;
             }
             self.pos += 1;
@@ -167,7 +164,7 @@ impl Parser<'_> {
             self.list_after(list);
             match self.kind() {
                 T::Comma => self.doubled_comma()?,
-                T::Newline | T::Semicolon | T::BlankLine => {}
+                T::Newline | T::BlankLine => {}
                 _ => return Ok(()),
             }
             self.pos += 1;
@@ -179,12 +176,9 @@ impl Parser<'_> {
         if !self.at(T::Comma) {
             return Ok(());
         }
-        let before = self.tokens[..self.pos].iter().rfind(|t| {
-            !matches!(
-                t.kind,
-                T::Newline | T::Semicolon | T::BlankLine | T::Comment
-            )
-        });
+        let before = self.tokens[..self.pos]
+            .iter()
+            .rfind(|t| !matches!(t.kind, T::Newline | T::BlankLine | T::Comment));
         if before.is_some_and(|t| t.kind == T::Comma) {
             return fail(
                 self.peek().pos,
@@ -195,7 +189,7 @@ impl Parser<'_> {
     }
 
     pub(super) fn skip_list_breaks(&mut self) {
-        while matches!(self.kind(), T::Newline | T::Semicolon | T::BlankLine) {
+        while matches!(self.kind(), T::Newline | T::BlankLine) {
             self.pos += 1;
         }
     }
@@ -225,7 +219,7 @@ impl Parser<'_> {
     pub(super) fn field_value_end(&mut self, field: &mut StructFieldVal) -> Parsed<bool> {
         let start = self.pos;
         let skip_breaks = |p: &mut Self| {
-            while matches!(p.kind(), T::Newline | T::Semicolon) {
+            while p.at(T::Newline) {
                 p.pos += 1;
             }
         };
@@ -237,7 +231,7 @@ impl Parser<'_> {
         if self.at(T::Comment) {
             let last = self.tokens[..self.pos]
                 .iter()
-                .rfind(|t| !matches!(t.kind, T::Newline | T::Semicolon));
+                .rfind(|t| t.kind != T::Newline);
             let line = last.map(|t| t.finish().line);
             if let Some(t) = line.and_then(|line| self.comment_on_line(line)) {
                 field.trailing.push(t);

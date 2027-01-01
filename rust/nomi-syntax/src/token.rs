@@ -56,7 +56,6 @@ token_kinds! {
     /// A line end that ends a statement. Line ends inside an expression are
     /// no token.
     Newline "NEWLINE",
-    Semicolon "SEMICOLON",
     Int "INT",
     Float "FLOAT",
     Decimal "DECIMAL",
@@ -273,6 +272,12 @@ impl<'s> Token<'s> {
         self.extra.as_ref().map_or("", |x| &x.source)
     }
 
+    /// The place of the token's first byte, or of its [`Token::tag`]'s.
+    pub fn start(&self) -> Pos {
+        let before = self.tag().len() as u32;
+        Pos::new(self.pos.line, self.pos.col.saturating_sub(before))
+    }
+
     /// One past the token's last byte.
     pub fn finish(&self) -> Pos {
         if let Some(end) = self.end {
@@ -314,6 +319,9 @@ pub const AMPERSAND_PROBLEM: &str = "Nomi has no `&` operator: to pass a functio
 
 /// The diagnostic code of [`AMPERSAND_PROBLEM`].
 pub const AMPERSAND_CODE: &str = "ampersand";
+
+/// The error for a `;`.
+pub const SEMICOLON_PROBLEM: &str = "Nomi has no `;`: a newline ends a statement";
 
 /// The error for a `?` no name took.
 pub const QUESTION_PROBLEM: &str = "`?` is not an operator: pass a failure up with `try` in front of the expression, as in `try parse(text)`";

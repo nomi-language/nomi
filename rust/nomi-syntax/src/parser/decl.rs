@@ -345,10 +345,7 @@ impl<'t> Parser<'t> {
             method.kind.doc = doc.into();
             def.methods.push(method);
             if !self.member_ends() {
-                return fail(
-                    self.peek().pos,
-                    "interface functions are newline- or semicolon-separated",
-                );
+                return message::refused(self.peek(), "interface functions are newline-separated");
             }
             self.skip_separators();
         }
@@ -538,6 +535,7 @@ impl<'t> Parser<'t> {
         if let Some(t) = self.comment_on_line(line) {
             item.head.comments_mut().trailing.push(t);
         }
+        self.declaration_ends();
         Ok(item)
     }
 
@@ -724,7 +722,7 @@ impl<'t> Parser<'t> {
         decl.return_type_expr = self.return_type()?;
         let t = self.peek();
         if literal::is_any_string(t.kind) {
-            let at_tag = Pos::new(t.pos.line, t.pos.col.saturating_sub(t.tag().len() as u32));
+            let at_tag = t.start();
             let Some((body, body_col)) = self.raw_body() else {
                 return fail(at_tag, format!("the body of a `{keyword}` declaration is a raw string: write it between backticks"));
             };
@@ -752,10 +750,7 @@ impl<'t> Parser<'t> {
     }
 
     fn at_line_break(&self) -> bool {
-        matches!(
-            self.kind(),
-            T::Newline | T::Semicolon | T::BlankLine | T::Comment | T::Eof
-        )
+        matches!(self.kind(), T::Newline | T::BlankLine | T::Comment | T::Eof)
     }
 
     /// Reads a string between backticks, and the column a multi-line one's
@@ -792,7 +787,7 @@ impl<'t> Parser<'t> {
                 format!("an `embed` names the files it holds: {SHAPE}"),
             );
         }
-        let at_tag = Pos::new(t.pos.line, t.pos.col.saturating_sub(t.tag().len() as u32));
+        let at_tag = t.start();
         if t.kind == T::LParen {
             return fail(t.pos, format!("an `embed` takes no parameters: {SHAPE}"));
         }

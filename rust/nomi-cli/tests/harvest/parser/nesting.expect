@@ -554,7 +554,7 @@ C TestNesting_PastTheLimitIsAnError@e9a13aef
 A check main.nomi
 E 1
 N 0
-H 3106af12b943ba17fe93d587163ba3cc8e375d36a3cc4fc927935ce92d8ab701
+H e3100304720a43ecb906feba8d94c421a87b64947d76d3d2b771f75a4df13d21
 S -- main.nomi 3083 --
 S fn main()
 S   _x = begin
@@ -1179,12 +1179,6 @@ T    --> main.nomi:258:1
 T     |
 T 258 | begin
 T     | ^^^^^
-T
-T error: unexpected `end`
-T    --> main.nomi:615:1
-T     |
-T 615 | end
-T     | ^^^
 T
 C TestNesting_PastTheLimitIsAnError@f601c3fe
 A check main.nomi

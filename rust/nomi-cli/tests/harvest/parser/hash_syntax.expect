@@ -305,14 +305,14 @@ C TestOldSpellingsAreErrors@762aee6a
 A check main.nomi
 E 1
 N 0
-H 0f67802d3d0c18eff905dfd0ef3a4c6a7b125b205b2c32be8f399796372ad8f1
+H 6ef00b04dd308fa715506f4bcddd409a67c1b7fb605042c4ddb7a19b19515465
 S -- main.nomi 48 --
 S interface I
 S     fn name(value: self): String
 S end
 S
 T --- stderr ---
-T error: interface functions are newline- or semicolon-separated
+T error: interface functions are newline-separated
 T  --> main.nomi:2:25
 T   |
 T 2 |     fn name(value: self): String
