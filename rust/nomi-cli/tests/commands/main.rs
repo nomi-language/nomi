@@ -68,7 +68,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 use engine::engine;
-use nomi_cache::disk::{replace, Mode, SHARED};
+use nomi_cache::disk::{replace, set_modified, Mode, SHARED};
 use sources::{Answer, Input};
 
 /// No command keeps the tests that passed, but in a line that sets this to
@@ -490,26 +490,6 @@ fn with_name(said: &str, dir: &Path, name: &str) -> String {
     })
 }
 
-/// The file or the directory at `path`, open so that its time of change can be
-/// set.
-#[cfg(unix)]
-fn to_set_time(path: &Path) -> std::io::Result<std::fs::File> {
-    std::fs::File::open(path)
-}
-
-#[cfg(windows)]
-fn to_set_time(path: &Path) -> std::io::Result<std::fs::File> {
-    use std::os::windows::fs::OpenOptionsExt;
-    /// The right to change a file's times.
-    const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
-    /// Opens a directory too.
-    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-    std::fs::File::options()
-        .access_mode(FILE_WRITE_ATTRIBUTES)
-        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-        .open(path)
-}
-
 /// The directory of the line `i`.
 fn made(i: usize) -> std::io::Result<PathBuf> {
     let root = real(&std::env::temp_dir())?;
@@ -574,8 +554,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
     }
     for path in programs::OLD {
         let month = Duration::from_secs(30 * 24 * 3600);
-        let file = to_set_time(&made.join(path))?;
-        file.set_modified(SystemTime::now() - month)?;
+        set_modified(&made.join(path), SystemTime::now() - month)?;
     }
     let mut out = String::new();
     for command in words.split(" && ") {

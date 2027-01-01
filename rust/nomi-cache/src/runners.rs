@@ -35,11 +35,11 @@ pub fn used(root: &Path, version: &str) {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, File};
+    use std::fs::create_dir_all;
     use std::time::SystemTime;
 
     use super::*;
-    use crate::disk::Temporary;
+    use crate::disk::{set_modified, Temporary};
 
     #[test]
     fn a_release_that_is_used_stays_and_an_old_one_goes() -> std::io::Result<()> {
@@ -48,7 +48,7 @@ mod tests {
         let [old, own] = ["v0.0.1", "v0.0.2"].map(|x| releases.join(x));
         for release in [&old, &own] {
             create_dir_all(release.join("linux_amd64"))?;
-            File::open(release)?.set_modified(SystemTime::now() - 2 * UNUSED)?;
+            set_modified(release, SystemTime::now() - 2 * UNUSED)?;
         }
         used(dir.path(), "v0.0.2");
         assert!(own.exists());

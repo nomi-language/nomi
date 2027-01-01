@@ -83,10 +83,8 @@ impl Record {
         })?;
         // It is marked as used, once an hour.
         if age(&self.path).is_some_and(|x| x >= HOUR) {
-            let file = fs::File::options().append(true).open(&self.path);
-            let now = std::time::SystemTime::now();
             // One that is not marked is pruned sooner.
-            let _ = file.and_then(|x| x.set_modified(now));
+            let _ = disk::set_modified(&self.path, std::time::SystemTime::now());
         }
         Ok(data)
     }

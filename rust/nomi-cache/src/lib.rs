@@ -29,7 +29,7 @@ pub mod disk;
 pub mod runners;
 pub mod version;
 
-use std::fs::{self, File};
+use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -207,6 +207,6 @@ pub fn hex(octets: &[u8]) -> String {
 pub fn mark_used(path: &Path) {
     if age(path).is_some_and(|x| x > HOUR) {
         // A cache that cannot be marked is still read.
-        let _ = File::open(path).and_then(|x| x.set_modified(SystemTime::now()));
+        let _ = disk::set_modified(path, SystemTime::now());
     }
 }
