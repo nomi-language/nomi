@@ -1,7 +1,6 @@
 //! What a program is made of: its functions, and those the builder adds for
 //! a default, a `once`, a literal and a failure's text.
 
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use nomi_image::*;
@@ -895,17 +894,7 @@ impl Builder<'_> {
         let body = self.code(code)?;
         self.args = args.to_vec();
         self.file = body.file;
-        self.last = match code {
-            // No last call is looked for in an interface's default, in a test
-            // of a comment, or in the value of a parameter or a field.
-            Code::Function(id) => match self.tables.func(*id).home {
-                Home::Interface(_) => HashSet::new(),
-                _ => exits::last_calls(&body, true),
-            },
-            Code::Test(_) if body.in_comment => HashSet::new(),
-            Code::Once(_) | Code::Test(_) | Code::Startup(_) => exits::last_calls(&body, false),
-            _ => HashSet::new(),
-        };
+        self.last = exits::last_calls(&body, matches!(code, Code::Function(_)));
         self.body = Some(Rc::clone(&body));
         Ok(body)
     }

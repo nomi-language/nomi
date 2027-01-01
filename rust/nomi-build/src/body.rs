@@ -48,8 +48,6 @@ pub struct Body {
     /// block, function and arm in it. A debugger shows a name to the end of
     /// the smallest that holds it.
     pub scopes: Vec<Seen>,
-    /// It is a test in the comment of a declaration.
-    pub in_comment: bool,
     /// The checker made it, or it is an expansion's: it has no statements a
     /// debugger stops at.
     pub made: bool,
