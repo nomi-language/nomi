@@ -10,8 +10,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
-records 768
-declared-cases 4425
+records 769
+declared-cases 4432
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1780,6 +1780,21 @@ T   arm done
 T   after
 T ok <root>/tests/09-functions-and-control-flow/nested_statements_test.nomi :: a setup binding whose every arm returns / the setup's value is the returned one
 T test result: ok. 13 passed, 0 failed
+T
+C 09-functions-and-control-flow/open_member_access_test.nomi
+E 0
+N 7
+H 7d491d5e49bcbbfacc3a96a82b1819f83d87f2a23b44a6c1cca9d3e0c7ea132a
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of the state is what the callback makes it
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: what reads the field prints it
+T   None
+T   Some(1)
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of a field, and a call of a field
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of a generic struct, and one that every variant has
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: operators on fields
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field that is shown as an interface
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: an operator gives what its impl says
+T test result: ok. 7 passed, 0 failed
 T
 C 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi
 E 0

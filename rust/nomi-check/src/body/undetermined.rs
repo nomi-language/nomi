@@ -17,11 +17,12 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Call, Fill, Step};
 use crate::known::Item;
 use crate::print::spelled;
-use crate::program::{DeclKind, Meaning, Shape};
+use crate::program::{DeclKind, LocalKind, Meaning, Shape};
 use crate::types::{each_part, TypeKind};
 
 use super::answers::Mark;
 use super::syntax::argument;
+use super::waits::Wait;
 use super::Checker;
 use crate::source::Extent;
 
@@ -29,13 +30,6 @@ use crate::source::Extent;
 struct Signature {
     params: Vec<TypeId>,
     ret: Option<TypeId>,
-}
-
-/// A `must` or a `try` whose value is of no known type.
-struct Unwrapped {
-    node: NodeId,
-    op: &'static str,
-    ty: TypeId,
 }
 
 /// Where a call is written.
@@ -59,16 +53,20 @@ struct Places {
 }
 
 impl<'a> Checker<'_, 'a> {
-    /// Reports what the calls and the unwraps of this body leave open.
+    /// Reports what the calls of this body leave open, and what still waits
+    /// for a type.
     pub(super) fn undetermined(&mut self) {
-        let mut unwraps: Vec<Unwrapped> = Vec::new();
-        for (node, (op, ty)) in std::mem::take(&mut self.body.unwraps) {
-            if self.is_var(ty) {
-                let ty = self.resolved(ty);
-                unwraps.push(Unwrapped { node, op, ty });
+        let waits = std::mem::take(&mut self.body.waits).into_found();
+        let mut unwraps: Vec<TypeId> = Vec::new();
+        // What a member gives is open because its object is, and is said there.
+        let mut members: Vec<TypeId> = Vec::new();
+        for (_, wait) in &waits {
+            match wait {
+                Wait::Unwrap { gives, .. } => unwraps.push(self.resolved(*gives)),
+                Wait::Member(x) => members.push(self.resolved(x.gives)),
+                Wait::Operator { .. } => {}
             }
         }
-        unwraps.sort_by_key(|x| x.node.0);
         let mut reported: Vec<TypeId> = Vec::new();
         for key in self.body.steps.since(Mark::default()) {
             let Some(Step::Call(call)) = self.body.steps.get(key) else {
@@ -76,19 +74,51 @@ impl<'a> Checker<'_, 'a> {
             };
             let call = call.clone();
             if call.instance.iter().any(|x| self.left_open(x.1).is_some()) {
-                self.undetermined_call(key.0, &call, &unwraps, &mut reported);
+                self.undetermined_call(key.0, &call, (&unwraps, &members), &mut reported);
             }
         }
-        for Unwrapped { node, op, ty } in unwraps {
-            if reported.contains(&ty) {
+        for (node, wait) in waits {
+            let (open, gives) = match &wait {
+                Wait::Unwrap { gives, .. } => (*gives, *gives),
+                Wait::Member(x) => (x.of, x.gives),
+                // Its operands are what is open.
+                Wait::Operator { .. } => continue,
+            };
+            let (open, gives) = (self.resolved(open), self.resolved(gives));
+            if !self.is_var(open) {
                 continue;
             }
-            reported.push(ty);
-            if let Some((head, _)) = self.syntax_of(node) {
-                let problem = Problem::UndecidedPayload { op };
-                let found = Diagnostic::new(self.file(), head, problem);
-                self.loose.push(found);
+            let is_said = reported.contains(&open);
+            reported.extend([open, gives]);
+            if is_said {
+                continue;
             }
+            let found = match wait {
+                Wait::Unwrap { op, .. } => self.syntax_of(node).map(|(head, _)| {
+                    let problem = Problem::UndecidedPayload { op };
+                    Diagnostic::new(self.file(), head, problem)
+                }),
+                Wait::Member(x) => {
+                    let problem = self.no_type(x.object);
+                    Some(Diagnostic::new(self.file(), x.node, problem))
+                }
+                Wait::Operator { .. } => None,
+            };
+            self.loose.extend(found);
+        }
+    }
+
+    /// The error of `object`, whose type nothing decides.
+    fn no_type(&mut self, object: &'a Node) -> Problem {
+        let local = self.local_read(object).map(|x| &self.program().locals[x]);
+        match local.filter(|x| x.kind == LocalKind::Param) {
+            Some(param) => Problem::UntypedParam {
+                name: param.name,
+                in_item: false,
+            },
+            None => Problem::UntypedValue {
+                value: self.written(object),
+            },
         }
     }
 
@@ -112,7 +142,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         at: NodeId,
         call: &Call,
-        unwraps: &[Unwrapped],
+        (unwraps, members): (&[TypeId], &[TypeId]),
         reported: &mut Vec<TypeId>,
     ) {
         let Some(signature) = self.signature(call) else {
@@ -137,7 +167,7 @@ impl<'a> Checker<'_, 'a> {
             let Some(var) = solved(param).and_then(|x| self.left_open(x)) else {
                 continue;
             };
-            if open.iter().any(|x| x.1 == var) {
+            if members.contains(&var) || open.iter().any(|x| x.1 == var) {
                 continue;
             }
             open.push((param, var));
@@ -146,7 +176,7 @@ impl<'a> Checker<'_, 'a> {
                 let ty = self.body.values.get(at).copied();
                 ty.is_none_or(|x| self.is_var(x))
             };
-            let given = given || unwraps.iter().any(|x| x.ty == var);
+            let given = given || unwraps.contains(&var);
             let given = given && signature.params.iter().any(|&x| self.mentions(x, param));
             if given || self.makes_values(call, &signature, param) {
                 bad.push((param, var));

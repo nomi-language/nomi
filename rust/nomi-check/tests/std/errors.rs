@@ -1319,3 +1319,138 @@ once kept = [bogus]
     ];
     assert_eq!(found, want);
 }
+
+const ITEMS: &str = "struct Size
+    width: Int
+end
+
+struct Item
+    name: String
+    count: Int
+    size: Size
+end
+
+subtype Port Int
+    when fn p -> p > 0
+end
+
+fn take_port(p: Port) -> Int
+    p
+end
+
+";
+
+/// The errors where a fold reads `read` of its state, `q`, which is an `Item`
+/// once the callback has said so, in a file of `ITEMS`.
+fn errors_of_state(read: &str) -> Vec<String> {
+    let lines = ITEMS.lines().count() as u32;
+    let text = format!(
+        "{ITEMS}fn total(items: List<Item>) -> Int
+    Iter.reduce(items, (None, 0), fn (found, n), item ->
+        (Some(item), n + Option.with_default(Option.map(found, fn q -> {read}), 0))
+    end).second
+end
+"
+    );
+    let program = checked(&[], &text);
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{} {message}", x.pos.line - lines)
+    });
+    errors.collect()
+}
+
+/// A member of a value whose type is open is checked once it is known.
+#[test]
+fn a_member_waits_for_the_type_of_its_value() {
+    for read in [
+        "q.count",
+        "q.size.width",
+        "q.count + q.size.width * 2",
+        "q.count / 2",
+        "if q.name == \"a\" then q.count else 0",
+        "case q.count\n            0 -> 1\n            c -> c\n        end",
+    ] {
+        assert_eq!(errors_of_state(read), Vec::<String>::new(), "{read}");
+    }
+}
+
+#[test]
+fn what_waited_is_held_to_what_its_value_has() {
+    let cases = [
+        ("q.nope", "3 struct 'Item' has no field 'nope'"),
+        ("q.size.nope", "3 struct 'Size' has no field 'nope'"),
+        ("q.name", "3 type mismatch: expected Int, got String"),
+        (
+            "q.count + q.name",
+            "3 `+` needs two values of one type, and these are Int and String",
+        ),
+        (
+            "q.count / 0",
+            "3 division by zero: the divisor is the literal 0",
+        ),
+        (
+            "take_port(q.count)",
+            "3 type mismatch: expected Port, got Int",
+        ),
+        ("q.to_string()", "3 struct 'Item' has no field 'to_string'"),
+    ];
+    for (read, want) in cases {
+        assert_eq!(errors_of_state(read), [want], "{read}");
+    }
+}
+
+/// A member of a value whose type nothing decides is an error at the member,
+/// and one for all that hangs on it.
+#[test]
+fn a_member_of_what_nothing_decides_is_an_error() {
+    let cases = [
+        (
+            "fn a() -> Int\n    run(fn q -> q.a.b + q.c)\nend\n",
+            "2:17 cannot infer type for parameter q",
+        ),
+        (
+            "fn a() -> Int\n    _ = make().x\n    1\nend\n",
+            "2:9 cannot infer type for `make()`",
+        ),
+    ];
+    let given = "fn make<T>() -> T
+    todo
+end
+
+fn run<T>(f: (T) -> T) -> Int
+    _ = f
+    1
+end
+";
+    for (text, want) in cases {
+        let found = errors(&format!("{text}\n{given}"));
+        assert_eq!(found, [want], "{text}");
+    }
+}
+
+/// An operator on operands that nothing decides is of `Int`s by the end of the
+/// statement that it is in.
+#[test]
+fn an_operator_waits_for_its_operands() {
+    let text = "fn twice<T>(f: (T, T) -> T) -> (T) -> T
+    fn a -> f(a, a)
+end
+
+fn a() -> Int
+    g = twice(fn a, b -> a + b + 1)
+    g(2)
+end
+
+fn b(port: Port) -> Option<Int>
+    Iter.reduce([port], (None, None), fn (found, _), p ->
+        (Some(p), Option.map(found, fn q -> q + q))
+    end).second
+end
+
+subtype Port Int
+    when fn p -> p > 0
+end
+";
+    assert_eq!(errors(text), Vec::<String>::new());
+}

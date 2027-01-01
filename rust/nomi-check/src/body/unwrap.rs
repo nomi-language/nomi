@@ -10,6 +10,7 @@ use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::Shape;
 
+use super::waits::Wait;
 use super::{Boundary, Checker, Ty, Unwind};
 
 impl<'a> Checker<'_, 'a> {
@@ -22,6 +23,15 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         None
+    }
+
+    /// Notes that the `op` that `node` is gives a `value`, if that is not known
+    /// yet.
+    fn gives(&mut self, node: &Node, op: &'static str, value: TypeId) {
+        if self.is_var(value) {
+            let wait = Wait::Unwrap { op, gives: value };
+            self.body.waits.set(node.head.id, wait);
+        }
     }
 
     /// The value of a `must` over a value of `ty`, which `value` made: that,
@@ -43,7 +53,7 @@ impl<'a> Checker<'_, 'a> {
         match held {
             Some((_, args)) => {
                 let value = args.first().copied()?;
-                self.body.unwraps.insert(node.head.id, ("must", value));
+                self.gives(node, "must", value);
                 Some(value)
             }
             None => {
@@ -94,7 +104,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let value = args.first().copied()?;
-        self.body.unwraps.insert(node.head.id, ("try", value));
+        self.gives(node, "try", value);
         let error = args.get(1).copied();
         if self.cannot_leave(pos, "try") {
             return Some(value);
