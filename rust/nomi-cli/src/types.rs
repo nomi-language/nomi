@@ -14,7 +14,7 @@ use nomi_compile::std::locale_data;
 use nomi_compile::typescript::{Ints, Writer};
 use nomi_compile::{text, Refused};
 use nomi_host::{is_colored, words};
-use nomi_project::files::{nomi_files_but, root_of, whole};
+use nomi_project::files::{nomi_files_but, root_of, slashed, whole};
 use nomi_project::{manifest, workspace, Settings, Workspace};
 use nomi_vm::{write_standard, Standard};
 
@@ -101,7 +101,7 @@ fn declarations(paths: &[&str]) -> Result<String, String> {
 fn files(path: &str) -> Result<Vec<PathBuf>, String> {
     let at = Path::new(path);
     let refused = |x: &Path, why: std::io::Error| {
-        let (x, said) = (x.display(), words(&why));
+        let (x, said) = (slashed(x), words(&why));
         match why.kind() {
             std::io::ErrorKind::NotFound => format!("{x}: {said}"),
             _ => format!("open {x}: {said}"),
@@ -169,7 +169,7 @@ fn checked(entry: &Path) -> Result<(Loaded, Program), String> {
         Unread::Disk(why) => format!("nomi types: {}: {why}", shown(entry)),
     })?;
     let names = loaded.paths.iter();
-    let names: BTreeMap<_, _> = names.map(|(&x, y)| (x, y.display().to_string())).collect();
+    let names: BTreeMap<_, _> = names.map(|(&x, y)| (x, slashed(y))).collect();
     match nomi_compile::check(&loaded.sources, &names) {
         Ok(program) => Ok((loaded, program)),
         Err(Refused::Checker(all)) => Err(text(&all, is_colored(Standard::Error))),

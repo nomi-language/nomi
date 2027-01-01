@@ -69,6 +69,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use engine::engine;
 use nomi_cache::disk::{replace, set_modified, Mode, SHARED};
+use nomi_project::files::real;
 use sources::{Answer, Input};
 
 /// No command keeps the tests that passed, but in a line that sets this to
@@ -174,13 +175,15 @@ fn here(text: &str) -> String {
     on(OS, "", text)
 }
 
-/// Where macOS, Linux and Windows each have a thing in a user's home, in the
-/// lines that set a variable, or in every line when there is none. A path is
-/// followed by spaces up to the end of the longest one that is listed with it.
-const PLACES: [(&str, [&str; 3]); 9] = [
+/// What macOS, Linux and Windows each have: where a thing is in a user's home,
+/// what the system says of a file that is not there, and the name of a file that
+/// is run. Each is in the lines that hold one of the texts before it, and an
+/// empty text is in every line. A path is followed by spaces up to the end of the
+/// longest one that is listed with it.
+const PLACES: [(&[&str], [&str; 3]); 16] = [
     // A variable that one system reads and another does not.
     (
-        "XDG_DATA_HOME=./data",
+        &["XDG_DATA_HOME=./data"],
         [
             "/home/Library/Application Support/Zed",
             "/data/zed",
@@ -188,11 +191,23 @@ const PLACES: [(&str, [&str; 3]); 9] = [
         ],
     ),
     (
-        "XDG_DATA_HOME=./data",
+        &["XDG_DATA_HOME=./data"],
         ["/data/nvim", "/data/nvim", "/data/nvim-data"],
     ),
     (
-        "XDG_CONFIG_HOME=./config",
+        &["XDG_DATA_HOME=./data"],
+        ["(left data/nvim", "(left data/nvim", "(left data/nvim-data"],
+    ),
+    (
+        &["XDG_CONFIG_HOME=./config"],
+        [
+            "(left config/helix",
+            "(left config/helix",
+            "(left home/AppData/Roaming/helix",
+        ],
+    ),
+    (
+        &["XDG_CONFIG_HOME=./config"],
         [
             "/config/helix",
             "/config/helix",
@@ -200,7 +215,7 @@ const PLACES: [(&str, [&str; 3]); 9] = [
         ],
     ),
     (
-        "",
+        &[""],
         [
             "/Library/Application Support/Zed",
             "/.local/share/zed",
@@ -208,16 +223,16 @@ const PLACES: [(&str, [&str; 3]); 9] = [
         ],
     ),
     (
-        "",
+        &[""],
         [
             "/Library/Application^Support/Zed",
             "/.local/share/zed",
             "/AppData/Local/Zed",
         ],
     ),
-    ("", ["/Library/Caches", "/.cache", "/AppData/Local"]),
+    (&[""], ["/Library/Caches", "/.cache", "/AppData/Local"]),
     (
-        "",
+        &[""],
         [
             "/.cache/nomi/std             ",
             "/.cache/nomi/std     ",
@@ -225,16 +240,72 @@ const PLACES: [(&str, [&str; 3]); 9] = [
         ],
     ),
     (
-        "",
+        &[""],
         ["/.config/helix", "/.config/helix", "/AppData/Roaming/helix"],
     ),
     (
-        "",
+        &[""],
         [
             "/.local/share/nvim",
             "/.local/share/nvim",
             "/AppData/Local/nvim-data",
         ],
+    ),
+    (
+        &[""],
+        [
+            "connection refused",
+            "connection refused",
+            "no connection could be made because the target machine actively refused it.",
+        ],
+    ),
+    // Three commands look for a file before they open it, and have words of their
+    // own on every system.
+    (
+        &[
+            "missing.nomi",
+            "--watch missing",
+            "apart.nomi:15",
+            "init empty && run",
+            "types nowhere",
+            "effects missing",
+            "compiles.nomi",
+            "run -",
+            "check -",
+            "fmt -",
+        ],
+        [
+            "no such file or directory",
+            "no such file or directory",
+            "the system cannot find the file specified.",
+        ],
+    ),
+    // Windows says another thing when it is a directory of the path that is not
+    // there.
+    (
+        &[
+            "accept de lib/b:bye",
+            "accept en greeting",
+            "NOMI_PROFILE=missing/",
+        ],
+        [
+            "no such file or directory",
+            "no such file or directory",
+            "the system cannot find the path specified.",
+        ],
+    ),
+    (
+        &["dap-terminal "],
+        [
+            "No such file or directory (os error 2)",
+            "No such file or directory (os error 2)",
+            "this is not the address of a session",
+        ],
+    ),
+    // A build that is told of no name for its program.
+    (
+        &[".nomi && $ ", "build && $ ", "/tight && $ "],
+        [")\n(not text)\n", ")\n(not text)\n", ".exe)\n(not text)\n"],
     ),
 ];
 
@@ -245,7 +316,7 @@ fn on(system: &str, name: &str, text: &str) -> String {
         "windows" => 2,
         _ => 0,
     };
-    let places = PLACES.iter().filter(|x| name.contains(x.0));
+    let places = { PLACES.iter() }.filter(|x| x.0.iter().any(|of| name.contains(of)));
     // A usage has the place of every system, each from `~`.
     let texts = text.split("~/").map(|text| {
         places.clone().fold(text.to_owned(), |text, (_, place)| {
@@ -255,15 +326,26 @@ fn on(system: &str, name: &str, text: &str) -> String {
     texts.collect::<Vec<_>>().join("~/")
 }
 
-/// What a line has that is run on Unix alone: a script of its shell in the place
-/// of an editor's program, a link, which not every user of Windows can make, the
-/// signal of `stop`, and an empty `HOME`, which an error names on Unix alone.
-const OF_UNIX: [&str; 5] = [
+/// What a line has that is run on Unix alone.
+const OF_UNIX: [&str; 10] = [
+    // A script of its shell in the place of an editor's program.
     "PATH=./tools",
     "PATH=./failing",
+    // A link, which not every user of Windows can make.
     "link ",
+    // A signal.
     " ~ stop",
+    // An error names it on Unix alone.
     "HOME= ",
+    // The program has the name of a directory, and would end with `.exe`.
+    "build one",
+    "build carrying",
+    "build --offline needing",
+    // It is the machine's own target.
+    "--target windows/amd64",
+    // `fs.disk_usage`, and `fs.lock` on a part of a file (docs/feature-status.md,
+    // "Platforms").
+    "test tests/02-testing",
 ];
 
 /// Whether `system` can run the line `name`.
@@ -325,6 +407,30 @@ std        <dir>.home/.cache/nomi/std            empty",
             "link here zed_linked/Library/Application^Support/Zed/extensions",
             "link here zed_linked/.local/share/zed/extensions",
             "link here zed_linked/AppData/Local/Zed/extensions",
+        ),
+        (
+            "run missing.nomi",
+            "nomi run: missing.nomi: no such file or directory",
+            "nomi run: missing.nomi: no such file or directory",
+            "nomi run: missing.nomi: the system cannot find the file specified.",
+        ),
+        (
+            "fetch missing",
+            "nomi fetch: missing: no such file or directory",
+            "nomi fetch: missing: no such file or directory",
+            "nomi fetch: missing: no such file or directory",
+        ),
+        (
+            "build hello.nomi && $ hello a b",
+            "(left hello)\n(not text)\n",
+            "(left hello)\n(not text)\n",
+            "(left hello.exe)\n(not text)\n",
+        ),
+        (
+            "build script -o out && $ out",
+            "(left out)\n(not text)\n",
+            "(left out)\n(not text)\n",
+            "(left out)\n(not text)\n",
         ),
     ] {
         assert_eq!(on("macos", name, macos), macos);
@@ -464,14 +570,6 @@ fn run(nomi: &Path, line: &str, i: usize) -> String {
         Ok(said) => named(&said, i),
         Err(why) => format!("the test could not run it: {why}"),
     }
-}
-
-/// `path` with no link in it. Windows writes such a path after `\\?\`, and not
-/// every program works in a directory that is named so.
-fn real(path: &Path) -> std::io::Result<PathBuf> {
-    let path = path.canonicalize()?;
-    let plain = path.to_str().and_then(|x| x.strip_prefix(r"\\?\"));
-    Ok(plain.map_or(path.clone(), PathBuf::from))
 }
 
 /// `said` with `name` for the path of `dir`, and with `/` in each path from

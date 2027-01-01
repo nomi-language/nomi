@@ -81,12 +81,11 @@ impl Case {
         let ended = Asked::of(&args).and_then(|asked| {
             installed.upgrade(asked, &mut |_, line| said += &format!("{line}\n"))
         });
-        let said = said.replace(&self.shown(), "<dir>");
-        (said.replace("<dir>\\", "<dir>/"), ended)
+        (said.replace(&self.shown(), "<dir>"), ended)
     }
 
     fn shown(&self) -> String {
-        self.dir.path().display().to_string()
+        slashed(self.dir.path())
     }
 
     /// Each file beside `nomi`, with its text.

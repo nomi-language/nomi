@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use nomi_project::files::joined;
+use nomi_project::files::{joined, slashed};
 
 use super::files::{GRAMMAR, ZED, ZED_WASM};
 use super::places::{self, is_there, marker, Found, Holds, MARKER};
@@ -33,7 +33,7 @@ fn owner(dir: &Path) -> Owner {
         Err(_) => Owner::Nobody,
         Ok(x) if x.is_symlink() => {
             let to = std::fs::read_link(dir).unwrap_or_default();
-            Owner::Developer(to.display().to_string())
+            Owner::Developer(slashed(&to))
         }
         Ok(_) if is_there(&dir.join(MARKER)) => Owner::Nomi,
         Ok(_) => Owner::Other,
@@ -80,7 +80,7 @@ const RESTART: &str = "Restart Zed to load the change.";
 
 pub fn uninstall(plan: &mut Plan) -> Planned {
     let dir = places::zed()?;
-    plan.nothing = format!("Zed has no Nomi extension in {}", dir.display());
+    plan.nothing = format!("Zed has no Nomi extension in {}", slashed(&dir));
     refuse(&dir, owner(&dir), "Uninstall it on Zed's extensions page.")?;
     if is_there(&dir) {
         plan.remove(dir);
@@ -92,7 +92,7 @@ pub fn uninstall(plan: &mut Plan) -> Planned {
 /// The refusal of what is in `dir` when it is its `owner`'s and not Nomi's, with
 /// what to do `instead`.
 fn refuse(dir: &Path, owner: Owner, instead: &str) -> Planned {
-    let shown = dir.display();
+    let shown = slashed(dir);
     match owner {
         Owner::Nobody | Owner::Nomi => Ok(()),
         Owner::Developer(to) => Err(format!(
@@ -108,7 +108,6 @@ fn refuse(dir: &Path, owner: Owner, instead: &str) -> Planned {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::MAIN_SEPARATOR;
 
     use nomi_cache::disk::Temporary;
 
@@ -123,9 +122,9 @@ mod tests {
         let before = fs::read_link(&dir).ok();
         let mut plan = Plan::default();
         plan.options.is_forced = is_forced;
-        let shown = home.path().display().to_string();
+        let shown = slashed(home.path());
         let to = dir.clone();
-        let as_shown = |x: String| x.replace(&shown, "<home>").replace(MAIN_SEPARATOR, "/");
+        let as_shown = |x: String| x.replace(&shown, "<home>");
         install_at(&mut plan, to, b"code").map_err(as_shown)?;
         plan.take()?;
         // A link is replaced, and what it led to is left.

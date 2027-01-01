@@ -2,9 +2,9 @@
 //! `languages.toml`. Its own command `hx` builds the grammar.
 
 use std::fs;
-use std::path::{Path, PathBuf, MAIN_SEPARATOR};
+use std::path::{Path, PathBuf};
 
-use nomi_project::files::joined;
+use nomi_project::files::{joined, slashed};
 
 use super::files::{below, GRAMMAR, HELIX};
 use super::places::{self, marker, read_if_there, Found, HELIX_PARSER};
@@ -50,7 +50,7 @@ pub fn find() -> Result<Found, String> {
 
 pub fn install(plan: &mut Plan) -> Planned {
     let at = places()?;
-    let of_file = |why: String| format!("{}: {why}", at.languages.display());
+    let of_file = |why: String| format!("{}: {why}", slashed(&at.languages));
     let languages = read_if_there(&at.languages)?;
     let languages = with_block(&languages, &at.grammar).map_err(of_file)?;
     remove_own(plan, &at);
@@ -130,12 +130,12 @@ fn configure(dir: &Path, at: &Places) -> Planned {
 
 pub fn uninstall(plan: &mut Plan) -> Planned {
     let at = places()?;
-    plan.nothing = format!("Helix has no Nomi support in {}", at.config.display());
+    plan.nothing = format!("Helix has no Nomi support in {}", slashed(&at.config));
     remove_own(plan, &at);
     plan.remove_if_there(at.grammars.join(HELIX_PARSER));
     let languages = read_if_there(&at.languages)?;
     let without = without_block(&languages);
-    let without = without.map_err(|why| format!("{}: {why}", at.languages.display()))?;
+    let without = without.map_err(|why| format!("{}: {why}", slashed(&at.languages)))?;
     if let Some(without) = without {
         plan.write(at.languages, without.into_bytes());
     }
@@ -206,9 +206,7 @@ fn line_at(text: &str, marker: &str, from: usize) -> Option<usize> {
 fn entry(grammar: &Path) -> Result<String, String> {
     let own = HELIX.iter().find(|x| x.path == "languages.toml");
     let text = String::from_utf8_lossy(own.map_or(&[][..], |x| x.held));
-    let path = grammar.display().to_string();
-    let path = path.replace(MAIN_SEPARATOR, "/");
-    let path = path.replace('\\', "\\\\").replace('"', "\\\"");
+    let path = slashed(grammar).replace('\\', "\\\\").replace('"', "\\\"");
     let source = format!("source = {{ path = \"{path}\" }}");
     let is_source = |x: &str| x.starts_with("source = { ");
     if !text.lines().any(is_source) {

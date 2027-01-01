@@ -60,6 +60,7 @@ use std::time::Instant;
 
 use commands::Commands;
 use harvest::Listed;
+use nomi_project::files::real;
 use records::{Golden, Program, Record};
 
 /// The files, in the order they are checked.
@@ -156,7 +157,7 @@ fn asked(text: &str) -> Result<BTreeMap<&'static str, Vec<Part>>, String> {
 
 fn repository() -> Result<PathBuf, String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    root.canonicalize().map_err(|why| why.to_string())
+    real(&root).map_err(|why| why.to_string())
 }
 
 /// Where the golden file `file` is.

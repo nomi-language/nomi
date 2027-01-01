@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use nomi_compile::command::say;
 use nomi_host::words;
-use nomi_project::files::joined;
+use nomi_project::files::{joined, slashed};
 use nomi_vm::Standard;
 
 use super::places::{is_there, MARKER};
@@ -108,17 +108,17 @@ impl Plan {
         for step in all.steps {
             match step {
                 Step::Write(path, _) if options.is_dry => {
-                    tell(&format!("would write {}", path.display()));
+                    tell(&format!("would write {}", slashed(&path)));
                 }
                 Step::Remove(path) if options.is_dry => {
-                    tell(&format!("would remove {}", path.display()));
+                    tell(&format!("would remove {}", slashed(&path)));
                 }
                 Step::Run(line, _) if options.is_dry => tell(&format!("would run {line}")),
                 Step::Write(path, text) => {
                     let dir = path.parent().unwrap_or(&path);
                     fs::create_dir_all(dir).map_err(|x| failed("mkdir", dir, &x))?;
                     fs::write(&path, text).map_err(|x| failed("open", &path, &x))?;
-                    tell(&format!("wrote {}", path.display()));
+                    tell(&format!("wrote {}", slashed(&path)));
                 }
                 Step::Remove(path) => {
                     let is_dir = path.symlink_metadata().is_ok_and(|x| x.is_dir());
@@ -129,7 +129,7 @@ impl Plan {
                             .or_else(|why| fs::remove_dir(&path).map_err(|_| why)),
                     };
                     removed.map_err(|x| failed("remove", &path, &x))?;
-                    tell(&format!("removed {}", path.display()));
+                    tell(&format!("removed {}", slashed(&path)));
                 }
                 Step::Run(line, run) => {
                     tell(&format!("run {line}"));
@@ -145,7 +145,7 @@ impl Plan {
 }
 
 pub fn failed(what: &str, path: &Path, why: &io::Error) -> String {
-    format!("{what} {}: {}", path.display(), words(why))
+    format!("{what} {}: {}", slashed(path), words(why))
 }
 
 fn shown(program: &Path, args: &[String]) -> String {

@@ -22,6 +22,7 @@ use nomi_host::{is_colored, FileSystem};
 use nomi_project::files::slashed;
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
+use nomi_text::path::has_drive;
 use nomi_text::quote::quote;
 use nomi_vm::{
     run_unit, write_standard, Cases, Clock, Outcome, Output, Program, Standard, Stopper, Unit,
@@ -55,6 +56,16 @@ struct Selection {
 struct Line {
     file: PathBuf,
     line: i64,
+}
+
+/// The file and the line that `<file>:<line>` names. The colon of a drive of
+/// Windows is the file's, as in `C:/a.nomi:3`.
+fn place(at: &str) -> Option<(&str, i64)> {
+    let is_whole = has_drive(at) && at[2..].starts_with(['/', '\\']);
+    let drive = if is_whole { 2 } else { 0 };
+    let (file, line) = at.split_at(drive + at[drive..].find(':')?);
+    let line = line[1..].parse().ok().filter(|&x| x > 0)?;
+    (!file.is_empty()).then_some((file, line))
 }
 
 /// How each file of a run is tested.
@@ -122,9 +133,7 @@ fn options(args: &[String]) -> Result<Options, String> {
             of.name = Some(Arc::new(Regex::compile(pattern).map_err(wrong)?));
         } else if let Some(at) = words.value(word, "--reaching") {
             let at = at.ok_or_else(usage)?;
-            let (file, line) = at.split_once(':').unwrap_or((at, ""));
-            let line = line.parse().ok().filter(|&x| x > 0);
-            let line = line.filter(|_| !file.is_empty()).ok_or_else(|| {
+            let (file, line) = place(at).ok_or_else(|| {
                 let at = quote(at.as_bytes());
                 format!("nomi test: invalid --reaching {at}: want <file>:<line>")
             })?;
@@ -857,6 +866,23 @@ impl Report {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_is_a_file_and_a_line() {
+        for (text, want) in [
+            ("a.nomi:3", Some(("a.nomi", 3))),
+            ("C:/a/b.nomi:3", Some(("C:/a/b.nomi", 3))),
+            (r"c:\b.nomi:12", Some((r"c:\b.nomi", 12))),
+            ("C:/a/b.nomi", None),
+            ("a:b:3", None),
+            ("a.nomi", None),
+            ("a.nomi:0", None),
+            (":3", None),
+            ("", None),
+        ] {
+            assert_eq!(place(text), want, "{text}");
+        }
+    }
 
     #[test]
     fn a_time_limit_is_written_as_go_writes_a_duration() {
