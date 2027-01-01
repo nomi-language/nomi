@@ -1,0 +1,174 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C irdefer_onerror_001@92abf0db
+A run main.nomi
+E 0
+N 0
+H 40fdc51a35527104ab5a6724330c7c47e165c462ce25068e529b4ed90c6d0ec4
+S -- main.nomi 818 --
+S import std::io
+S
+S struct Conn
+S   name: String
+S end
+S
+S impl Release for Conn
+S   fn release(conn: Conn)
+S     close(conn)
+S   end
+S end
+S
+S fn close(conn: Conn)
+S   io.print("close ${conn.name}")
+S end
+S
+S struct Store
+S   conn: Conn
+S end
+S
+S fn connect(name: String) -> Result<Conn, String>
+S   Ok(Conn{name:})
+S end
+S
+S fn migrate(conn: Conn, ok: Bool) -> Result<Unit, String>
+S   if ok then Ok(Unit) else Err("migrate ${conn.name} failed")
+S end
+S
+S fn open(name: String, ok: Bool) -> Result<Store, String>
+S   conn = try connect(name)
+S   defer on error close(conn)
+S   _ = try migrate(conn, ok)
+S   Ok(Store{conn:})
+S end
+S
+S fn main()
+S   case open("a", True)
+S     Ok(store) ->
+S       io.print("opened ${store.conn.name}")
+S       close(store.conn)
+S     Err(e) -> io.print(e)
+S   end
+S   case open("b", False)
+S     Ok(store) -> close(store.conn)
+S     Err(e) -> io.print(e)
+S   end
+S end
+S
+S
+T opened a
+T close a
+T close b
+T migrate b failed
+T
+C irdefer_onerror_002@98b18ce5
+A run main.nomi
+E 1
+N 0
+H 2435c0182afebcaaf81c1d15d6f00ed22e05c6eab13b23e539004247eb732170
+S -- main.nomi 302 --
+S import std::io
+S
+S fn note(label: String) -> Unit
+S   io.print("cleanup ${label}")
+S end
+S
+S fn divide(a: Int, b: Int) -> Result<Int, String>
+S   defer note("plain")
+S   defer on error note("on error")
+S   Ok(a / must NonZeroInt.option_from(b))
+S end
+S
+S fn main()
+S   io.inspect(divide(4, 2))
+S   io.inspect(divide(1, 0))
+S end
+S
+S
+T cleanup plain
+T Ok(2)
+T cleanup on error
+T cleanup plain
+T --- stderr ---
+T line 10: `NonZeroInt.option_from(b)` found nothing
+T
+C irdefer_onerror_003@1eceae6a
+A run main.nomi
+E 0
+N 0
+H 6683490e51fc94dc4a52afd3727a64bc346c776db1a2027b5032786ce1ea2b08
+S -- main.nomi 980 --
+S import std::io
+S
+S fn note(label: String) -> Unit
+S   io.print("cleanup ${label}")
+S end
+S
+S fn check(ok: Bool) -> Result<Int, String>
+S   if ok then Ok(1) else Err("no")
+S end
+S
+S fn by_try(ok: Bool) -> Result<Int, String>
+S   defer note("plain first")
+S   defer on error note("on error")
+S   defer note("plain last")
+S   v = try check(ok)
+S   Ok(v + 1)
+S end
+S
+S fn by_return(ok: Bool) -> Result<Int, String>
+S   defer on error note("returned")
+S   if not ok then
+S     return Err("returned")
+S   end
+S   Ok(2)
+S end
+S
+S fn in_a_block(ok: Bool) -> Result<Int, String>
+S   begin
+S     defer on error note("block")
+S     io.print("in the block")
+S   end
+S   v = try check(ok)
+S   Ok(v)
+S end
+S
+S fn option(some: Bool) -> Option<Int>
+S   defer on error note("none")
+S   m = if some then Some(1) else None
+S   v = try m
+S   Some(v)
+S end
+S
+S fn main()
+S   io.inspect(by_try(True))
+S   io.inspect(by_try(False))
+S   io.inspect(by_return(True))
+S   io.inspect(by_return(False))
+S   io.inspect(in_a_block(False))
+S   io.inspect(option(True))
+S   io.inspect(option(False))
+S end
+S
+S
+T cleanup plain last
+T cleanup plain first
+T Ok(2)
+T cleanup plain last
+T cleanup on error
+T cleanup plain first
+T Err("no")
+T Ok(2)
+T cleanup returned
+T Err("returned")
+T in the block
+T Err("no")
+T Some(1)
+T cleanup none
+T None
+T

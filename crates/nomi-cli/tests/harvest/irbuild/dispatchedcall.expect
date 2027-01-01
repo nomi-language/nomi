@@ -1,0 +1,251 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C dispatchedcall_001@c7a0f698
+A run main.nomi
+E 0
+N 0
+H 2220a75c6aaefbd7c9541121c04418269f323721404c0e545a08090d2b5f6544
+S -- main.nomi 524 --
+S import std::io
+S import std::json
+S
+S interface Gets<T>
+S     fn got(holder: self) -> T
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Gets<String> for Box
+S     fn got(b: Box) -> String
+S         "box ${b.n}"
+S     end
+S end
+S
+S impl Gets<Int> for Box
+S     fn got(b: Box) -> Int
+S         b.n * 10
+S     end
+S end
+S
+S fn encode(v: json.ToJson) -> String
+S     Display.to_string(json.ToJson.to_json(v))
+S end
+S
+S fn main()
+S     h: Gets<String> = Box{n: 2}
+S     io.print(Gets.got(h))
+S     i: Gets<Int> = Box{n: 3}
+S     io.print("${Gets.got(i)}")
+S     io.print(encode(5))
+S end
+S
+S
+T box 2
+T 30
+T 5
+T
+C dispatchedcall_002@532d9e89
+A run main.nomi
+E 0
+N 0
+H 1da7683688de0ddecf03a8b7237fe35828ca9cecf33c891856886d40b6018973
+S -- main.nomi 1517 --
+S import std::io
+S import shapes.{Sized}
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S interface Greeter
+S     open fn greet(value: self, greeting: String = "hi", mark: String = "!") -> String
+S         "${greeting} ${Greeter.name_of(value)}${mark}"
+S     end
+S     fn name_of(value: self) -> String
+S end
+S
+S struct Dog
+S     name: String
+S end
+S
+S struct Cat
+S     name: String
+S end
+S
+S impl Named for Dog
+S     fn name(d: Dog) -> String
+S         d.name
+S     end
+S end
+S
+S impl Named for Cat
+S     fn name(c: Cat) -> String
+S         "the cat ${c.name}"
+S     end
+S end
+S
+S impl Sized for Dog
+S     fn size(_d: Dog) -> Int
+S         3
+S     end
+S end
+S
+S impl Greeter for Dog
+S     fn name_of(d: Dog) -> String
+S         d.name
+S     end
+S end
+S
+S struct Holder
+S     item: Named
+S end
+S
+S fn of_param(n: Named) -> String
+S     Named.name(n)
+S end
+S
+S fn both(x: Named and Sized) -> String
+S     "${Named.name(x)} ${Sized.size(x)}"
+S end
+S
+S fn label<T>(x: T) -> String where T: Named
+S     T.name(x)
+S end
+S
+S fn main()
+S     d = Dog{name: "Rex"}
+S     n: Named = Cat{name: "Tom"}
+S     io.print(of_param(d))
+S     io.print(Named.name(n))
+S     items: List<Named> = [d, Cat{name: "Kit"}]
+S     Iter.each(items, fn item -> io.print(Named.name(item)))
+S     h = Holder{item: Cat{name: "Hal"}}
+S     io.print(Named.name(h.item))
+S     io.print(both(d))
+S     g: Greeter = d
+S     io.print(Greeter.greet(g))
+S     io.print(Greeter.greet(g, mark: "?"))
+S     io.print(g |> Greeter.greet("yo"))
+S     io.print(Iter.map(items, Named.name) |> String.join(", "))
+S     s: Sized = d
+S     io.print("${Sized.size(s)}")
+S     io.print(label(n))
+S end
+S
+S -- shapes.nomi 56 --
+S pub interface Sized
+S     fn size(value: self) -> Int
+S end
+S
+S
+T Rex
+T the cat Tom
+T Rex
+T the cat Kit
+T the cat Hal
+T Rex 3
+T hi Rex!
+T hi Rex?
+T yo Rex!
+T Rex, the cat Kit
+T 3
+T the cat Tom
+T
+C dispatchedcall_003@2d785cba
+A run main.nomi
+E 0
+N 0
+H 2fc5acc4ef597944d6e04e76517e855ba45578b775ef168e4ff79bd6994d3935
+S -- main.nomi 447 --
+S import std::io
+S import std::json
+S import other
+S
+S interface ToJson
+S     fn to_json(value: self) -> String
+S end
+S
+S struct Point
+S     x: Int
+S end
+S
+S impl ToJson for Point
+S     fn to_json(p: Point) -> String
+S         "p${p.x}"
+S     end
+S end
+S
+S fn encode(v: json.ToJson) -> String
+S     Display.to_string(json.ToJson.to_json(v))
+S end
+S
+S fn mine(v: ToJson) -> String
+S     ToJson.to_json(v)
+S end
+S
+S fn main()
+S     io.print(encode(other.make()))
+S     io.print(mine(Point{x: 1}))
+S end
+S
+S -- other.nomi 61 --
+S import std::json.{ToJson}
+S
+S pub fn make() -> ToJson
+S     5
+S end
+S
+S
+T 5
+T p1
+T
+C dispatchedcall_004@17d7a482
+A run main.nomi
+E 0
+N 0
+H 375dd9d5760e40451f2dbb34aeeb11d91d95e10c9bf05913ed4e0d147ebfed22
+S -- main.nomi 601 --
+S import std::io
+S import std::json.{Json, ToJson}
+S
+S struct Point
+S     x: Int
+S end
+S
+S impl ToJson for Point
+S     fn to_json(p: Point) -> Json
+S         ToJson.to_json(p.x)
+S     end
+S end
+S
+S fn encode(v: ToJson) -> String
+S     Display.to_string(ToJson.to_json(v))
+S end
+S
+S fn encode_all<T>(xs: List<T>) -> String where T: ToJson
+S     Iter.map(xs, fn x -> Display.to_string(T.to_json(x))) |> String.join(" ")
+S end
+S
+S fn main()
+S     io.print(encode(Point{x: 4}))
+S     io.print(encode(7))
+S     v: ToJson = "s"
+S     io.print(Display.to_string(ToJson.to_json(v)))
+S     vs: List<ToJson> = [Point{x: 1}, 2]
+S     io.print(encode_all(vs))
+S end
+S
+S
+T 4
+T 7
+T "s"
+T 1 2
+T

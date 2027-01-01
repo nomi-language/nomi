@@ -1,0 +1,259 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C shadowing_001@983fbe2e
+A check main.nomi
+E 1
+N 0
+H 2634ddbfa2cfe60bc7dace79686b26394cb594b6eb6d8779bdded4f476fd9747
+S -- main.nomi 32 --
+S
+S fn main()
+S   once x = 1
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: 'once x' must appear at file level, in a type's body or in an interface's `impl` block — function bodies use ordinary 'name = value' bindings
+T  --> main.nomi:3:8
+T   |
+T 3 |   once x = 1
+T   |        ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:4:3
+T   |
+T 4 |   x
+T   |   ^
+T
+C shadowing_002@f3df7618
+A check main.nomi
+E 1
+N 0
+H 7d6369e2980f4190f7adf514c1df7c3fa249549a02b37385bb34e7339a2b3352
+S -- main.nomi 71 --
+S
+S fn helper() -> Int
+S   1
+S end
+S
+S fn helper() -> Int
+S   2
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: 'helper' is already defined in this scope as a function
+T  --> main.nomi:6:4
+T   |
+T 6 | fn helper() -> Int
+T   |    ^^^^^^
+T   = help: pick a different name
+T   = note: 'helper' is first defined here: main.nomi:2:4
+T
+C shadowing_003@658b7225
+A check main.nomi
+E 1
+N 0
+H 4c52522e474b48b08098e5c64bdb0783d2134c0f7e85834f53ad7364589a7410
+S -- main.nomi 38 --
+S
+S once x = 1
+S once x = 2
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: 'x' is already defined in this scope as a once binding
+T  --> main.nomi:3:6
+T   |
+T 3 | once x = 2
+T   |      ^
+T   = help: pick a different name
+T   = note: 'x' is first defined here: main.nomi:2:6
+T
+C shadowing_004@e8b93b56
+A check main.nomi
+E 1
+N 0
+H 137896833f1c4379ba79be07a6c4ecaa979136554a26cd24887b1496c4fdd61a
+S -- main.nomi 80 --
+S
+S struct User
+S   name: String
+S end
+S
+S struct User
+S   email: String
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: 'User' is already defined in this scope as a type
+T  --> main.nomi:6:8
+T   |
+T 6 | struct User
+T   |        ^^^^
+T   = help: pick a different name
+T   = note: 'User' is first defined here: main.nomi:2:8
+T
+C shadowing_005@132626ab
+A check main.nomi
+E 1
+N 0
+H 54f68d6a133e21451e9e3614a1d827b06b1aad2e0c7de8b041b48d1209ac34b1
+S -- main.nomi 97 --
+S
+S fn need_string(s: String) -> String
+S   s
+S end
+S
+S fn use_it() -> String
+S   x = 5
+S   need_string(x)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected String, got Int
+T  --> main.nomi:8:15
+T   |
+T 8 |   need_string(x)
+T   |               ^
+T
+C shadowing_006@362583b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S
+S fn apply() -> Int
+S   f = fn x: Int ->
+S     x = x + 1
+S     x
+S   end
+S   f(5)
+S end
+S
+S
+T ok main.nomi
+T
+C shadowing_007@44c94220
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S
+S once x = 1
+S
+S fn demo() -> Int
+S   x = 2
+S   x
+S end
+S
+S
+T ok main.nomi
+T
+C shadowing_008@00261242
+A check main.nomi
+E 1
+N 0
+H 829b9510bf15cabc74ff4526a0564e5f8c12985c9e7a57f2532c53f51fb27081
+S -- main.nomi 86 --
+S
+S fn demo() -> Int
+S   x = 1
+S
+S   fn helper() -> Int
+S     x = 2
+S     x
+S   end
+S
+S   helper()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   x = 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C shadowing_009@a505ac5c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S
+S fn double(x: Int) -> Int
+S   x = x + x
+S   x
+S end
+S
+S
+T ok main.nomi
+T
+C shadowing_010@4b4d919c
+A check main.nomi
+E 1
+N 0
+H 829b9510bf15cabc74ff4526a0564e5f8c12985c9e7a57f2532c53f51fb27081
+S -- main.nomi 42 --
+S
+S fn demo() -> Int
+S   x = 1
+S   x = 2
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   x = 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C shadowing_011@2b88b77a
+A check main.nomi
+E 1
+N 0
+H 41648282f299efda93aebcd7102548ede9d3a59d1dcf3981817ad70e3584ee4c
+S -- main.nomi 108 --
+S
+S fn need_string(s: String) -> String
+S   s
+S end
+S
+S fn use_it() -> String
+S   x = 5
+S   x = "hi"
+S   need_string(x)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   x = 5
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

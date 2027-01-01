@@ -1,0 +1,350 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C default_type_args_endless_001@4f5f4abb
+A check main.nomi
+E 1
+N 0
+H c477e9b1e0eb837f147cef9c975d58fffb4e4bc3b85052e2cad2710022a95aba
+S -- boxes.nomi 70 --
+S import other.Other
+S
+S pub struct Box<T = Other>
+S     item: Option<T>
+S end
+S
+S -- main.nomi 79 --
+S import other.Other
+S
+S fn f(b: Other) -> Other
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S -- other.nomi 68 --
+S import boxes.Box
+S
+S pub struct Other<U = Box>
+S     item: Option<U>
+S end
+S
+S
+T --- stderr ---
+T error: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
+T  --> other.nomi:3:18
+T   |
+T 3 | pub struct Other<U = Box>
+T   |                  ^
+T
+C default_type_args_endless_002@749153b8
+A check main.nomi
+E 1
+N 0
+H 66be029e4fa526d8dd58bd718f6417caa42043e50f519ab241ba00f4dfb5d220
+S -- boxes.nomi 70 --
+S import other.Other
+S
+S pub struct Box<T = Other>
+S     item: Option<T>
+S end
+S
+S -- main.nomi 73 --
+S import boxes.Box
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S -- other.nomi 68 --
+S import boxes.Box
+S
+S pub struct Other<U = Box>
+S     item: Option<U>
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
+T  --> boxes.nomi:3:16
+T   |
+T 3 | pub struct Box<T = Other>
+T   |                ^
+T
+C default_type_args_endless_003@220406fc
+A check main.nomi
+E 1
+N 0
+H dc865c606689cad75569d309b7501ee2e1583e7ff3ee164629c4dd8cea7eeb44
+S -- main.nomi 135 --
+S struct Wrap<W>
+S     w: W
+S end
+S
+S struct Box<T = Wrap<Box>>
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Box` itself, which would never end; write the argument where `Box` is used
+T  --> main.nomi:5:12
+T   |
+T 5 | struct Box<T = Wrap<Box>>
+T   |            ^
+T
+C default_type_args_endless_004@2e83299a
+A check main.nomi
+E 1
+N 0
+H 016ce973d74ac790d2f4e6030ea5ed98d807e9e149d7f5c838ed85b3b4ea6130
+S -- main.nomi 106 --
+S struct Box<T = List<Box>>
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Box` itself, which would never end; write the argument where `Box` is used
+T  --> main.nomi:1:12
+T   |
+T 1 | struct Box<T = List<Box>>
+T   |            ^
+T
+C default_type_args_endless_005@3bb44c53
+A check main.nomi
+E 1
+N 0
+H ac4dfc0d1fe534d5afe52d491a8fb502ee0e4e9fe6125c2c4af7a76f2494ab3a
+S -- main.nomi 149 --
+S struct Box<T = Other>
+S     item: Option<T>
+S end
+S
+S struct Other<U = Box>
+S     item: Option<U>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
+T  --> main.nomi:5:14
+T   |
+T 5 | struct Other<U = Box>
+T   |              ^
+T
+C default_type_args_endless_006@4a04ef5d
+A check main.nomi
+E 1
+N 0
+H b486f1f0ae3713934aec6528f9df94591dc6a0408d95e5b1fbb98d02a85a4203
+S -- main.nomi 100 --
+S struct Box<T = Box>
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Box` itself, which would never end; write the argument where `Box` is used
+T  --> main.nomi:1:12
+T   |
+T 1 | struct Box<T = Box>
+T   |            ^
+T
+C default_type_args_endless_007@55aeac16
+A check main.nomi
+E 1
+N 0
+H 3d1b5cb0551fd517b9629092cf678933372fb6839dc3fdb66f4c1f04b09bd5e5
+S -- main.nomi 130 --
+S enum Box<T = Ids>
+S     One(T)
+S     Empty
+S end
+S
+S type Ids<U = Box> List<U> end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Ids`'s default for `U` names `Box`, whose default names `Ids` again, which would never end; write the argument where `Box` is used
+T  --> main.nomi:6:10
+T   |
+T 6 | type Ids<U = Box> List<U> end
+T   |          ^
+T
+C default_type_args_endless_008@7dc04ad8
+A check main.nomi
+E 1
+N 0
+H 2423ea5280d736ba32524b93b11e3206a6995059a659ec2a30db62420403a096
+S -- main.nomi 149 --
+S struct Other<U = Box>
+S     item: Option<U>
+S end
+S
+S struct Box<T = Other>
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
+T  --> main.nomi:5:12
+T   |
+T 5 | struct Box<T = Other>
+T   |            ^
+T
+C default_type_args_endless_009@bd51e056
+A check main.nomi
+E 1
+N 0
+H 62f80aba8143874e0b82b7a54dd32f91a9965a0af806ceec798b6195d6417113
+S -- main.nomi 123 --
+S struct Box<A = Int, T = Box<Int>>
+S     a: A
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Box`'s default for `T` names `Box` itself, which would never end; write the argument where `Box` is used
+T  --> main.nomi:1:21
+T   |
+T 1 | struct Box<A = Int, T = Box<Int>>
+T   |                     ^
+T
+C default_type_args_endless_010@0b513de4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 120 --
+S struct Box<A = Box<Int>, B = Int>
+S     a: Option<A>
+S     b: B
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T ok main.nomi
+T
+C default_type_args_endless_011@d854311f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 154 --
+S struct Box<T = Other<Int>>
+S     item: Option<T>
+S end
+S
+S struct Other<U = Box>
+S     item: Option<U>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T ok main.nomi
+T
+C default_type_args_endless_012@fc00f966
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S struct Box<T = List<Box<Int>>>
+S     item: Option<T>
+S end
+S
+S fn f(b: Box) -> Box
+S     b
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T ok main.nomi
+T

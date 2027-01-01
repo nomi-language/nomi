@@ -1,0 +1,141 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C unsupported_001@cae646a3
+A run main.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- main.nomi 137 --
+S import std::io
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn main()
+S   io.print(Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)))
+S end
+S
+S
+T 6
+T
+C unsupported_002@2681cb21
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 120 --
+S import std::io
+S
+S fn planted_decline(a: Int) -> Int
+S     a
+S end
+S
+S fn main()
+S     u = planted_decline(1)
+S     io.inspect(u)
+S end
+S
+S
+T 1
+T
+C unsupported_003@dba8289a
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 317 --
+S import std::io
+S
+S struct Planted
+S     n: Int
+S end
+S
+S struct Interp
+S     held: Option<Planted>
+S     n: Int
+S end
+S
+S fn evaluate(i: Interp) -> Int
+S     i.n + 1
+S end
+S
+S fn run(i: Interp) -> Int
+S     evaluate(i) * 2
+S end
+S
+S fn run_prompt(i: Interp) -> Int
+S     run(i) - 3
+S end
+S
+S fn main()
+S     io.print(run_prompt(Interp{held: None, n: 1}))
+S end
+S
+S
+T 1
+T
+C unsupported_004@c5234a64
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 258 --
+S import std::io
+S
+S fn planted_decline(n: Int) -> Int
+S     n
+S end
+S
+S fn evaluate(n: Int) -> Int
+S     planted_decline(n) + 1
+S end
+S
+S fn run(n: Int) -> Int
+S     evaluate(n) * 2
+S end
+S
+S fn run_prompt(n: Int) -> Int
+S     run(n) - 3
+S end
+S
+S fn main()
+S     io.print(run_prompt(4))
+S end
+S
+S
+T 7
+T
+C unsupported_005@f7e5c394
+A run main.nomi
+E 0
+N 0
+H 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3
+S -- main.nomi 214 --
+S import std::io
+S
+S fn planted_decline(n: Int) -> Int
+S   n
+S end
+S
+S fn evens(xs: List<Int>) -> Int
+S   planted_decline(Iter.count(xs))
+S end
+S
+S fn unused() -> Int
+S   planted_decline(0)
+S end
+S
+S fn main()
+S   io.print(evens([1, 2]))
+S end
+S
+S
+T 2
+T

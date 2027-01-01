@@ -1,0 +1,132 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irarmscope_001@02793f05
+A run main.nomi
+E 0
+N 0
+H 3f7ad583524f764d1e5bd5d644c2e815df84bcca1f5105049dd98a8dc6e68498
+S -- main.nomi 241 --
+S import std::io
+S fn choose(flag: Bool) -> Int
+S   if flag then
+S       n = 10
+S       io.print("then")
+S       n + 1
+S   else
+S       n = 20
+S       io.print("else")
+S       n + 2
+S   end
+S end
+S fn main()
+S     io.print(choose(True))
+S     io.print(choose(False))
+S end
+S
+S
+T then
+T 11
+T else
+T 22
+T
+C irarmscope_002@46f782bb
+A run main.nomi
+E 0
+N 0
+H 433b0f26132bd585e05dcc82fe3904221a402d55a29fc2af7a5faa4211cb79c6
+S -- main.nomi 333 --
+S import std::io
+S fn choose(n: Int) -> Int
+S   case n
+S     1 ->
+S         x = 10
+S         io.print("one")
+S         x + 1
+S     2 ->
+S         x = 20
+S         io.print("two")
+S         x + 2
+S     _ ->
+S         x = 30
+S         io.print("other")
+S         x + 3
+S   end
+S end
+S fn main()
+S     io.print(choose(1))
+S     io.print(choose(2))
+S     io.print(choose(3))
+S end
+S
+S
+T one
+T 11
+T two
+T 22
+T other
+T 33
+T
+C irarmscope_003@79bdd640
+A run main.nomi
+E 0
+N 0
+H 78b2f295ac05dfd8027e38cfee97a6932a1b4480e4528333a8d78ce9031e7f35
+S -- main.nomi 268 --
+S import std::io
+S fn choose(flag: Bool) -> (Int) -> Int
+S   if flag then
+S       base = 10
+S       fn n: Int -> base + n
+S   else
+S       base = 20
+S       fn n: Int -> base + n
+S   end
+S end
+S fn main()
+S     a = choose(True)
+S     b = choose(False)
+S     io.print(a(1))
+S     io.print(b(2))
+S end
+S
+S
+T 11
+T 22
+T
+C irarmscope_004@ccc71154
+A run main.nomi
+E 0
+N 0
+H 8417b7b47967dae9bcd6500af9cd065ca28356dcd2e7c57739357a2f4241f42d
+S -- main.nomi 336 --
+S import std::io
+S fn choose(a: Bool, b: Bool) -> Int
+S   if a then
+S       n = 3
+S       if b then n + 1 else n + 2
+S   else if b then
+S       n = 10
+S       n + 1
+S   else
+S       n = 20
+S       n + 2
+S   end
+S end
+S fn main()
+S   io.print(choose(True, True))
+S     io.print(choose(True, False))
+S   io.print(choose(False, True))
+S     io.print(choose(False, False))
+S end
+S
+T 4
+T 5
+T 11
+T 22
+T

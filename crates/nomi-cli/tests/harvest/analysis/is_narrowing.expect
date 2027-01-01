@@ -1,0 +1,4289 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 35
+declared-cases 0
+failing 0
+C is_narrowing_001@0989e368
+A check main.nomi
+E 1
+N 0
+H d9337cfca781c99ca095abbe4b0b2f27de11188f2213d71a602bda395811168c
+S -- main.nomi 816 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     case n
+S         _ when xs is [_, ..] -> ne_list(xs)
+S         _                    -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_002@19778b66
+A check main.nomi
+E 1
+N 0
+H 7d9825736f1e11549c0c2c7a93781e2fb4f75cb87d30b464beeb1257fa9ddece
+S -- main.nomi 759 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if t is "" then 0 else ne_string(t)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_003@2d7648e2
+A check main.nomi
+E 1
+N 0
+H d9337cfca781c99ca095abbe4b0b2f27de11188f2213d71a602bda395811168c
+S -- main.nomi 777 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [] or n is 0 then 0 else ne_list(xs) + nz(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_004@3a4b4aed
+A check main.nomi
+E 1
+N 0
+H 1d97901510bae44ef7305d27e84395b47472ae3dcedfbd7c675dbb482dea7b6d
+S -- main.nomi 752 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if n is 3 then pos(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_005@78f8706a
+A check main.nomi
+E 1
+N 0
+H 7d9825736f1e11549c0c2c7a93781e2fb4f75cb87d30b464beeb1257fa9ddece
+S -- main.nomi 768 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if t is "/u/" + _id then ne_string(t) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_006@8359c42a
+A check main.nomi
+E 1
+N 0
+H d69ad1c58fbfc004b25c843c158ae56afffde39515f2994e0b2a432472b32162
+S -- main.nomi 765 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [] then return 0
+S     ne_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_007@865afc3f
+A check main.nomi
+E 1
+N 0
+H d9337cfca781c99ca095abbe4b0b2f27de11188f2213d71a602bda395811168c
+S -- main.nomi 782 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if not xs is [] and n > 0 then ne_list(xs) + pos(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_008@8811f840
+A check main.nomi
+E 1
+N 0
+H d69ad1c58fbfc004b25c843c158ae56afffde39515f2994e0b2a432472b32162
+S -- main.nomi 764 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [_, ..] then ne_list(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_009@8ae711ac
+A check main.nomi
+E 1
+N 0
+H 1d97901510bae44ef7305d27e84395b47472ae3dcedfbd7c675dbb482dea7b6d
+S -- main.nomi 762 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if n is 3 and pos(n) > 0 then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_010@a1e5ee76
+A check main.nomi
+E 1
+N 0
+H 7d9825736f1e11549c0c2c7a93781e2fb4f75cb87d30b464beeb1257fa9ddece
+S -- main.nomi 762 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if t is "abc" then ne_string(t) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_011@a92004f3
+A check main.nomi
+E 1
+N 0
+H 1d97901510bae44ef7305d27e84395b47472ae3dcedfbd7c675dbb482dea7b6d
+S -- main.nomi 751 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if n is 0 then 0 else nz(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_012@b57cc347
+A check main.nomi
+E 1
+N 0
+H d69ad1c58fbfc004b25c843c158ae56afffde39515f2994e0b2a432472b32162
+S -- main.nomi 790 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     case
+S         xs is [] -> 0
+S         _        -> ne_list(xs)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_013@b602aa40
+A check main.nomi
+E 1
+N 0
+H d69ad1c58fbfc004b25c843c158ae56afffde39515f2994e0b2a432472b32162
+S -- main.nomi 763 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if not xs is [] then ne_list(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_014@c9cf6372
+A check main.nomi
+E 1
+N 0
+H f2c369db78f3f29bcf278ad9970da19bfe15f72cf3cdbcf1e70b8215327e7b76
+S -- main.nomi 764 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if m is {"a" => _} then ne_map(m) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_015@d18b0c82
+A check main.nomi
+E 1
+N 0
+H 1d97901510bae44ef7305d27e84395b47472ae3dcedfbd7c675dbb482dea7b6d
+S -- main.nomi 758 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if n is (0 or 7) then 0 else nz(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_016@df139c39
+A check main.nomi
+E 1
+N 0
+H 1d97901510bae44ef7305d27e84395b47472ae3dcedfbd7c675dbb482dea7b6d
+S -- main.nomi 760 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if n is 0 or nz(n) > 1 then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:53:36
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                    ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_017@fd7cf442
+A check main.nomi
+E 1
+N 0
+H d69ad1c58fbfc004b25c843c158ae56afffde39515f2994e0b2a432472b32162
+S -- main.nomi 759 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [] then 0 else ne_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_018@150c9df4
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1200 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) and n >= 1 and n <= 65535 then open(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_019@5595f8a2
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1204 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if not n is Even(_) or not n is Port(_) then return 0
+S     open(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_020@58a35117
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1174 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_021@5b2fe79b
+A check main.nomi
+E 1
+N 0
+H 818bb548cd230c2dbc640d0a8716a994583a1abe1c2d9b48cdb3625bfe6cfd1d
+S -- main.nomi 1180 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if even is Port(_) then open(even) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:83:6
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_022@6f9287c2
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1184 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) and half(n) > 2 then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_023@9487643e
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1184 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if not n is Even(_) then return 0
+S     half(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_024@98aacb19
+A check main.nomi
+E 1
+N 0
+H 3d2833b632093a9eb65b1d5c6c07f9500ba94541eceaea6cda155fb7525f2e66
+S -- main.nomi 1185 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if xs is NonEmptyList(_) then first(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:83:6
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_025@996d3ac7
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1191 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) and n is Port(_) then open(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_026@addf3346
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1209 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     case
+S         n is Even(_) -> half(n)
+S         _            -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_027@c28eccd4
+A check main.nomi
+E 1
+N 0
+H 6e40fa9d8d59593502d86d0e133625ee01ce17f0d6f8f89c858aa14231f05f5e
+S -- main.nomi 1182 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is NonNegativeInt(_) then 0 else nz(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C is_narrowing_028@218876ec
+A check main.nomi
+E 1
+N 0
+H 7df1b8717b19373c55d82edf464364b3f638eb81165d3d52fc920d1c0cff15d5
+S -- main.nomi 783 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     k = if xs is [] then 0 else ne_list(xs)
+S     k + ne_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:55:17
+T    |
+T 55 |     k + ne_list(xs)
+T    |                 ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+C is_narrowing_029@21b44901
+A check main.nomi
+E 1
+N 0
+H 3436b4c015f778d43485691795b7a9a1c2a2852f4f2df761f962f1af08398ea2
+S -- main.nomi 1180 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if m is Some(Even(_)) then half(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:84:37
+T    |
+T 84 |     if m is Some(Even(_)) then half(n) else 0
+T    |                                     ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C is_narrowing_030@61889aaf
+A check main.nomi
+E 1
+N 0
+H 6aa24bd2563a5297a540bc0244d2f907d98d6c219adc98819e8343d30338b188
+S -- main.nomi 764 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [_, ..] then 0 else ne_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:54:42
+T    |
+T 54 |     if xs is [_, ..] then 0 else ne_list(xs)
+T    |                                          ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+C is_narrowing_031@7692602d
+A check main.nomi
+E 1
+N 0
+H b07731b961dcb49aa97f0cc9a6fd4d2e70d84882ce9e16ea20c2c647e95ce7a9
+S -- main.nomi 769 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [] and n > 0 then 0 else ne_list(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:54:47
+T    |
+T 54 |     if xs is [] and n > 0 then 0 else ne_list(xs)
+T    |                                               ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+C is_narrowing_032@dd1e26b1
+A check main.nomi
+E 1
+N 0
+H 3f40e185152ca85f59310812427870c01911fc66225fd550b3dcfd378b3ddb71
+S -- main.nomi 1174 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) then 0 else half(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even, got Int
+T   --> main.nomi:84:38
+T    |
+T 84 |     if n is Even(_) then 0 else half(n)
+T    |                                      ^
+T    = help: Even is a subtype of Int; check the value with `Even.option_from(...)`, which is `Some` when it satisfies `even?` and `None` when not
+T
+C is_narrowing_033@e213e41f
+A check main.nomi
+E 1
+N 0
+H 34dee6c05ab9af06c4d1882d0cb10ebe9072aecb2e334d38f624ef7c1eb7f00f
+S -- main.nomi 1174 --
+S fn even?(n: Int) -> Bool
+S     Int.remainder(n, 2) == 0
+S end
+S
+S subtype Even Int
+S     when even?
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Lower String
+S     when fn s -> String.lowercase(s) == s
+S end
+S
+S type Email String
+S     when fn s -> String.contains?(s, "@")
+S end
+S
+S enum Shape
+S     Circle Float
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> s is .Circle(_)
+S end
+S
+S fn half(n: Even) -> Int
+S     n / 2
+S end
+S
+S fn open(port: Even and Port) -> Int
+S     port
+S end
+S
+S fn port(p: Port) -> Int
+S     p
+S end
+S
+S fn digit(d: Digit) -> Int
+S     d
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn lower(s: Lower) -> Int
+S     String.length(s)
+S end
+S
+S fn round(r: Round) -> Int
+S     _ = r
+S     1
+S end
+S
+S fn pos(n: PositiveInt) -> Int
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> Int
+S     n
+S end
+S
+S fn nn(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+S     if n is Even(_) then open(n) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:83:14
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:83:26
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:83:42
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                          ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:83:57
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:83:68
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'shape' is never read
+T   --> main.nomi:83:84
+T    |
+T 83 | fn f(n: Int, even: Even, p: PositiveInt, xs: List<Int>, t: String, m: Option<Int>, shape: Shape) -> Int
+T    |                                                                                    ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Even and Port, got Even
+T   --> main.nomi:84:31
+T    |
+T 84 |     if n is Even(_) then open(n) else 0
+T    |                               ^
+T    = help: a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them
+T
+C is_narrowing_034@e292e2b4
+A check main.nomi
+E 1
+N 0
+H be235e8418e9cdf3af2d335781ec92148c7de2098a42b65db0c0414e41a2b444
+S -- main.nomi 778 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if Iter.to_list(xs) is [_, ..] then ne_list(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:53:6
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:54:49
+T    |
+T 54 |     if Iter.to_list(xs) is [_, ..] then ne_list(xs) else 0
+T    |                                                 ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+C is_narrowing_035@fb67182f
+A check main.nomi
+E 1
+N 0
+H 340fdd096a4cf6d6f37b1c299ee39bea1fa80498afb57258214cab1656777f07
+S -- main.nomi 773 --
+S fn nn(NonNegativeInt) -> Int
+S     1
+S end
+S
+S fn pos(PositiveInt) -> Int
+S     1
+S end
+S
+S fn nz(NonZeroInt) -> Int
+S     1
+S end
+S
+S fn pos_float(PositiveFloat) -> Int
+S     1
+S end
+S
+S fn nn_float(NonNegativeFloat) -> Int
+S     1
+S end
+S
+S fn nz_float(NonZeroFloat) -> Int
+S     1
+S end
+S
+S fn pos_decimal(PositiveDecimal) -> Int
+S     1
+S end
+S
+S fn nz_decimal(NonZeroDecimal) -> Int
+S     1
+S end
+S
+S fn ne_list(NonEmptyList<Int>) -> Int
+S     1
+S end
+S
+S fn ne_vector(NonEmptyVector<Int>) -> Int
+S     1
+S end
+S
+S fn ne_map(NonEmptyMap<String, Int>) -> Int
+S     1
+S end
+S
+S fn ne_set(NonEmptySet<Int>) -> Int
+S     1
+S end
+S
+S fn ne_string(NonEmptyString) -> Int
+S     1
+S end
+S
+S fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+S     if xs is [_, ..] or n > 0 then ne_list(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:53:14
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:53:24
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:53:51
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:53:67
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                   ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:53:88
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:53:101
+T    |
+T 53 | fn f(n: Int, x: Float, d: Decimal, xs: List<Int>, v: Vector<Int>, m: Map<String, Int>, s: Set<Int>, t: String) -> Int
+T    |                                                                                                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:54:44
+T    |
+T 54 |     if xs is [_, ..] or n > 0 then ne_list(xs) else 0
+T    |                                            ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T

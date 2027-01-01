@@ -1,0 +1,169 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C param_destructure_001@0983431f
+A check main.nomi
+E 1
+N 0
+H b8a80722dc309734e79a8ad6890a7f6e848bcdb842d0beb518142d1cc60b6c7f
+S -- main.nomi 42 --
+S fn f({x:, y:}: Point) -> Int
+S     x + y
+S end
+S
+T --- stderr ---
+T error: unknown type "Point"
+T  --> main.nomi:1:16
+T   |
+T 1 | fn f({x:, y:}: Point) -> Int
+T   |                ^^^^^
+T
+C param_destructure_002@a87a5a57
+A check main.nomi
+E 1
+N 0
+H 65014b55ba316cd944466e6385cd377d72a16ee1d4339c4ad2bd864b13ec39bd
+S -- main.nomi 29 --
+S fn f(Dur(x)) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: unknown type "Dur"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Dur(x)) -> Int
+T   |      ^^^
+T
+C param_destructure_003@368a1667
+A check main.nomi
+E 1
+N 0
+H 1feaa170d389c815c82c5c02a9d69c99cdaede3a6fe8f1d70762593bc43e321d
+S -- main.nomi 34 --
+S fn f(Dur(x): Dur) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: unknown type "Dur"
+T  --> main.nomi:1:14
+T   |
+T 1 | fn f(Dur(x): Dur) -> Int
+T   |              ^^^
+T
+C param_destructure_004@b39bc071
+A check main.nomi
+E 1
+N 0
+H ee3adc810cbe2f870f67ad0bb7f75689dc71e1b9f4355553f5c01188d0651019
+S -- main.nomi 31 --
+S fn f(.V(x): E) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: unknown type "E"
+T  --> main.nomi:1:13
+T   |
+T 1 | fn f(.V(x): E) -> Int
+T   |             ^
+T
+C param_destructure_005@e85060d5
+A check main.nomi
+E 1
+N 0
+H 972248cb9ad288976e6c5d160fc2a97dc46d6dfaa858ec16b0ae9704753cfdf0
+S -- main.nomi 53 --
+S fn f(Dur(ns), factor: Int) -> Int
+S     ns + factor
+S end
+S
+T --- stderr ---
+T error: unknown type "Dur"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Dur(ns), factor: Int) -> Int
+T   |      ^^^
+T
+C param_destructure_006@629c3308
+A check main.nomi
+E 1
+N 0
+H 5d2388fdb359de506f94c8c35a324ed2a424f0b2842d1cfb69e28eb8e11653f2
+S -- main.nomi 17 --
+S fn f(x)
+S     x
+S end
+S
+T --- stderr ---
+T error: parameter 'x' needs a type annotation
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(x)
+T   |      ^
+T   = help: write `x: Type`; only a lambda's parameter types may be left out
+T
+C param_destructure_007@27f0c8f4
+A check main.nomi
+E 1
+N 0
+H e284a0992b4a67618f8dbb1e35f8627b6c34d44b32f13b0bbc4a383bbf80a039
+S -- main.nomi 29 --
+S fn f(e.V(x)) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: unknown type "e"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(e.V(x)) -> Int
+T   |      ^
+T
+C param_destructure_008@969002fd
+A check main.nomi
+E 1
+N 0
+H 9bc8bd78fa34c34bda926d12d2ffb6151499fe9625a24a4a0bb0be4ee82f0828
+S -- main.nomi 40 --
+S fn f(Point{x:, y:}) -> Int
+S     x + y
+S end
+S
+T --- stderr ---
+T error: unknown type "Point"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Point{x:, y:}) -> Int
+T   |      ^^^^^
+T
+C param_destructure_009@d30bb096
+A check main.nomi
+E 1
+N 0
+H a1e758aa49e256eafd29d755d7126cad80556640613b56a23d8cf99670657268
+S -- main.nomi 17 --
+S fn f(_)
+S     0
+S end
+S
+T --- stderr ---
+T error: parameter '_' needs a type annotation
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(_)
+T   |      ^
+T   = help: write `_: Type`; only a lambda's parameter types may be left out
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     0
+T   |     ^
+T

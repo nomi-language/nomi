@@ -1,0 +1,448 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C ifacedefaultdispatch_001@76927841
+A run main.nomi
+E 0
+N 0
+H 00056af5b9511bcb30bdc908784acc96a012438fd1428d066e75803a6a629458
+S -- main.nomi 610 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S interface Holder<T>
+S     open fn hold(_h: self, x: T, extra: Int = note("holder extra", 1)) -> Int
+S         List.length([x]) + extra
+S     end
+S end
+S
+S struct Cup
+S     n: Int
+S end
+S
+S impl Holder<String> for Cup
+S     fn hold(c: Cup, x: String, extra: Int = note("cup extra", c.n)) -> Int
+S         String.length(x) + extra
+S     end
+S end
+S
+S struct Mug
+S     n: Int
+S end
+S
+S impl Holder<String> for Mug end
+S
+S fn main()
+S     hs: List<Holder<String>> = [Cup{n: 7}, Mug{n: 1}]
+S     io.print(hs |> Iter.map(fn x -> Holder.hold(x, "ab")) |> Iter.to_list())
+S end
+S
+S
+T cup extra
+T holder extra
+T [9, 2]
+T
+C ifacedefaultdispatch_002@28553686
+A run main.nomi
+E 0
+N 0
+H 08d2f093abd47228694b8a6baa65f1fea03d688f74c897a3a0d442410c856e32
+S -- impls.nomi 1162 --
+S import std::io
+S import shape.Shape
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S
+S     fn area(c: Circle, scale: Int = mark("circle scale", c.r * 10), tail: Int = mark("circle tail", scale * 2)) -> Int
+S         c.r * scale + tail
+S     end
+S end
+S
+S pub struct Dot
+S     n: Int
+S end
+S
+S impl Shape for Dot
+S     fn side(d: Dot) -> Int
+S         d.n
+S     end
+S end
+S
+S pub struct Tri
+S     n: Int
+S end
+S
+S impl Shape for Tri
+S     fn side(t: Tri) -> Int
+S         t.n
+S     end
+S
+S     fn area(t: Tri, scale: Int, tail: Int) -> Int
+S         t.n * scale + tail + 1000
+S     end
+S end
+S
+S pub struct Box<T>
+S     v: T
+S     n: Int
+S end
+S
+S impl<T> Shape for Box<T>
+S     fn side(b: Box<T>) -> Int
+S         b.n
+S     end
+S
+S     fn area(b: Box<T>, scale: Int = mark("box scale", b.n + 1), tail: Int = mark("box tail", scale * 3)) -> Int
+S         b.n * scale + tail
+S     end
+S end
+S
+S impl Shape for List<Int>
+S     fn side(xs: List<Int>) -> Int
+S         List.length(xs)
+S     end
+S
+S     fn area(xs: List<Int>, scale: Int = mark("list scale", 7), tail: Int) -> Int
+S         List.length(xs) * scale + tail
+S     end
+S end
+S
+S -- main.nomi 992 --
+S import std::io
+S import shape.Shape
+S import impls.Circle
+S import impls.Dot
+S import impls.Tri
+S import impls.Box
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s)
+S end
+S
+S fn main()
+S     c = Circle{r: 2}
+S     io.print("direct ${Circle.area(c)}")
+S     io.print("qualified ${Shape.area(c)}")
+S     io.print("type parameter ${via(c)}")
+S     f = fn x: Circle -> Shape.area(x)
+S     io.print("lambda ${f(c)}")
+S     io.print("parameter ${erased(c)}")
+S     s: Shape = c
+S     io.print("binding ${Shape.area(s)}")
+S     io.print("piped ${s |> Shape.area()}")
+S     io.print("positional ${Shape.area(s, written(3))}")
+S     io.print("named ${Shape.area(s, tail: written(100))}")
+S     g = fn x: Shape -> Shape.area(x)
+S     io.print("lambda on a Shape ${g(s)}")
+S     shapes: List<Shape> = [c, Dot{n: 3}, Tri{n: 4}, Box{v: "x", n: 5}, [1, 2, 3]]
+S     io.print("each ${shapes |> Iter.map(Shape.area) |> Iter.to_list()}")
+S end
+S
+S -- shape.nomi 324 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S
+T circle scale
+T circle tail
+T direct 80
+T circle scale
+T circle tail
+T qualified 80
+T circle scale
+T circle tail
+T type parameter 80
+T circle scale
+T circle tail
+T lambda 80
+T circle scale
+T circle tail
+T parameter 80
+T circle scale
+T circle tail
+T binding 80
+T circle scale
+T circle tail
+T piped 80
+T written
+T circle tail
+T positional 12
+T written
+T circle scale
+T named 140
+T circle scale
+T circle tail
+T lambda on a Shape 80
+T circle scale
+T circle tail
+T shape scale
+T shape tail
+T shape scale
+T shape tail
+T box scale
+T box tail
+T list scale
+T shape tail
+T each [80, 7, 1009, 48, 31]
+T
+C ifacedefaultdispatch_003@3cda75e8
+A run main.nomi
+E 0
+N 0
+H 08d2f093abd47228694b8a6baa65f1fea03d688f74c897a3a0d442410c856e32
+S -- main.nomi 2339 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S
+S     fn area(c: Circle, scale: Int = mark("circle scale", c.r * 10), tail: Int = mark("circle tail", scale * 2)) -> Int
+S         c.r * scale + tail
+S     end
+S end
+S
+S pub struct Dot
+S     n: Int
+S end
+S
+S impl Shape for Dot
+S     fn side(d: Dot) -> Int
+S         d.n
+S     end
+S end
+S
+S pub struct Tri
+S     n: Int
+S end
+S
+S impl Shape for Tri
+S     fn side(t: Tri) -> Int
+S         t.n
+S     end
+S
+S     fn area(t: Tri, scale: Int, tail: Int) -> Int
+S         t.n * scale + tail + 1000
+S     end
+S end
+S
+S pub struct Box<T>
+S     v: T
+S     n: Int
+S end
+S
+S impl<T> Shape for Box<T>
+S     fn side(b: Box<T>) -> Int
+S         b.n
+S     end
+S
+S     fn area(b: Box<T>, scale: Int = mark("box scale", b.n + 1), tail: Int = mark("box tail", scale * 3)) -> Int
+S         b.n * scale + tail
+S     end
+S end
+S
+S impl Shape for List<Int>
+S     fn side(xs: List<Int>) -> Int
+S         List.length(xs)
+S     end
+S
+S     fn area(xs: List<Int>, scale: Int = mark("list scale", 7), tail: Int) -> Int
+S         List.length(xs) * scale + tail
+S     end
+S end
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s)
+S end
+S
+S fn main()
+S     c = Circle{r: 2}
+S     io.print("direct ${Circle.area(c)}")
+S     io.print("qualified ${Shape.area(c)}")
+S     io.print("type parameter ${via(c)}")
+S     f = fn x: Circle -> Shape.area(x)
+S     io.print("lambda ${f(c)}")
+S     io.print("parameter ${erased(c)}")
+S     s: Shape = c
+S     io.print("binding ${Shape.area(s)}")
+S     io.print("piped ${s |> Shape.area()}")
+S     io.print("positional ${Shape.area(s, written(3))}")
+S     io.print("named ${Shape.area(s, tail: written(100))}")
+S     g = fn x: Shape -> Shape.area(x)
+S     io.print("lambda on a Shape ${g(s)}")
+S     shapes: List<Shape> = [c, Dot{n: 3}, Tri{n: 4}, Box{v: "x", n: 5}, [1, 2, 3]]
+S     io.print("each ${shapes |> Iter.map(Shape.area) |> Iter.to_list()}")
+S end
+S
+S
+T circle scale
+T circle tail
+T direct 80
+T circle scale
+T circle tail
+T qualified 80
+T circle scale
+T circle tail
+T type parameter 80
+T circle scale
+T circle tail
+T lambda 80
+T circle scale
+T circle tail
+T parameter 80
+T circle scale
+T circle tail
+T binding 80
+T circle scale
+T circle tail
+T piped 80
+T written
+T circle tail
+T positional 12
+T written
+T circle scale
+T named 140
+T circle scale
+T circle tail
+T lambda on a Shape 80
+T circle scale
+T circle tail
+T shape scale
+T shape tail
+T shape scale
+T shape tail
+T box scale
+T box tail
+T list scale
+T shape tail
+T each [80, 7, 1009, 48, 31]
+T
+C ifacedefaultdispatch_004@03d47b62
+A run main.nomi
+E 0
+N 0
+H 2846a4c691f914eba27b7bb764ce1742c3ff1a6c31bf18d29ca74081a94eb1d2
+S -- main.nomi 708 --
+S import std::io
+S
+S fn note(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S interface Tagger
+S     fn side(value: self) -> Int
+S
+S     open fn tag(label: String = note("tagger label", "x"), target: self) -> String
+S         "${label}${Tagger.side(target)}"
+S     end
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Tagger for P
+S     fn side(p: P) -> Int
+S         p.n
+S     end
+S end
+S
+S struct Q
+S     n: Int
+S end
+S
+S impl Tagger for Q
+S     fn side(q: Q) -> Int
+S         q.n
+S     end
+S
+S     fn tag(label: String = note("q label", "q"), target: Q) -> String
+S         "${label}/${target.n}"
+S     end
+S end
+S
+S fn main()
+S     ts: List<Tagger> = [P{n: 1}, Q{n: 3}]
+S     io.print(ts |> Iter.map(fn x -> Tagger.tag(target: x)) |> Iter.to_list())
+S end
+S
+S
+T tagger label
+T q label
+T [x1, q/3]
+T

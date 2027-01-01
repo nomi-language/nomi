@@ -3,7 +3,7 @@
 Each directory here is one editor's support for Nomi: `zed/`, `helix/`,
 `nvim/`, `vscode/` and `bat/`. Each has its own README for users, except Zed,
 whose setup is below. A user sets up Helix, Neovim, VS Code or Zed with
-`nomi editor install <editor>` (`rust/nomi-cli/src/editor.rs`), which writes
+`nomi editor install <editor>` (`crates/nomi-cli/src/editor.rs`), which writes
 these directories' files from the ones `nomi` carries; from a checkout, `make
 install-helix`, `install-nvim`, `install-vscode` and `install-zed` run it
 from the checkout, building the VS Code and Zed extensions first. This file

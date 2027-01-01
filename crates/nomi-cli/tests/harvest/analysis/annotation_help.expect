@@ -1,0 +1,1449 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 22
+declared-cases 0
+failing 0
+C annotation_help_001@24c9d15f
+A check main.nomi
+E 1
+N 0
+H a1c9d41f450b6111d1764e578bf80c37a6fe56c2691f3800f54b4c07a4523e9e
+S -- main.nomi 598 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(c: Bool) -> Unit
+S   xs = if c then [("a", page)] else routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   xs = if c then [("a", page)] else routes()
+T    |   ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: if/else branch type mismatch: then is List<(String, (Int) -> Page)>, else is List<(String, (Int) -> Reply)>
+T   --> main.nomi:44:37
+T    |
+T 44 |   xs = if c then [("a", page)] else routes()
+T    |                                     ^^^^^^^^
+T    = help: annotate the binding: `xs: List<(String, Handler)> = ...`
+T
+C annotation_help_002@4cc3bcf2
+A check main.nomi
+E 1
+N 0
+H ae181af99dcfd7024f1b032558d965129bda0f55295d0f869d987eb6a7556a9f
+S -- main.nomi 650 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S typealias Responder (Int) -> Reply
+S
+S fn run(_c: Bool, _r: Responder) -> Unit
+S   mine = [("b", page)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:47:3
+T    |
+T 47 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>
+T   --> main.nomi:47:12
+T    |
+T 47 |   r = mine + routes()
+T    |            ^
+T    = help: annotate the binding: `mine: List<(String, Responder)> = ...`
+T
+C annotation_help_003@6b17c44b
+A check main.nomi
+E 1
+N 0
+H d276be9eacd41e559613ac63faec07a56839fed2fb6f1bb2a07e00d0e20d22f8
+S -- main.nomi 626 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(c: Bool) -> Unit
+S   xs = case c
+S     True -> [("a", page)]
+S     False -> [("b", note)]
+S   end
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   xs = case c
+T    |   ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: case branch type mismatch: expected List<(String, (Int) -> Page)>, got List<(String, (Int) -> Note)>
+T   --> main.nomi:46:14
+T    |
+T 46 |     False -> [("b", note)]
+T    |              ^^^^^^^^^^^^^
+T    = help: annotate the binding: `xs: List<(String, Handler)> = ...`
+T
+C annotation_help_004@72a0685b
+A check main.nomi
+E 1
+N 0
+H 4328137788be3ecbc2ff577aca54f791954ec3cc55b133d8bcf326c8dba61350
+S -- main.nomi 589 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   all = [("a", page), ("b", note)]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'all' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   all = [("a", page), ("b", note)]
+T    |   ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list element type mismatch: expected (String, (Int) -> Page), got (String, (Int) -> Note)
+T   --> main.nomi:44:23
+T    |
+T 44 |   all = [("a", page), ("b", note)]
+T    |                       ^^^^^^^^^^^
+T    = help: annotate the binding: `all: List<(String, Handler)> = ...`
+T
+C annotation_help_005@742b64e1
+A check main.nomi
+E 1
+N 0
+H 7416bd44e1bc72465f2a5e35036bee12c8365d568ffd1b8c6a76b9ae47902e25
+S -- main.nomi 621 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, (Int) -> Reply)>
+S     [("a", page)]
+S end
+S
+S fn replies() -> List<(Int) -> Reply>
+S     [page]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [page]
+S   r = mine + replies()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:49:3
+T    |
+T 49 |   r = mine + replies()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(Int) -> Page> and List<(Int) -> Reply>
+T   --> main.nomi:49:12
+T    |
+T 49 |   r = mine + replies()
+T    |            ^
+T    = help: annotate the binding: `mine: List<(Int) -> Reply> = ...`
+T
+C annotation_help_006@81e4e820
+A check main.nomi
+E 1
+N 0
+H e5ddd339f11206ad33b1417c24ac808f6bdfa76d7a02a5739f51407ff1994de2
+S -- main.nomi 629 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [("b", page)]
+S   r: List<(String, Handler)> = [..mine, ..routes()]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_007@c34ee59d
+A check main.nomi
+E 1
+N 0
+H 56f5a8bca0c0098294a2be780d08f025e862b7672f26048ee21aa811772373d3
+S -- main.nomi 599 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [("b", page)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>
+T   --> main.nomi:45:12
+T    |
+T 45 |   r = mine + routes()
+T    |            ^
+T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
+T
+C annotation_help_008@e940ab4a
+A check main.nomi
+E 1
+N 0
+H 984c9aed0038bd998ef37a4324b93f164e5076ee700eadec8f850fea9224d3c8
+S -- main.nomi 604 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [("b", page)]
+S   r = [..mine, ..routes()]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r = [..mine, ..routes()]
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list spread element type mismatch: expected (String, (Int) -> Page), got (String, (Int) -> Reply)
+T   --> main.nomi:45:16
+T    |
+T 45 |   r = [..mine, ..routes()]
+T    |                ^^^^^^^^^^
+T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
+T
+C annotation_help_009@f961b1da
+A check main.nomi
+E 1
+N 0
+H ec7f54af9baa79422805562ab16ff125c59947b97d293661e565e6347fa09259
+S -- main.nomi 264 --
+S import std::http
+S import std::html.{Html}
+S
+S fn home(_r: http.Request) -> Html
+S     todo
+S end
+S
+S fn routes() -> List<(http.Route<Unit>, http.Handler)>
+S     todo
+S end
+S
+S fn run(route: http.Route<Unit>) -> Unit
+S   mine = [(route, home)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:14:3
+T    |
+T 14 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(Route, (Request) -> Html)> and List<(Route, (Request) -> ToResponse)>
+T   --> main.nomi:14:12
+T    |
+T 14 |   r = mine + routes()
+T    |            ^
+T    = help: annotate the binding: `mine: List<(http.Route<Unit>, http.Handler)> = ...`
+T
+C annotation_help_010@94c11bc0
+A check main.nomi
+E 1
+N 0
+H 3f0c900d462d95474d099c6eecd10a0d20a332d1274b7ef7d3981949dea75de7
+S -- main.nomi 588 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   a = [1]
+S   b = ["x"]
+S   r = a + b
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:46:3
+T    |
+T 46 |   r = a + b
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<Int> and List<String>
+T   --> main.nomi:46:9
+T    |
+T 46 |   r = a + b
+T    |         ^
+T
+C annotation_help_011@a63ba710
+A check main.nomi
+E 1
+N 0
+H af7ed676527afa59092d2d9a936e0be121e154d6b0e3158ef8d91f39d4d8beb0
+S -- main.nomi 584 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(c: Bool) -> Unit
+S   h = if c then page else note
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'h' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   h = if c then page else note
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: if/else branch type mismatch: then is (Int) -> Page, else is (Int) -> Note
+T   --> main.nomi:44:27
+T    |
+T 44 |   h = if c then page else note
+T    |                           ^^^^
+T    = help: annotate the binding: `h: Handler = ...`
+T
+C annotation_help_012@c4f493f6
+A check main.nomi
+E 1
+N 0
+H 61af1d5434a4ac665cd8cbbe1ecc76abe3aadfadcd4d582a7536047103f1c3bc
+S -- main.nomi 600 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [("b", other)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(String, (String) -> Page)> and List<(String, (Int) -> Reply)>
+T   --> main.nomi:45:12
+T    |
+T 45 |   r = mine + routes()
+T    |            ^
+T
+C annotation_help_013@e935ea3c
+A check main.nomi
+E 1
+N 0
+H 2b033504b4d35ecdcbc895355cab98aada5c227356ecc9bcf380b9d0a463c08e
+S -- main.nomi 635 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S typealias Responder (Int) -> Reply
+S
+S fn run(_c: Bool) -> Unit
+S   mine = [("b", page)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:47:3
+T    |
+T 47 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>
+T   --> main.nomi:47:12
+T    |
+T 47 |   r = mine + routes()
+T    |            ^
+T
+C annotation_help_014@1d6d8432
+A check main.nomi
+E 1
+N 0
+H e5ddd339f11206ad33b1417c24ac808f6bdfa76d7a02a5739f51407ff1994de2
+S -- main.nomi 654 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine: List<(String, Handler)> = [("b", page)]
+S   r: List<(String, Handler)> = [..mine, ..routes()]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_015@2014128a
+A check main.nomi
+E 1
+N 0
+H e9608afe253e2b1108fc012f03f839486048daedf638004b0af9dec3224db881
+S -- main.nomi 629 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine: List<(String, Handler)> = [("b", page)]
+S   r = [..mine, ..routes()]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r = [..mine, ..routes()]
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_016@411b3ce2
+A check main.nomi
+E 1
+N 0
+H 9c6964bf1f19bbb72ef69a5798dab4c19b318c0e1e3c7dce7ed7fa341eecfdbb
+S -- main.nomi 624 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine: List<(String, Handler)> = [("b", page)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:45:3
+T    |
+T 45 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_017@8a923933
+A check main.nomi
+E 1
+N 0
+H 3d875b4ba4e1e65ca65c00bb74ba46c0c01fae9c12797fa77da6167a37744282
+S -- main.nomi 643 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, (Int) -> Reply)>
+S     [("a", page)]
+S end
+S
+S fn replies() -> List<(Int) -> Reply>
+S     [page]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   mine: List<(Int) -> Reply> = [page]
+S   r = mine + replies()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:49:3
+T    |
+T 49 |   r = mine + replies()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_018@9e9515ab
+A check main.nomi
+E 1
+N 0
+H 0144932d2264f0523c69ddec7a487179a998fd539c4acd621255c2ba83f734e6
+S -- main.nomi 614 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(_c: Bool) -> Unit
+S   all: List<(String, Handler)> = [("a", page), ("b", note)]
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'all' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   all: List<(String, Handler)> = [("a", page), ("b", note)]
+T    |   ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_019@c26196d6
+A check main.nomi
+E 1
+N 0
+H 78209f369b2b9cf72458a567cb81c687b2aa30b4538b256da9e84d799abd852b
+S -- main.nomi 623 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(c: Bool) -> Unit
+S   xs: List<(String, Handler)> = if c then [("a", page)] else routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   xs: List<(String, Handler)> = if c then [("a", page)] else routes()
+T    |   ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_020@c8792890
+A check main.nomi
+E 1
+N 0
+H 8ff2c5899025f81f07c487aee81902fc4de215f0d2811ede33b9945bb1138416
+S -- main.nomi 677 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S typealias Responder (Int) -> Reply
+S
+S fn run(_c: Bool, _r: Responder) -> Unit
+S   mine: List<(String, Responder)> = [("b", page)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:47:3
+T    |
+T 47 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_021@db916fb0
+A check main.nomi
+E 1
+N 0
+H 8c52aabe9571ae5ee057577e03f135fe857b5b8291711342e7ad6220319ed2fc
+S -- main.nomi 304 --
+S import std::http
+S import std::html.{Html}
+S
+S fn home(_r: http.Request) -> Html
+S     todo
+S end
+S
+S fn routes() -> List<(http.Route<Unit>, http.Handler)>
+S     todo
+S end
+S
+S fn run(route: http.Route<Unit>) -> Unit
+S   mine: List<(http.Route<Unit>, http.Handler)> = [(route, home)]
+S   r = mine + routes()
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:14:3
+T    |
+T 14 |   r = mine + routes()
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C annotation_help_022@db998765
+A check main.nomi
+E 1
+N 0
+H f31e7065ad5c537f7043a0512eab74d15c652d5ba76400bb04472b9dcd10d2e6
+S -- main.nomi 651 --
+S interface Reply
+S   fn body(r: self) -> String
+S end
+S
+S struct Page
+S   text: String
+S end
+S
+S struct Note
+S   text: String
+S end
+S
+S impl Reply for Page
+S   fn body(p: Page) -> String
+S       p.text
+S   end
+S end
+S
+S impl Reply for Note
+S   fn body(n: Note) -> String
+S       n.text
+S   end
+S end
+S
+S typealias Handler (Int) -> Reply
+S
+S fn page(_n: Int) -> Page
+S     Page{text: "p"}
+S end
+S
+S fn note(_n: Int) -> Note
+S     Note{text: "n"}
+S end
+S
+S fn other(_s: String) -> Page
+S     Page{text: "o"}
+S end
+S
+S fn routes() -> List<(String, Handler)>
+S     [("a", page)]
+S end
+S
+S fn run(c: Bool) -> Unit
+S   xs: List<(String, Handler)> = case c
+S     True -> [("a", page)]
+S     False -> [("b", note)]
+S   end
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: binding 'xs' is never read
+T   --> main.nomi:44:3
+T    |
+T 44 |   xs: List<(String, Handler)> = case c
+T    |   ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T

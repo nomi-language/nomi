@@ -1,0 +1,467 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 22
+declared-cases 0
+failing 0
+C money_date_literal_001@cd58cd8e
+A run main.nomi
+E 0
+N 0
+H 65572982433db88e3443066bfffcbb525bf327ad494c1c7100e339c5033ac5af
+S -- main.nomi 664 --
+S import
+S     std::calendar.{Date, DateFields, DatePattern}
+S     std::currency.Currency
+S     std::io
+S     std::money.Money
+S end
+S
+S once bitcoin = Currency"BTC:8"
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"EUR"))
+S     io.print(Currency.minor_digits(bitcoin))
+S     io.print(Date.format_fields(Date"2026-10-20", Locale"pl", DateFields"yMMMMd"))
+S     io.print(Date.to_string_with(Date"2026-10-20", DatePattern"yyyyMMdd"))
+S     io.print(Money"1299.50 USD" == Money{amount: 1299.50d, currency: Currency"USD"})
+S     io.print(Money"-5.00 USD")
+S     io.print(Money"12.5 EUR")
+S     io.print(Money"1200 PTS:0")
+S     amount = "12"
+S     io.print(Display.to_string(Money"${amount} USD"))
+S end
+S
+S
+T Currency"EUR"
+T 8
+T 20 października 2026
+T 20261020
+T True
+T -5.00 USD
+T 12.5 EUR
+T 1200 PTS:0
+T Err(a Money literal does not interpolate: build the value from its fields, as Money{amount: amount, currency: Currency"EUR"})
+T
+C money_date_literal_002@11cb669e
+A run main.nomi
+E 1
+N 0
+H 768876267f259d2936497c25db7a56c4b625997186fc05fb66e75622bb5bae7d
+S -- main.nomi 74 --
+S import std::calendar.DateFields
+S
+S fn main()
+S     _ = DateFields"yMMMdM"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DateFields"yMMMdM" is invalid: invalid format: `M` and `M` both name the month; a skeleton names each field once
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DateFields"yMMMdM"
+T   |         ^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_003@1bc78403
+A run main.nomi
+E 1
+N 0
+H c5cc2369daec6538b234ef6fce525918ded499d6f450f75c7991e41d729d1798
+S -- main.nomi 60 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"12.50"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"12.50" is invalid: `12.50` has no currency: write the amount, one space and the currency, as Money"12.50 EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"12.50"
+T   |         ^^^^^^^^^^^^
+T
+C money_date_literal_004@2cf8bc21
+A run main.nomi
+E 1
+N 0
+H 1622e956e476718eea78c171f878989b4bacfb44acf1dd4df47acbc5e91bbeff
+S -- main.nomi 75 --
+S import std::calendar.DateFields
+S
+S fn main()
+S     _ = DateFields"yMMMdHH"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DateFields"yMMMdHH" is invalid: invalid format: `H` is a time of day, which a DateFields does not hold: use TimeFields or DateTimeFields
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DateFields"yMMMdHH"
+T   |         ^^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_005@3bf82039
+A run main.nomi
+E 1
+N 0
+H f25251982d84cbae984c5c9ddbd5288bce02d4f5d8b5c769a759a72f2b5ff509
+S -- main.nomi 77 --
+S import std::calendar.TimePattern
+S
+S fn main()
+S     _ = TimePattern"hh:mm a"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal TimePattern"hh:mm a" is invalid: invalid format: `h` is an hour of a 12-hour clock, which needs AM or PM, a word: a fixed pattern writes the 24-hour `HH`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = TimePattern"hh:mm a"
+T   |         ^^^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_006@47318125
+A run main.nomi
+E 1
+N 0
+H 66b90755d72aa98412ae0e8d7c8eb80ef201efb8fe50acc72bf8fc9e111135ec
+S -- main.nomi 60 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"5 ABC"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"5 ABC" is invalid: `ABC` is not an ISO 4217 currency: a custom currency names its minor digits, as Money"5 ABC:2"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"5 ABC"
+T   |         ^^^^^^^^^^^^
+T
+C money_date_literal_007@4e015e12
+A run main.nomi
+E 1
+N 0
+H 5e6956ebb6907ab782a00c443a8df2f13fa916ce2af59b9fce7689a11876cd0a
+S -- main.nomi 98 --
+S import std::calendar.DateTimePattern
+S
+S fn main()
+S     _ = DateTimePattern"yyyy-MM-dd'T'HH:mm z"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DateTimePattern"yyyy-MM-dd'T'HH:mm z" is invalid: invalid format: `z` writes a time zone, which a fixed pattern does not hold
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DateTimePattern"yyyy-MM-dd'T'HH:mm z"
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_008@50d7c842
+A run main.nomi
+E 1
+N 0
+H 71b0538f24a1c01a05f8bdcd85fc10e2cf6b751a93c2d57d862ae7cc375970ff
+S -- main.nomi 77 --
+S import std::calendar.DatePattern
+S
+S fn main()
+S     _ = DatePattern"EEEE dd"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DatePattern"EEEE dd" is invalid: invalid format: `EEEE` writes the day of the week, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields"yMMMd")
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DatePattern"EEEE dd"
+T   |         ^^^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_009@55079d4d
+A run main.nomi
+E 1
+N 0
+H eb13871ebbe4559c7942c92c1a2c796e3259f714807fe502eb58b044ecc9d43a
+S -- main.nomi 70 --
+S import std::currency.Currency
+S
+S fn main()
+S     _ = Currency"PTS:19"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Currency"PTS:19" is invalid: a currency has 0 to 18 minor digits, not 19
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Currency"PTS:19"
+T   |         ^^^^^^^^^^^^^^^^
+T
+C money_date_literal_010@5980832a
+A run main.nomi
+E 1
+N 0
+H 6edccfc391f79fc40497309781921dd24e84a492119ab783f9e5a2db4dedb99e
+S -- main.nomi 62 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"5 EUR:2"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"5 EUR:2" is invalid: `EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Money"5 EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"5 EUR:2"
+T   |         ^^^^^^^^^^^^^^
+T
+C money_date_literal_011@76ab60f4
+A run main.nomi
+E 1
+N 0
+H aeea691e706cc62494c589c4c16d487839395bcaae71aefa5858829dd292eec4
+S -- main.nomi 81 --
+S import std::calendar.DatePattern
+S
+S fn main()
+S     _ = DatePattern"dd MMM yyyy"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DatePattern"dd MMM yyyy" is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields"yMMMd")
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DatePattern"dd MMM yyyy"
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_012@7af22845
+A run main.nomi
+E 1
+N 0
+H 4239519f857201f80b012f7f2c3ff045da699fa5659c9ccc801d716aa48ef401
+S -- main.nomi 60 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"5 eur"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"5 eur" is invalid: `eur` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"5 eur"
+T   |         ^^^^^^^^^^^^
+T
+C money_date_literal_013@7f7a26cf
+A run main.nomi
+E 1
+N 0
+H b5855ed372103611f384ef0253150692772f418eb6d6d198a360490c5a70f6df
+S -- main.nomi 58 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"EUR"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"EUR" is invalid: `EUR` is not an amount and a currency: write the amount, one space and the currency, as Money"12.50 EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"EUR"
+T   |         ^^^^^^^^^^
+T
+C money_date_literal_014@8105fba4
+A run main.nomi
+E 1
+N 0
+H 58020d95315c90f839b378103fd710df7ec609b0871ae7d6db87dd10ce7eb2b0
+S -- main.nomi 73 --
+S import std::calendar.DateFields
+S
+S fn main()
+S     _ = DateFields"yMMMx"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DateFields"yMMMx" is invalid: invalid format: `x` is not a field a skeleton here names: it names fields with G (era), y (year), M or L (month), d (day) and E (weekday)
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DateFields"yMMMx"
+T   |         ^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_015@9abc4fee
+A run main.nomi
+E 1
+N 0
+H a903dd2d51c616f770000030edbebe78504f4c7e849cd2172e63d8305c950e4b
+S -- main.nomi 65 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"12.50  EUR"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"12.50  EUR" is invalid: `12.50  EUR` is not an amount and a currency: write the amount, one space and the currency, as Money"12.50 EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"12.50  EUR"
+T   |         ^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_016@a443311e
+A run main.nomi
+E 1
+N 0
+H 06003476e2af38dd10c70beafe0b73ca37287408f6f152b6c494ccbc1f8dc451
+S -- main.nomi 67 --
+S import std::currency.Currency
+S
+S fn main()
+S     _ = Currency"eur"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Currency"eur" is invalid: `eur` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Currency"eur"
+T   |         ^^^^^^^^^^^^^
+T
+C money_date_literal_017@a9a4782a
+A run main.nomi
+E 1
+N 0
+H 31966a582d82a70f69494688a07de244a19dbea8080bab2a36c49fcbf87a9234
+S -- main.nomi 71 --
+S import std::calendar.TimeFields
+S
+S fn main()
+S     _ = TimeFields"yjm"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal TimeFields"yjm" is invalid: invalid format: `y` is part of a date, which a TimeFields does not hold: use DateFields or DateTimeFields
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = TimeFields"yjm"
+T   |         ^^^^^^^^^^^^^^^
+T
+C money_date_literal_018@b7c42404
+A run main.nomi
+E 1
+N 0
+H 848b6eb14e9faaefb5875302873cee6be65814d015cba7679bfb887c45371a3a
+S -- main.nomi 67 --
+S import std::currency.Currency
+S
+S fn main()
+S     _ = Currency"BTC"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Currency"BTC" is invalid: `BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency"BTC:2"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Currency"BTC"
+T   |         ^^^^^^^^^^^^^
+T
+C money_date_literal_019@cfbf7a59
+A run main.nomi
+E 1
+N 0
+H 7af164bb7e8a7a31a5973b3b175775023b158cc1f74c52bf5f720e68c4471a37
+S -- main.nomi 74 --
+S import std::calendar.DateFields
+S
+S fn main()
+S     _ = DateFields"yMMMdq"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal DateFields"yMMMdq" is invalid: invalid format: `q` is not a field a skeleton here names: it names fields with G (era), y (year), M or L (month), d (day) and E (weekday)
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = DateFields"yMMMdq"
+T   |         ^^^^^^^^^^^^^^^^^^
+T
+C money_date_literal_020@db9ce6d4
+A run main.nomi
+E 1
+N 0
+H 4cbc63a5f2b0e07ea030cf79727dd8d595436246f449578b5fc067b89a429fab
+S -- main.nomi 63 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"5 PTS:19"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"5 PTS:19" is invalid: a currency has 0 to 18 minor digits, not 19
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"5 PTS:19"
+T   |         ^^^^^^^^^^^^^^^
+T
+C money_date_literal_021@e197acc2
+A run main.nomi
+E 1
+N 0
+H 31acdf9709d9313eb00e2a61533c73e6f270b11f8d2896e3a954342566bf0d1c
+S -- main.nomi 69 --
+S import std::currency.Currency
+S
+S fn main()
+S     _ = Currency"EUR:2"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Currency"EUR:2" is invalid: `EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency"EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Currency"EUR:2"
+T   |         ^^^^^^^^^^^^^^^
+T
+C money_date_literal_022@e21bd410
+A run main.nomi
+E 1
+N 0
+H f296ce36defb59cf21d7baef1a587ad405a07b4dc7b65c38b7ddae53fcf4b499
+S -- main.nomi 64 --
+S import std::money.Money
+S
+S fn main()
+S     _ = Money"12,50 EUR"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Money"12,50 EUR" is invalid: `12,50` is not an amount: write digits with an optional sign and decimal point, as Money"-12.50 EUR"
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Money"12,50 EUR"
+T   |         ^^^^^^^^^^^^^^^^
+T

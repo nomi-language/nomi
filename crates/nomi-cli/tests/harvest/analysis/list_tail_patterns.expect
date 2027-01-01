@@ -1,0 +1,330 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C list_tail_patterns_001@1722a048
+A check main.nomi
+E 1
+N 0
+H 695e284d4ccce1e41d78d787773460a3e05d4acc7f7ba24fe57ff06d3723b348
+S -- main.nomi 176 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [.., "x"] = xs else
+S         return 0
+S     end
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: pattern "x" is a String, but the value is an Int
+T  --> main.nomi:5:10
+T   |
+T 5 |     [.., "x"] = xs else
+T   |          ^^^
+T
+C list_tail_patterns_002@3e752c78
+A check main.nomi
+E 1
+N 0
+H 6acd4727612dc895d702e2047ac79e5e39b0b985e09888a510b9eb8267894c21
+S -- main.nomi 182 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [_, ..mid, _] = xs else
+S         return 0
+S     end
+S     mid
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got List<Int>
+T  --> main.nomi:8:5
+T   |
+T 8 |     mid
+T   |     ^^^
+T   = note: the return type is declared here: main.nomi:3:61
+T
+C list_tail_patterns_003@15acb5d2
+A check main.nomi
+E 1
+N 0
+H a6ad362c79877e972bc2cf5e4153f31e2b0160957f0adf45a0ccd7c38426f9c7
+S -- main.nomi 165 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [1, .., 3] -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on List<Int>: missing []
+T  --> main.nomi:5:5
+T   |
+T 5 |     case xs
+T   |     ^^^^^^^
+T   = help: add an arm for the missing value, or a `_` arm
+T
+C list_tail_patterns_004@3fb76304
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 177 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [1, .., 3] = xs else
+S         return 0
+S     end
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_005@44ba5d64
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 216 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [first, ..mid, last] = xs else
+S         return 0
+S     end
+S     first + Iter.count(mid) + last
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_006@98dadc8f
+A check main.nomi
+E 1
+N 0
+H 2fa630e824ac5d67b6bbc9b4eef55f2c3f357b74a7becd3f6b377a6874da57b2
+S -- main.nomi 221 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [] -> 0
+S         [_] -> 0
+S         [_, _, _] -> 0
+S         [_, .., 3] -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on List<Int>: missing [_, _]
+T  --> main.nomi:5:5
+T   |
+T 5 |     case xs
+T   |     ^^^^^^^
+T   = help: add an arm for the missing value, or a `_` arm
+T
+C list_tail_patterns_007@f062b013
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 209 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     ["graph {", ..body, "}"] = lines else
+S         return 0
+S     end
+S     Iter.count(body)
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_008@fcfe48b8
+A check main.nomi
+E 1
+N 0
+H 16bea57649cbd019e75b7ff7404ea11758db8ebfdd9b2f2e46c837fba8e77958
+S -- main.nomi 165 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [first, .., last] = xs
+S     first + last
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type List<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:5:5
+T   |
+T 5 |     [first, .., last] = xs
+T   |     ^
+T
+C list_tail_patterns_009@fe54d2b9
+A check main.nomi
+E 1
+N 0
+H 6c9b1bbec094f00a59b0ea317f0b7eebd8a3b1661056bbb70dde8427be97f5c5
+S -- main.nomi 198 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [1, .., 3] -> 1
+S         [] -> 0
+S         [_] -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on List<Int>: missing [_, .., _]
+T  --> main.nomi:5:5
+T   |
+T 5 |     case xs
+T   |     ^^^^^^^
+T   = help: add an arm for the missing value, or a `_` arm
+T
+C list_tail_patterns_010@02c0a156
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [] -> 0
+S         [_] -> 1
+S         [_, .., _] -> 2
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_011@27bb6341
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 221 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [a, _, _] -> a
+S         [x, .., _] -> x
+S         [] -> 0
+S         [_] -> 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_012@6825c277
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 197 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case items
+S         Items[] -> 0
+S         Items[.., last] -> last
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_013@8445101a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     [..all, last] = xs else
+S         return 0
+S     end
+S     Iter.count(all) + last
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_014@b2d79852
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 184 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [] -> 0
+S         [.., last] -> last
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C list_tail_patterns_015@baa0006a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 183 --
+S type Items List<Int> end
+S
+S fn run(xs: List<Int>, lines: List<String>, items: Items) -> Int
+S     _ = (xs, lines, items)
+S     case xs
+S         [1, .., 3] -> 0
+S         [..] -> 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T

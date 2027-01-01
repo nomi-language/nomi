@@ -1,0 +1,92 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C call_receiver_001@f983c8a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 521 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Comparable for Box<T> where T: Comparable
+S
+S fn same<T>(xs: List<T>, ys: List<T>, a: Box<T>, b: Box<T>) -> (Bool, Ordering, Bool, Ordering) where T: Comparable
+S     (
+S         xs < ys,
+S         Comparable.compare(xs, ys),
+S         a < b,
+S         Comparable.compare(a, b),
+S     )
+S end
+S
+S fn run() -> (Bool, Ordering, Bool, Ordering)
+S     same([1], [1], Box{v: 1}, Box{v: 1})
+S end
+S
+S fn written() -> (Ordering, Ordering)
+S     (Comparable.compare([1], [1]), Comparable.compare(Box{v: 1}, Box{v: 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C call_receiver_002@db28f8f6
+A check main.nomi
+E 1
+N 0
+H fd8d16866461fbcba361b4b020c9115ad95786a92e6af0d080ba050efa79865a
+S -- main.nomi 752 --
+S interface Holds<T>
+S     fn holds?(b: self, x: T) -> Bool
+S
+S     fn holds_none?(b: self, xs: List<T>) -> Bool
+S         Iter.all_match?(xs, fn x -> not Holds.holds?(b, x))
+S     end
+S end
+S
+S struct Box
+S     n: Int
+S     s: String
+S end
+S
+S impl Holds<Int> for Box
+S     fn holds?(b: Box, x: Int) -> Bool
+S         b.n == x
+S     end
+S end
+S
+S impl Holds<String> for Box
+S     fn holds?(b: Box, x: String) -> Bool
+S         b.s == x
+S     end
+S end
+S
+S fn run() -> (String, String, List<Int>, Int, Bool, String, Bool, Option<Int>)
+S     (
+S         Debug.inspect(None),
+S         Debug.inspect(Ok("s")),
+S         Add.add([1], [2]),
+S         Int.add(1, 2),
+S         List.equal?([1], [2]),
+S         Int.to_string(3),
+S         Box.holds_none?(Box{n: 1, s: "a"}, [2, 3]),
+S         Int.from_missing(),
+S     )
+S end
+S
+S
+T --- stderr ---
+T error: type 'Int' has no member 'from_missing'
+T   --> main.nomi:35:13
+T    |
+T 35 |         Int.from_missing(),
+T    |             ^^^^^^^^^^^^
+T

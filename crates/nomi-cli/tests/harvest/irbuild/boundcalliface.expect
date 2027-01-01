@@ -1,0 +1,126 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C boundcalliface_001@70b05736
+A run main.nomi
+E 0
+N 0
+H 69d7c9b487dfb96de89f63dcf2920ceb34f2b010adb2a46f21bf2213c3f8e268
+S -- main.nomi 1135 --
+S import std::io
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S impl Show for Int
+S     fn show(n: Int) -> String
+S         "i${n}"
+S     end
+S end
+S
+S struct Pet
+S     name: String
+S end
+S
+S impl Show for Pet
+S     fn show(p: Pet) -> String
+S         "pet ${p.name}"
+S     end
+S end
+S
+S impl Show for List<T> where T: Show
+S     fn show(xs: List<T>) -> String
+S         "[" + (Iter.map(xs, Show.show) |> String.join(" ")) + "]"
+S     end
+S end
+S
+S fn shows<T>(xs: List<T>) -> String where T: Show
+S     Iter.map(xs, T.show) |> String.join(",")
+S end
+S
+S fn both<T, U>(xs: List<T>, ys: List<U>) -> String where T: Show, U: Show
+S     shows(xs) + ";" + (Iter.map(ys, U.show) |> String.join(","))
+S end
+S
+S fn texts<T>(xs: List<T>) -> String where T: Display
+S     Iter.map(xs, T.to_string) |> String.join(",")
+S end
+S
+S fn by_show<T>(xs: List<T>) -> String where T: Show
+S     Iter.sort_by(xs, T.show) |> Iter.map(T.show) |> String.join(",")
+S end
+S
+S fn main()
+S     io.print(shows([1, 2]))
+S     io.print(shows([Pet{name: "a"}]))
+S     io.print(both([3], [Pet{name: "b"}]))
+S     io.print(texts([4, 5]))
+S     io.print(by_show([Pet{name: "d"}, Pet{name: "c"}]))
+S     io.print(shows([[[1, 2]], [[3]]]))
+S end
+S
+S
+T i1,i2
+T pet a
+T i3;pet b
+T 4,5
+T pet c,pet d
+T [[i1 i2]],[[i3]]
+T
+C boundcalliface_002@ccc7a942
+A run main.nomi
+E 0
+N 0
+H faaeec43ba037151093fa3a71b159dc2c8a7246c98089be028cc142488fb31bc
+S -- lib.nomi 104 --
+S pub struct Dog
+S     name: String
+S end
+S
+S pub fn render<T>(x: T) -> String where T: Display
+S     "<${x}>"
+S end
+S
+S -- main.nomi 483 --
+S import
+S     std::io
+S     lib
+S end
+S
+S impl Display for lib.Dog
+S     fn to_string(d: lib.Dog) -> String
+S         "dog " + d.name
+S     end
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     T.to_string(x)
+S end
+S
+S fn main()
+S     fn txt<T>(x: T) -> String where T: Display
+S         T.to_string(x)
+S     end
+S     d = lib.Dog{name: "d"}
+S     io.print(show((1, "a")))
+S     io.print(txt((2, "b")))
+S     io.print(show(d))
+S     io.print(Display.to_string(d))
+S     io.print("${d}")
+S     io.print(lib.render(d))
+S end
+S
+S
+T (1, a)
+T (2, b)
+T dog d
+T dog d
+T dog d
+T <dog d>
+T

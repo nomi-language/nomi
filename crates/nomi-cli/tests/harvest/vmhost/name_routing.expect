@@ -1,0 +1,84 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C name_routing_001@65cbaba2
+A run main.nomi
+E 0
+N 0
+H 821c901e270aa6d7349f6e19201f69001151b6deb6cf0ab6c720953320bdb7d3
+S -- main.nomi 1271 --
+S import std::io
+S
+S struct App
+S     count: Int
+S     step: (Int) -> Int
+S end
+S
+S struct Holder
+S     visits: Int
+S     name: String
+S end
+S
+S once base = 7
+S
+S fn boot(_: Startup) -> Result<App, String>
+S     Ok(App{count: 3, step: double})
+S end
+S
+S fn main()
+S     start = 5
+S     io.print(Display.to_string(make(1, start)))
+S     io.print(Display.to_string(make(1, 6)))
+S     io.print(Display.to_string(make(1, base)))
+S     io.print(Display.to_string(make(1, App.count)))
+S     io.print(Display.to_string(of_parameter(8)))
+S     io.print(Display.to_string(1 |> make(start)))
+S     h = Holder{visits: 9, name: "a"}
+S     io.print(Display.to_string({..h, visits: make(1, old)}.visits))
+S     f = fn x: Int -> x * 2
+S     io.print(Display.to_string(apply(5, f)))
+S     io.print(Display.to_string(apply(6, double)))
+S     io.print(Display.to_string(apply(7, App.step)))
+S     g = double
+S     io.print(Display.to_string(keep(1, g)))
+S end
+S
+S fn of_parameter(n: Int) -> Int
+S     make(1, n)
+S end
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn apply(x: Int, factor: Int = 1, f: (Int) -> Int) -> Int
+S     f(x * factor)
+S end
+S
+S fn keep<T>(_id: T, other: Int = 10, f: (Int) -> Int = fn n -> n) -> Int
+S     f(other)
+S end
+S
+S fn make<T>(id: Int, state: T, on_stop: (T) -> Unit = fn _ -> Unit) -> T
+S     on_stop(state)
+S     if id > 0 then state else state
+S end
+S
+S
+T 5
+T 6
+T 7
+T 3
+T 8
+T 5
+T 9
+T 10
+T 12
+T 14
+T 20
+T

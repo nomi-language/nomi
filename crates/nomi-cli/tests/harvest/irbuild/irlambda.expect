@@ -1,0 +1,738 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 33
+declared-cases 0
+failing 0
+C irlambda_001@def6f278
+A run main.nomi
+E 0
+N 0
+H 25d4f2a86deb5e2574bb3210b67bb24fcc4afb19f93a7b65a057daa874a9d18e
+S -- main.nomi 174 --
+S import std::io
+S fn main()
+S  base = 10
+S  f = fn flag: Bool -> if flag then
+S      answer = base + 1
+S      answer
+S  else
+S      answer = base + 2
+S      answer
+S  end
+S  io.print(f(True))
+S end
+S
+T 11
+T
+C irlambda_002@1555fd93
+A run main.nomi
+E 0
+N 0
+H b0699ac9ad9290780b59b3b2724ed16d306f4a4e69c3865c966ece49369ab425
+S -- main.nomi 90 --
+S import std::io
+S fn main()
+S  x = 100
+S  f = fn x: Int -> x + 1
+S  io.print(x)
+S  io.print(f(2))
+S end
+S
+T 100
+T 3
+T
+C irlambda_003@425633bf
+A run main.nomi
+E 0
+N 0
+H e1c329c5bc0caaa70123c4018c942144c090a8fff489011bf2cb1bb02939e0cc
+S -- main.nomi 128 --
+S import std::io
+S fn mark(x: Int) -> Int
+S     dbg x
+S end
+S fn main()
+S  f = fn a: Int, b: Int -> a - b
+S  io.print(f(mark(7), mark(2)))
+S end
+S
+T dbg line 3: x = 7
+T dbg line 3: x = 2
+T 5
+T
+C irlambda_004@536d0c97
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 65 --
+S import std::io
+S fn main()
+S  f = fn _x: Int -> 9
+S  io.print(f(2))
+S end
+S
+T 9
+T
+C irlambda_005@8eff8b2a
+A run main.nomi
+E 0
+N 0
+H aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8
+S -- main.nomi 113 --
+S import std::io
+S fn apply(n: Int) -> Int
+S  f = fn x: Int -> x + n + n
+S  f(2)
+S end
+S fn main()
+S     io.print(apply(3))
+S end
+S
+T 8
+T
+C irlambda_006@c8bdb5cd
+A run main.nomi
+E 0
+N 0
+H 5288e883924b8e369cdefa6cb6013fe570422b6ad4e28fdbb03d63747f09c3bd
+S -- main.nomi 164 --
+S import std::io
+S fn adder(n: Int) -> (Int) -> Int
+S     fn x: Int -> x + n
+S end
+S fn main()
+S  a = adder(3)
+S  b = adder(7)
+S  io.print(a(1))
+S  io.print(b(1))
+S  io.print(a(2))
+S end
+S
+T 4
+T 8
+T 5
+T
+C irlambda_007@d0b5358a
+A run main.nomi
+E 0
+N 0
+H 084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0
+S -- main.nomi 131 --
+S import std::io
+S fn main()
+S  offset = 2
+S  add = fn x: Int -> x + offset
+S  twice = fn x: Int -> add(x) + add(x)
+S  io.print(twice(19))
+S end
+S
+S
+T 42
+T
+C irlambda_008@4d64202c
+A run main.nomi
+E 0
+N 0
+H 2b987443e164b7e5d7509c122c4107833b2121b60a5df3e45df328e41ecd3c9d
+S -- main.nomi 168 --
+S import std::io
+S fn main()
+S  choose = fn flag: Bool -> if flag then (fn x: Int -> x + 1) else fn x: Int -> x - 1
+S  io.print(choose(True)(5))
+S  io.print(choose(False)(5))
+S end
+S
+T 6
+T 4
+T
+C irlambda_009@550bb578
+A run main.nomi
+E 0
+N 0
+H fb2def5e9d7e0044680b15a93f8042fb2232a3dd046b95018a1f50cca66c4d3f
+S -- main.nomi 181 --
+S import std::io
+S fn main()
+S  cutoff = 3
+S  classify = fn x: Int ->
+S   adjusted = x + 1
+S   if adjusted > cutoff then "high" else "low"
+S  end
+S  io.print(classify(1))
+S  io.print(classify(5))
+S end
+S
+T low
+T high
+T
+C irlambda_010@7f55cb5f
+A run main.nomi
+E 0
+N 0
+H 0c0d7559047085d3ad8a728784d6f802c2724940db08d54f61495ac7da6930f9
+S -- main.nomi 198 --
+S import std::io
+S fn main()
+S  suffix = "!"
+S  classify = fn word: String -> case word
+S   "yes" -> "accepted" + suffix
+S   _ -> "unknown" + suffix
+S  end
+S  io.print(classify("yes"))
+S  io.print(classify("no"))
+S end
+S
+T accepted!
+T unknown!
+T
+C irlambda_011@b1085bb6
+A run main.nomi
+E 0
+N 0
+H cde8cbd87ab537c4eccd1f1b351d1f7d30520e5d2df49563522284c8f56c8727
+S -- main.nomi 223 --
+S import std::io
+S fn yes() -> Int
+S     io.print("yes")
+S     1
+S end
+S fn no() -> Int
+S     io.print("no")
+S     2
+S end
+S fn main()
+S  select = fn flag: Bool -> if flag then yes() else no()
+S  io.print(select(True))
+S  io.print(select(False))
+S end
+S
+T yes
+T 1
+T no
+T 2
+T
+C irlambda_012@b897999e
+A run main.nomi
+E 0
+N 0
+H 355d0e91fb476df16e679765fe8f0254b324d04bb2ab3c0327aaffccd78c09a4
+S -- main.nomi 127 --
+S import std::io
+S fn main()
+S  emit = fn flag: Bool -> if flag then io.print("yes") else io.print("no")
+S  emit(True)
+S  emit(False)
+S end
+S
+T yes
+T no
+T
+C irlambda_013@f1ecbdf1
+A run main.nomi
+E 0
+N 0
+H 4ce1138dfb7f275973ec4ef2a97970fb4f60f64e5fc26ed5bd6b03deaf2fbbe7
+S -- main.nomi 187 --
+S import std::io
+S fn main()
+S  classify = fn x: Int ->
+S   case x
+S    0 -> "zero"
+S    1 -> "one"
+S    _ -> "other"
+S   end
+S  end
+S  io.print(classify(0))
+S  io.print(classify(1))
+S  io.print(classify(9))
+S end
+S
+T zero
+T one
+T other
+T
+C irlambda_014@f301df97
+A run main.nomi
+E 0
+N 0
+H fb2def5e9d7e0044680b15a93f8042fb2232a3dd046b95018a1f50cca66c4d3f
+S -- main.nomi 168 --
+S import std::io
+S fn make(cutoff: Int) -> (Int) -> String
+S  fn x: Int -> if x > cutoff then "high" else "low"
+S end
+S fn main()
+S  f = make(3)
+S  io.print(f(2))
+S  io.print(f(4))
+S end
+S
+T low
+T high
+T
+C irlambda_015@67d335c3
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 172 --
+S import std::io
+S fn double(x: Int) -> Int
+S     x * 2
+S end
+S fn wrap(f: (Int) -> Int) -> (Int) -> Int
+S     fn x: Int -> f(x) + 1
+S end
+S fn main()
+S  f = wrap(double)
+S  io.print(f(3))
+S end
+S
+T 7
+T
+C irlambda_016@98dc9374
+A run main.nomi
+E 0
+N 0
+H 1a252402972f6057fa53cc172b52b9ffca698e18311facd0f3b06ecaaef79e17
+S -- main.nomi 111 --
+S import std::io
+S fn main()
+S  apply = fn f: (Int) -> Int, x: Int -> f(x) + 1
+S  io.print(apply(fn n -> n * 3, 4))
+S end
+S
+T 13
+T
+C irlambda_017@e2d150d7
+A run main.nomi
+E 0
+N 0
+H 2083d8fab650e88567e9f837393d0df7bf3fa385b542bcf973bf68affabb5db0
+S -- main.nomi 171 --
+S import std::io
+S fn make() -> (Int) -> Int
+S  io.print("callee")
+S  fn x: Int -> x + 1
+S end
+S fn arg() -> Int
+S  io.print("argument")
+S  4
+S end
+S fn main()
+S     io.print(make()(arg()))
+S end
+S
+T callee
+T argument
+T 5
+T
+C irlambda_018@09709e91
+A run main.nomi
+E 0
+N 0
+H e42ac949a6d64081b17bc89b2d09af3ca95cfdfff0778dc3995d1a801a13c0ab
+S -- main.nomi 287 --
+S import std::io
+S fn main()
+S  emit = fn a: Bool, b: Bool ->
+S   if a then
+S    if b then io.print("both") else io.print("first")
+S   else if b then
+S       io.print("second")
+S   else
+S       io.print("neither")
+S   end
+S  end
+S  emit(True, True)
+S  emit(True, False)
+S  emit(False, True)
+S  emit(False, False)
+S end
+S
+S
+T both
+T first
+T second
+T neither
+T
+C irlambda_019@1ac80438
+A run main.nomi
+E 0
+N 0
+H 9f732af2acf4e2a994f92bcf34b7fc661ebe05f131c21813fdec3aa396f2effa
+S -- main.nomi 466 --
+S import std::io
+S fn main()
+S  base = 10
+S  choose = fn a: Bool, b: Bool ->
+S   if a then
+S    amount = base + 1
+S    if b then
+S     answer = amount + 1
+S     io.print("both")
+S     answer
+S    else
+S     answer = amount + 2
+S     io.print("first")
+S     answer
+S    end
+S   else
+S    amount = base + 3
+S    if b then amount + 1 else amount + 2
+S   end
+S  end
+S  io.print(choose(True, True))
+S  io.print(choose(True, False))
+S  io.print(choose(False, True))
+S  io.print(choose(False, False))
+S  io.print(base)
+S end
+S
+S
+T both
+T 12
+T first
+T 13
+T 14
+T 15
+T 10
+T
+C irlambda_020@7608d391
+A run main.nomi
+E 0
+N 0
+H 1cd496db0fcd80eb594d4c0bf90efa1d3c490c175bbea6a281da50af9a431f62
+S -- main.nomi 440 --
+S import std::io
+S fn main()
+S  choose = fn x: Int ->
+S   if x < 0 then
+S    amount = 1
+S    fn y: Int -> y + amount
+S   else if x == 0 then
+S    amount = 2
+S    fn y: Int -> y + amount
+S   else if x == 1 then
+S    amount = 3
+S    fn y: Int -> y + amount
+S   else
+S    amount = 4
+S    fn y: Int -> y + amount
+S   end
+S  end
+S  a = choose(-1)
+S  b = choose(0)
+S  c = choose(1)
+S  d = choose(2)
+S  io.print(a(10))
+S  io.print(b(10))
+S  io.print(c(10))
+S  io.print(d(10))
+S  io.print(a(20))
+S end
+S
+S
+T 11
+T 12
+T 13
+T 14
+T 21
+T
+C irlambda_021@0c2f942f
+A run main.nomi
+E 0
+N 0
+H 83bd65984b823b125710c1f7c0f302916605fa54adf9f825e0f54e96244ecd1f
+S -- main.nomi 236 --
+S import std::io
+S fn main()
+S  base = 10
+S  choose = fn flag: Bool -> if flag then
+S   answer = base + 1
+S   io.print("left")
+S   answer
+S  else
+S   answer = base + 2
+S   io.print("right")
+S   answer
+S  end
+S  io.print(choose(True))
+S  io.print(choose(False))
+S end
+S
+T left
+T 11
+T right
+T 12
+T
+C irlambda_022@204f0524
+A run main.nomi
+E 0
+N 0
+H a3bd40dcc3fd5bfb2abc058d1d6ad825739e14779fc282ce8e6c32409525e04e
+S -- main.nomi 262 --
+S import std::io
+S fn main()
+S  choose = fn flag: Bool -> if flag then
+S   amount = 2
+S   fn x: Int -> x + amount
+S  else
+S   amount = 5
+S   fn x: Int -> x + amount
+S  end
+S  left = choose(True)
+S  right = choose(False)
+S  io.print(left(10))
+S  io.print(right(10))
+S  io.print(left(20))
+S end
+S
+T 12
+T 15
+T 22
+T
+C irlambda_023@7d3f0684
+A run main.nomi
+E 0
+N 0
+H e1722f3dcd04fc367b1c3e25ad6edf4d1183ec4fd2be697cad608588b19f275a
+S -- main.nomi 181 --
+S import std::io
+S fn main()
+S  emit = fn flag: Bool -> if flag then
+S   message = "left"
+S   io.print(message)
+S  else
+S   message = "right"
+S   io.print(message)
+S  end
+S  emit(True)
+S  emit(False)
+S end
+S
+T left
+T right
+T
+C irlambda_024@9bfe2870
+A run main.nomi
+E 0
+N 0
+H b0c0310ad2f2f874cad50c7a4380bd72755ecad13dbc070c9ffba631c6a999ce
+S -- main.nomi 232 --
+S import std::io
+S fn main()
+S  base = 3
+S  choose = fn x: Int -> case x
+S   0 ->
+S    answer = base + 1
+S    io.print("zero")
+S    answer
+S   _ ->
+S    answer = base + x
+S    io.print("other")
+S    answer
+S  end
+S  io.print(choose(0))
+S  io.print(choose(4))
+S end
+S
+T zero
+T 4
+T other
+T 7
+T
+C irlambda_025@b96264aa
+A run main.nomi
+E 0
+N 0
+H 6e7212c06617452878c8838c6e6646309ad3ddb37774f0af43eec7b8cae90751
+S -- main.nomi 207 --
+S import std::io
+S fn main()
+S  outer = 10
+S  choose = fn flag: Bool -> if flag then
+S   answer = outer + 1
+S   answer
+S  else
+S   outer = 3
+S   outer
+S  end
+S  io.print(choose(True))
+S  io.print(choose(False))
+S  io.print(outer)
+S end
+S
+T 11
+T 3
+T 10
+T
+C irlambda_026@0edc4c0f
+A run main.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- main.nomi 141 --
+S import std::io
+S fn apply(x: Int, f: (Int) -> Int) -> Int
+S     f(x)
+S end
+S fn main()
+S  io.print(apply(2, fn x: Int ->
+S   y = x + 1
+S   y * 2
+S  end))
+S end
+S
+T 6
+T
+C irlambda_027@76eb375f
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 209 --
+S import std::io
+S fn make(base: Int) -> (Int) -> (Int) -> Int
+S  fn x: Int ->
+S   subtotal = base + x
+S   fn y: Int ->
+S    result = subtotal + y
+S    result
+S   end
+S  end
+S end
+S fn main()
+S  add = make(2)(3)
+S  io.print(add(4))
+S end
+S
+T 9
+T
+C irlambda_028@80b2be8c
+A run main.nomi
+E 0
+N 0
+H aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8
+S -- main.nomi 95 --
+S import std::io
+S fn main()
+S  f = fn x: Int ->
+S   y = (x +
+S    1)
+S   y *
+S    2
+S  end
+S  io.print(f(3))
+S end
+S
+T 8
+T
+C irlambda_029@88681f22
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 71 --
+S import std::io
+S fn main()
+S  f = fn x: Int ->
+S   x
+S  end
+S  io.print(f(3))
+S end
+S
+T 3
+T
+C irlambda_030@9c8836d1
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- main.nomi 145 --
+S import std::io
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S fn main()
+S  n = 4
+S  io.print(apply(fn x: Int ->
+S   y = x + 1
+S   y
+S  end,
+S  n))
+S end
+S
+T 5
+T
+C irlambda_031@ea321a08
+A run main.nomi
+E 0
+N 0
+H 133f46e9df9c594a4bd844a0ad79a12dfa578d0d86f881d0b0d4c016068a4b90
+S -- main.nomi 219 --
+S import std::io
+S fn make(n: Int) -> (Int) -> Int
+S  if n > 0 then
+S   fn x: Int ->
+S    y = x + n
+S    y
+S   end
+S  else
+S   fn x: Int ->
+S    y = x - n
+S    y
+S   end
+S  end
+S end
+S fn main()
+S     io.print(make(2)(3))
+S     io.print(make(-2)(3))
+S end
+S
+T 5
+T 5
+T
+C irlambda_032@f044c686
+A run main.nomi
+E 0
+N 0
+H 147f14d007879358e73017cad4aa9139589e69f2235a8839d09021603fb508ed
+S -- main.nomi 103 --
+S import std::io
+S fn main()
+S  f = fn x: Int ->
+S   y = x + 1
+S   io.print("ready")
+S   y
+S  end
+S  io.print(f(5))
+S end
+S
+T ready
+T 6
+T
+C irlambda_033@f2d5c51c
+A run main.nomi
+E 0
+N 0
+H 8b5a679f07013ae984306b3b8c60969b1a48248af5ef4c59dc5e4b3b49e1845a
+S -- main.nomi 128 --
+S import std::io
+S fn main()
+S  base = 3
+S  callback = fn x: Int ->
+S   y = x + base
+S   io.print(y)
+S   y * 2
+S  end
+S  io.print(callback(4))
+S end
+S
+T 7
+T 14
+T

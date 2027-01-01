@@ -1,0 +1,114 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C qualifiedtypename_001@78a0d9c8
+A run entry.nomi
+E 0
+N 0
+H 55cba4bb35813b49ebc44b95a00002da823de6184c0fd3c9667a9aa06345bfe3
+S -- entry.nomi 266 --
+S import std::io
+S import std::sql
+S import std::sql::testing.Fake
+S
+S struct App
+S     db: sql.Conn
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{db: Fake.new(Startup.scope(startup))})
+S end
+S
+S fn main()
+S     sql.close_quietly(App.db)
+S     io.print("closed")
+S end
+S
+S
+T closed
+T
+C qualifiedtypename_002@0c7040d3
+A run main.nomi
+E 0
+N 0
+H 1a252402972f6057fa53cc172b52b9ffca698e18311facd0f3b06ecaaef79e17
+S -- main.nomi 280 --
+S import shapes
+S import std::io
+S
+S struct Holder
+S     s: shapes.Shape
+S end
+S
+S fn pass(s: shapes.Shape) -> shapes.Shape
+S     s
+S end
+S
+S fn main()
+S     h = Holder{s: shapes.Square{side: 3}}
+S     all: List<shapes.Shape> = [pass(h.s), shapes.Square{side: 2}]
+S     io.print("${shapes.total(all)}")
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "held"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 254 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S pub fn total(all: List<Shape>) -> Int
+S     Iter.sum_by(all, Shape.area)
+S end
+S
+S
+T 13
+T
+C qualifiedtypename_003@1835afb8
+A run entry.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- entry.nomi 341 --
+S import std::io
+S import std::sql
+S import std::sql::testing.Fake
+S
+S struct Holder
+S     db: sql.Conn
+S end
+S
+S fn pass(c: sql.Conn) -> sql.Conn
+S     c
+S end
+S
+S fn main()
+S     concurrent scope
+S         h = Holder{db: Fake.new(scope)}
+S         held: List<sql.Conn> = [pass(h.db)]
+S         io.print("${Iter.count(held)}")
+S         sql.close_quietly(h.db)
+S     end
+S end
+S
+S
+T 1
+T

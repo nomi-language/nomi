@@ -1,0 +1,591 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C opaque_project_001@517f2871
+A check main.nomi
+E 1
+N 0
+H 5bf1a2ffd13c0d365f22fa3a20ab2e35cfed77d70a4cfbf37e8e84346bd8ca59
+S -- main.nomi 66 --
+S import positive_int
+S
+S fn main()
+S   p = positive_int.from_int(5)
+S end
+S
+S -- positive_int.nomi 128 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   p = positive_int.from_int(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_002@c1e404e1
+A check main.nomi
+E 1
+N 0
+H 5bf1a2ffd13c0d365f22fa3a20ab2e35cfed77d70a4cfbf37e8e84346bd8ca59
+S -- main.nomi 73 --
+S import positive_int
+S
+S fn main()
+S   p = positive_int.from_int(5)
+S   Unit
+S end
+S
+S -- positive_int.nomi 203 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S pub fn to_int(p: PosCount) -> Int
+S   case p
+S     PosCount(n) -> n
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   p = positive_int.from_int(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_003@09ab63aa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S import open_int.{OpenInt}
+S
+S fn demo() -> Int
+S   v = OpenInt(5)
+S   OpenInt(n) = v
+S   n
+S end
+S
+S -- open_int.nomi 25 --
+S pub type OpenInt Int end
+S
+S
+T ok main.nomi
+T
+C opaque_project_004@7558ba17
+A check main.nomi
+E 1
+N 0
+H 5bf1a2ffd13c0d365f22fa3a20ab2e35cfed77d70a4cfbf37e8e84346bd8ca59
+S -- main.nomi 73 --
+S import positive_int
+S
+S fn main()
+S   p = positive_int.from_int(5)
+S   Unit
+S end
+S
+S -- positive_int.nomi 171 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S pub fn to_int(PosCount(n)) -> Int
+S   n
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   p = positive_int.from_int(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_005@3e9f97ef
+A check main.nomi
+E 1
+N 0
+H 435ca0b83ba851951b213e7cde5efea38a4b4410c2a0c82c8f5ac668c6868e42
+S -- main.nomi 64 --
+S import positive_int.{PosCount}
+S
+S fn main()
+S   p = PosCount(5)
+S end
+S
+S -- positive_int.nomi 128 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   p = PosCount(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'PosCount' is private to `positive_int.nomi` — use an exported constructor function
+T  --> main.nomi:4:7
+T   |
+T 4 |   p = PosCount(5)
+T   |       ^^^^^^^^
+T
+C opaque_project_006@ab143372
+A check main.nomi
+E 1
+N 0
+H 8967bda42df43045940009d2291f1cf98d9d3ac276824ed1c63e43ae7c004756
+S -- main.nomi 102 --
+S import positive_int.{PosCount}
+S
+S fn unwrap(p: PosCount) -> Int
+S   case p
+S     PosCount(n) -> n
+S   end
+S end
+S
+S -- positive_int.nomi 128 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'PosCount' outside `positive_int.nomi`
+T  --> main.nomi:5:5
+T   |
+T 5 |     PosCount(n) -> n
+T   |     ^^^^^^^^
+T
+C opaque_project_007@6701ee74
+A check main.nomi
+E 1
+N 0
+H 01127315a2198cda103f35abc1ee0979c5928c9a6474b75fc526d773b6419f6f
+S -- main.nomi 51 --
+S import status
+S
+S fn main()
+S   s = status.active()
+S end
+S
+S -- status.nomi 178 --
+S pub opaque enum Status
+S   Active
+S   Inactive String
+S end
+S
+S pub fn active() -> Status
+S     Status.Active
+S end
+S pub fn inactive(reason: String) -> Status
+S     Status.Inactive(reason)
+S end
+S
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = status.active()
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_008@d988bc41
+A check main.nomi
+E 1
+N 0
+H e7f5503887e215327a8902a0d4aa9448bc6802e2e728fa396855524ed553ff54
+S -- main.nomi 70 --
+S import status.{Status}
+S
+S fn main()
+S   s = Status.Inactive("reason")
+S end
+S
+S -- status.nomi 177 --
+S pub opaque enum Status
+S   Active
+S   Inactive String
+S end
+S
+S pub fn active() -> Status
+S     Status.Active
+S end
+S pub fn inactive(reason: String) -> Status
+S     Status.Inactive(reason)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = Status.Inactive("reason")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
+T  --> main.nomi:4:14
+T   |
+T 4 |   s = Status.Inactive("reason")
+T   |              ^^^^^^^^
+T
+C opaque_project_009@c2389a5c
+A check main.nomi
+E 1
+N 0
+H 6208ac5f1ee0e4a4457bcc9823588a3755b6c9a044b15151685d3e5cf842dd48
+S -- main.nomi 120 --
+S import status.{Status}
+S
+S fn describe(s: Status) -> String
+S   case s
+S     Active -> "active"
+S     Inactive(r) -> r
+S   end
+S end
+S
+S -- status.nomi 177 --
+S pub opaque enum Status
+S   Active
+S   Inactive String
+S end
+S
+S pub fn active() -> Status
+S     Status.Active
+S end
+S pub fn inactive(reason: String) -> Status
+S     Status.Inactive(reason)
+S end
+S
+S
+T --- stderr ---
+T error: cannot destructure opaque type 'Status' outside `status.nomi`
+T  --> main.nomi:5:5
+T   |
+T 5 |     Active -> "active"
+T   |     ^^^^^^
+T
+T error: cannot destructure opaque type 'Status' outside `status.nomi`
+T  --> main.nomi:6:5
+T   |
+T 6 |     Inactive(r) -> r
+T   |     ^^^^^^^^
+T
+C opaque_project_010@7b5c8d8f
+A check main.nomi
+E 1
+N 0
+H 7a06681b8e938a767a7d0804f136d31d65d9400b1296adf68b4dc8c99ab6b7c3
+S -- main.nomi 58 --
+S import status.{Status}
+S
+S fn main()
+S   s = Status.Active
+S end
+S
+S -- status.nomi 177 --
+S pub opaque enum Status
+S   Active
+S   Inactive String
+S end
+S
+S pub fn active() -> Status
+S     Status.Active
+S end
+S pub fn inactive(reason: String) -> Status
+S     Status.Inactive(reason)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = Status.Active
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
+T  --> main.nomi:4:14
+T   |
+T 4 |   s = Status.Active
+T   |              ^^^^^^
+T
+C opaque_project_011@b9d0441a
+A check main.nomi
+E 1
+N 0
+H f37321c2a3dcf954a76de76a62cd5ee3f460756579a07ae6a4a067d78cc6aa52
+S -- main.nomi 117 --
+S import positive_int
+S
+S fn main()
+S   p = positive_int.from_int(5)
+S   case p
+S     Some(v) -> Int(v)
+S     None -> 0
+S   end
+S end
+S
+S -- positive_int.nomi 128 --
+S
+S
+S pub opaque type PosCount Int end
+S
+S pub fn from_int(n: Int) -> Option<PosCount>
+S   if n > 0 then Some(PosCount(n)) else None
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T  --> main.nomi:6:16
+T   |
+T 6 |     Some(v) -> Int(v)
+T   |                ^^^
+T   = help: the value inside PosCount is private to the file that declares it; use a function its module exports
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:3:4
+T   |
+T 3 | fn main()
+T   |    ^^^^
+T
+C opaque_project_012@49cd7d61
+A check main.nomi
+E 1
+N 0
+H fb958f1c5c5d53c37b5f2f0ccfc16b5821bd392d053b0c02c0e6b47caba7ec1e
+S -- main.nomi 58 --
+S import open_int.{OpenInt}
+S
+S fn main()
+S   p = OpenInt(5)
+S end
+S
+S -- open_int.nomi 25 --
+S pub type OpenInt Int end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   p = OpenInt(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_013@4a4c70bb
+A check main.nomi
+E 1
+N 0
+H 7886e2e175b08d9bde36d0bacc8e93c4e9145eb9ea55ff469d68acd5a0fb61a4
+S -- cal.nomi 280 --
+S pub opaque struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S end
+S
+S pub fn make(year: Int, month: Int, day: Int) -> Date
+S   Date{year:, month:, day:}
+S end
+S
+S pub fn year(d: Date) -> Int
+S     d.year
+S end
+S pub fn month(d: Date) -> Int
+S     d.month
+S end
+S pub fn day(d: Date) -> Int
+S     d.day
+S end
+S
+S
+S -- main.nomi 71 --
+S import cal
+S
+S fn main()
+S   d = cal.make(2026, 5, 4)
+S   y = cal.year(d)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   y = cal.year(d)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C opaque_project_014@c93d34fd
+A check main.nomi
+E 1
+N 0
+H 73fac672707fdab2462e15308bb8f376e5f31a9186ea5b123595c01950fd761c
+S -- date.nomi 150 --
+S pub opaque struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S end
+S
+S pub fn make(year: Int, month: Int, day: Int) -> Date
+S   Date{year:, month:, day:}
+S end
+S
+S
+S -- main.nomi 75 --
+S import date.{Date}
+S
+S fn main()
+S   d = Date{year: 2026, month: 5, day: 4}
+S end
+S
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   d = Date{year: 2026, month: 5, day: 4}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Date' is private to `date.nomi` — use an exported constructor function
+T  --> main.nomi:4:7
+T   |
+T 4 |   d = Date{year: 2026, month: 5, day: 4}
+T   |       ^^^^
+T
+C opaque_project_015@e4195846
+A check main.nomi
+E 1
+N 0
+H d113e8921b562b668e468a305a6a2fd8cb2552e040b06800c110a8d00a12d2a8
+S -- date.nomi 150 --
+S pub opaque struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S end
+S
+S pub fn make(year: Int, month: Int, day: Int) -> Date
+S   Date{year:, month:, day:}
+S end
+S
+S
+S -- main.nomi 107 --
+S import date.{Date}
+S
+S fn report(d: Date) -> Int
+S   case d
+S     Date{year: y, month: m, day: dd} -> y
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:5:26
+T   |
+T 5 |     Date{year: y, month: m, day: dd} -> y
+T   |                          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'dd' is never read
+T  --> main.nomi:5:34
+T   |
+T 5 |     Date{year: y, month: m, day: dd} -> y
+T   |                                  ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: cannot destructure opaque type 'Date' outside `date.nomi`
+T  --> main.nomi:5:5
+T   |
+T 5 |     Date{year: y, month: m, day: dd} -> y
+T   |     ^^^^
+T
+C opaque_project_016@91c46d4a
+A check main.nomi
+E 1
+N 0
+H 3bd75c06f5136dcbcb39b53b7711d18859b94076a3955723db2d443be4cf36c3
+S -- date.nomi 280 --
+S pub opaque struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S end
+S
+S pub fn make(year: Int, month: Int, day: Int) -> Date
+S   Date{year:, month:, day:}
+S end
+S
+S pub fn year(d: Date) -> Int
+S     d.year
+S end
+S pub fn month(d: Date) -> Int
+S     d.month
+S end
+S pub fn day(d: Date) -> Int
+S     d.day
+S end
+S
+S
+S -- main.nomi 59 --
+S import date.{Date}
+S
+S fn report(d: Date) -> Int
+S   d.year
+S end
+S
+S
+T --- stderr ---
+T error: cannot access field 'year' of opaque type 'Date' outside `date.nomi` — use an exported accessor
+T  --> main.nomi:4:5
+T   |
+T 4 |   d.year
+T   |     ^^^^
+T

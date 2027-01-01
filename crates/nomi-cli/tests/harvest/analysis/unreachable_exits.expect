@@ -1,0 +1,128 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C unreachable_exits_001@7c80ad12
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S
+S fn f(n: Int) -> Int
+S   if n > 0 then
+S     return 1
+S   end
+S   if n < 0 then
+S     return -1
+S   else
+S     _ = n
+S   end
+S   case n
+S     0 -> return 0
+S     _ -> Unit
+S   end
+S   todo "finish"
+S   n
+S end
+S
+S
+T ok main.nomi
+T
+C unreachable_exits_002@c9983e80
+A check main.nomi
+E 1
+N 0
+H bca12c779370c7949df1844344e9bb6bd32864be641600f9aee8f3931693ea21
+S -- main.nomi 517 --
+S
+S fn choose(flag: Bool)
+S   if flag then
+S     _ = 1
+S     return
+S   else
+S     return
+S   end
+S   _ = 2
+S end
+S
+S fn chain(n: Int) -> Int
+S   if n > 0 then
+S     return 1
+S   else if n < 0 then
+S     return -1
+S   else
+S     return 0
+S   end
+S   n
+S end
+S
+S fn arms(m: Option<Int>) -> Int
+S   case m
+S     Some(n) -> return n
+S     None ->
+S       return 0
+S   end
+S   1
+S end
+S
+S fn scoped() -> Int
+S   begin
+S     return 1
+S   end
+S   2
+S end
+S
+S fn looped() -> Int
+S   Iter.loop(0, fn n ->
+S     if n > 3 then
+S       break n
+S     else
+S       continue
+S     end
+S     _ = n
+S     n + 1
+S   end)
+S end
+S
+S
+T --- stderr ---
+T error: unreachable code: the `if` above returns in every branch
+T  --> main.nomi:9:3
+T   |
+T 9 |   _ = 2
+T   |   ^
+T   = help: remove it
+T
+T error: unreachable code: the `if` above returns in every branch
+T   --> main.nomi:20:3
+T    |
+T 20 |   n
+T    |   ^
+T    = help: remove it
+T
+T error: unreachable code: the `case` above returns in every arm
+T   --> main.nomi:29:3
+T    |
+T 29 |   1
+T    |   ^
+T    = help: remove it
+T
+T error: unreachable code: the block above always returns
+T   --> main.nomi:36:3
+T    |
+T 36 |   2
+T    |   ^
+T    = help: remove it
+T
+T error: unreachable code: the `if` above exits in every branch
+T   --> main.nomi:46:5
+T    |
+T 46 |     _ = n
+T    |     ^
+T    = help: remove it
+T

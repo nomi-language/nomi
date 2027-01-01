@@ -1,0 +1,87 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C variant_named_interface_001@fa4df4f5
+A check main.nomi
+E 1
+N 0
+H caf2153d713da054ad648c89ce393255df52f99954b145dc9fab234aff6bd044
+S -- main.nomi 330 --
+S enum Op
+S   Display
+S   Debug
+S   Equatable
+S   Hashable
+S   Comparable
+S   Ordering
+S end
+S
+S derive Equatable for Op
+S derive Hashable for Op
+S derive Comparable for Op
+S derive Display for Op
+S
+S fn main()
+S   a = Debug.inspect(Op.Debug)
+S   b = Op.Debug == Op.Display
+S   c = Display.to_string(Op.Ordering)
+S   d = Comparable.compare(Op.Display, Op.Debug)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T   --> main.nomi:16:3
+T    |
+T 16 |   a = Debug.inspect(Op.Debug)
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T   --> main.nomi:17:3
+T    |
+T 17 |   b = Op.Debug == Op.Display
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T   --> main.nomi:18:3
+T    |
+T 18 |   c = Display.to_string(Op.Ordering)
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'd' is never read
+T   --> main.nomi:19:3
+T    |
+T 19 |   d = Comparable.compare(Op.Display, Op.Debug)
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C variant_named_interface_002@69135849
+A check main.nomi
+E 1
+N 0
+H 4c0c37136b11b28cf4050ee67115a35c766eb649675f32339d05d118c544b736
+S -- main.nomi 59 --
+S struct Debug
+S   n: Int
+S end
+S
+S fn main()
+S   a = Debug{n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Debug' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyDebug`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Debug
+T   |        ^^^^^
+T

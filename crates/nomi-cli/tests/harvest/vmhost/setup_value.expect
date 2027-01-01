@@ -1,0 +1,135 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 10
+failing 1
+C setup_value_001@d9dc9f4b
+A test --all --timeout 0 main_test.nomi
+E 1
+N 10
+H 567a6f33b32ca886b56f267a70060432253e9fc71fbdfbac2d07f4704c043a66
+S -- main_test.nomi 1176 --
+S import std::io
+S
+S fn flag?() -> Bool
+S   False
+S end
+S
+S group "asserted"
+S   setup begin
+S     io.print("setup a")
+S     assert 1 == 1
+S   end
+S
+S   test "binds", v
+S     assert v
+S   end
+S
+S   test "binds nothing"
+S     assert True
+S   end
+S
+S   test "discards", _
+S     assert True
+S   end
+S end
+S
+S group "printed"
+S   setup io.print("setup b")
+S
+S   test "binds", u
+S     x = io.print("x")
+S     assert u == x
+S   end
+S end
+S
+S group "statement"
+S   setup begin
+S     io.print("setup c")
+S   end
+S
+S   test "binds", w
+S     assert w == Unit
+S   end
+S end
+S
+S group "option subject"
+S   setup begin
+S     assert Some(2)
+S   end
+S
+S   test "binds the subject", m
+S     assert m == Some(2)
+S   end
+S end
+S
+S group "failing tail"
+S   setup begin
+S     assert flag?()
+S   end
+S
+S   test "never runs its body", v
+S     io.print("unreachable")
+S     assert v
+S   end
+S end
+S
+S group "returning"
+S   setup begin
+S     if flag?() then
+S       return False
+S     end
+S     refute flag?()
+S   end
+S
+S   test "binds the refuted value", v
+S     refute v
+S   end
+S end
+S
+S group "returning unit"
+S   setup begin
+S     if flag?() then
+S       return
+S     end
+S     io.print("setup d")
+S   end
+S
+S   test "binds unit", u
+S     assert u == Unit
+S   end
+S end
+S
+S group "empty"
+S   setup begin end
+S
+S   test "binds unit", u
+S     assert u == Unit
+S   end
+S end
+S
+S
+T ok main_test.nomi :: asserted / binds
+T   setup a
+T ok main_test.nomi :: asserted / binds nothing
+T   setup a
+T ok main_test.nomi :: asserted / discards
+T   setup a
+T ok main_test.nomi :: printed / binds
+T   setup b
+T   x
+T ok main_test.nomi :: statement / binds
+T   setup c
+T ok main_test.nomi :: option subject / binds the subject
+T FAIL main_test.nomi :: failing tail / never runs its body
+T   line 57: assertion failed
+T     assert flag?()
+T ok main_test.nomi :: returning / binds the refuted value
+T ok main_test.nomi :: returning unit / binds unit
+T   setup d
+T ok main_test.nomi :: empty / binds unit
+T test result: FAILED. 9 passed, 1 failed
+T

@@ -1,0 +1,30 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C ircall_001@c8ef93d2
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 172 --
+S import std::io
+S
+S fn count(n: Int, acc: Int) -> Int
+S   if n == 0 then acc else count(n - 1, acc + 1)
+S end
+S fn f(n: Int) -> Int
+S   count(n, 0)
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T

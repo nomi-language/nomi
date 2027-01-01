@@ -1,0 +1,80 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C host_type_identity_001@13683823
+A check main.nomi
+E 1
+N 0
+H 56883e56f1ae58636e11142c76cc8b9ba23bea8fa2ab735231704b6eb1366158
+S -- alpha.nomi 55 --
+S pub host type Handle end
+S
+S pub host fn open() -> Handle
+S
+S -- beta.nomi 55 --
+S pub host type Handle end
+S
+S pub host fn open() -> Handle
+S
+S -- main.nomi 106 --
+S import alpha
+S import beta
+S
+S fn take(_h: alpha.Handle) -> Unit
+S   Unit
+S end
+S
+S fn main()
+S   take(beta.open())
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `Debug` is implemented for `Handle` by modules alpha, beta; a type implements an interface once at each set of type arguments
+T  --> beta.nomi:1:15
+T   |
+T 1 | pub host type Handle end
+T   |               ^^^^^^
+T   = note: the other impl is here: alpha.nomi:1:15
+T
+T error: argument 1: expected alpha.Handle, got beta.Handle
+T  --> main.nomi:9:8
+T   |
+T 9 |   take(beta.open())
+T   |        ^^^^^^^^^^^
+T
+C host_type_identity_002@b81074ce
+A check main.nomi
+E 1
+N 0
+H 2aa139b23bc159a39e74bdecaa91f1e82913a279ba700028824c89ba6f615157
+S -- handles.nomi 55 --
+S pub host type Handle end
+S
+S pub host fn open() -> Handle
+S
+S -- main.nomi 102 --
+S import handles.{Handle, open}
+S
+S fn keep(h: Handle) -> Handle
+S   h
+S end
+S
+S fn main()
+S   h = keep(open())
+S end
+S
+S
+T --- stderr ---
+T error: binding 'h' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   h = keep(open())
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

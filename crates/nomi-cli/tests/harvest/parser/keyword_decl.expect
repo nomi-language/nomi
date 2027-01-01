@@ -1,0 +1,324 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C keyword_decl_001@2d8a42e2
+A check main.nomi
+E 1
+N 0
+H ac47908fdab9d0a9831ad2b5b364b223bd6f3318e5960599e1dfe9e283cdd8ea
+S -- main.nomi 23 --
+S derive Debug for Point
+S
+S
+T --- stderr ---
+T error: `derive ... for Point` must be written in the file that declares `Point`
+T  --> main.nomi:1:1
+T   |
+T 1 | derive Debug for Point
+T   | ^^^^^^
+T
+C keyword_decl_002@433afbd9
+A check main.nomi
+E 1
+N 0
+H f147a9432ce401e231aaf6f15e2f6f9100dac02c805459c129ac3a292ddc04f3
+S -- main.nomi 15 --
+S phrase Hi `Hi`
+S
+S
+T --- stderr ---
+T error: the name of a `phrase` is snake_case, not the type name `Hi`
+T  --> main.nomi:1:8
+T   |
+T 1 | phrase Hi `Hi`
+T   |        ^^
+T
+C keyword_decl_003@a2c4e825
+A check main.nomi
+E 1
+N 0
+H f0c488a49709eb8163b63b15edda770c775b047dd76658cc7b0c528b3da1b699
+S -- main.nomi 13 --
+S noun Hi `Hi`
+S
+S
+T --- stderr ---
+T error: the name of a `noun` is snake_case, not the type name `Hi`
+T  --> main.nomi:1:6
+T   |
+T 1 | noun Hi `Hi`
+T   |      ^^
+T
+C keyword_decl_004@2bbda41d
+A check main.nomi
+E 1
+N 0
+H 494460d7a978bf23a64f624ad6016be61d36b28a67974a2772a02f520eedfe89
+S -- main.nomi 23 --
+S phrase hi `Hi {$name}`
+S
+S
+T --- stderr ---
+T error: en: `$name` is not a parameter of `hi`
+T  --> main.nomi:1:16
+T   |
+T 1 | phrase hi `Hi {$name}`
+T   |                ^^^^^
+T   = help: `hi` takes no parameters
+T
+C keyword_decl_005@5418e9a9
+A check main.nomi
+E 1
+N 0
+H f66482b8a6665ababaa64f16c4ca3a23827341934df729c9ed2c3b9978df4931
+S -- main.nomi 97 --
+S /// The status.
+S pub phrase status(state: Status) `
+S     .input {$state :string}
+S     * {{x}}
+S     `
+S
+S
+T --- stderr ---
+T error: unknown type "Status"
+T  --> main.nomi:2:26
+T   |
+T 2 | pub phrase status(state: Status) `
+T   |                          ^^^^^^
+T   = help: import `std::http.Status` or `std::process.Status`
+T
+C keyword_decl_006@899f4037
+A check main.nomi
+E 1
+N 0
+H 243cb919e87e25acb41ea6266764790024c1b0a88ff8ae53ad99ac744c4d5d70
+S -- main.nomi 18 --
+S phrase hi Mf2`Hi`
+S
+S
+T --- stderr ---
+T error: a `phrase` body is MessageFormat 2 text and takes no tag: remove `Mf2`
+T  --> main.nomi:1:11
+T   |
+T 1 | phrase hi Mf2`Hi`
+T   |           ^
+T
+C keyword_decl_007@9b06a961
+A check main.nomi
+E 1
+N 0
+H 357b6078820f4ca7d64493f23c05bf7e20c779e1c3e04121928ce4768ace209b
+S -- main.nomi 31 --
+S pub strct Point {
+S     x: Int
+S }
+S
+S
+T --- stderr ---
+T error: `strct` declares nothing: a type is declared with `struct`, `enum` or `type`
+T  --> main.nomi:1:5
+T   |
+T 1 | pub strct Point {
+T   |     ^^^^^
+T
+C keyword_decl_008@dd670490
+A check main.nomi
+E 1
+N 0
+H 31e9d5a5e27497493f3acf45bae02294aa1e91991a6cee4ce76c7a7c2228242b
+S -- main.nomi 23 --
+S phrase hi(n: Int) `{$n}
+S
+T --- stderr ---
+T error: unterminated raw string; close it with `
+T  --> main.nomi:1:19
+T   |
+T 1 | phrase hi(n: Int) `{$n}
+T   |                   ^^^^
+T
+C keyword_decl_009@e2bcaabd
+A check main.nomi
+E 1
+N 0
+H c7ea8190fbccd439e1776e6792c4f06734279a38ec0a2ab05519c10f52d3dbeb
+S -- main.nomi 11 --
+S noun show `
+S
+T --- stderr ---
+T error: unterminated raw string; close it with `
+T  --> main.nomi:1:11
+T   |
+T 1 | noun show `
+T   |           ^
+T
+C keyword_decl_010@ee0846cd
+A check main.nomi
+E 1
+N 0
+H bad38441da84d1115cef517a9a8af843781b172ece1fe9740cbc078690dae601
+S -- main.nomi 15 --
+S phrase hi "Hi"
+S
+S
+T --- stderr ---
+T error: the body of a `phrase` declaration is a raw string: write it between backticks
+T  --> main.nomi:1:11
+T   |
+T 1 | phrase hi "Hi"
+T   |           ^^^^
+T
+C keyword_decl_011@f0fca387
+A check main.nomi
+E 1
+N 0
+H 42ae9f0a0812243bca00c25f8cf8e925094399db1813bbedf38cde39d595bed7
+S -- main.nomi 24 --
+S noun item Mf2`{{item}}`
+S
+S
+T --- stderr ---
+T error: a `noun` body is MessageFormat 2 text and takes no tag: remove `Mf2`
+T  --> main.nomi:1:11
+T   |
+T 1 | noun item Mf2`{{item}}`
+T   |           ^
+T
+C keyword_decl_012@f68c64ed
+A check main.nomi
+E 1
+N 0
+H 187040d003f13b0907baceb59ba5eab329e75e94bf831ffd86c1c0bcba561000
+S -- main.nomi 41 --
+S fn main()
+S     phrase
+S     hi
+S     `Hi`
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'phrase'
+T  --> main.nomi:2:5
+T   |
+T 2 |     phrase
+T   |     ^^^^^^
+T   = help: import `std::phrase`
+T
+T error: undefined variable 'hi'
+T  --> main.nomi:3:5
+T   |
+T 3 |     hi
+T   |     ^^
+T
+T error: return type mismatch: expected Unit, got String
+T  --> main.nomi:4:5
+T   |
+T 4 |     `Hi`
+T   |     ^^^^
+T
+C keyword_decl_013@fda09754
+A check main.nomi
+E 1
+N 0
+H 062ea51e3da32ac2c5e7f62b7e22ee459672ee3803f38c7830d4fc06104165b8
+S -- main.nomi 17 --
+S phrase hi `Hi` 3
+S
+S
+T --- stderr ---
+T error: unexpected `3` in a `phrase` declaration; it is `phrase name(params) -> Type `body``, each part after the name optional
+T  --> main.nomi:1:16
+T   |
+T 1 | phrase hi `Hi` 3
+T   |                ^
+T
+C keyword_decl_014@2eb12385
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S pub phrase cart_items(count: Int) `{$count :integer} items`
+S
+S
+T ok main.nomi
+T
+C keyword_decl_015@64318106
+A check main.nomi
+E 1
+N 0
+H 83e757d75cc6f86b3e7e86c979027504cbb35c9f3dd477b809fde207d0e27c7f
+S -- main.nomi 62 --
+S query user_by_email(email: String) -> Option<User> `select 1`
+S
+S
+T --- stderr ---
+T error: unknown declaration keyword `query`
+T  --> main.nomi:1:1
+T   |
+T 1 | query user_by_email(email: String) -> Option<User> `select 1`
+T   | ^^^^^
+T   = help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows: `phrase`, `noun` or `embed`
+T
+C keyword_decl_016@64a66578
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 23 --
+S phrase hello() `Hello`
+S
+S
+T ok main.nomi
+T
+C keyword_decl_017@8d946fbb
+A check main.nomi
+E 1
+N 0
+H d5913efa66fc9a3b66dd927e6968daf73a4c3aaa4712935090cac3c3fd6bb01f
+S -- main.nomi 95 --
+S phrase status(state: Status) `
+S     .input {$state :string}
+S     .match $state
+S     * {{x}}
+S     `
+S
+S
+T --- stderr ---
+T error: unknown type "Status"
+T  --> main.nomi:1:22
+T   |
+T 1 | phrase status(state: Status) `
+T   |                      ^^^^^^
+T   = help: import `std::http.Status` or `std::process.Status`
+T
+C keyword_decl_018@db115c96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 21 --
+S noun item `{{item}}`
+S
+S
+T ok main.nomi
+T
+C keyword_decl_019@4ced05cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S phrase orders `
+S     SELECT 1
+S     FROM t
+S     `
+S
+S
+T ok main.nomi
+T

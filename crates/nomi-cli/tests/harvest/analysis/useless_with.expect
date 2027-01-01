@@ -1,0 +1,555 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C useless_with_001@1ba234cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet() -> Int
+S     with App.port = 4
+S     with App.name = "n${App.port}"
+S     port()
+S end
+S
+S
+T ok main.nomi
+T
+C useless_with_002@46770c7a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 411 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S group "g"
+S     subtests [("four", 4), ("five", 5)], (_name, n)
+S         boot boot(Startup.new())
+S         setup begin
+S             with App.port = n
+S         end
+S         test "t"
+S             assert port() == n
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C useless_with_003@485e5a67
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 237 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet() -> Int
+S     with App.port = 4
+S     port()
+S end
+S
+S
+T ok main.nomi
+T
+C useless_with_004@b1f1d12f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 323 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S group "g"
+S     boot boot(Startup.new())
+S     setup begin
+S         with App.port = 4
+S     end
+S     test "t"
+S         assert port() == 4
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C useless_with_005@c3610f01
+A check main.nomi
+E 1
+N 0
+H 09cbbd6ba205d662b0d12578a3a87a4d03f1d078a491c77ea0e2f2e8b9ebbf49
+S -- main.nomi 230 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet()
+S     return
+S     with App.port = 4
+S end
+S
+S
+T --- stderr ---
+T error: unreachable code after return
+T   --> main.nomi:14:5
+T    |
+T 14 |     with App.port = 4
+T    |     ^^^^
+T    = help: remove it
+T
+C useless_with_006@087e8181
+A check main.nomi
+E 1
+N 0
+H aad20817aae5eaf1a31bce4e1858f699268dbeead7958ff9612e3767714463be
+S -- main.nomi 266 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet() -> Int
+S     if True then
+S         with App.port = 4
+S     end
+S     port()
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:14:9
+T    |
+T 14 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_007@4a963b62
+A check main.nomi
+E 1
+N 0
+H eda95d23213912f07232bca675b9f5f0b8736b0746321563527fd29ce511d569
+S -- main.nomi 304 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn run(f: () -> Unit)
+S     f()
+S end
+S fn quiet() -> Int
+S     defer run(fn ->
+S         with App.port = 4
+S     end)
+S     port()
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:17:9
+T    |
+T 17 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_008@609aede5
+A check main.nomi
+E 1
+N 0
+H f8438417b08300931b9f9e0813e9e503059beec4659f99a80ba3822644480bbc
+S -- main.nomi 360 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S group "g"
+S     boot boot(Startup.new())
+S     setup begin
+S         if True then
+S             with App.port = 4
+S         end
+S     end
+S     test "t"
+S         assert port() == 3
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:16:13
+T    |
+T 16 |             with App.port = 4
+T    |             ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_009@6ef2925f
+A check main.nomi
+E 1
+N 0
+H 7f6179f676f3fe056ece0949673683e4c67190984c09e5bdd1b4655171b3afb4
+S -- main.nomi 254 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet()
+S     with App.port = 4
+S     with App.name = "n${App.port}"
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:14:5
+T    |
+T 14 |     with App.name = "n${App.port}"
+T    |     ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_010@81bdcbad
+A check main.nomi
+E 1
+N 0
+H 408d681b820fa08786b9c0df5ac7c512240f71aec0e0051a9effa8e66c9bb89f
+S -- main.nomi 219 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet()
+S     with App.port = 4
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:13:5
+T    |
+T 13 |     with App.port = 4
+T    |     ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_011@91e3afb1
+A check main.nomi
+E 1
+N 0
+H de32ce9a8ab91928815ac31195b41f4a35646adab91b9d0043c0c88f0c491ef1
+S -- main.nomi 319 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet(n: Option<Int>)
+S     case n
+S         Some(p) ->
+S             with App.port = p
+S
+S         None ->
+S             _ = port()
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:15:13
+T    |
+T 15 |             with App.port = p
+T    |             ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_012@c517fb70
+A check main.nomi
+E 1
+N 0
+H 408d681b820fa08786b9c0df5ac7c512240f71aec0e0051a9effa8e66c9bb89f
+S -- main.nomi 233 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet()
+S     with App.port = 4
+S     // port()
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:13:5
+T    |
+T 13 |     with App.port = 4
+T    |     ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_013@dd8bb00e
+A check main.nomi
+E 1
+N 0
+H 116ad63a8d260a5fecc6afefaa9c347191bff4d5d9923d7318734685131e9e24
+S -- main.nomi 317 --
+S import std::tasks.Task
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet()
+S     concurrent scope
+S         _ = Task.spawn(scope, fn -> Unit)
+S         with App.port = 4
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:16:9
+T    |
+T 16 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_014@e87eb213
+A check main.nomi
+E 1
+N 0
+H 116ad63a8d260a5fecc6afefaa9c347191bff4d5d9923d7318734685131e9e24
+S -- main.nomi 302 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet(on?: Bool) -> Int
+S     if on? then
+S         _ = port()
+S     else
+S         with App.port = 4
+S     end
+S     port()
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:16:9
+T    |
+T 16 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_015@ed242b13
+A check main.nomi
+E 1
+N 0
+H aad20817aae5eaf1a31bce4e1858f699268dbeead7958ff9612e3767714463be
+S -- main.nomi 259 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet() -> Int
+S     begin
+S         with App.port = 4
+S     end
+S     port()
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:14:9
+T    |
+T 14 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_016@efed78f5
+A check main.nomi
+E 1
+N 0
+H aad20817aae5eaf1a31bce4e1858f699268dbeead7958ff9612e3767714463be
+S -- main.nomi 255 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S fn quiet() -> () -> Unit
+S     fn ->
+S         with App.port = 4
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:14:9
+T    |
+T 14 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C useless_with_017@f68fe21c
+A check main.nomi
+E 1
+N 0
+H 116ad63a8d260a5fecc6afefaa9c347191bff4d5d9923d7318734685131e9e24
+S -- main.nomi 299 --
+S struct App
+S     port: Int
+S     name: String
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{port: 3, name: "app"})
+S end
+S fn main() end
+S fn port() -> Int
+S     App.port
+S end
+S group "g"
+S     boot boot(Startup.new())
+S     test "t"
+S         assert port() == 3
+S         with App.port = 4
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this `with` has nothing after it in its block to apply to
+T   --> main.nomi:16:9
+T    |
+T 16 |         with App.port = 4
+T    |         ^^^^
+T    = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T

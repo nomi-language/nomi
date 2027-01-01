@@ -1,0 +1,262 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C mismatch_position_001@310565b7
+A check main.nomi
+E 1
+N 0
+H 1924236fadd2b64bafa55e0cfd2a1e7166e34e4c61ba5ab0f474c8216f50005d
+S -- main.nomi 69 --
+S type Kvs Map<String, Int> end
+S
+S fn main()
+S     _ = Kvs{"a" => "b"}
+S end
+S
+S
+T --- stderr ---
+T error: Kvs value type: expected Int, got String
+T  --> main.nomi:4:20
+T   |
+T 4 |     _ = Kvs{"a" => "b"}
+T   |                    ^^^
+T
+C mismatch_position_002@3a12ab6d
+A check main.nomi
+E 1
+N 0
+H 3afa90f5973a939e3c07283b8cd5cc72d968cc43e785d123d76d501c2ab507bf
+S -- main.nomi 65 --
+S type Kvs Map<String, Int> end
+S
+S fn main()
+S     _ = Kvs{1 => 2}
+S end
+S
+S
+T --- stderr ---
+T error: Kvs key type: expected String, got Int
+T  --> main.nomi:4:13
+T   |
+T 4 |     _ = Kvs{1 => 2}
+T   |             ^
+T
+C mismatch_position_003@4a5b5dc1
+A check main.nomi
+E 1
+N 0
+H e65c231428b6642f67b27103d242040245933fb22477491d5f246f7f1de74850
+S -- main.nomi 58 --
+S type Ids List<Int> end
+S
+S fn main()
+S     _ = Ids[1, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: Ids element type: expected Int, got String
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = Ids[1, "a"]
+T   |                ^^^
+T
+C mismatch_position_004@54d4ef84
+A check main.nomi
+E 1
+N 0
+H b441edffac38809c4e3924a9a50b2aaf536a00ac690423040449d04b94d7d64b
+S -- main.nomi 103 --
+S typealias Both Display and Int
+S
+S fn f<T>(x: T) -> T where T: Both
+S     x
+S end
+S
+S fn main()
+S     _ = f(1)
+S end
+S
+S
+T --- stderr ---
+T error: `and` joins interfaces or subtypes, and Int is neither
+T  --> main.nomi:1:28
+T   |
+T 1 | typealias Both Display and Int
+T   |                            ^^^
+T
+C mismatch_position_005@572675d5
+A check main.nomi
+E 1
+N 0
+H 6d93e4393e88492bfafd42f61635d117407f065993d37b5eb91f4807d926abee
+S -- main.nomi 74 --
+S fn main()
+S     xs = [1]
+S     _ = [..xs, ..["a"] |> Iter.map(fn s -> s)]
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected Int, got String
+T  --> main.nomi:3:16
+T   |
+T 3 |     _ = [..xs, ..["a"] |> Iter.map(fn s -> s)]
+T   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C mismatch_position_006@5af82994
+A check main.nomi
+E 1
+N 0
+H a598aab8c1dded86a878fac5cb5dd61b87cb5c711bfbf1702014b67e119b9aa2
+S -- main.nomi 50 --
+S fn main()
+S     xs = [1]
+S     _ = [1, "a", ..xs]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:3:13
+T   |
+T 3 |     _ = [1, "a", ..xs]
+T   |             ^^^
+T
+C mismatch_position_007@71eb3f92
+A check main.nomi
+E 1
+N 0
+H 57839ffe98bdaf5a57cac1860d80d519d2b3b6a000b9fc75b20cb53acec08f17
+S -- main.nomi 52 --
+S struct P
+S     x: Int
+S end
+S
+S fn main()
+S     _ = P(1)
+S end
+S
+S
+T --- stderr ---
+T error: P expects an anonymous struct literal {...} matching its fields, got Int
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = P(1)
+T   |           ^
+T
+C mismatch_position_008@7e3e06e8
+A check main.nomi
+E 1
+N 0
+H 253112722332e6deee3854d092806ada51c34f8a44305da10bb002ed943cec48
+S -- main.nomi 41 --
+S fn main()
+S     _ = if 1 then 2 else 3
+S end
+S
+S
+T --- stderr ---
+T error: if condition must be Bool, got Int
+T  --> main.nomi:2:12
+T   |
+T 2 |     _ = if 1 then 2 else 3
+T   |            ^
+T
+C mismatch_position_009@a2519d85
+A check main.nomi
+E 1
+N 0
+H 11b406750811e9311e26f21d82b5e6951098a5c363ced518e241c0ce3d0ac1a5
+S -- main.nomi 41 --
+S fn main()
+S     _ = {1 => "a", 2 => 3}
+S end
+S
+S
+T --- stderr ---
+T error: map value type mismatch: expected String, got Int
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = {1 => "a", 2 => 3}
+T   |                         ^
+T
+C mismatch_position_010@a7543222
+A check main.nomi
+E 1
+N 0
+H 79601442fa97118a44f6754ad7a641bcb91b9e68df32ec731e5dd7dee8ccae8c
+S -- main.nomi 63 --
+S fn main()
+S     m: Map<Int, String> = {"k" => "v"}
+S     _ = m
+S end
+S
+S
+T --- stderr ---
+T error: map key type mismatch: expected Int, got String
+T  --> main.nomi:2:28
+T   |
+T 2 |     m: Map<Int, String> = {"k" => "v"}
+T   |                            ^^^
+T
+C mismatch_position_011@b24f6841
+A check main.nomi
+E 1
+N 0
+H 7267c94cdc799fee45e36ce9aa5aaa5633e9d4d45c018f6b61b5083faa7aa437
+S -- main.nomi 45 --
+S fn main()
+S     _ = {1 => "a", "b" => "c"}
+S end
+S
+S
+T --- stderr ---
+T error: map key type mismatch: expected Int, got String
+T  --> main.nomi:2:20
+T   |
+T 2 |     _ = {1 => "a", "b" => "c"}
+T   |                    ^^^
+T
+C mismatch_position_012@bf296410
+A check main.nomi
+E 1
+N 0
+H 2c8594e3555ec7c6254b7f8f4ea098758f1668d5b79c0b9685ffff782f570af0
+S -- main.nomi 59 --
+S fn main()
+S     m: Map<Int, String> = {1 => 2}
+S     _ = m
+S end
+S
+S
+T --- stderr ---
+T error: map value type mismatch: expected String, got Int
+T  --> main.nomi:2:33
+T   |
+T 2 |     m: Map<Int, String> = {1 => 2}
+T   |                                 ^
+T
+C mismatch_position_013@c52747d8
+A check main.nomi
+E 1
+N 0
+H 22088a36301ed0841937988e4bba38db42df72e4d0728204b645b94be9c35510
+S -- main.nomi 46 --
+S fn main()
+S     _ = if True then 1 else "a"
+S end
+S
+S
+T --- stderr ---
+T error: if/else branch type mismatch: then is Int, else is String
+T  --> main.nomi:2:29
+T   |
+T 2 |     _ = if True then 1 else "a"
+T   |                             ^^^
+T

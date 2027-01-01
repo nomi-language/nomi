@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C typed_literal_tag_001@58bd8b40
+A check main.nomi
+E 1
+N 0
+H bc4694bd2da5a5e883976a37c37130a9cbe66e5bbaf2bbedf9e0f3c4f0474e59
+S -- main.nomi 45 --
+S fn main()
+S   d = date"""
+S     2026
+S     """
+S end
+S
+S
+T --- stderr ---
+T error: a typed literal starts with a type name, and `date` is not one: a type name starts with a capital letter, as in `Date"..."`
+T  --> main.nomi:2:7
+T   |
+T 2 |   d = date"""
+T   |       ^^^^
+T
+C typed_literal_tag_002@6b743658
+A check main.nomi
+E 1
+N 0
+H 7fec7c41cf42bb5e41ca6457c1209c9d4196fc11cf00bbbe31443d6610817278
+S -- main.nomi 31 --
+S fn main()
+S   d = date"2026"
+S end
+S
+S
+T --- stderr ---
+T error: a typed literal starts with a type name, and `date` is not one: a type name starts with a capital letter, as in `Date"..."`
+T  --> main.nomi:2:7
+T   |
+T 2 |   d = date"2026"
+T   |       ^^^^
+T

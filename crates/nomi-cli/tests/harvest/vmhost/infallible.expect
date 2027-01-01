@@ -1,0 +1,522 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C infallible_001@3bf60eeb
+A run main.nomi
+E 1
+N 0
+H fb36b0e0cb52c0d1bf87c86b579025447fc28f189c013f94d32ea2358390e57a
+S -- main.nomi 176 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     io.print(Debug.inspect(1 + nev()))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:4: never
+T
+C infallible_002@46d0b88c
+A run main.nomi
+E 1
+N 0
+H 6ad47099d433c9029c44cb9abea8bd2bd5c6279282babcee118ac1ac11ae2e8e
+S -- main.nomi 219 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     case todo
+S         1 -> io.print("one")
+S         _ -> io.print("other")
+S     end
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:13
+T
+C infallible_003@49d48b5d
+A run main.nomi
+E 1
+N 0
+H fb36b0e0cb52c0d1bf87c86b579025447fc28f189c013f94d32ea2358390e57a
+S -- main.nomi 176 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     io.print(Debug.inspect(not nev()))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:4: never
+T
+C infallible_004@88354e04
+A run main.nomi
+E 1
+N 0
+H fb36b0e0cb52c0d1bf87c86b579025447fc28f189c013f94d32ea2358390e57a
+S -- main.nomi 179 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     io.print(Debug.inspect(twice(nev())))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:4: never
+T
+C infallible_005@b9bfcae3
+A run main.nomi
+E 1
+N 0
+H fb36b0e0cb52c0d1bf87c86b579025447fc28f189c013f94d32ea2358390e57a
+S -- main.nomi 147 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     nev()
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:4: never
+T
+C infallible_006@fff6d03b
+A run main.nomi
+E 1
+N 0
+H fb36b0e0cb52c0d1bf87c86b579025447fc28f189c013f94d32ea2358390e57a
+S -- main.nomi 220 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     io.print("before")
+S     case nev()
+S         1 -> io.print("one")
+S         _ -> io.print("other")
+S     end
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:4: never
+T
+C infallible_007@92cee014
+A run main.nomi
+E 0
+N 0
+H b14a255bf065947a2302bd8244f81d57d84d504cbcf5649384b4d31de70bd891
+S -- main.nomi 481 --
+S import std::io
+S
+S fn main()
+S     q: Result<Int, Infallible> = Ok(3)
+S     io.print(Debug.inspect(Set.size(Set[q, Ok(4)])))
+S     io.print(Debug.inspect(Set.size(Set[Ok(4), q, Ok(3)])))
+S     io.print(Debug.inspect([q, Ok(4)]))
+S     io.print(Debug.inspect([Ok(4), q]))
+S     io.print(Debug.inspect(Map.get({q => 1, Ok(4) => 2}, Ok(4))))
+S     io.print(Debug.inspect(Map.get({1 => q, 2 => Ok(4)}, 2)))
+S     io.print(Debug.inspect(Vector.length(Vector[q, Ok(5)])))
+S     io.print("${[q, Ok(4)]}")
+S end
+S
+S
+T 2
+T 2
+T [Ok(3), Ok(4)]
+T [Ok(4), Ok(3)]
+T Some(2)
+T Some(Ok(4))
+T 2
+T [Ok(3), Ok(4)]
+T
+C infallible_008@4f68d0a7
+A run main.nomi
+E 0
+N 0
+H 8eabdb91bc3a75e3aa939d64ca389936c45df2e34336e7708678549ba1a4c1cd
+S -- main.nomi 609 --
+S import std::io
+S
+S fn get() -> Result<Int, Infallible>
+S     Ok(3)
+S end
+S
+S fn bumped() -> Result<Int, Infallible>
+S     n = try get()
+S     Ok(n + 1)
+S end
+S
+S fn main()
+S     r = get()
+S     io.print(Debug.inspect(r))
+S     io.print(Debug.inspect(r == Ok(3)))
+S     io.print(Debug.inspect(r == Ok(4)))
+S     s = Set[r]
+S     io.print(Debug.inspect(Set.contains?(s, Ok(3))))
+S     m = {r => "three"}
+S     io.print(Debug.inspect(Map.get(m, Ok(3))))
+S     n = case r
+S         Ok(v) -> v
+S         Err(e) -> e
+S     end
+S     io.print(Debug.inspect(n))
+S     io.print(Debug.inspect(bumped()))
+S     io.print(Debug.inspect(Result.map(r, fn v -> v * 2)))
+S end
+S
+S
+T Ok(3)
+T True
+T False
+T True
+T Some("three")
+T 3
+T Ok(4)
+T Ok(6)
+T
+C infallible_009@596f0402
+A run main.nomi
+E 1
+N 0
+H 178040e531f8ef34588a437e9db8fdceddf15e38e3253c481bec8dfec90027e9
+S -- main.nomi 99 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     x = [todo]
+S     io.print(Debug.inspect(x))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:5
+T
+C infallible_010@8e2fd04e
+A run main.nomi
+E 1
+N 0
+H 178040e531f8ef34588a437e9db8fdceddf15e38e3253c481bec8dfec90027e9
+S -- main.nomi 103 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     x = Some(todo)
+S     io.print(Debug.inspect(x))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:5
+T
+C infallible_011@95adbcd2
+A run main.nomi
+E 1
+N 0
+H 178040e531f8ef34588a437e9db8fdceddf15e38e3253c481bec8dfec90027e9
+S -- main.nomi 102 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     x = (todo, 1)
+S     io.print(Debug.inspect(x))
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:5
+T
+C infallible_012@cc6df516
+A run main.nomi
+E 0
+N 0
+H 0a0afbc2c898bd1b5290bcf27dd68735c6be43a14af5ab838127571adafa22af
+S -- main.nomi 268 --
+S import std::io
+S
+S enum Shape
+S     Circle(Int)
+S     Impossible(Infallible)
+S end
+S
+S fn main()
+S     s = Shape.Circle(2)
+S     io.print(Debug.inspect(s))
+S     io.print(Debug.inspect(s == Shape.Circle(2)))
+S     m = {s => 1}
+S     io.print(Debug.inspect(Map.get(m, Shape.Circle(2))))
+S end
+S
+S
+T Circle(2)
+T True
+T Some(1)
+T
+C infallible_013@03a76fe2
+A run main.nomi
+E 0
+N 0
+H 2d6704977404dc58fd8a6b040e8459c1b59cea49b7eae9260dace6d05169134c
+S -- main.nomi 268 --
+S import std::io
+S
+S fn none() -> List<Infallible>
+S     []
+S end
+S
+S fn nothing() -> Option<Infallible>
+S     None
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(none()))
+S     io.print(Debug.inspect(nothing()))
+S     s: Set<Infallible> = Set[]
+S     io.print(Debug.inspect(Set.size(s)))
+S end
+S
+S
+T []
+T None
+T 0
+T
+C infallible_014@3eec9942
+A run main.nomi
+E 0
+N 0
+H b37996117a8e081c1a0d3809db89199019ed496cceacae41d9abbf6d8ca8751d
+S -- main.nomi 495 --
+S import std::io
+S
+S fn show(x: Infallible) -> String
+S     Display.to_string(x)
+S end
+S
+S fn interpolated(x: Infallible) -> String
+S     "x=${x}"
+S end
+S
+S fn mixed(x: Infallible) -> Int
+S     1 * 31 + Hashable.hash(x)
+S end
+S
+S fn same?(x: Infallible, y: Infallible) -> Bool
+S     Equatable.equal?(x, y)
+S end
+S
+S fn get() -> Result<Int, Infallible>
+S     Ok(3)
+S end
+S
+S fn main()
+S     s = case get()
+S         Ok(v) -> "ok ${v}"
+S         Err(e) -> "${show(e)} ${interpolated(e)} ${mixed(e)} ${same?(e, e)}"
+S     end
+S     io.print(s)
+S end
+S
+S
+T ok 3
+T
+C infallible_015@c941ed1b
+A run main.nomi
+E 0
+N 0
+H 853244256b0fca7977fe1820241a72342388b342ee96a6fa9d55ddb4a703ab7a
+S -- main.nomi 884 --
+S import std::io
+S
+S fn get() -> Result<Int, Infallible>
+S     Ok(3)
+S end
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     "<${x}>"
+S end
+S
+S fn hashed<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn main()
+S     r = get()
+S     io.print(Display.to_string(r))
+S     io.print("r is ${r}")
+S     io.print(shown(r))
+S     io.print(Display.to_string(Some(r)))
+S     io.print(Debug.inspect(Hashable.hash(r) == Hashable.hash(get())))
+S     io.print(Debug.inspect(hashed(r) == Hashable.hash(r)))
+S     io.print(Debug.inspect(Equatable.equal?(r, Ok(3))))
+S     io.print(Debug.inspect(Equatable.equal?(r, Ok(4))))
+S     io.print(Debug.inspect(r != Ok(4)))
+S     failed: Result<Infallible, String> = Err("bad")
+S     io.print(Display.to_string(failed))
+S     io.print("${failed}")
+S     io.print(Debug.inspect(Map.get({failed => 1}, Err("bad"))))
+S     io.print(Debug.inspect(Set.contains?(Set[failed], Err("bad"))))
+S end
+S
+S
+T Ok(3)
+T r is Ok(3)
+T <Ok(3)>
+T Some(Ok(3))
+T True
+T True
+T True
+T False
+T True
+T Err(bad)
+T Err(bad)
+T Some(1)
+T True
+T
+C infallible_016@a59b2130
+A run main.nomi
+E 0
+N 0
+H cbb51558b6c957bf3cc3ec5694016dfebe184311b8603de9976b3069991584f0
+S -- main.nomi 451 --
+S import std::io
+S
+S fn main()
+S     xs: List<Infallible> = []
+S     io.print(Debug.inspect(xs |> Iter.map(Display.to_string) |> Iter.to_list()))
+S     io.print(Debug.inspect(xs |> Iter.map(Hashable.hash) |> Iter.to_list()))
+S     io.print(Debug.inspect(xs |> Iter.map(Infallible.to_string) |> Iter.to_list()))
+S     io.print(Debug.inspect(xs |> Iter.map(fn x -> Equatable.equal?(x, x)) |> Iter.to_list()))
+S     io.print(Debug.inspect(Set.size(Iter.to_set(xs))))
+S end
+S
+S
+T []
+T []
+T []
+T []
+T 0
+T
+C infallible_017@24cac6e5
+A run main.nomi
+E 0
+N 0
+H f4472a14b6160e58b35bfeb710d23d240ab59402cc84bc7b5a579c7373849295
+S -- main.nomi 91 --
+S import std::io
+S
+S fn main() -> Result<Unit, Infallible>
+S     io.print("ran")
+S     Ok(Unit)
+S end
+S
+S
+T ran
+T
+C infallible_018@5f80c3ea
+A run main.nomi
+E 0
+N 0
+H 98104ea192f567bf1347fcc50075985ee11735b4d805bb6893f0607461fc91d8
+S -- main.nomi 366 --
+S import std::io
+S
+S fn nev() -> Infallible
+S     todo "never"
+S end
+S
+S fn absurd(x: Infallible) -> Int
+S     x
+S end
+S
+S fn pick(b: Bool) -> Int
+S     if b then
+S         nev()
+S     else
+S         2
+S     end
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(pick(False)))
+S     f = fn n: Int -> if n > 0 then n else absurd(nev())
+S     io.print(Debug.inspect(Iter.map([1, 2], f) |> Iter.to_list()))
+S end
+S
+S
+T 2
+T [1, 2]
+T

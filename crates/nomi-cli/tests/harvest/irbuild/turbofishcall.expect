@@ -1,0 +1,66 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C turbofishcall_001@69c58319
+A run main.nomi
+E 0
+N 0
+H 063015c8a92c0e26f40d2443c043b4f34e43f34d37f1598a6b6a8243e77be033
+S -- main.nomi 253 --
+S import std::io
+S
+S fn main()
+S     io.print(Iter.sum<Int>([]))
+S     io.print(Iter.sum<List<Int>>([[1], [2]]))
+S     io.print(Iter.count<Int>([]))
+S     io.print(Iter.max<Int>([]) == None)
+S     io.print(Iter.map<Int, Int>([1], fn x -> x + 1) |> Iter.to_list())
+S end
+S
+S
+T 0
+T [1, 2]
+T 0
+T True
+T [2]
+T
+C turbofishcall_002@5806d892
+A run main.nomi
+E 0
+N 0
+H 6b3eebe75eb4fda8ce329702f2c60a8a41b403f54072eb81cb21f2c851aeed50
+S -- main.nomi 449 --
+S import std::io
+S
+S fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     fn twice<T>(x: T) -> List<T>
+S         [x, x]
+S     end
+S     c = io.capture<Int>("", fn -> 1)
+S     io.inspect(c.value)
+S     io.inspect(Option.collect<Int>([None, None]))
+S     io.inspect(Option.collect<Int>([Some(1)]))
+S     io.inspect(Option.map<Int, String>(Some(1), fn x -> "${x}"))
+S     io.inspect(ident<Int>(3))
+S     io.inspect(ident<Option<Int>>(None))
+S     io.inspect(twice<String>("a"))
+S end
+S
+S
+T 1
+T None
+T Some([1])
+T Some("1")
+T 3
+T None
+T ["a", "a"]
+T

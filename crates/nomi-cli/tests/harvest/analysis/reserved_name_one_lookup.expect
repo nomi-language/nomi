@@ -1,0 +1,262 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C reserved_name_one_lookup_001@df36c2df
+A check main.nomi
+E 1
+N 0
+H 29a0e10fa47f51addc41c9e2d623e9f5c374a1c644845acd1af0bcbd72181c36
+S -- main.nomi 25 --
+S struct List
+S   x: Int
+S end
+S
+S
+T --- stderr ---
+T error: type name 'List' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyList`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct List
+T   |        ^^^^
+T
+C reserved_name_one_lookup_002@76240aa0
+A check main.nomi
+E 1
+N 0
+H 75f3a1b7b0621b789838eb6988bf02e43a2f59b38cf22835384308ee61e81d85
+S -- main.nomi 157 --
+S enum Ordering
+S   Less
+S   Equal
+S   Greater
+S end
+S
+S struct T
+S   a: Int
+S end
+S
+S impl Comparable for T
+S   fn compare(_a: T, _b: T) -> Ordering
+S     Ordering.Equal
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Ordering' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOrdering`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Ordering
+T   |      ^^^^^^^^
+T
+C reserved_name_one_lookup_003@4dff026b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S import shapes
+S
+S enum Level
+S   Low
+S   Mid
+S   High
+S end
+S
+S fn mine() -> Level
+S   Level.Mid
+S end
+S
+S fn theirs() -> shapes.Level
+S   shapes.low()
+S end
+S
+S -- shapes.nomi 71 --
+S pub enum Level
+S   Low
+S   High
+S end
+S
+S pub fn low() -> Level
+S   Level.Low
+S end
+S
+S
+T ok main.nomi
+T
+C reserved_name_one_lookup_004@0e80b966
+A check main.nomi
+E 1
+N 0
+H b0e1fd773677a8eaf0e9226f3f5cfc3128d40daad16cb4b2f5bb55eba5f353b5
+S -- main.nomi 69 --
+S struct Ordering
+S   x: Int
+S end
+S
+S fn f() -> Ordering
+S   Ordering.Less
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Ordering' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyOrdering`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Ordering
+T   |        ^^^^^^^^
+T
+C reserved_name_one_lookup_005@8558c235
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 88 --
+S enum Result<T, E>
+S   Ok T
+S   Err E
+S end
+S
+S fn ok() -> Result<Int, String>
+S   Result.Ok(1)
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C reserved_name_one_lookup_006@d062b9b0
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 126 --
+S enum Option<T>
+S   Some T
+S   None
+S end
+S
+S fn some() -> Option<Int>
+S   Option.Some(1)
+S end
+S
+S fn none() -> Option<Int>
+S   Option.None
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C reserved_name_one_lookup_007@d2a466ac
+A check main.nomi
+E 1
+N 0
+H 29a0e10fa47f51addc41c9e2d623e9f5c374a1c644845acd1af0bcbd72181c36
+S -- main.nomi 68 --
+S struct List
+S   x: Int
+S end
+S
+S fn f(xs: List<Int>) -> List<Int>
+S   xs
+S end
+S
+S
+T --- stderr ---
+T error: type name 'List' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyList`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct List
+T   |        ^^^^
+T
+C reserved_name_one_lookup_008@d70196de
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 43 --
+S enum Option<T>
+S   Some T
+S   None
+S   Extra
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C reserved_name_one_lookup_009@57e69389
+A check main.nomi
+E 1
+N 0
+H 590590503856565cef012716ad1bbddbff494cdf74b644d24f1abc12ab118dde
+S -- main.nomi 86 --
+S import shapes.{Level}
+S
+S enum Level
+S   Low
+S   Mid
+S end
+S
+S fn mine() -> Level
+S   Level.Mid
+S end
+S
+S -- shapes.nomi 32 --
+S pub enum Level
+S   Low
+S   High
+S end
+S
+S
+T --- stderr ---
+T error: 'Level' is already defined in this scope as a type
+T  --> main.nomi:1:16
+T   |
+T 1 | import shapes.{Level}
+T   |                ^^^^^
+T   = help: pick a different name
+T   = note: 'Level' is first defined here: main.nomi:3:6
+T
+C reserved_name_one_lookup_010@89ee4753
+A check main.nomi
+E 1
+N 0
+H 75f3a1b7b0621b789838eb6988bf02e43a2f59b38cf22835384308ee61e81d85
+S -- main.nomi 84 --
+S enum Ordering
+S   Less
+S   Equal
+S   Greater
+S end
+S
+S fn f() -> Ordering
+S   Ordering.Equal
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Ordering' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOrdering`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Ordering
+T   |      ^^^^^^^^
+T

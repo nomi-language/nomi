@@ -1,0 +1,49 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 3
+failing 1
+C annotated_pipe_binding_001@23113e09
+A test --all --timeout 0 pipe_test.nomi
+E 1
+N 3
+H ed2516656154fc93f9a17d605bdc914502543858401378a649180bfca4a09815
+S -- pipe_test.nomi 441 --
+S test "a list of an interface"
+S     ds: List<Display> = [1, 2] |> Iter.map(fn n -> n + 1) |> Iter.to_list()
+S     assert [a, _] = ds
+S     assert "${a}" == "2"
+S end
+S
+S test "an option of an interface"
+S     o: Option<Display> = [1, 2] |> List.first()
+S     assert Some(x) = o
+S     assert "${x}" == "1"
+S end
+S
+S test "a failing pattern shows the stages"
+S     ds: List<Display> = [1, 2] |> Iter.map(fn n -> n + 1) |> Iter.to_list()
+S     assert [_, _, _] = ds
+S end
+S
+S
+T ok pipe_test.nomi :: a list of an interface
+T ok pipe_test.nomi :: an option of an interface
+T FAIL pipe_test.nomi :: a failing pattern shows the stages
+T   line 15: pattern did not match
+T     assert [_, _, _] = ds
+T     defined as:
+T       [1, 2] |> Iter.map(fn n -> n + 1) |> Iter.to_list()
+T     pipeline values:
+T       [1, 2]
+T         = [1, 2]
+T       [1, 2] |> Iter.map(fn n -> n + 1)
+T         = <iter>
+T       [1, 2] |> Iter.map(fn n -> n + 1) |> Iter.to_list()
+T         = [2, 3]
+T     actual: [2, 3]
+T test result: FAILED. 2 passed, 1 failed
+T

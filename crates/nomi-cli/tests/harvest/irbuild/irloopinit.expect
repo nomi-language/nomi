@@ -1,0 +1,234 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 1
+failing 0
+C irloopinit_001@80aaf159
+A run main.nomi
+E 0
+N 0
+H 9a1bac829fadf2b67c5a995e70582635040e8dd92688ef41c9a501ef8c7fc781
+S -- lib.nomi 226 --
+S pub struct Cfg
+S     n: Int = Iter.loop(0, fn i ->
+S         if i >= 4 then break i * 3
+S         i + 1
+S     end)
+S end
+S
+S pub fn pick(a: Int = 1, k: Int = Iter.loop(a, fn i ->
+S     if i > 20 then break i
+S     i * 2
+S end)) -> Int
+S     k
+S end
+S
+S -- main.nomi 856 --
+S import std::io
+S import std::io.Reader
+S import lib
+S
+S pub struct App
+S     total: Int
+S     stepped: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     input = Reader.from_text("1\n0\n2\n7\n4\n9\n6\n")
+S     total = Iter.loop(0, fn acc ->
+S         n = case Reader.read_line(input)
+S             Ok(Some(line)) -> Option.with_default(String.to_int(line), 0)
+S             _ -> break acc
+S         end
+S         if n == 0 then continue
+S         if n == 7 then return acc + 100
+S         if n == 9 then break acc * 2
+S         acc + n
+S     end)
+S     steps = fn k: Int -> Iter.loop(0, fn n ->
+S         if n == 3 then return 4
+S         if n >= k then break n
+S         n + 3
+S     end)
+S     Ok(App{total:, stepped: steps(10)})
+S end
+S
+S fn main()
+S     io.inspect(App.total)
+S     io.inspect(App.stepped)
+S     io.inspect(lib.pick())
+S     io.inspect(lib.pick(3))
+S     io.inspect(lib.Cfg{}.n)
+S end
+S
+S
+T 214
+T 10
+T 32
+T 24
+T 12
+T
+C irloopinit_002@3bf03009
+A test --all --timeout 0 loop_test.nomi
+E 0
+N 1
+H 66b3bc8c5e664989a58fb57ceddbd7d19b47c9e2029b9ca9eca65ce7165f6347
+S -- loop_test.nomi 846 --
+S import std::io
+S
+S pub struct App
+S     base: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     base = Iter.loop(0, fn i ->
+S         if i == 1 then return 6
+S         if i > 5 then break i * 10
+S         i + 1
+S     end)
+S     Ok(App{base:})
+S end
+S
+S fn main() end
+S
+S struct Fix
+S     n: Int
+S     f: (Int) -> Int
+S end
+S
+S group "loops in boot and setup"
+S     boot boot(Startup.new())
+S     setup begin
+S         n = Iter.loop(0, fn i ->
+S             if i == 2 then return 7
+S             if i > 10 then break i
+S             i + 1
+S         end)
+S         io.print("setup ${n}")
+S         Fix{n:, f: fn k: Int -> Iter.loop(0, fn m ->
+S             if m == 4 then return 6
+S             if m >= k then break m
+S             m + 4
+S         end)}
+S     end
+S
+S     test "reads both", fix
+S         assert App.base == 60
+S         assert fix.n == 11
+S         assert fix.f(9) == 10
+S     end
+S end
+S
+S
+T ok loop_test.nomi :: loops in boot and setup / reads both
+T   setup 11
+T test result: ok. 1 passed, 0 failed
+T
+C irloopinit_003@75fcabed
+A run main.nomi
+E 0
+N 0
+H a6182036a58c8157da30de9508cd6134fac2ec0c6155fdbeb7b1e5e070ccfd2c
+S -- main.nomi 964 --
+S import std::io
+S import std::io.Reader
+S import std::tasks.Task
+S
+S once total = begin
+S     io.print("forcing total")
+S     input = Reader.from_text("1\n0\n2\n7\n4\n9\n6\n")
+S     Iter.loop(0, fn acc ->
+S         n = case Reader.read_line(input)
+S             Ok(Some(line)) -> Option.with_default(String.to_int(line), 0)
+S             _ -> break acc
+S         end
+S         if n == 0 then continue
+S         if n == 7 then return acc + 100
+S         case n
+S             9 -> break acc * 2
+S             _ -> acc + n
+S         end
+S     end)
+S end
+S
+S once scale = fn k: Int -> Iter.loop(1, fn n ->
+S     if n == 2 then return 5
+S     if n >= k then break n
+S     n * 2
+S end)
+S
+S fn main()
+S     io.print("before")
+S     got = concurrent scope
+S         tasks = Iter.map([1, 2, 3, 4], fn i -> Task.spawn(scope, fn -> total + i)) |> Iter.to_list()
+S         Iter.map(tasks, fn t -> Task.await(t)) |> Iter.to_list()
+S     end
+S     io.inspect(got)
+S     io.inspect(total)
+S     io.inspect(scale(10))
+S     io.inspect(scale(50))
+S end
+S
+S
+T before
+T forcing total
+T [215, 216, 217, 218]
+T 214
+T 10
+T 80
+T
+C irloopinit_004@ecb2f3ec
+A run main.nomi
+E 0
+N 0
+H 673650f936cb3b0a2f93ce09d81be10748b1b203c19e8176b4eefc1964a0cf3a
+S -- main.nomi 133 --
+S import std::io
+S
+S once total = Iter.loop(0, fn i ->
+S     if i > 3 then break i * 10
+S     i + 1
+S end)
+S
+S fn main()
+S     io.inspect(total)
+S end
+S
+S
+T 40
+T
+C irloopinit_005@c62f51a2
+A run main.nomi
+E 0
+N 0
+H e87096f510f0d1eb6c121f608e460f4fd41b5d79ecae0e2c2b36055dab4a2bcd
+S -- main.nomi 312 --
+S import std::io
+S
+S struct Cfg
+S     n: Int = Iter.loop(0, fn i ->
+S         if i == 1 then return 3
+S         if i >= 4 then break i
+S         i + 1
+S     end)
+S end
+S
+S fn pick(k: Int = Iter.loop(1, fn i ->
+S     if i > 20 then break i
+S     i * 2
+S end)) -> Int
+S     k
+S end
+S
+S fn main()
+S     io.inspect(Cfg{}.n)
+S     io.inspect(pick())
+S end
+S
+S
+T 4
+T 32
+T

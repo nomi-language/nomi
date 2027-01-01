@@ -1,0 +1,958 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C typecycle_001@1a18cd64
+A run main.nomi
+E 0
+N 0
+H 238903180cc104ec2c5d8b3f20c5bc61b389ec0a967df8cc208cdc7cd454174f
+S -- a.nomi 81 --
+S import b.{B, Scorer}
+S
+S pub struct A
+S     n: Int
+S     s: Scorer
+S     b: Option<B>
+S end
+S
+S -- b.nomi 223 --
+S import a.A
+S
+S pub interface Scorer
+S     fn score(value: self, a: A) -> Int
+S end
+S
+S pub struct B
+S     owner: Option<A>
+S     bonus: Int
+S end
+S
+S impl Scorer for B
+S     fn score(value: B, a: A) -> Int
+S         value.bonus + a.n
+S     end
+S end
+S
+S -- main.nomi 167 --
+S import
+S     std::io
+S     a.A
+S     b.{B, Scorer}
+S end
+S
+S fn main()
+S     b = B{owner: None, bonus: 10}
+S     x = A{n: 5, s: b, b: Some(b)}
+S     io.print(Scorer.score(x.s, x))
+S end
+S
+S
+T 15
+T
+C typecycle_002@08d3910e
+A run main.nomi
+E 0
+N 0
+H b8f5e93d4b98004909bc771c878d8ececd817686609f208bb6c778a373499213
+S -- a.nomi 69 --
+S import
+S     b.Holder
+S end
+S
+S pub enum Item
+S     Empty
+S     Held Holder
+S end
+S
+S -- b.nomi 64 --
+S import
+S     c.Tag
+S end
+S
+S pub struct Holder
+S     tags: List<Tag>
+S end
+S
+S -- c.nomi 65 --
+S import
+S     a.Item
+S end
+S
+S pub enum Tag
+S     Plain
+S     Wraps Item
+S end
+S
+S -- main.nomi 329 --
+S import
+S     a.Item
+S     b.Holder
+S     c.Tag
+S     std::io
+S end
+S
+S fn count(i: Item) -> Int
+S     case i
+S         Item.Empty -> 0
+S         Item.Held(h) -> Iter.count(h.tags)
+S     end
+S end
+S
+S fn main()
+S     i = Item.Held(Holder{tags: [Tag.Plain, Tag.Wraps(Item.Empty)]})
+S     io.inspect(i)
+S     io.print(count(i))
+S     io.print(count(Item.Empty))
+S end
+S
+S
+T Held(Holder{tags: [Plain, Wraps(Empty)]})
+T 2
+T 0
+T
+C typecycle_003@5fb38f5f
+A run main.nomi
+E 0
+N 0
+H b8f5e93d4b98004909bc771c878d8ececd817686609f208bb6c778a373499213
+S -- main.nomi 426 --
+S import
+S     std::io
+S end
+S
+S pub enum Item
+S     Empty
+S     Held Holder
+S end
+S
+S pub struct Holder
+S     tags: List<Tag>
+S end
+S
+S pub enum Tag
+S     Plain
+S     Wraps Item
+S end
+S
+S fn count(i: Item) -> Int
+S     case i
+S         Item.Empty -> 0
+S         Item.Held(h) -> Iter.count(h.tags)
+S     end
+S end
+S
+S fn main()
+S     i = Item.Held(Holder{tags: [Tag.Plain, Tag.Wraps(Item.Empty)]})
+S     io.inspect(i)
+S     io.print(count(i))
+S     io.print(count(Item.Empty))
+S end
+S
+S
+T Held(Holder{tags: [Plain, Wraps(Empty)]})
+T 2
+T 0
+T
+C typecycle_004@7739edee
+A run main.nomi
+E 0
+N 0
+H a45be9cd26743296a10c43b8c759df5b92fe886e87f9e3d57696352146da5a74
+S -- forest.nomi 70 --
+S import
+S     tree.Tree
+S end
+S
+S pub enum Forest
+S     Bare
+S     Grove Tree
+S end
+S
+S -- main.nomi 365 --
+S import
+S     forest.Forest
+S     std::io
+S     tree.Tree
+S end
+S
+S fn depth(t: Tree) -> Int
+S     case t
+S         Tree.Leaf -> 0
+S         Tree.Node(Forest.Bare) -> 1
+S         Tree.Node(Forest.Grove(inner)) -> 1 + depth(inner)
+S     end
+S end
+S
+S fn main()
+S     t = Tree.Node(Forest.Grove(Tree.Node(Forest.Bare)))
+S     io.inspect(t)
+S     io.print(depth(t))
+S     io.print(depth(Tree.Leaf))
+S end
+S
+S -- tree.nomi 73 --
+S import
+S     forest.Forest
+S end
+S
+S pub enum Tree
+S     Leaf
+S     Node Forest
+S end
+S
+S
+T Node(Grove(Node(Bare)))
+T 2
+T 0
+T
+C typecycle_005@8847192c
+A run main.nomi
+E 0
+N 0
+H a45be9cd26743296a10c43b8c759df5b92fe886e87f9e3d57696352146da5a74
+S -- main.nomi 422 --
+S import
+S     std::io
+S end
+S
+S pub enum Forest
+S     Bare
+S     Grove Tree
+S end
+S
+S pub enum Tree
+S     Leaf
+S     Node Forest
+S end
+S
+S fn depth(t: Tree) -> Int
+S     case t
+S         Tree.Leaf -> 0
+S         Tree.Node(Forest.Bare) -> 1
+S         Tree.Node(Forest.Grove(inner)) -> 1 + depth(inner)
+S     end
+S end
+S
+S fn main()
+S     t = Tree.Node(Forest.Grove(Tree.Node(Forest.Bare)))
+S     io.inspect(t)
+S     io.print(depth(t))
+S     io.print(depth(Tree.Leaf))
+S end
+S
+S
+T Node(Grove(Node(Bare)))
+T 2
+T 0
+T
+C typecycle_006@8ca9989b
+A run main.nomi
+E 0
+N 0
+H 8a6402e14797957217cd930d19dbca0a79c1533c1cd7b0c3c6edd67dd7e38347
+S -- main.nomi 471 --
+S import
+S     std::io
+S end
+S
+S pub enum Expr
+S     Literal Value
+S end
+S
+S pub struct Decl
+S     body: List<Expr>
+S end
+S
+S pub enum Value
+S     Nil
+S     Function Decl
+S end
+S
+S fn describe(v: Value) -> String
+S     case v
+S         Value.Nil -> "nil"
+S         Value.Function(d) -> "fn of ${Iter.count(d.body)}"
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Value.Nil)
+S     f = Value.Function(Decl{body: [Expr.Literal(Value.Nil)]})
+S     io.inspect(f)
+S     io.print(describe(Value.Nil))
+S     io.print(describe(f))
+S end
+S
+S
+T Nil
+T Function(Decl{body: [Literal(Nil)]})
+T nil
+T fn of 1
+T
+C typecycle_007@8e904efb
+A run main.nomi
+E 0
+N 0
+H b8f5e93d4b98004909bc771c878d8ececd817686609f208bb6c778a373499213
+S -- a.nomi 74 --
+S import
+S     cyc::b.Holder
+S end
+S
+S pub enum Item
+S     Empty
+S     Held Holder
+S end
+S
+S -- b.nomi 69 --
+S import
+S     cyc::c.Tag
+S end
+S
+S pub struct Holder
+S     tags: List<Tag>
+S end
+S
+S -- c.nomi 70 --
+S import
+S     cyc::a.Item
+S end
+S
+S pub enum Tag
+S     Plain
+S     Wraps Item
+S end
+S
+S -- main.nomi 344 --
+S import
+S     cyc::a.Item
+S     cyc::b.Holder
+S     cyc::c.Tag
+S     std::io
+S end
+S
+S fn count(i: Item) -> Int
+S     case i
+S         Item.Empty -> 0
+S         Item.Held(h) -> Iter.count(h.tags)
+S     end
+S end
+S
+S fn main()
+S     i = Item.Held(Holder{tags: [Tag.Plain, Tag.Wraps(Item.Empty)]})
+S     io.inspect(i)
+S     io.print(count(i))
+S     io.print(count(Item.Empty))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "cyc"
+S entry_points = ["main"]
+S
+S
+T Held(Holder{tags: [Plain, Wraps(Empty)]})
+T 2
+T 0
+T
+C typecycle_008@94bb6c44
+A run main.nomi
+E 0
+N 0
+H a45be9cd26743296a10c43b8c759df5b92fe886e87f9e3d57696352146da5a74
+S -- forest.nomi 75 --
+S import
+S     cyc::tree.Tree
+S end
+S
+S pub enum Forest
+S     Bare
+S     Grove Tree
+S end
+S
+S -- main.nomi 375 --
+S import
+S     cyc::forest.Forest
+S     cyc::tree.Tree
+S     std::io
+S end
+S
+S fn depth(t: Tree) -> Int
+S     case t
+S         Tree.Leaf -> 0
+S         Tree.Node(Forest.Bare) -> 1
+S         Tree.Node(Forest.Grove(inner)) -> 1 + depth(inner)
+S     end
+S end
+S
+S fn main()
+S     t = Tree.Node(Forest.Grove(Tree.Node(Forest.Bare)))
+S     io.inspect(t)
+S     io.print(depth(t))
+S     io.print(depth(Tree.Leaf))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "cyc"
+S entry_points = ["main"]
+S
+S -- tree.nomi 78 --
+S import
+S     cyc::forest.Forest
+S end
+S
+S pub enum Tree
+S     Leaf
+S     Node Forest
+S end
+S
+S
+T Node(Grove(Node(Bare)))
+T 2
+T 0
+T
+C typecycle_009@a4d39629
+A run main.nomi
+E 0
+N 0
+H 8a6402e14797957217cd930d19dbca0a79c1533c1cd7b0c3c6edd67dd7e38347
+S -- ast.nomi 111 --
+S import
+S     cyc::value.Value
+S end
+S
+S pub enum Expr
+S     Literal Value
+S end
+S
+S pub struct Decl
+S     body: List<Expr>
+S end
+S
+S -- main.nomi 393 --
+S import
+S     cyc::ast.{Decl, Expr}
+S     cyc::value.Value
+S     std::io
+S end
+S
+S fn describe(v: Value) -> String
+S     case v
+S         Value.Nil -> "nil"
+S         Value.Function(d) -> "fn of ${Iter.count(d.body)}"
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Value.Nil)
+S     f = Value.Function(Decl{body: [Expr.Literal(Value.Nil)]})
+S     io.inspect(f)
+S     io.print(describe(Value.Nil))
+S     io.print(describe(f))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "cyc"
+S entry_points = ["main"]
+S
+S -- value.nomi 75 --
+S import
+S     cyc::ast.Decl
+S end
+S
+S pub enum Value
+S     Nil
+S     Function Decl
+S end
+S
+S
+T Nil
+T Function(Decl{body: [Literal(Nil)]})
+T nil
+T fn of 1
+T
+C typecycle_010@ae60037c
+A run main.nomi
+E 0
+N 0
+H b05fa905487c7179a1f2c1c632f4751fd7d3699896d76acf86eff34e07e04c62
+S -- main.nomi 449 --
+S import
+S     cyc::tagged.Tagged
+S     cyc::wrap.Wrap
+S     std::io
+S end
+S
+S fn total(t: Tagged<Int>) -> Int
+S     case t
+S         Tagged.Plain(n) -> n
+S         Tagged.Nested(w) -> w.inner |> Iter.map(total) |> Iter.sum()
+S     end
+S end
+S
+S fn main()
+S     t: Tagged<Int> = Tagged.Nested(Wrap{inner: [Tagged.Plain(2), Tagged.Nested(Wrap{inner: [Tagged.Plain(3)]})]})
+S     io.inspect(t)
+S     io.print(total(t))
+S     s: Tagged<String> = Tagged.Plain("x")
+S     io.inspect(s)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "cyc"
+S entry_points = ["main"]
+S
+S -- tagged.nomi 82 --
+S import
+S     cyc::wrap.Wrap
+S end
+S
+S pub enum Tagged<T>
+S     Plain T
+S     Nested Wrap
+S end
+S
+S -- wrap.nomi 84 --
+S import
+S     cyc::tagged.Tagged
+S end
+S
+S pub struct Wrap
+S     inner: List<Tagged<Int>>
+S end
+S
+S
+T Nested(Wrap{inner: [Plain(2), Nested(Wrap{inner: [Plain(3)]})]})
+T 5
+T Plain("x")
+T
+C typecycle_011@e32e8ef6
+A run main.nomi
+E 0
+N 0
+H b05fa905487c7179a1f2c1c632f4751fd7d3699896d76acf86eff34e07e04c62
+S -- main.nomi 509 --
+S import
+S     std::io
+S end
+S
+S pub enum Tagged<T>
+S     Plain T
+S     Nested Wrap
+S end
+S
+S pub struct Wrap
+S     inner: List<Tagged<Int>>
+S end
+S
+S fn total(t: Tagged<Int>) -> Int
+S     case t
+S         Tagged.Plain(n) -> n
+S         Tagged.Nested(w) -> w.inner |> Iter.map(total) |> Iter.sum()
+S     end
+S end
+S
+S fn main()
+S     t: Tagged<Int> = Tagged.Nested(Wrap{inner: [Tagged.Plain(2), Tagged.Nested(Wrap{inner: [Tagged.Plain(3)]})]})
+S     io.inspect(t)
+S     io.print(total(t))
+S     s: Tagged<String> = Tagged.Plain("x")
+S     io.inspect(s)
+S end
+S
+S
+T Nested(Wrap{inner: [Plain(2), Nested(Wrap{inner: [Plain(3)]})]})
+T 5
+T Plain("x")
+T
+C typecycle_012@ec17db5a
+A run main.nomi
+E 0
+N 0
+H b05fa905487c7179a1f2c1c632f4751fd7d3699896d76acf86eff34e07e04c62
+S -- main.nomi 439 --
+S import
+S     std::io
+S     tagged.Tagged
+S     wrap.Wrap
+S end
+S
+S fn total(t: Tagged<Int>) -> Int
+S     case t
+S         Tagged.Plain(n) -> n
+S         Tagged.Nested(w) -> w.inner |> Iter.map(total) |> Iter.sum()
+S     end
+S end
+S
+S fn main()
+S     t: Tagged<Int> = Tagged.Nested(Wrap{inner: [Tagged.Plain(2), Tagged.Nested(Wrap{inner: [Tagged.Plain(3)]})]})
+S     io.inspect(t)
+S     io.print(total(t))
+S     s: Tagged<String> = Tagged.Plain("x")
+S     io.inspect(s)
+S end
+S
+S -- tagged.nomi 77 --
+S import
+S     wrap.Wrap
+S end
+S
+S pub enum Tagged<T>
+S     Plain T
+S     Nested Wrap
+S end
+S
+S -- wrap.nomi 79 --
+S import
+S     tagged.Tagged
+S end
+S
+S pub struct Wrap
+S     inner: List<Tagged<Int>>
+S end
+S
+S
+T Nested(Wrap{inner: [Plain(2), Nested(Wrap{inner: [Plain(3)]})]})
+T 5
+T Plain("x")
+T
+C typecycle_013@f282189f
+A run main.nomi
+E 0
+N 0
+H 8a6402e14797957217cd930d19dbca0a79c1533c1cd7b0c3c6edd67dd7e38347
+S -- ast.nomi 106 --
+S import
+S     value.Value
+S end
+S
+S pub enum Expr
+S     Literal Value
+S end
+S
+S pub struct Decl
+S     body: List<Expr>
+S end
+S
+S -- main.nomi 383 --
+S import
+S     ast.{Decl, Expr}
+S     std::io
+S     value.Value
+S end
+S
+S fn describe(v: Value) -> String
+S     case v
+S         Value.Nil -> "nil"
+S         Value.Function(d) -> "fn of ${Iter.count(d.body)}"
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Value.Nil)
+S     f = Value.Function(Decl{body: [Expr.Literal(Value.Nil)]})
+S     io.inspect(f)
+S     io.print(describe(Value.Nil))
+S     io.print(describe(f))
+S end
+S
+S -- value.nomi 70 --
+S import
+S     ast.Decl
+S end
+S
+S pub enum Value
+S     Nil
+S     Function Decl
+S end
+S
+S
+T Nil
+T Function(Decl{body: [Literal(Nil)]})
+T nil
+T fn of 1
+T
+C typecycle_014@2e31884c
+A run main.nomi
+E 0
+N 0
+H 62b1c9ceb3bc81c2b5bd2c87ca9d4fb6143d4bfdf516c62fccb0f8328f4a7a62
+S -- a.nomi 87 --
+S import b.B
+S
+S pub struct A
+S     name: String
+S     b: Option<B>
+S end
+S
+S derive Equatable for A
+S
+S -- b.nomi 69 --
+S import c.C
+S
+S pub struct B
+S     cs: List<C>
+S end
+S
+S derive Equatable for B
+S
+S -- c.nomi 143 --
+S import a.A
+S
+S pub struct C
+S     a: A
+S     step: Step
+S end
+S
+S derive Equatable for C
+S
+S pub enum Step
+S     Stop
+S     Next A
+S end
+S
+S derive Equatable for Step
+S
+S -- main.nomi 518 --
+S import
+S     std::io
+S     a.A
+S     b.B
+S     c.{C, Step}
+S end
+S
+S fn walk(s: Step) -> Int
+S     case s
+S         Step.Stop -> 0
+S         Step.Next(a) -> 1 + (Option.map(a.b, fn b -> Iter.count(b.cs)) |> Option.with_default(0))
+S     end
+S end
+S
+S fn main()
+S     inner = A{name: "inner", b: None}
+S     c = C{a: inner, step: Step.Next(inner)}
+S     outer = A{name: "outer", b: Some(B{cs: [c, c]})}
+S     io.inspect(outer)
+S     io.print(walk(Step.Next(outer)))
+S     io.print(walk(c.step))
+S     io.print(outer == outer)
+S     io.print(inner == outer)
+S end
+S
+S
+T A{name: "outer", b: Some(B{cs: [C{a: A{name: "inner", b: None}, step: Next(A{name: "inner", b: None})}, C{a: A{name: "inner", b: None}, step: Next(A{name: "inner", b: None})}]})}
+T 3
+T 1
+T True
+T False
+T
+C typecycle_015@1487668f
+A run main.nomi
+E 0
+N 0
+H ae63a105bd0e26eb3a5731f3e0a0606a851e8771f036ae41fc4ab1d54776145a
+S -- main.nomi 1690 --
+S import
+S     std::io
+S     std::json.ToJson
+S end
+S
+S pub struct Parent
+S     name: String
+S     kids: List<Child>
+S     first: Option<Child>
+S end
+S
+S derive Equatable for Parent
+S derive ToJson for Parent
+S
+S pub enum Shape
+S     Empty
+S     One Child
+S     Pair {
+S         left: Child
+S         right: Child
+S     }
+S end
+S
+S derive Equatable for Shape
+S derive ToJson for Shape
+S
+S pub struct Holder<T>
+S     value: T
+S     owner: Option<Child>
+S end
+S
+S derive Equatable for Holder<T> where T: Equatable
+S derive ToJson for Holder<T> where T: ToJson
+S
+S pub struct Head
+S     lead: Child
+S     label: String
+S end
+S
+S derive Equatable for Head
+S derive ToJson for Head
+S
+S pub struct Child
+S     n: Int
+S     parent: Option<Parent>
+S     shape: Shape
+S     held: List<Holder<Int>>
+S     head: Option<Head>
+S end
+S
+S derive Equatable for Child
+S derive ToJson for Child
+S
+S fn describe(s: Shape) -> String
+S     case s
+S         Shape.Empty -> "empty"
+S         Shape.One(c) -> "one ${c.n}"
+S         Shape.Pair{left:, right:} -> "pair ${left.n} ${right.n}"
+S     end
+S end
+S
+S fn main()
+S     leaf = Child{n: 1, parent: None, shape: Shape.Empty, held: [], head: None}
+S     two = Child{n: 2, parent: None, shape: Shape.One(leaf), held: [Holder{value: 7, owner: None}], head: Some(Head{lead: leaf, label: "h"})}
+S     p = Parent{name: "p", kids: [leaf, two], first: Some(leaf)}
+S     c = Child{n: 3, parent: Some(p), shape: Shape.Pair{left: leaf, right: two}, held: [], head: None}
+S     io.print(describe(c.shape))
+S     io.print(describe(two.shape))
+S     io.print(describe(leaf.shape))
+S     io.inspect(two)
+S     io.print(Iter.count(p.kids))
+S     io.print(p == p)
+S     io.print(c == two)
+S     io.print(Option.map(two.head, fn h -> h.lead.n) |> Option.with_default(0))
+S     io.print("${ToJson.to_json(leaf)}")
+S end
+S
+S
+T pair 1 2
+T one 1
+T empty
+T Child{n: 2, parent: None, shape: One(Child{n: 1, parent: None, shape: Empty, held: [], head: None}), held: [Holder{value: 7, owner: None}], head: Some(Head{lead: Child{n: 1, parent: None, shape: Empty, held: [], head: None}, label: "h"})}
+T 2
+T True
+T False
+T 1
+T {"n":1,"parent":null,"shape":"Empty","held":[],"head":null}
+T
+C typecycle_016@8c058561
+A run main.nomi
+E 0
+N 0
+H ae63a105bd0e26eb3a5731f3e0a0606a851e8771f036ae41fc4ab1d54776145a
+S -- child.nomi 253 --
+S import
+S     std::json.ToJson
+S     parent.{Head, Holder, Parent, Shape}
+S end
+S
+S pub struct Child
+S     n: Int
+S     parent: Option<Parent>
+S     shape: Shape
+S     held: List<Holder<Int>>
+S     head: Option<Head>
+S end
+S
+S derive Equatable for Child
+S derive ToJson for Child
+S
+S -- main.nomi 1008 --
+S import
+S     std::io
+S     std::json.ToJson
+S     child.Child
+S     parent.{Head, Holder, Parent, Shape}
+S end
+S
+S fn describe(s: Shape) -> String
+S     case s
+S         Shape.Empty -> "empty"
+S         Shape.One(c) -> "one ${c.n}"
+S         Shape.Pair{left:, right:} -> "pair ${left.n} ${right.n}"
+S     end
+S end
+S
+S fn main()
+S     leaf = Child{n: 1, parent: None, shape: Shape.Empty, held: [], head: None}
+S     two = Child{n: 2, parent: None, shape: Shape.One(leaf), held: [Holder{value: 7, owner: None}], head: Some(Head{lead: leaf, label: "h"})}
+S     p = Parent{name: "p", kids: [leaf, two], first: Some(leaf)}
+S     c = Child{n: 3, parent: Some(p), shape: Shape.Pair{left: leaf, right: two}, held: [], head: None}
+S     io.print(describe(c.shape))
+S     io.print(describe(two.shape))
+S     io.print(describe(leaf.shape))
+S     io.inspect(two)
+S     io.print(Iter.count(p.kids))
+S     io.print(p == p)
+S     io.print(c == two)
+S     io.print(Option.map(two.head, fn h -> h.lead.n) |> Option.with_default(0))
+S     io.print("${ToJson.to_json(leaf)}")
+S end
+S
+S -- parent.nomi 607 --
+S import
+S     std::json.ToJson
+S     child.Child
+S end
+S
+S pub struct Parent
+S     name: String
+S     kids: List<Child>
+S     first: Option<Child>
+S end
+S
+S derive Equatable for Parent
+S derive ToJson for Parent
+S
+S pub enum Shape
+S     Empty
+S     One Child
+S     Pair {
+S         left: Child
+S         right: Child
+S     }
+S end
+S
+S derive Equatable for Shape
+S derive ToJson for Shape
+S
+S pub struct Holder<T>
+S     value: T
+S     owner: Option<Child>
+S end
+S
+S derive Equatable for Holder<T> where T: Equatable
+S derive ToJson for Holder<T> where T: ToJson
+S
+S pub struct Head
+S     lead: Child
+S     label: String
+S end
+S
+S derive Equatable for Head
+S derive ToJson for Head
+S
+S
+T pair 1 2
+T one 1
+T empty
+T Child{n: 2, parent: None, shape: One(Child{n: 1, parent: None, shape: Empty, held: [], head: None}), held: [Holder{value: 7, owner: None}], head: Some(Head{lead: Child{n: 1, parent: None, shape: Empty, held: [], head: None}, label: "h"})}
+T 2
+T True
+T False
+T 1
+T {"n":1,"parent":null,"shape":"Empty","held":[],"head":null}
+T

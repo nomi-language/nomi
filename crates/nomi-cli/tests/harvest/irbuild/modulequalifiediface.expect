@@ -1,0 +1,179 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C modulequalifiediface_001@39c86935
+A run main.nomi
+E 0
+N 0
+H a506c1be10cd5265e3a4111423b5efb032a065e7f936f26d4a55dd4b5187aac1
+S -- main.nomi 411 --
+S import
+S     other std::io
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl other.Shape for Sq
+S     fn area(value: Sq) -> Int
+S         value.side * value.side
+S     end
+S end
+S
+S fn double<T>(x: T, y: T) -> Int where T: other.Shape
+S     other.Shape.area(x) + other.Shape.area(y)
+S end
+S
+S fn area_of(x: other.Shape) -> Int
+S     other.Shape.area(x)
+S end
+S
+S fn main()
+S     s = Sq{side: 3}
+S     io.print(double(s, s))
+S     io.print(area_of(s))
+S end
+S
+S -- other.nomi 56 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S
+T 18
+T 9
+T
+C modulequalifiediface_002@d0ea7ccd
+A run main.nomi
+E 0
+N 0
+H 1f95e226f210f7d30beafdfd6c538e7aa1a7e9ecbe9e148a2445a0de0309ae19
+S -- main.nomi 852 --
+S import
+S     other std::io
+S end
+S
+S interface Shape
+S     fn label(value: self) -> String
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl other.Shape for Sq
+S     fn area(value: Sq) -> Int
+S         value.side * value.side
+S     end
+S end
+S
+S impl Shape for Sq
+S     fn label(_: Sq) -> String
+S         "square"
+S     end
+S end
+S
+S fn double<T>(x: T, y: T) -> Int where T: other.Shape
+S     other.Shape.area(x) + other.Shape.area(y)
+S end
+S
+S fn area_of(x: other.Shape) -> Int
+S     other.Shape.area(x)
+S end
+S
+S fn labels<T>(x: T, y: T) -> String where T: Shape
+S     Shape.label(x) + Shape.label(y)
+S end
+S
+S fn main()
+S     s = Sq{side: 3}
+S     io.print(double(s, s))
+S     io.print(area_of(s))
+S     io.print(labels(s, s))
+S     io.print(other.Shape.area(s))
+S     io.print(Shape.label(s))
+S     shapes: List<other.Shape> = [s, Sq{side: 2}]
+S     io.print(shapes |> Iter.map(fn x -> other.Shape.area(x)) |> Iter.sum())
+S end
+S
+S -- other.nomi 56 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S
+T 18
+T 9
+T squaresquare
+T 9
+T square
+T 13
+T
+C modulequalifiediface_003@c96ca6d0
+A run main.nomi
+E 0
+N 0
+H 38d0d7adc03ac10abb1c7958e086111dab65a853b983b3612b2dc44d76dc3fb3
+S -- main.nomi 791 --
+S import
+S     std::calendar std::io
+S end
+S
+S interface DateParts
+S     fn stamp(value: self) -> String
+S end
+S
+S struct Q
+S     n: Int
+S end
+S
+S impl calendar.DateParts for Q
+S     fn year(value: Q) -> Int
+S         value.n
+S     end
+S
+S     fn month(_: Q) -> Int
+S         1
+S     end
+S
+S     fn day(_: Q) -> Int
+S         2
+S     end
+S end
+S
+S impl DateParts for Q
+S     fn stamp(_: Q) -> String
+S         "local"
+S     end
+S end
+S
+S fn total<T>(x: T, y: T) -> Int where T: calendar.DateParts
+S     calendar.DateParts.year(x) + calendar.DateParts.month(y)
+S end
+S
+S fn as_value(x: calendar.DateParts) -> Int
+S     calendar.DateParts.day(x)
+S end
+S
+S fn local<T>(x: T, y: T) -> String where T: DateParts
+S     DateParts.stamp(x) + DateParts.stamp(y)
+S end
+S
+S fn main()
+S     q = Q{n: 7}
+S     io.print(total(q, q))
+S     io.print(as_value(q))
+S     io.print(local(q, q))
+S end
+S
+S
+T 8
+T 2
+T locallocal
+T

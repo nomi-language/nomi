@@ -1,0 +1,8781 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 396
+declared-cases 0
+failing 0
+C checker_001@0891bfb0
+A check main.nomi
+E 1
+N 0
+H aa450a2d296d7d4482e371121acdc95979211d35a29e519544fdd01ed6297ba0
+S -- main.nomi 48 --
+S import other
+S
+S fn main()
+S   _ = other.g(1, 2)
+S end
+S
+S -- other.nomi 32 --
+S pub fn g(a: Int) -> Int
+S   a
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 2
+T  --> main.nomi:4:18
+T   |
+T 4 |   _ = other.g(1, 2)
+T   |                  ^
+T
+C checker_002@8aecedff
+A check main.nomi
+E 1
+N 0
+H 05aa71c640b9c1df6bd4af0cfaf2b4d206fe24b1d0c9eba95d20da9fd799d3a9
+S -- main.nomi 44 --
+S import other
+S
+S fn main()
+S   _ = other.g()
+S end
+S
+S -- other.nomi 32 --
+S pub fn g(a: Int) -> Int
+S   a
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 0: missing 'a'
+T  --> main.nomi:4:7
+T   |
+T 4 |   _ = other.g()
+T   |       ^^^^^^^^^
+T
+C checker_003@99967bed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S
+S fn apply(f: (Int) -> Int) -> Int
+S   f(2)
+S end
+S
+S test "t"
+S   assert apply(fn n -> n * 2) == 4
+S end
+S
+S
+T ok main.nomi
+T
+C checker_004@af0b85f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S
+S test "t"
+S   double = fn n: Int -> n * 2
+S   assert double(3) == 6
+S end
+S
+S
+T ok main.nomi
+T
+C checker_005@4c048865
+A check main.nomi
+E 1
+N 0
+H 60319a779070f732380725d255c248583b418e929f0fec7607fd2f3e9d93e2c9
+S -- main.nomi 131 --
+S
+S fn each(_items: List<Int>, f: (Int) -> Int) -> Int
+S   f(1)
+S end
+S
+S test "t"
+S   _ = each([1, 2], fn n ->
+S     assert n == 999
+S   end)
+S end
+S
+S
+T --- stderr ---
+T error: `assert` inside a lambda becomes the lambda's return value instead of failing the test, and the caller discards it — move it out of the lambda, or have the lambda return what you want to assert about
+T  --> main.nomi:8:5
+T   |
+T 8 |     assert n == 999
+T   |     ^^^^^^
+T
+T error: argument 2: expected (Int) -> Int, got (Int) -> Bool
+T  --> main.nomi:7:20
+T   |
+T 7 |   _ = each([1, 2], fn n ->
+T   |                    ^^^^^^^ (through line 9)
+T
+C checker_006@680044ee
+A check main.nomi
+E 1
+N 0
+H a4313c163285998e81a23f005ec0d92f48409ac4b6170341ae9fa7c479a02ad7
+S -- main.nomi 140 --
+S
+S enum Result<T, E>
+S   Ok T
+S   Err E
+S end
+S
+S host type AssertionFailure end
+S
+S fn demo() -> Result<Bool, AssertionFailure>
+S   (1 == 1) |> assert
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:2:6
+T   |
+T 2 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_007@bbc41239
+A check main.nomi
+E 1
+N 0
+H 566a21e0e1d89d05e0c6852ac0f5fde5475343f85452a0e29ccf46920e90b3a5
+S -- main.nomi 59 --
+S
+S fn main()
+S   assert 1 == 1
+S   refute 1 == 2
+S   begin end
+S end
+S
+S
+T --- stderr ---
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:3:3
+T   |
+T 3 |   assert 1 == 1
+T   |   ^^^^^^
+T
+T error: `refute` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:4:3
+T   |
+T 4 |   refute 1 == 2
+T   |   ^^^^^^
+T
+C checker_008@d9c8db5f
+A check main.nomi
+E 1
+N 0
+H e73bf9edaaf6f07113abb88576c46f119a6190bd089a892ece5d4468eae45714
+S -- main.nomi 25 --
+S
+S fn f() -> Int
+S   dbg
+S end
+S
+S
+T --- stderr ---
+T error: `dbg` requires an expression unless it is used as a pipe stage
+T  --> main.nomi:3:3
+T   |
+T 3 |   dbg
+T   |   ^^^
+T
+C checker_009@1fa4faf5
+A check main.nomi
+E 1
+N 0
+H 04bf1ab874e74cd80d94211c731ed1ac05c716d550fa0efd77494a354d6e4190
+S -- main.nomi 31 --
+S fn f?() -> Bool
+S     1 and 2
+S end
+S
+T --- stderr ---
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     1 and 2
+T   |     ^
+T
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:2:11
+T   |
+T 2 |     1 and 2
+T   |           ^
+T
+C checker_010@ac9b9a07
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     a and b
+S end
+S
+T ok main.nomi
+T
+C checker_011@8b77b9c9
+A check main.nomi
+E 1
+N 0
+H 7db44d033ea6f3fdab127ef9abe06a2a88d1586aa82a32fd5e2143534e19d26d
+S -- main.nomi 58 --
+S fn d(n: Int) -> Int
+S     n
+S end
+S fn m() -> Int
+S     d("x")
+S end
+S
+T --- stderr ---
+T error: argument 1: expected Int, got String
+T  --> main.nomi:5:7
+T   |
+T 5 |     d("x")
+T   |       ^^^
+T
+C checker_012@2faaa1c1
+A check main.nomi
+E 1
+N 0
+H b316816ba9fe46fc3fc272a7cec96fcac9ceb4fde71f708a87a57fdd1e635824
+S -- main.nomi 113 --
+S enum Single
+S   One
+S end
+S
+S fn apply(f: (Single) -> Int) -> Int
+S   f(.One)
+S end
+S
+S fn main()
+S   _ = apply(fn One -> 1)
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'One' in pattern position; use '.One' (or 'Single.One')
+T   --> main.nomi:10:16
+T    |
+T 10 |   _ = apply(fn One -> 1)
+T    |                ^^^
+T    = help: to take the value, write `_: Single`, or `name: Single` to use it
+T
+C checker_013@a52903c6
+A check main.nomi
+E 1
+N 0
+H 8cc79443f90cf30c40cb4dfdc26253ceab7aabd2af49622eab138f15cb09e6cd
+S -- main.nomi 48 --
+S enum Single
+S   One
+S end
+S
+S fn f(One) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'One' in pattern position; use '.One' (or 'Single.One')
+T  --> main.nomi:5:6
+T   |
+T 5 | fn f(One) -> Int
+T   |      ^^^
+T   = help: to take the value, write `_: Single`, or `name: Single` to use it
+T
+C checker_014@a98f6d0f
+A check main.nomi
+E 1
+N 0
+H 5c2acc7b4e1bed50d64be2e70e6d788f3a723a57430a0b7a9e7553ed7d90234a
+S -- main.nomi 63 --
+S enum Single
+S   One
+S end
+S
+S fn main()
+S   f = fn One -> 1
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'One' in pattern position; use '.One' (or 'Single.One')
+T  --> main.nomi:6:10
+T   |
+T 6 |   f = fn One -> 1
+T   |          ^^^
+T   = help: to take the value, write `_: Single`, or `name: Single` to use it
+T
+C checker_015@b430a2f5
+A check main.nomi
+E 1
+N 0
+H 50dba828e01a1b3aafd1e93b18e34219ed37c23b612df6d936769d40d2d19e79
+S -- main.nomi 88 --
+S struct One
+S   x: Int
+S end
+S
+S enum Single
+S   One
+S end
+S
+S fn main()
+S   f = fn One -> 1
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'One' needs a name
+T   --> main.nomi:10:10
+T    |
+T 10 |   f = fn One -> 1
+T    |          ^^^
+T    = help: `One` names both a type and a variant of `Single`; to take a `One`, write `_: One`, or `name: One` to use it
+T    = help: write `.One` (or `Single.One`) to match the variant
+T
+C checker_016@b48f7a46
+A check main.nomi
+E 1
+N 0
+H 091c5e1b6f5ea09ddd654529fa156ce60ebf57ce6d063ec941c0a051491948c3
+S -- main.nomi 73 --
+S struct One
+S   x: Int
+S end
+S
+S enum Single
+S   One
+S end
+S
+S fn f(One) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'One' needs a name
+T  --> main.nomi:9:6
+T   |
+T 9 | fn f(One) -> Int
+T   |      ^^^
+T   = help: `One` names both a type and a variant of `Single`; to take a `One`, write `_: One`, or `name: One` to use it
+T   = help: write `.One` (or `Single.One`) to match the variant
+T
+C checker_017@b501790a
+A check main.nomi
+E 1
+N 0
+H fef4328e3be1cc92a97ea191a90f7db54feb1fb1ce5d84c662b4b73ee06d6df4
+S -- main.nomi 115 --
+S enum Pair
+S   One
+S   Two
+S end
+S
+S fn apply(f: (Pair) -> Int) -> Int
+S   f(.One)
+S end
+S
+S fn main()
+S   _ = apply(fn One -> 1)
+S end
+S
+S
+T --- stderr ---
+T error: bare variant 'One' in pattern position; use '.One' (or 'Pair.One')
+T   --> main.nomi:11:16
+T    |
+T 11 |   _ = apply(fn One -> 1)
+T    |                ^^^
+T    = help: to take the value, write `_: Pair`, or `name: Pair` to use it
+T
+C checker_018@ccb35afc
+A check main.nomi
+E 1
+N 0
+H e858f3916d21b568d10e84c363b280f3a5750347675e1c1b1450228e49899ba1
+S -- main.nomi 26 --
+S fn f(None) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'None' needs a name
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(None) -> Int
+T   |      ^^^^
+T   = help: `None` is a variant, not a type; take the value as `name: T`, with the type it belongs to, and match it in the body
+T
+C checker_019@abac67fc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S fn demo() -> Int
+S   struct Defaulted
+S       v: Int = 99
+S   end
+S   d = Defaulted{}
+S   d.v
+S end
+S
+T ok main.nomi
+T
+C checker_020@a6b23bc5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 38 --
+S fn m() -> Int
+S     x: Int = 5
+S x + 1
+S end
+S
+T ok main.nomi
+T
+C checker_021@5cf10a90
+A check main.nomi
+E 1
+N 0
+H 3ce3fe4fea83162f7f3d415512000f17039776aa135440381b5bbf03e91d6134
+S -- main.nomi 31 --
+S fn m()
+S     x: Int = "hello"
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x: Int = "hello"
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected Int, got String
+T  --> main.nomi:2:14
+T   |
+T 2 |     x: Int = "hello"
+T   |              ^^^^^^^
+T
+C checker_022@6083a9b8
+A check main.nomi
+E 1
+N 0
+H 5bb4a516059117d315959f2356a7376806cf9351056208788394acec678f3ce1
+S -- main.nomi 74 --
+S
+S struct Widget
+S     id: Int
+S end
+S
+S fn main()
+S   w: Widget = Widget{id: 1}
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   w: Widget = Widget{id: 1}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_023@b2fb5864
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S
+S fn demo() -> Int
+S     f: (Int) -> Int = fn x -> x + 1
+S     f(2)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_024@a0b64c32
+A check main.nomi
+E 1
+N 0
+H f826c5b6d42d4b357a74419976a4ffe9fd2b72c9c0e61992190e85d3fda948e4
+S -- main.nomi 40 --
+S fn main()
+S     f: Int = fn x -> x + 1
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     f: Int = fn x -> x + 1
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected Int, got (_) -> _
+T  --> main.nomi:2:14
+T   |
+T 2 |     f: Int = fn x -> x + 1
+T   |              ^^^^^^^^^^^^^
+T
+C checker_025@f53b4924
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn m() -> Int
+S     x = 5
+S x + 1
+S end
+S
+T ok main.nomi
+T
+C checker_026@0b097ae5
+A check main.nomi
+E 1
+N 0
+H d2d66203211c3dc36b9fd03b8b80866087f2f12e5aa50ea8aeda6889ad8c03da
+S -- main.nomi 115 --
+S fn demo() -> String
+S   x = 5
+S   Some(n) = Some(x) else
+S     _ when x -> return "b"
+S     _ -> return "c"
+S   end
+S   "a"
+S end
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:3:8
+T   |
+T 3 |   Some(n) = Some(x) else
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `when` guard must be Bool, got Int
+T  --> main.nomi:4:12
+T   |
+T 4 |     _ when x -> return "b"
+T   |            ^
+T
+C checker_027@4128cd6e
+A check main.nomi
+E 1
+N 0
+H 47935480f16017451d37936af7308546d544195db4cede8df00f85528cd65e89
+S -- main.nomi 83 --
+S fn demo() -> String
+S   x = 5
+S   case x
+S     n when n + 1 -> "a"
+S     _ -> "b"
+S   end
+S end
+S
+T --- stderr ---
+T error: `when` guard must be Bool, got Int
+T  --> main.nomi:4:12
+T   |
+T 4 |     n when n + 1 -> "a"
+T   |            ^^^^^
+T
+C checker_028@82dbbf88
+A check main.nomi
+E 1
+N 0
+H 469bc60e77430486f8fbf84e8e2d7daca21946e7ca9e0e65092403564f8a96f1
+S -- main.nomi 74 --
+S fn demo() -> String
+S   x = 5
+S   case
+S     x + 1 -> "a"
+S     _ -> "b"
+S   end
+S end
+S
+T --- stderr ---
+T error: case condition must be Bool, got Int
+T  --> main.nomi:4:5
+T   |
+T 4 |     x + 1 -> "a"
+T   |     ^^^^^
+T
+C checker_029@b4bc8c29
+A check main.nomi
+E 1
+N 0
+H 96f3eb8b13da84e27eb38d9be5d16021b7bce21efd6475d54401b518713b2eb9
+S -- main.nomi 77 --
+S fn demo() -> String
+S   x = 5
+S   case
+S     nope > 1 -> "a"
+S     _ -> "b"
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   x = 5
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'nope'
+T  --> main.nomi:4:5
+T   |
+T 4 |     nope > 1 -> "a"
+T   |     ^^^^
+T
+C checker_030@cbb013b9
+A check main.nomi
+E 1
+N 0
+H 16ce736111b8fa9378c503badd7f789fa68277db7f260cde7fb3aaed38b5bb36
+S -- main.nomi 81 --
+S fn demo() -> String
+S   x = 5
+S   case
+S     x > 1 when x -> "a"
+S     _ -> "b"
+S   end
+S end
+S
+T --- stderr ---
+T error: `when` guard must be Bool, got PositiveInt
+T  --> main.nomi:4:16
+T   |
+T 4 |     x > 1 when x -> "a"
+T   |                ^
+T
+C checker_031@dddef11f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 127 --
+S fn demo() -> String
+S   x = 5
+S   case
+S     x > 10 and x < 20 -> "teens"
+S     x > 1 when x != 3 -> "small"
+S     _ -> "other"
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_032@fae54dc0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn demo() -> Int
+S   c = Color.Red
+S   case c
+S     .Red -> 1
+S     .Green -> 2
+S     .Blue -> 3
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_033@69de9f25
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 131 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S fn demo() -> Int
+S   opt = Option.Some(42)
+S   case opt
+S     Some(v) -> v
+S     None -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_034@3c4e0e1b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn demo() -> String
+S   x = 5
+S   case x
+S     n when n > 0 -> "positive"
+S     _ -> "non-positive"
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_035@2b82534c
+A check main.nomi
+E 1
+N 0
+H 2962f40c5aed38505473fd1267be31f650eb1f64525230420d1c672001abd92c
+S -- main.nomi 74 --
+S fn demo() -> Int
+S   val = (1, "hello")
+S   case val
+S     (x, y) -> x
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T  --> main.nomi:4:9
+T   |
+T 4 |     (x, y) -> x
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_036@217ed9c3
+A check main.nomi
+E 1
+N 0
+H 53e0e959e6c4ff4662926b8e2fe0ef73e585c57d612cb7594dfc372cb7479805
+S -- main.nomi 104 --
+S interface Comparable end
+S fn smaller<T>(a: T, b: T) -> T where T: Comparable
+S   if a < b then a else b
+S end
+S
+T --- stderr ---
+T error: type name 'Comparable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyComparable`)
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Comparable end
+T   |           ^^^^^^^^^^
+T
+C checker_037@210be546
+A check main.nomi
+E 1
+N 0
+H 7e22a93922ba8fb42ef577afd17dc3e3c8776073f63b06c50b99445dda74710c
+S -- main.nomi 48 --
+S fn smaller?<T>(a: T, b: T) -> Bool
+S     a < b
+S end
+S
+T --- stderr ---
+T error: `a` is a `T`, and `smaller?` does not require Comparable of `T`
+T  --> main.nomi:2:5
+T   |
+T 2 |     a < b
+T   |     ^
+T   = help: require it in the signature: `fn smaller?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C checker_038@c0be55f0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f?(x: Int, y: Int) -> Bool
+S     x < y
+S end
+S
+T ok main.nomi
+T
+C checker_039@589125b2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     add(1, 2)
+S end
+S
+T ok main.nomi
+T
+C checker_040@53f8f63b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S fn apply(f: ((Int, Int)) -> Int) -> Int
+S   f((1, 2))
+S end
+S
+S fn main()
+S   _ = apply(fn (a, b) -> a + b)
+S   _ = apply(fn _pair -> 0)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_041@d389036f
+A check main.nomi
+E 1
+N 0
+H c828eb15792d872bf2a9a4fca24b306fe39770e5f0432a825158213423a2bde9
+S -- main.nomi 44 --
+S pub host fn echo_upper(s: String) -> String
+S
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - echo_upper	(entry:1:13)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C checker_042@07bad338
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S fn apply(f: (Int) -> Int) -> Int
+S   f(1)
+S end
+S
+S fn main()
+S   _ = apply(fn x -> x + 1)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_043@1ff40305
+A check main.nomi
+E 1
+N 0
+H 2fdff9bda19a38bf2c4c5592cca2372798ed40173e71d5bd391e21716e1dd0bf
+S -- main.nomi 66 --
+S fn outer() -> Int
+S   fn inner(b) -> Int
+S     b
+S   end
+S   inner(1)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'b' needs a type annotation
+T  --> main.nomi:2:12
+T   |
+T 2 |   fn inner(b) -> Int
+T   |            ^
+T   = help: write `b: Type`; only a lambda's parameter types may be left out
+T
+C checker_044@2b2a2eb4
+A check main.nomi
+E 1
+N 0
+H 3dd1a8159e4f1cce98543f7f655ba4d73ee3d3a0bb2e971873e993a0dc3addd1
+S -- main.nomi 28 --
+S fn plain(_a) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: parameter '_a' needs a type annotation
+T  --> main.nomi:1:10
+T   |
+T 1 | fn plain(_a) -> Int
+T   |          ^^
+T   = help: write `_a: Type`; only a lambda's parameter types may be left out
+T
+C checker_045@4652df93
+A check main.nomi
+E 1
+N 0
+H 965b6b18d7ce49c2e44ec34639f4959495ca9f21bb4736866bba27e61cb04c9c
+S -- main.nomi 43 --
+S interface Tagged
+S   fn tag(v) -> String
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'v' needs a type annotation
+T  --> main.nomi:2:10
+T   |
+T 2 |   fn tag(v) -> String
+T   |          ^
+T   = help: write `v: Type`; only a lambda's parameter types may be left out
+T
+C checker_046@9eb88780
+A check main.nomi
+E 1
+N 0
+H 9a464e1853ad33580f703447e17011f876be2675cf578acef5bb5ab2d538a5cc
+S -- main.nomi 70 --
+S struct User
+S   name: String
+S
+S   fn hi(u) -> String
+S     u.name
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'u' needs a type annotation
+T  --> main.nomi:4:9
+T   |
+T 4 |   fn hi(u) -> String
+T   |         ^
+T   = help: write `u: Type`; only a lambda's parameter types may be left out
+T
+C checker_047@b5fc9bc4
+A check main.nomi
+E 1
+N 0
+H 4cc7a297d119509b98fc203ca9c68db59da985f53cddaa4f41a190c8392216e9
+S -- main.nomi 25 --
+S host fn pad(s) -> String
+S
+S
+T --- stderr ---
+T error: parameter 's' needs a type annotation
+T  --> main.nomi:1:13
+T   |
+T 1 | host fn pad(s) -> String
+T   |             ^
+T   = help: write `s: Type`; only a lambda's parameter types may be left out
+T
+C checker_048@bd7b36bf
+A check main.nomi
+E 1
+N 0
+H 76bccd12eed3c4a0506bd29641d8e1d1bfed472126b9818c9265d59d74c84ea4
+S -- main.nomi 147 --
+S interface Tagged
+S   fn tag(v: self) -> String
+S end
+S
+S struct User
+S   name: String
+S end
+S
+S impl Tagged for User
+S   fn tag(_v) -> String
+S     "user"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: parameter '_v' needs a type annotation
+T   --> main.nomi:10:10
+T    |
+T 10 |   fn tag(_v) -> String
+T    |          ^^
+T    = help: write `_v: Type`; only a lambda's parameter types may be left out
+T
+C checker_049@09a1f15c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S fn greet(_name: String, greeting: String = "Hello") -> String
+S     greeting
+S end
+S fn demo() -> String
+S     greet(_name: "World")
+S end
+S
+T ok main.nomi
+T
+C checker_050@ba16331e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 144 --
+S fn greet(_name: String, greeting: String = "Hello") -> String
+S     greeting
+S end
+S fn demo() -> String
+S     greet(_name: "World", greeting: "Hi")
+S end
+S
+T ok main.nomi
+T
+C checker_051@46eb4b66
+A check main.nomi
+E 1
+N 0
+H 654d261b640fc9d4c2c9b92d88ad30c6f91af08ec9653a264270eb15b1762fd8
+S -- main.nomi 104 --
+S fn greet(_name: String, greeting: String = "Hello") -> String
+S     greeting
+S end
+S fn main()
+S     greet()
+S end
+S
+T --- stderr ---
+T error: expected 1 to 2 arguments, got 0: missing '_name'
+T  --> main.nomi:5:5
+T   |
+T 5 |     greet()
+T   |     ^^^^^^^
+T
+T error: return type mismatch: expected Unit, got String
+T  --> main.nomi:5:5
+T   |
+T 5 |     greet()
+T   |     ^^^^^^^
+T
+C checker_052@c8d187c7
+A check main.nomi
+E 1
+N 0
+H 5332ad66842897482ef4658b0cde9850f8d7044799357c44c347085efa8f0125
+S -- main.nomi 42 --
+S type Id Int end
+S fn main()
+S   Id(x) = 42
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 |   Id(x) = 42
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: pattern names Id, but the value is an Int
+T  --> main.nomi:3:3
+T   |
+T 3 |   Id(x) = 42
+T   |   ^^
+T
+C checker_053@07d08422
+A check main.nomi
+E 1
+N 0
+H f7192de04d25d75e4841afc88b9239c66ffe85513cf37d2a2c7c0663b62b5b92
+S -- main.nomi 56 --
+S type Id Int end
+S fn main()
+S   id = Id(42)
+S   Id(x) = id
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 |   Id(x) = id
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_054@9da8839a
+A check main.nomi
+E 1
+N 0
+H 9e535130fe6d7b67df62a216380b985c3c39c0a499e631358d5a38a90cacdce4
+S -- main.nomi 77 --
+S type Id Int end
+S type Tag String end
+S fn main()
+S   id = Id(42)
+S   Tag(x) = id
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:5:7
+T   |
+T 5 |   Tag(x) = id
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: pattern names Tag, but the value is an Id
+T  --> main.nomi:5:3
+T   |
+T 5 |   Tag(x) = id
+T   |   ^^^
+T
+C checker_055@c269152a
+A check main.nomi
+E 1
+N 0
+H be0eebb4821d9e34a823af00d72f36ee128dfa589289c2a30f40ac6cc2729b5d
+S -- main.nomi 126 --
+S enum Switch
+S     Plain
+S     Other
+S end
+S fn demo() -> Int
+S   s = Switch.Plain
+S   case s
+S     Switch.Plain(x) -> 1
+S     _ -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:8:18
+T   |
+T 8 |     Switch.Plain(x) -> 1
+T   |                  ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant Plain carries no data; use the bare pattern Plain
+T  --> main.nomi:8:5
+T   |
+T 8 |     Switch.Plain(x) -> 1
+T   |     ^^^^^^
+T
+C checker_056@5864411a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 194 --
+S type Off end
+S enum Switch
+S     embeds Off
+S     Plain
+S end
+S fn use_off(_o: Off) -> Int
+S     1
+S end
+S fn demo() -> Int
+S   s: Switch = Switch.Off
+S   case s
+S     Switch.Off(x) -> use_off(x)
+S     _ -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_057@546fb3c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 183 --
+S enum Status
+S   Open
+S   Closed
+S   Done
+S end
+S enum Command
+S   Help
+S   Done {id: Int}
+S   Quit
+S end
+S fn take_status(s: Status) -> Status
+S   s
+S end
+S fn use_it() -> Status
+S   take_status(Status.Done)
+S end
+S
+T ok main.nomi
+T
+C checker_058@604f6933
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 30 --
+S fn f?() -> Bool
+S     1 == 1
+S end
+S
+T ok main.nomi
+T
+C checker_059@26a21788
+A check main.nomi
+E 1
+N 0
+H 5ea338dc37d7a69d201691f9c71502b92c5d0357fe259994846f28eec9cbd7dd
+S -- main.nomi 167 --
+S interface Printable
+S     fn show(value: self) -> String
+S end
+S host fn dump<T>(value: T) where T: Printable
+S struct NoImpl
+S     x: Int
+S end
+S fn main()
+S   dump(NoImpl{x: 1})
+S end
+S
+T --- stderr ---
+T error: NoImpl does not implement Printable (required by `where T: Printable`)
+T  --> main.nomi:9:3
+T   |
+T 9 |   dump(NoImpl{x: 1})
+T   |   ^^^^
+T   = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
+T
+C checker_060@669659b9
+A check main.nomi
+E 1
+N 0
+H d9cf7db6e0be43c192aadcb7b3ed501c98f7e514b2d4ccbe50f8bfcf65b41ae1
+S -- main.nomi 166 --
+S interface Printable
+S     fn show(value: self) -> String
+S end
+S host fn dump<T>(value: T) where T: Printable
+S struct NoImpl
+S     x: Int
+S end
+S fn main()
+S  dump(NoImpl{x: 1})
+S end
+S
+T --- stderr ---
+T error: NoImpl does not implement Printable (required by `where T: Printable`)
+T  --> main.nomi:9:2
+T   |
+T 9 |  dump(NoImpl{x: 1})
+T   |  ^^^^
+T   = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
+T
+C checker_061@18c09b3e
+A check main.nomi
+E 1
+N 0
+H caf32f501916563cebf3aaeebb4715120743b832dfe1b03790f0002f0347cdde
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 75 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = (ffi, 1)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:8
+T   |
+T 8 |   _ = (ffi, 1)
+T   |        ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_062@215136bb
+A check main.nomi
+E 1
+N 0
+H 9c7359e5ec54727ad948642f912e1077d007e5f21a23a596fd707d1790481a88
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 70 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:7
+T   |
+T 8 |   _ = ffi
+T   |       ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_063@3a78c671
+A check main.nomi
+E 1
+N 0
+H 3a7b5cd340e1e80a686dde14688fe614c94a6deb358eb65003f29bff8aa4b83c
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 80 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = f(ffi.second)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'second'
+T  --> main.nomi:8:13
+T   |
+T 8 |   _ = f(ffi.second)
+T   |             ^^^^^^
+T
+C checker_064@6d684f44
+A check main.nomi
+E 1
+N 0
+H 9c7359e5ec54727ad948642f912e1077d007e5f21a23a596fd707d1790481a88
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 70 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:7
+T   |
+T 8 |   _ = ffi
+T   |       ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_065@7930337b
+A check main.nomi
+E 1
+N 0
+H 3a7b5cd340e1e80a686dde14688fe614c94a6deb358eb65003f29bff8aa4b83c
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 80 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = f(ffi.second)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'second'
+T  --> main.nomi:8:13
+T   |
+T 8 |   _ = f(ffi.second)
+T   |             ^^^^^^
+T
+C checker_066@907000cb
+A check main.nomi
+E 1
+N 0
+H cec72ed2538362e9b267ddd0d6932750f5510cc433ce3cb6f0da6852ff06bda4
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 76 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi.first
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'first'
+T  --> main.nomi:8:11
+T   |
+T 8 |   _ = ffi.first
+T   |           ^^^^^
+T
+C checker_067@98c0eeb1
+A check main.nomi
+E 1
+N 0
+H caf32f501916563cebf3aaeebb4715120743b832dfe1b03790f0002f0347cdde
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 75 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = (ffi, 1)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:8
+T   |
+T 8 |   _ = (ffi, 1)
+T   |        ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_068@9f9d134f
+A check main.nomi
+E 1
+N 0
+H cec72ed2538362e9b267ddd0d6932750f5510cc433ce3cb6f0da6852ff06bda4
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 76 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi.first
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'first'
+T  --> main.nomi:8:11
+T   |
+T 8 |   _ = ffi.first
+T   |           ^^^^^
+T
+C checker_069@dd06f4d7
+A check main.nomi
+E 1
+N 0
+H 5d91f6860eb22813dd27803effae2794550cdd223e42a9d87af95ca5c9a2c97b
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 73 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi.zz
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'zz'
+T  --> main.nomi:8:11
+T   |
+T 8 |   _ = ffi.zz
+T   |           ^^
+T
+C checker_070@e033fec5
+A check main.nomi
+E 1
+N 0
+H 46e9efd2b69cb86d56959fcd4e4003b42c44d28c1385f9dd39ec43bb0b0ca064
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 73 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = f(ffi)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:9
+T   |
+T 8 |   _ = f(ffi)
+T   |         ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_071@e963e72c
+A check main.nomi
+E 1
+N 0
+H 5d91f6860eb22813dd27803effae2794550cdd223e42a9d87af95ca5c9a2c97b
+S -- ffi.nomi 0 --
+S
+S -- main.nomi 73 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = ffi.zz
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: file 'ffi' has no member 'zz'
+T  --> main.nomi:8:11
+T   |
+T 8 |   _ = ffi.zz
+T   |           ^^
+T
+C checker_072@fde1e8f3
+A check main.nomi
+E 1
+N 0
+H 46e9efd2b69cb86d56959fcd4e4003b42c44d28c1385f9dd39ec43bb0b0ca064
+S -- ffi.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 73 --
+S import ffi
+S
+S fn f(x: Int) -> Bool
+S   x > 0
+S end
+S
+S fn main()
+S   _ = f(ffi)
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(x: Int) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `ffi` is a file, not a value
+T  --> main.nomi:8:9
+T   |
+T 8 |   _ = f(ffi)
+T   |         ^^^
+T   = help: name one of its members, as in `ffi.function(x)`
+T
+C checker_073@43fbb2d7
+A check main.nomi
+E 1
+N 0
+H d7e6fdec4034513542af39a3ddaf54f1a6e6b919601c5ce6a517371505e11d5e
+S -- helper.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 63 --
+S import helper
+S
+S fn main()
+S   x = dbg 41 + 1
+S   _ = x
+S   helper
+S end
+S
+S
+T --- stderr ---
+T error: `helper` is a file, not a value
+T  --> main.nomi:6:3
+T   |
+T 6 |   helper
+T   |   ^^^^^^
+T   = help: name one of its members, as in `helper.function(x)`
+T
+C checker_074@a0ca0527
+A check main.nomi
+E 1
+N 0
+H 5dc0a07aaee3457cde32194d756fa8939e6fb9997603dced5d0473c7a9771066
+S -- helper.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 50 --
+S import helper
+S
+S fn main()
+S   y = helper
+S   _ = y
+S end
+S
+S
+T --- stderr ---
+T error: `helper` is a file, not a value
+T  --> main.nomi:4:7
+T   |
+T 4 |   y = helper
+T   |       ^^^^^^
+T   = help: name one of its members, as in `helper.function(x)`
+T
+C checker_075@c8466899
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- helper.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 77 --
+S import helper
+S
+S fn main()
+S   _ = helper.four()
+S   f = helper.four
+S   _ = f()
+S end
+S
+S
+T ok main.nomi
+T
+C checker_076@f8ec8492
+A check main.nomi
+E 1
+N 0
+H 6f075d8a3bbf4f9abe30dcedf44bcbebbc02fc9d4885650c3ea5dac9362ec3f9
+S -- helper.nomi 29 --
+S pub fn four() -> Int
+S   4
+S end
+S
+S -- main.nomi 44 --
+S import helper
+S
+S fn main()
+S   _ = [helper]
+S end
+S
+S
+T --- stderr ---
+T error: `helper` is a file, not a value
+T  --> main.nomi:4:8
+T   |
+T 4 |   _ = [helper]
+T   |        ^^^^^^
+T   = help: name one of its members, as in `helper.function(x)`
+T
+C checker_077@3498e8bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 284 --
+S interface Printable
+S     fn show(value: self) -> String
+S end
+S struct Label
+S     text: String
+S end
+S impl Printable for Label
+S   fn show(value: Label) -> String
+S       value.text
+S   end
+S end
+S fn echo<T>(value: T) -> T where T: Printable
+S   value
+S end
+S fn demo() -> Label
+S   echo(Label{text: "ok"})
+S end
+S
+T ok main.nomi
+T
+C checker_078@0d1a9dab
+A check main.nomi
+E 1
+N 0
+H 931d410254b3b10f63e73365ec4a6d39162b800c9a0d4ab4271d0bcebfb4da42
+S -- main.nomi 188 --
+S interface Printable
+S     fn show(value: self) -> String
+S end
+S struct NoImpl
+S     x: Int
+S end
+S fn echo<T>(value: T) -> T where T: Printable
+S   value
+S end
+S fn demo() -> NoImpl
+S  echo(NoImpl{x: 1})
+S end
+S
+T --- stderr ---
+T error: NoImpl does not implement Printable (required by `where T: Printable`)
+T   --> main.nomi:11:2
+T    |
+T 11 |  echo(NoImpl{x: 1})
+T    |  ^^^^
+T    = help: write an `impl Printable for NoImpl` block with `fn show(value: NoImpl) -> String`
+T
+C checker_079@d57505f8
+A check main.nomi
+E 1
+N 0
+H 417b08e164570437043d48cf595ae9554616ad5984ea2bbf832e385ddc200d21
+S -- main.nomi 85 --
+S struct Box<T>
+S   v: T
+S end
+S
+S fn main()
+S   f: Box<(Int) -> Int> = Box{v: "s"}
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected (Int) -> Int, got String
+T  --> main.nomi:6:33
+T   |
+T 6 |   f: Box<(Int) -> Int> = Box{v: "s"}
+T   |                                 ^^^
+T
+C checker_080@ea147180
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 152 --
+S struct Box<T>
+S   v: T
+S end
+S
+S fn main()
+S   f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}
+S   g: Box<(Int) -> Int> = Box({v: fn x -> x * 2})
+S   _ = f
+S   _ = g
+S end
+S
+S
+T ok main.nomi
+T
+C checker_081@f61b5498
+A check main.nomi
+E 1
+N 0
+H 92a527f00389e6e294847136e50569a5e6171e6ee870ce04adec1b6551ab6a5a
+S -- main.nomi 100 --
+S struct Box<T>
+S   v: T
+S end
+S
+S fn main()
+S   f: Box<(Int) -> Int> = Box{v: fn _x: String -> 1}
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected (Int) -> Int, got (String) -> Int
+T  --> main.nomi:6:33
+T   |
+T 6 |   f: Box<(Int) -> Int> = Box{v: fn _x: String -> 1}
+T   |                                 ^^^^^^^^^^^^^^^^^^
+T
+C checker_082@909c90c7
+A check main.nomi
+E 1
+N 0
+H 8b4e6fafd68f111307a81b1ea0283c43158fe55bdfa5ee262d6b3e06ed5f9246
+S -- main.nomi 134 --
+S fn twice(n: Int) -> Int
+S   n * 2
+S end
+S
+S host fn pad(s: String, n: Int, width: Int = twice(n)) -> String
+S
+S fn main()
+S   _ = pad("a", 3)
+S end
+S
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - pad	(entry:5:9)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C checker_083@b0fafd62
+A check main.nomi
+E 1
+N 0
+H f1caeb7184114f76a77938ff9ab4fa6e8385a45aecbabbbb5940ad610375a413
+S -- main.nomi 54 --
+S host fn pad(s: String, width: Int = "wide") -> String
+S
+S
+T --- stderr ---
+T error: default value for parameter 'width' is String, expected Int
+T  --> main.nomi:1:24
+T   |
+T 1 | host fn pad(s: String, width: Int = "wide") -> String
+T   |                        ^^^^^
+T
+C checker_084@b8731899
+A check main.nomi
+E 1
+N 0
+H 3ff01cfd0f515fb64650a7f1724c7688739d8207ee3bff29bb67f91035c304bd
+S -- main.nomi 55 --
+S host fn pad(s: String, width: Int = nowhere) -> String
+S
+S
+T --- stderr ---
+T error: undefined variable 'nowhere'
+T  --> main.nomi:1:37
+T   |
+T 1 | host fn pad(s: String, width: Int = nowhere) -> String
+T   |                                     ^^^^^^^
+T
+C checker_085@f3a0e74d
+A check main.nomi
+E 1
+N 0
+H 2865bbd842d804fb4a30ee407aa16e40d83f5b69e7fd798874183b89b7ff12be
+S -- main.nomi 99 --
+S host fn pad(s: String, width: Int = 8, fill: String = " ") -> String
+S
+S fn main()
+S   _ = pad("a")
+S end
+S
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - pad	(entry:1:9)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C checker_086@daf8e821
+A check main.nomi
+E 1
+N 0
+H e2d0fe286c37bd8063d812d845a1b7619dd4fe02ed273e4e4eea02ff7a9862fd
+S -- main.nomi 48 --
+S fn f(b: Bool) -> Int
+S   if b then 1 else "no"
+S end
+S
+T --- stderr ---
+T error: if/else branch type mismatch: then is Int, else is String
+T  --> main.nomi:2:20
+T   |
+T 2 |   if b then 1 else "no"
+T   |                    ^^^^
+T
+C checker_087@d5db910d
+A check main.nomi
+E 1
+N 0
+H 98b356b1337d5e2901ca26d4c3414a32b054a083303025c93d8818ba20f1c407
+S -- main.nomi 39 --
+S fn f() -> Int
+S   if 42 then 1 else 2
+S end
+S
+T --- stderr ---
+T error: if condition must be Bool, got Int
+T  --> main.nomi:2:6
+T   |
+T 2 |   if 42 then 1 else 2
+T   |      ^^
+T
+C checker_088@cf7f451c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 196 --
+S interface TwoOps
+S   fn op_a(value: self) -> String
+S   fn op_b(_value: self) -> String
+S       "default-b"
+S   end
+S end
+S struct Box end
+S impl TwoOps for Box
+S   fn op_a(_b: Box) -> String
+S       "a"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_089@ba1e4ff8
+A check main.nomi
+E 1
+N 0
+H b4db1830d6a54c8e13d0215c09475a3796532655df59d950c9b941415f7755c7
+S -- main.nomi 251 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(_value: self, _style: String) -> String
+S       "x"
+S   end
+S
+S   fn shout(_value: self) -> String
+S       "AAA"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:8:20
+T   |
+T 8 |   fn greet(_value: self, _style: String) -> String
+T   |                    ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T   --> main.nomi:12:20
+T    |
+T 12 |   fn shout(_value: self) -> String
+T    |                    ^^^^
+T
+T error: impl 'Greeter' for 'User': function 'shout' is not part of the interface
+T   --> main.nomi:12:6
+T    |
+T 12 |   fn shout(_value: self) -> String
+T    |      ^^^^^
+T
+C checker_090@59a6d393
+A check main.nomi
+E 1
+N 0
+H f005ce4e9c8f9bc7318d5681a00cf0490db3d5ee081a4217970ca52423d65552
+S -- main.nomi 171 --
+S interface TwoOps
+S   fn op_a(value: self) -> String
+S   fn op_b(value: self) -> String
+S end
+S struct Box end
+S impl TwoOps for Box
+S   fn op_a(_b: Box) -> String
+S       "a"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl 'TwoOps' for 'Box': missing function 'op_b' required by interface 'TwoOps'
+T  --> main.nomi:6:1
+T   |
+T 6 | impl TwoOps for Box
+T   | ^^^^^^^^^^^^^^^^^^^
+T   = note: 'op_b' is declared here: main.nomi:3:6
+T
+C checker_091@7f45748f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 208 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(user: User, style: String) -> String
+S       user.name + style
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_092@01caf8fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 223 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(value: User, style: String) -> String
+S       value.name + " (" + style + ")"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_093@75877cb2
+A check main.nomi
+E 1
+N 0
+H c6d22a7da913eeb5e79ef7d4e5784420554fefd115df29b143ea789adaec19b7
+S -- main.nomi 181 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(_value: User) -> String
+S       "x"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'greet' takes 1 parameters, but interface 'Greeter' declares 2
+T  --> main.nomi:8:6
+T   |
+T 8 |   fn greet(_value: User) -> String
+T   |      ^^^^^
+T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
+T
+C checker_094@679ec0d6
+A check main.nomi
+E 1
+N 0
+H d2764831d3474d4bdc193d091bef2ace41e9abcf03fbd24efa86ade16d1b6757
+S -- main.nomi 190 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(_value: User, s: String) -> String
+S       s
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'greet': parameter name 's' does not match interface declaration 'style'
+T  --> main.nomi:8:26
+T   |
+T 8 |   fn greet(_value: User, s: String) -> String
+T   |                          ^
+T   = help: rename it 'style'
+T   = note: interface function 'greet' is declared here: main.nomi:2:6
+T
+C checker_095@2fcecca1
+A check main.nomi
+E 1
+N 0
+H 30b71b0465de1d13d9f6e91b2e0b31fb3d74a436240c60c87ffedd2099ecf1e3
+S -- main.nomi 194 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(_value: User, _style: Int) -> String
+S       "x"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'greet': parameter 2 has type Int, but interface 'Greeter' declares String
+T  --> main.nomi:8:6
+T   |
+T 8 |   fn greet(_value: User, _style: Int) -> String
+T   |      ^^^^^
+T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
+T
+C checker_096@fa88c48b
+A check main.nomi
+E 1
+N 0
+H 96f053323acacdeebc6ac9bf78d2701d60af071acc70fddf0d84e51615dbe56f
+S -- main.nomi 192 --
+S interface Greeter
+S   fn greet(value: self, style: String) -> String
+S end
+S struct User
+S     name: String
+S end
+S impl Greeter for User
+S   fn greet(_value: User, _style: String) -> Int
+S       0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'greet': return type Int does not match interface 'Greeter' return type String
+T  --> main.nomi:8:6
+T   |
+T 8 |   fn greet(_value: User, _style: String) -> Int
+T   |      ^^^^^
+T   = help: interface 'Greeter' requires `fn greet(value: User, style: String) -> String`
+T
+C checker_097@11cffd87
+A check main.nomi
+E 1
+N 0
+H 0f8b423ddd949818097fc787a81c2bdf63eda6ba838ab4c6fbb048274491ccba
+S -- main.nomi 116 --
+S interface Shape
+S   open fn area(_value: self, scale: Int = scale, extra: Int = 2) -> Int
+S     scale + extra
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'scale'
+T  --> main.nomi:2:43
+T   |
+T 2 |   open fn area(_value: self, scale: Int = scale, extra: Int = 2) -> Int
+T   |                                           ^^^^^
+T
+C checker_098@1da3b738
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 190 --
+S interface Shape
+S   fn side(value: self) -> Int
+S
+S   open fn area(value: self, scale: Int = 1, extra: Int = scale * 2 + Shape.side(value)) -> Int
+S     Shape.side(value) * scale + extra
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_099@3981a175
+A check main.nomi
+E 1
+N 0
+H d1283d8584b3ba2b603c3d31a0bb8f305a52d45ea847ffc79ee9d914a275be9d
+S -- main.nomi 118 --
+S interface Shape
+S   open fn area(_value: self, scale: Int = 1, extra: String = scale * 2) -> String
+S     extra
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: default value for parameter 'extra' is Int, expected String
+T  --> main.nomi:2:46
+T   |
+T 2 |   open fn area(_value: self, scale: Int = 1, extra: String = scale * 2) -> String
+T   |                                              ^^^^^
+T
+C checker_100@46fdc166
+A check main.nomi
+E 1
+N 0
+H ab127695b0bdd7b20cde749cabf5d782f4ff1ae9a44984369fccc16e0a279dbe
+S -- main.nomi 71 --
+S fn area(scale: Int = extra, extra: Int = 2) -> Int
+S   scale + extra
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'extra'
+T  --> main.nomi:1:22
+T   |
+T 1 | fn area(scale: Int = extra, extra: Int = 2) -> Int
+T   |                      ^^^^^
+T
+C checker_101@c5c87013
+A check main.nomi
+E 1
+N 0
+H 9b6fbd87e3fb88023fc6cddb4c2131d25a3b1b5d70ede4154015290f496512d4
+S -- main.nomi 71 --
+S fn area(scale: Int = scale, extra: Int = 2) -> Int
+S   scale + extra
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'scale'
+T  --> main.nomi:1:22
+T   |
+T 1 | fn area(scale: Int = scale, extra: Int = 2) -> Int
+T   |                      ^^^^^
+T
+C checker_102@fa0df1b5
+A check main.nomi
+E 1
+N 0
+H 2a0b411ff95715dbdd916c3c66068312fcd515ffb19e1774660d1b9ed29e4971
+S -- main.nomi 116 --
+S interface Shape
+S   open fn area(_value: self, scale: Int = extra, extra: Int = 2) -> Int
+S     scale + extra
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'extra'
+T  --> main.nomi:2:43
+T   |
+T 2 |   open fn area(_value: self, scale: Int = extra, extra: Int = 2) -> Int
+T   |                                           ^^^^^
+T
+C checker_103@36344b19
+A check main.nomi
+E 1
+N 0
+H e24b881f6f069ea4bb55203feb4f0c1cbc3d3fd22bb802b0e4a99dbd179dce99
+S -- main.nomi 188 --
+S struct Req
+S   path: String
+S end
+S
+S interface Tagger
+S   fn tag(t: self, Req{path:}) -> String
+S end
+S
+S struct Upper end
+S
+S impl Tagger for Upper
+S   fn tag(_t: Upper, n: Int) -> String
+S     ""
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:12:21
+T    |
+T 12 |   fn tag(_t: Upper, n: Int) -> String
+T    |                     ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: impl function 'tag': parameter 2 has type Int, but interface 'Tagger' declares Req
+T   --> main.nomi:12:6
+T    |
+T 12 |   fn tag(_t: Upper, n: Int) -> String
+T    |      ^^^
+T    = help: interface 'Tagger' requires `fn tag(t: Upper, Req) -> String`
+T
+C checker_104@77e5c932
+A check main.nomi
+E 1
+N 0
+H 2a7fdcb8b1eb6095e707f7ebfb0bd74c4e2320a87a5eb95ec99deb443cc6b2b7
+S -- main.nomi 257 --
+S struct Req
+S   path: String
+S end
+S
+S interface Tagger
+S   fn tag(t: self, Req{path:}) -> String
+S end
+S
+S struct Upper end
+S
+S impl Tagger for Upper
+S   fn tag(_t: Upper, Req{path:}) -> String
+S     path
+S   end
+S end
+S
+S fn label<T>(x: T) -> String where T: Tagger
+S   T.tag(x, 1)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Req, got Int
+T   --> main.nomi:18:12
+T    |
+T 18 |   T.tag(x, 1)
+T    |            ^
+T
+C checker_105@d815235e
+A check main.nomi
+E 0
+N 0
+H 4d80d9865b8455953d9af63e558d3445ee7d8fd0af201d94a77efe5c7332b0fe
+S -- main.nomi 307 --
+S struct Req
+S   path: String
+S end
+S
+S interface Tagger
+S   fn tag(t: self, Req{path:}) -> String
+S end
+S
+S struct Upper end
+S
+S impl Tagger for Upper
+S   fn tag(_t: Upper, Req{path:}) -> String
+S     path
+S   end
+S end
+S
+S fn label<T>(x: T) -> String where T: Tagger
+S   T.tag(x, Req{path: "/a"})
+S end
+S
+S fn main()
+S   _ = label(Upper{})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Tagger`
+T   --> main.nomi:17:10
+T    |
+T 17 | fn label<T>(x: T) -> String where T: Tagger
+T    |          ^
+T    = help: a parameter of type Tagger takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C checker_106@15e6e424
+A check main.nomi
+E 1
+N 0
+H dd7a8141a3a0f4d7cfc35ef7a532f256cd4cf53f3c23167deabe4e7c04d9c27f
+S -- main.nomi 37 --
+S fn main()
+S   f = fn n = 5 -> n + 1
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   f = fn n = 5 -> n + 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_107@c5d1b8d3
+A check main.nomi
+E 1
+N 0
+H d0eb496c2f812e2896ed9fc4bf17088013ebf64418bed905ff094db8fe1cabea
+S -- main.nomi 39 --
+S fn main()
+S   f = fn n = 5 -> n + "!"
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   f = fn n = 5 -> n + "!"
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:2:21
+T   |
+T 2 |   f = fn n = 5 -> n + "!"
+T   |                     ^
+T
+C checker_108@b8e56402
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S fn f() -> Int
+S   f = fn x: Int -> x + 1
+S   f(5)
+S end
+S
+T ok main.nomi
+T
+C checker_109@d3ba2801
+A check main.nomi
+E 1
+N 0
+H f8b7719782c71f003befe2d1b17ce79886a3c9f5f771e0337eface06da4f49fc
+S -- main.nomi 39 --
+S fn f() -> List<Int>
+S     [1] + ["x"]
+S end
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are List<Int> and List<String>
+T  --> main.nomi:2:9
+T   |
+T 2 |     [1] + ["x"]
+T   |         ^
+T
+C checker_110@d8f5eb09
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn f() -> List<Int>
+S     [1, 2] + [3]
+S end
+S
+T ok main.nomi
+T
+C checker_111@78dbcc08
+A check main.nomi
+E 1
+N 0
+H 396149b1df35bbfa774875dd0028f681a1ae49fcc41da231f6af11d6dcb961b3
+S -- main.nomi 37 --
+S fn main()
+S   f = fn x = 5 -> x + 1
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   f = fn x = 5 -> x + 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_112@97fb7b42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S fn host(config: Map<String, String>) -> String
+S   {"host" => host} = config else
+S       return "none"
+S   end
+S   host
+S end
+S
+T ok main.nomi
+T
+C checker_113@a1ccabf2
+A check main.nomi
+E 1
+N 0
+H bbcbe8e1d42ae12e896b6ea4fdc896507c17550eeb0a04136dc43d608fa23b8e
+S -- main.nomi 87 --
+S fn main()
+S   config = {"host" => "localhost"}
+S   {"host" => host} = config
+S   _ = host
+S end
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Map<String, String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:3:3
+T   |
+T 3 |   {"host" => host} = config
+T   |   ^
+T   = help: a map pattern does not match a map that lacks one of its keys. Handle a missing key with `else`, or read one key with `Map.get`, which returns an `Option`
+T
+C checker_114@a2f035d5
+A check main.nomi
+E 1
+N 0
+H 541526aa37f78f4070fe1395e39e06e15a1dad733850e2dd070567007edd3ef9
+S -- main.nomi 57 --
+S fn main()
+S   {"key" => v} = 42 else
+S       return
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:2:13
+T   |
+T 2 |   {"key" => v} = 42 else
+T   |             ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: map pattern requires a map type, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   {"key" => v} = 42 else
+T   |   ^
+T
+C checker_115@f0482f21
+A check main.nomi
+E 1
+N 0
+H 352b1e4e2c0ca9b9f697822b19ab8b64a67e4a56eb26b89c4c4fbe8886813d73
+S -- main.nomi 101 --
+S fn main()
+S   m = {"name" => "Alice", "age" => "30"}
+S   {"name" => name} = m else
+S       return
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 |   {"name" => name} = m else
+T   |              ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_116@bed98bc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn f() -> Map<String, Int>
+S     {"a" => 1, "b" => 2}
+S end
+S
+T ok main.nomi
+T
+C checker_117@473bcec4
+A check main.nomi
+E 1
+N 0
+H 92cc1431e84b095f591286ba3b3492f638630f1c053dcdb37b4f688552f3507c
+S -- main.nomi 39 --
+S fn f()
+S     {1 => "a", "two" => "b"}
+S end
+S
+T --- stderr ---
+T error: map key type mismatch: expected Int, got String
+T  --> main.nomi:2:16
+T   |
+T 2 |     {1 => "a", "two" => "b"}
+T   |                ^^^^^
+T
+T error: return type mismatch: expected Unit, got Map<Int, String>
+T  --> main.nomi:2:5
+T   |
+T 2 |     {1 => "a", "two" => "b"}
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C checker_118@69b18098
+A check main.nomi
+E 1
+N 0
+H 20b43ba83108e0ebf755cebd55abdd60eb0a21380f61e9dd30a14cd878cccf28
+S -- main.nomi 39 --
+S fn f()
+S     {"a" => 1, "b" => "two"}
+S end
+S
+T --- stderr ---
+T error: map value type mismatch: expected Int, got String
+T  --> main.nomi:2:23
+T   |
+T 2 |     {"a" => 1, "b" => "two"}
+T   |                       ^^^^^
+T
+T error: return type mismatch: expected Unit, got Map<String, Int>
+T  --> main.nomi:2:5
+T   |
+T 2 |     {"a" => 1, "b" => "two"}
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C checker_119@facc2547
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn quad(n: Int) -> Int
+S     double(double(n))
+S end
+S
+T ok main.nomi
+T
+C checker_120@71440fcc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S fn demo() -> Int
+S   enum Color
+S       Red
+S       Green
+S       Blue
+S   end
+S   fn pick() -> Color
+S       Color.Red
+S   end
+S   case pick()
+S     Color.Red -> 1
+S     Color.Green -> 2
+S     Color.Blue -> 3
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_121@a2962c9b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 117 --
+S fn demo() -> Int
+S   fn classify(n: Int) -> Int
+S     if n < 0 then return 0
+S     n
+S   end
+S   classify(5) + classify(-2)
+S end
+S
+T ok main.nomi
+T
+C checker_122@72f94537
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn demo() -> Int
+S   fn helper(x: Int) -> Int
+S       x + 1
+S   end
+S   helper(41)
+S end
+S
+T ok main.nomi
+T
+C checker_123@df4401a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 145 --
+S fn demo() -> Int
+S   struct Point
+S       x: Int
+S       y: Int
+S   end
+S   fn make() -> Point
+S       Point{ x: 1, y: 2 }
+S   end
+S   p = make()
+S   p.x + p.y
+S end
+S
+T ok main.nomi
+T
+C checker_124@e0b22307
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn demo() -> Int
+S   typealias Count Int
+S   fn make(n: Int) -> Count
+S       n
+S   end
+S   make(42)
+S end
+S
+T ok main.nomi
+T
+C checker_125@cac52076
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 121 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S fn find(x: Int) -> Option<Int>
+S   if x > 0 then Option.Some(x) else Option.None
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_126@d57fe07d
+A check main.nomi
+E 1
+N 0
+H 3bc1288d2d29e66e677b93b8681f7b3d486332d5d38d1547960d43ee6fb898da
+S -- main.nomi 31 --
+S fn f() -> Int
+S     1 + "two"
+S end
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:2:7
+T   |
+T 2 |     1 + "two"
+T   |       ^
+T
+C checker_127@cd25a93c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S type Id Int end
+S fn demo() -> Int
+S   id = Id(42)
+S   case id
+S     Id(x) -> x + 1
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_128@4f1bd669
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S type Expired end
+S fn demo() -> String
+S   e = Expired
+S   case e
+S     Expired -> "expired"
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_129@d7fc8f76
+A check main.nomi
+E 1
+N 0
+H 9cf4845c195c5034107206c2f736902d2b18402391d6997ccbe815f532daaa7e
+S -- main.nomi 97 --
+S fn demo() -> String
+S   s = { name: "Alice", age: 30 }
+S   case s
+S     {name:, age:} -> name
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'age' is never read
+T  --> main.nomi:4:13
+T   |
+T 4 |     {name:, age:} -> name
+T   |             ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_130@22aeeacf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S struct Rectangle
+S     width: Float
+S     height: Float
+S end
+S enum Shape
+S     embeds Rectangle
+S     Point
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Rectangle{width:, height:} -> width * height
+S     Shape.Point -> 0.0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_131@f86fecc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn f?() -> Bool
+S   5 |> double() == 10
+S end
+S
+T ok main.nomi
+T
+C checker_132@1072d820
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 144 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn f() -> Int
+S   result = 5 |> double() |> add(1)
+S   result
+S end
+S
+T ok main.nomi
+T
+C checker_133@3fdc9bdd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f() -> Int
+S   [1, 2, 3]
+S   |> dbg
+S
+S   0
+S end
+S
+T ok main.nomi
+T
+C checker_134@07589ac7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn f() -> Int
+S   5
+S   |> dbg
+S   |> double()
+S end
+S
+T ok main.nomi
+T
+C checker_135@fcaf2365
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn f() -> Int
+S   5 |> double() |> dbg
+S end
+S
+T ok main.nomi
+T
+C checker_136@72177078
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 176 --
+S fn pick(x: {name: String}, _mode: Int = 0, f: ({name: String}) -> String) -> String
+S   f(x)
+S end
+S fn use_it() -> String
+S   user = {name: "alice"}
+S   user |> pick(fn u -> u.name)
+S end
+S
+T ok main.nomi
+T
+C checker_137@872e945f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn double(n: Int) -> Int
+S     n + n
+S end
+S fn f() -> Int
+S     5 |> double()
+S end
+S
+T ok main.nomi
+T
+C checker_138@47b64bfb
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 167 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S fn map<T, U>(m: Option<T>, f: (T) -> U) -> Option<U>
+S   case m
+S     Some(v) -> Option.Some(f(v))
+S     None -> Option.None
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_139@2956ff87
+A check main.nomi
+E 1
+N 0
+H 9571bd5fb80d352d71117cf4cad6b0ad2da27d68ec132bd73cc1c541a7a0f613
+S -- main.nomi 65 --
+S fn demo() -> Int
+S   host fn host_thing() -> Int
+S   host_thing()
+S end
+S
+T --- stderr ---
+T error: a `host` declaration must be at the top level
+T  --> main.nomi:2:11
+T   |
+T 2 |   host fn host_thing() -> Int
+T   |           ^^^^^^^^^^
+T
+T error: undefined variable 'host_thing'
+T  --> main.nomi:3:3
+T   |
+T 3 |   host_thing()
+T   |   ^^^^^^^^^^
+T
+C checker_140@f54344c0
+A check main.nomi
+E 1
+N 0
+H d68970bcf4c2d929e1dcc92cd38377094fe3c12bda500efb00213f487189a199
+S -- main.nomi 44 --
+S fn demo() -> Int
+S   host type Foo end
+S   0
+S end
+S
+T --- stderr ---
+T error: a `host` declaration must be at the top level
+T  --> main.nomi:2:13
+T   |
+T 2 |   host type Foo end
+T   |             ^^^
+T
+C checker_141@dfb9be9d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S
+S fn f() -> Int
+S     x = 5
+S     if x == 0 then return 0 else x - 1
+S end
+S
+S
+T ok main.nomi
+T
+C checker_142@dfd3d6ae
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S
+S fn f() -> Int
+S     x = 5
+S     if x == 0 then return 0 else return x
+S end
+S
+S
+T ok main.nomi
+T
+C checker_143@76c66330
+A check main.nomi
+E 1
+N 0
+H 595055481b8408c1ad27e35ea32ed283df30ba886c8093868a28beab1f7d1ee0
+S -- main.nomi 35 --
+S fn f() -> Int
+S     return "oops"
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:2:12
+T   |
+T 2 |     return "oops"
+T   |            ^^^^^^
+T
+C checker_144@894d3eba
+A check main.nomi
+E 1
+N 0
+H f560218eed66dfd4cedfabef557981f42f0cf95ce0b0bdc04732c57e40ccead3
+S -- main.nomi 31 --
+S fn foo() -> Int
+S     "hello"
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:2:5
+T   |
+T 2 |     "hello"
+T   |     ^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:13
+T
+C checker_145@429716f0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn f(x: Int) -> Int
+S     return x
+S end
+S
+T ok main.nomi
+T
+C checker_146@d3f0e0c2
+A check main.nomi
+E 1
+N 0
+H a4313c163285998e81a23f005ec0d92f48409ac4b6170341ae9fa7c479a02ad7
+S -- main.nomi 265 --
+S
+S enum Result<T, E>
+S   Ok T
+S   Err E
+S end
+S
+S host type AssertionFailure end
+S
+S host fn check<T>(subject: T) -> Result<T, AssertionFailure>
+S
+S fn demo() -> Result<Bool, AssertionFailure>
+S   check(1 == 2)
+S end
+S
+S fn validate() -> Result<Bool, AssertionFailure>
+S   check(1 == 2)
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:2:6
+T   |
+T 2 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_147@1334f46f
+A check main.nomi
+E 1
+N 0
+H 0dadd6ce487fd9a4c073d5c1d25e80d1c885d9e8a12802ce47f9e543a1b80e4c
+S -- main.nomi 32 --
+S fn f() -> String
+S     1 + "b"
+S end
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:2:7
+T   |
+T 2 |     1 + "b"
+T   |       ^
+T
+T error: return type mismatch: expected String, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     1 + "b"
+T   |     ^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C checker_148@0c3e63a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn f() -> String
+S     "a" + "b"
+S end
+S
+T ok main.nomi
+T
+C checker_149@3afb27dd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f() -> String
+S     "hello ${1 + 2}"
+S end
+S
+T ok main.nomi
+T
+C checker_150@846c5b85
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S fn route(path: String) -> String
+S   case path
+S     "/users/" + id -> id
+S     _ -> ""
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_151@1cc2dc57
+A check main.nomi
+E 1
+N 0
+H 6ec8711e7ca9bc9a871e6ac157fc79ce3b7c3ae08457986fd0fd5ee4456358d2
+S -- main.nomi 66 --
+S fn main()
+S   s = { name: "Alice", age: 30 }
+S   {name:, age:} = s
+S end
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:3:4
+T   |
+T 3 |   {name:, age:} = s
+T   |    ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'age' is never read
+T  --> main.nomi:3:11
+T   |
+T 3 |   {name:, age:} = s
+T   |           ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_152@968e8dd5
+A check main.nomi
+E 1
+N 0
+H c619cfdff4abbf5868d26d341a92e183798dd1487d78b1be86bc0a61cc1847c6
+S -- main.nomi 25 --
+S fn main()
+S   {x:} = 42
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:4
+T   |
+T 2 |   {x:} = 42
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: struct pattern requires a struct type, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   {x:} = 42
+T   |   ^
+T
+C checker_153@d9ee49a6
+A check main.nomi
+E 1
+N 0
+H 8dc9032a16a9b0401c2097b8cec41dd4d21e93a6ca1f2142e5f6b47ea609ee31
+S -- main.nomi 89 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S fn main()
+S   p = Point{ x: 1, y: 2 }
+S   {z:} = p
+S end
+S
+T --- stderr ---
+T error: binding 'z' is never read
+T  --> main.nomi:7:4
+T   |
+T 7 |   {z:} = p
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: field z not found in type Point
+T  --> main.nomi:7:3
+T   |
+T 7 |   {z:} = p
+T   |   ^
+T
+C checker_154@0efc9d83
+A check main.nomi
+E 1
+N 0
+H 6ad13248f7223f7f5c6bbd4be7ae3e5a69a9b93618913dbd6b49f53ff6768cfc
+S -- main.nomi 93 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S fn main()
+S   p = Point{ x: 1, y: 2 }
+S   {x:, y:} = p
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:7:4
+T   |
+T 7 |   {x:, y:} = p
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:7:8
+T   |
+T 7 |   {x:, y:} = p
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_155@8be2ad64
+A check main.nomi
+E 1
+N 0
+H 366fcaacaa7df7359ba0c04ba7331897737f548d51261bbb6d2dcbeaf37f5c58
+S -- main.nomi 75 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     add(1)
+S end
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'y'
+T  --> main.nomi:5:5
+T   |
+T 5 |     add(1)
+T   |     ^^^^^^
+T
+C checker_156@904de877
+A check main.nomi
+E 1
+N 0
+H fcc9dd38639d3cfe74fd9e68e753b5947f4554e04899b960e39dcfa968dc93bf
+S -- main.nomi 81 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     add(1, 2, 3)
+S end
+S
+T --- stderr ---
+T error: expected 2 arguments, got 3
+T  --> main.nomi:5:15
+T   |
+T 5 |     add(1, 2, 3)
+T   |               ^
+T
+C checker_157@024393be
+A check main.nomi
+E 1
+N 0
+H cca94d7d7dfbe6657167be194dbc600854ea0375da08c91351314ca43e06c740
+S -- main.nomi 99 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     1 |> then fn x -> add(2, x, 3)
+S end
+S
+T --- stderr ---
+T error: expected 2 arguments, got 3
+T  --> main.nomi:5:33
+T   |
+T 5 |     1 |> then fn x -> add(2, x, 3)
+T   |                                 ^
+T
+C checker_158@1439ca28
+A check main.nomi
+E 1
+N 0
+H f346e4ae0928271cb7583baa7711bd2b80a540bc03f7825d7b1ef09855921402
+S -- main.nomi 87 --
+S fn add(x: Int, y: Int = 0) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     1 |> add(2, 3)
+S end
+S
+T --- stderr ---
+T error: expected 1 to 2 arguments, got 3 (counting the piped value)
+T  --> main.nomi:5:17
+T   |
+T 5 |     1 |> add(2, 3)
+T   |                 ^
+T
+C checker_159@26078226
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn add(x: Int, y: Int = 0) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     1 |> add()
+S end
+S
+T ok main.nomi
+T
+C checker_160@5c22554f
+A check main.nomi
+E 1
+N 0
+H e3ee10d7dcb0859d0520df01e959975dbb251abf1f182b98696cb5d3a08839bf
+S -- main.nomi 83 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     1 |> add(2, 3)
+S end
+S
+T --- stderr ---
+T error: expected 2 arguments, got 3 (counting the piped value)
+T  --> main.nomi:5:17
+T   |
+T 5 |     1 |> add(2, 3)
+T   |                 ^
+T
+C checker_161@71ecf212
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     1 |> add(2)
+S end
+S
+T ok main.nomi
+T
+C checker_162@82f7fdbb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn add(x: Int, y: Int) -> Int
+S     x + y
+S end
+S fn demo() -> Int
+S     2 |> then fn x -> add(1, x)
+S end
+S
+T ok main.nomi
+T
+C checker_163@21073cf8
+A check main.nomi
+E 1
+N 0
+H b04499497b45ecc771b66a41916092bc2a3467af060f12a725c2034e1301abc4
+S -- main.nomi 317 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn to_result(m: Option<Int>) -> Result<Int, String>
+S   case m
+S     Some(n) -> Result.Ok(n)
+S     None -> Result.Err("missing")
+S   end
+S end
+S fn demo(m: Option<Int>) -> Result<Int, String>
+S   n =
+S     m
+S     |> try to_result()
+S   Result.Ok(n + 1)
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:5:6
+T   |
+T 5 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_164@22478ff5
+A check main.nomi
+E 1
+N 0
+H d1062a3a60a8fccad1ee062bfa33f146c97fe964baa27516d6b057d74a56699d
+S -- main.nomi 37 --
+S fn demo() -> Int
+S   v = try 42
+S   v
+S end
+S
+T --- stderr ---
+T error: `try` requires a Result or Option, got Int
+T  --> main.nomi:2:7
+T   |
+T 2 |   v = try 42
+T   |       ^^^
+T
+C checker_165@af806839
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 114 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S fn demo(m: Option<Int>) -> Option<Int>
+S   v = try m
+S   Option.Some(v + 1)
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_166@9a71cd3b
+A check main.nomi
+E 1
+N 0
+H b04499497b45ecc771b66a41916092bc2a3467af060f12a725c2034e1301abc4
+S -- main.nomi 305 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn to_result(m: Option<Int>) -> Result<Int, String>
+S   case m
+S     Some(n) -> Result.Ok(n)
+S     None -> Result.Err("missing")
+S   end
+S end
+S fn demo(m: Option<Int>) -> Result<Int, String>
+S   n = m |> try to_result()
+S   Result.Ok(n)
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:5:6
+T   |
+T 5 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_167@d1001e13
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 130 --
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn demo(r: Result<Int, String>) -> Result<Int, String>
+S   v = try r
+S   Result.Ok(v + 1)
+S end
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_168@d6bc8159
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 265 --
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn safe_div(a: Int, b: Int) -> Result<Int, String>
+S   if b == 0 then Result.Err("div by zero") else Result.Ok(a / b)
+S end
+S fn calc(a: Int, b: Int) -> Result<Int, String>
+S   result = try safe_div(a, b)
+S   Result.Ok(result + 1)
+S end
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_169@44b8f1cf
+A check main.nomi
+E 1
+N 0
+H 835f9bd610d31ef98b409ad366dd0eba9443e6df0dc47d6c8980cbbf87d4fc9e
+S -- main.nomi 88 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn demo() -> Color
+S   c = try Color.Red
+S   c
+S end
+S
+T --- stderr ---
+T error: `try` requires a Result or Option, got Color
+T  --> main.nomi:7:7
+T   |
+T 7 |   c = try Color.Red
+T   |       ^^^
+T
+C checker_170@87e6c64b
+A check main.nomi
+E 1
+N 0
+H 60b4e3a283c7a8f4f317b3f14dc8a67a8e566d1b637f9f8161be779f0acea6b1
+S -- main.nomi 40 --
+S fn main()
+S   (x, y, z) = (1, "hello")
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:4
+T   |
+T 2 |   (x, y, z) = (1, "hello")
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:2:7
+T   |
+T 2 |   (x, y, z) = (1, "hello")
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'z' is never read
+T  --> main.nomi:2:10
+T   |
+T 2 |   (x, y, z) = (1, "hello")
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern has 3 elements but expected 2
+T  --> main.nomi:2:3
+T   |
+T 2 |   (x, y, z) = (1, "hello")
+T   |   ^
+T
+C checker_171@52340264
+A check main.nomi
+E 1
+N 0
+H 903aeedc839a281a054998f4be30a2a8eec22c61066f56bf55ad85cc07c93207
+S -- main.nomi 27 --
+S fn main()
+S   (x, y) = 42
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:4
+T   |
+T 2 |   (x, y) = 42
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:2:7
+T   |
+T 2 |   (x, y) = 42
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern requires a tuple type, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   (x, y) = 42
+T   |   ^
+T
+C checker_172@ce62e359
+A check main.nomi
+E 1
+N 0
+H aa70854453d9fd0d333cafa10673a32a2327ca76da45729831be7da55a63ee9d
+S -- main.nomi 37 --
+S fn main()
+S   (x, y) = (1, "hello")
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:4
+T   |
+T 2 |   (x, y) = (1, "hello")
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:2:7
+T   |
+T 2 |   (x, y) = (1, "hello")
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_173@22891b79
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S struct Request
+S   path: String
+S end
+S
+S enum Method
+S   Get
+S   Post
+S end
+S
+S type Cents Int end
+S
+S typealias Id Int
+S
+S fn cents(Cents) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = cents(Cents(5))
+S end
+S
+S
+T ok main.nomi
+T
+C checker_174@2dbd29b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S interface Show
+S   fn show(v: self, prefix: String) -> String
+S end
+S
+S struct A end
+S
+S impl Show for A
+S   fn show(_v: A, String) -> String
+S     "a"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_175@2ff5b3c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S struct Request
+S   path: String
+S end
+S
+S enum Method
+S   Get
+S   Post
+S end
+S
+S type Cents Int end
+S
+S typealias Id Int
+S
+S fn verb(Method) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = verb(.Post)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_176@41984cd8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 111 --
+S fn f((Int, String), (Int) -> Int, {x: Int}) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = f((1, "a"), fn n -> n, {x: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_177@4465c5a8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S interface Tagged
+S   fn tag(String) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C checker_178@4af987a9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn main()
+S   f = fn String -> 1
+S   _ = f("a")
+S end
+S
+S
+T ok main.nomi
+T
+C checker_179@58593d56
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn count(List<Int>, n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = count([1], 2)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_180@5abc8a1b
+A check main.nomi
+E 1
+N 0
+H 8c5314dfc64a30273282bc3ded849853a253f840795e07bf7f49fc4a4b22c409
+S -- main.nomi 87 --
+S fn apply(f: (Int) -> Int) -> Int
+S   f(1)
+S end
+S
+S fn main()
+S   _ = apply(fn String -> 1)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (Int) -> Int, got (String) -> Int
+T  --> main.nomi:6:13
+T   |
+T 6 |   _ = apply(fn String -> 1)
+T   |             ^^^^^^^^^^^^^^
+T
+C checker_181@5e64c37d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 29 --
+S fn plain(Int) -> Int
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C checker_182@685ed5c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 155 --
+S struct Request
+S   path: String
+S end
+S
+S enum Method
+S   Get
+S   Post
+S end
+S
+S type Cents Int end
+S
+S typealias Id Int
+S
+S fn id(Id) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = id(7)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_183@6aaa359a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 183 --
+S struct Request
+S   path: String
+S end
+S
+S enum Method
+S   Get
+S   Post
+S end
+S
+S type Cents Int end
+S
+S typealias Id Int
+S
+S fn stats(Request) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = stats(Request{path: "/"})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_184@82aeaa5f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S fn second<T>(T, b: T) -> T
+S   b
+S end
+S
+S fn main()
+S   _ = second(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_185@87b57978
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 151 --
+S interface Show
+S   fn show(v: self, String) -> String
+S end
+S
+S struct A end
+S
+S impl Show for A
+S   fn show(_v: A, prefix: String) -> String
+S     prefix
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_186@93161043
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn main()
+S   f = fn List<Int>, n: Int -> n
+S   _ = f([1], 2)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_187@948bd763
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S fn last(n: Int, Map<String, Int>) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = last(1, {"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_188@a596451e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S struct User
+S   name: String
+S
+S   fn hi(User) -> String
+S     "hi"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_189@b6a4a238
+A check main.nomi
+E 1
+N 0
+H 14181cf094b4d03801e6ee9bfcc1b6cd5fc8fa72de62bbc09900797aebaa77bb
+S -- main.nomi 98 --
+S struct Request
+S   path: String
+S end
+S
+S fn stats(Request) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = stats(1)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Request, got Int
+T   --> main.nomi:10:13
+T    |
+T 10 |   _ = stats(1)
+T    |             ^
+T
+C checker_190@b6ce3cc2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S interface Sink
+S   fn take(s: self, List<Int>) -> Int
+S end
+S
+S
+T ok main.nomi
+T
+C checker_191@ee119862
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn outer() -> Int
+S   fn inner(Int) -> Int
+S     1
+S   end
+S   inner(1)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_192@f2e18d9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 92 --
+S fn apply(f: (String) -> Int) -> Int
+S   f("a")
+S end
+S
+S fn main()
+S   _ = apply(fn String -> 1)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_193@fbb8659a
+A check main.nomi
+E 1
+N 0
+H 0b131b38da618d9cf980ce6887c65558ec73ef0ac288d8dbefa9a654ae8dd01e
+S -- main.nomi 69 --
+S fn count(List<Int>) -> Int
+S   1
+S end
+S
+S fn main()
+S   _ = count(["a"])
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:6:14
+T   |
+T 6 |   _ = count(["a"])
+T   |              ^^^
+T
+C checker_194@14ec1c3a
+A check main.nomi
+E 1
+N 0
+H bccdb007ec24d00edd9b4c084f7cc5fcedcb8424f496c99addadbcf082e78af2
+S -- main.nomi 51 --
+S struct Box<T>
+S   v: T
+S end
+S
+S fn e(Box) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:5:6
+T   |
+T 5 | fn e(Box) -> Int
+T   |      ^^^
+T
+C checker_195@17085251
+A check main.nomi
+E 1
+N 0
+H 31b4496c0b815cb65d2de2f57f9730fa46ac205ba83246d365f68b0a29f2c7a7
+S -- main.nomi 26 --
+S fn d(Nope) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Nope"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn d(Nope) -> Int
+T   |      ^^^^
+T
+C checker_196@8f7175fe
+A check main.nomi
+E 1
+N 0
+H bfe0594f6fad278781284584bc7549dc9d80cf50f21505a715ff29c137189d52
+S -- main.nomi 41 --
+S fn main()
+S   f = fn Nope -> 1
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Nope"
+T  --> main.nomi:2:10
+T   |
+T 2 |   f = fn Nope -> 1
+T   |          ^^^^
+T
+C checker_197@5526a529
+A check main.nomi
+E 1
+N 0
+H fc700e8945c6a427fa36866dc2c45edecea62c4d0dce3b5c75c9de753fecb09a
+S -- main.nomi 54 --
+S fn main()
+S   identity = fn x -> x
+S   a = identity(5)
+S end
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   a = identity(5)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:2:17
+T   |
+T 2 |   identity = fn x -> x
+T   |                 ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+C checker_198@1d27e463
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 30 --
+S fn f(x: Int) -> Int
+S     -x
+S end
+S
+T ok main.nomi
+T
+C checker_199@cfc6f9ca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn f?(b: Bool) -> Bool
+S     not b
+S end
+S
+T ok main.nomi
+T
+C checker_200@575af644
+A check main.nomi
+E 1
+N 0
+H 472eb7e481741d3680798aedb0a384eeecf5d86af4c6a67907a9072189d2496c
+S -- main.nomi 30 --
+S fn f?() -> Bool
+S     not 42
+S end
+S
+T --- stderr ---
+T error: `not` takes a Bool, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     not 42
+T   |     ^^^
+T
+C checker_201@394afb59
+A check main.nomi
+E 1
+N 0
+H eb5f32d3bed43a7e6a646e774d312fa709187c714a89f536af400a0f2bb27eb6
+S -- main.nomi 34 --
+S fn demo() -> Int
+S     Ghost.Red
+S end
+S
+T --- stderr ---
+T error: undefined type or variant 'Ghost'
+T  --> main.nomi:2:5
+T   |
+T 2 |     Ghost.Red
+T   |     ^^^^^
+T
+C checker_202@7afcefbb
+A check main.nomi
+E 1
+N 0
+H 2cc8bb6a76e0828c37daba5bc2c5a381b90b39d713f66eb9e2a940593ba47b50
+S -- main.nomi 30 --
+S fn demo() -> Int
+S     Ghost
+S end
+S
+T --- stderr ---
+T error: undefined type or variant 'Ghost'
+T  --> main.nomi:2:5
+T   |
+T 2 |     Ghost
+T   |     ^^^^^
+T
+C checker_203@2057832a
+A check main.nomi
+E 1
+N 0
+H 537c7173c205447294e2d067672f1fda49d4111881936615cf26cf1b15baf68e
+S -- main.nomi 36 --
+S fn demo() -> Int
+S     unknown_var
+S end
+S
+T --- stderr ---
+T error: undefined variable 'unknown_var'
+T  --> main.nomi:2:5
+T   |
+T 2 |     unknown_var
+T   |     ^^^^^^^^^^^
+T
+C checker_204@d115aab0
+A check main.nomi
+E 1
+N 0
+H 297a0c902d3ffd421364da9808e8176017ed39a50607f20dcd855b37f815c9df
+S -- main.nomi 108 --
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(fn n -> n + missing, 1)
+S end
+S
+T --- stderr ---
+T error: undefined variable 'missing'
+T  --> main.nomi:5:23
+T   |
+T 5 |     apply(fn n -> n + missing, 1)
+T   |                       ^^^^^^^
+T
+C checker_205@bbcd498d
+A check main.nomi
+E 1
+N 0
+H c8f49f291ff3b34c6e8b2eb292add609f74dd4d5ca132f1960ccd2574e1a5ae4
+S -- main.nomi 28 --
+S fn demo() -> Int
+S   ghost
+S end
+S
+T --- stderr ---
+T error: undefined variable 'ghost'
+T  --> main.nomi:2:3
+T   |
+T 2 |   ghost
+T   |   ^^^^^
+T
+C checker_206@def40aaa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn m() -> Int
+S     x = 42
+S x + 1
+S end
+S
+T ok main.nomi
+T
+C checker_207@b624c453
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S fn get_x(p: Point) -> Int
+S     p.x
+S end
+S
+T ok main.nomi
+T
+C checker_208@06118db2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f()
+S   _ = Vector[1, 2] + Vector[3]
+S end
+S
+T ok main.nomi
+T
+C checker_209@56d74452
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S
+S fn identity<T>(x: T) -> T
+S     x
+S end
+S fn demo() -> Int
+S     identity(42)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_210@e73ec156
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S
+S fn wrap<T>(x: T) -> List<T>
+S     [x]
+S end
+S fn demo() -> List<Int>
+S     wrap(42)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_211@0f4b7117
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S
+S fn identity<T>(x: T) -> T
+S     x
+S end
+S fn demo() -> Int
+S   x = identity(42)
+S   x + 1
+S end
+S
+S
+T ok main.nomi
+T
+C checker_212@2aba624b
+A check main.nomi
+E 1
+N 0
+H 9e381a9b75be0dcc9151468da04ddcf5f376abd34183268b88c4449d7c1900b8
+S -- main.nomi 78 --
+S
+S fn identity<T>(x: T) -> T
+S     x
+S end
+S fn demo() -> String
+S     identity(42)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected String, got Int
+T  --> main.nomi:6:5
+T   |
+T 6 |     identity(42)
+T   |     ^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:5:14
+T
+C checker_213@7d4984da
+A check main.nomi
+E 1
+N 0
+H 516da4d5688ad2c949cd0cd6b06fe7606d11621ae4051ad1b1ccab1a96e768fc
+S -- main.nomi 62 --
+S struct Box<T>
+S     v: T
+S end
+S fn main()
+S   b = Box({wrong: 1})
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   b = Box({wrong: 1})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Box has no field 'wrong'
+T  --> main.nomi:5:12
+T   |
+T 5 |   b = Box({wrong: 1})
+T   |            ^^^^^
+T
+T error: missing field 'v' of Box
+T  --> main.nomi:5:11
+T   |
+T 5 |   b = Box({wrong: 1})
+T   |           ^
+T
+C checker_214@c111190b
+A check main.nomi
+E 1
+N 0
+H ce2ecedc135dbab3d55097d741bd81741b4936cc91ac0f2f1a8327887455d1eb
+S -- main.nomi 53 --
+S struct Box<T>
+S     v: T
+S end
+S fn main()
+S   b = Box{}
+S
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   b = Box{}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: missing field 'v' of Box
+T  --> main.nomi:5:7
+T   |
+T 5 |   b = Box{}
+T   |       ^^^
+T
+C checker_215@9019ce18
+A check main.nomi
+E 1
+N 0
+H 1c00fc0e84fe4a58a828663653ceb48dafc6062edf8eacf917a207c14c9a267d
+S -- main.nomi 58 --
+S struct Box<T>
+S     v: T
+S end
+S fn main()
+S   b = Box({v: 1})
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   b = Box({v: 1})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_216@f2aa04ba
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S
+S fn pair<A, B>(a: A, b: B) -> (A, B)
+S     (a, b)
+S end
+S fn demo() -> (Int, String)
+S     pair(1, "hello")
+S end
+S
+S
+T ok main.nomi
+T
+C checker_217@21842c3b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S
+S fn apply<T>(x: T, f: (T) -> T) -> T
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(5, fn n -> n + 1)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_218@514ce842
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(fn n -> n + 1, 5)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_219@3a0323f8
+A check main.nomi
+E 1
+N 0
+H 54ede27fb4445a340d703c5cec94d02f8ff30d1e91e618be4cc3f0e9a7e22d13
+S -- main.nomi 107 --
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(fn _n -> "hello", 5)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (Int) -> Int, got (Int) -> String
+T  --> main.nomi:6:11
+T   |
+T 6 |     apply(fn _n -> "hello", 5)
+T   |           ^^^^^^^^^^^^^^^^
+T
+C checker_220@67de984d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 109 --
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S fn demo() -> Int
+S     apply(fn n: Int -> n + 1, 5)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_221@7f00cc47
+A check main.nomi
+E 1
+N 0
+H ae164fb291ddbcf80e1b6da2a5f71405d2185f8fb0adb6df84fec846d2c68ff3
+S -- main.nomi 66 --
+S type Kvs Map<String, Int> end
+S fn main()
+S   kv = Kvs({"a" => 1})
+S end
+S
+T --- stderr ---
+T error: binding 'kv' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   kv = Kvs({"a" => 1})
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_222@60fe5693
+A check main.nomi
+E 1
+N 0
+H f9f5cfcc24fee7e71f7523cf94a3170f133fef2341f900ff0458eab252274675
+S -- main.nomi 74 --
+S type Kvs Map<String, Int> end
+S fn main()
+S   kv = Kvs{"a" => 1, "b" => 2}
+S end
+S
+T --- stderr ---
+T error: binding 'kv' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   kv = Kvs{"a" => 1, "b" => 2}
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_223@39948496
+A check main.nomi
+E 1
+N 0
+H e7873f08fce075db1b7be265ea9b1bd6e6735a3c695c9d57a213d419f6414d61
+S -- main.nomi 62 --
+S type Kvs Map<String, Int> end
+S fn main()
+S   kv = Kvs{1 => 2}
+S end
+S
+T --- stderr ---
+T error: binding 'kv' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   kv = Kvs{1 => 2}
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Kvs key type: expected String, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |   kv = Kvs{1 => 2}
+T   |            ^
+T
+C checker_224@4eb0add6
+A check main.nomi
+E 1
+N 0
+H 35572ed9758debb48bdc64004a6438b10ecbdcb688431f69e8d6e9c1494e517c
+S -- main.nomi 72 --
+S type Kvs Map<String, Int> end
+S fn main()
+S   kv = Kvs{"a" => "not-int"}
+S end
+S
+T --- stderr ---
+T error: binding 'kv' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   kv = Kvs{"a" => "not-int"}
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Kvs value type: expected Int, got String
+T  --> main.nomi:3:19
+T   |
+T 3 |   kv = Kvs{"a" => "not-int"}
+T   |                   ^^^^^^^^^
+T
+C checker_225@9e7f0f54
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 123 --
+S type Kvs Map<String, Int> end
+S fn demo() -> Int
+S   kv = Kvs{"a" => 1}
+S   case kv
+S     Kvs({"a" => v}) -> v
+S     _ -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_226@2753359e
+A check main.nomi
+E 1
+N 0
+H 4a09700c3fb66217d1d62a00573d1a670891c79cab83544aaad999e227d7debb
+S -- main.nomi 118 --
+S type Kvs Map<String, Int> end
+S fn demo() -> Int
+S   kv = Kvs{"a" => 1}
+S   case kv
+S     Kvs({"a" => v}) -> v + "x"
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:4:3
+T   |
+T 4 |   case kv
+T   |   ^^^^^^^
+T
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:5:26
+T   |
+T 5 |     Kvs({"a" => v}) -> v + "x"
+T   |                          ^
+T
+C checker_227@20ae67fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S type Kvs Map<String, Int> end
+S fn demo() -> Int
+S   kv = Kvs{"a" => 1}
+S   case kv
+S     Kvs{"a" => v} -> v
+S     _ -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_228@d9bd157d
+A check main.nomi
+E 1
+N 0
+H 683dbc34e5abe37b73eb9d246fad4c362572abd6475dd0f814f9a2f0bbb7513c
+S -- main.nomi 48 --
+S type Id Int end
+S fn main()
+S   x = Id{"a" => 1}
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   x = Id{"a" => 1}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Id wraps Int, not a map; type-prefixed map literal requires `type Id Map<K, V>`
+T  --> main.nomi:3:7
+T   |
+T 3 |   x = Id{"a" => 1}
+T   |       ^^
+T
+C checker_229@31d0143c
+A check main.nomi
+E 1
+N 0
+H 6c60038de4ac0a93b0986b30aae7094cd292dbd9bf6b687df55954d0e18be8a5
+S -- main.nomi 71 --
+S struct AllDefaults
+S     a: Int = 1
+S end
+S fn main()
+S   d = AllDefaults{}
+S end
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   d = AllDefaults{}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_230@4f10bfc0
+A check main.nomi
+E 1
+N 0
+H 8c7834562e2d2c920a5142ce945649f6075eecd44b6ef2fe71dae593fe113fc0
+S -- main.nomi 77 --
+S struct Foo
+S     a: Int
+S     b: String = "x"
+S end
+S fn main()
+S   f = Foo({a: 1})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({a: 1})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_231@0de79c1c
+A check main.nomi
+E 1
+N 0
+H 6a6204e6142390afc55c1f8e92af93f53cc95bea62ad89ebbd31ccea3d26dd32
+S -- main.nomi 44 --
+S struct Empty end
+S fn main()
+S   e = Empty{}
+S end
+S
+T --- stderr ---
+T error: binding 'e' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   e = Empty{}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_232@2dc85e44
+A check main.nomi
+E 1
+N 0
+H 2dcda7683f4a76632390e4d4f08ddf2c02363c73e9268a6c941a29de82170d34
+S -- main.nomi 75 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo({wrong: 1})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({wrong: 1})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Foo has no field 'wrong'
+T  --> main.nomi:6:12
+T   |
+T 6 |   f = Foo({wrong: 1})
+T   |            ^^^^^
+T
+T error: missing field 'a' of Foo
+T  --> main.nomi:6:11
+T   |
+T 6 |   f = Foo({wrong: 1})
+T   |           ^
+T
+T error: missing field 'b' of Foo
+T  --> main.nomi:6:11
+T   |
+T 6 |   f = Foo({wrong: 1})
+T   |           ^
+T
+C checker_233@4fde3a74
+A check main.nomi
+E 1
+N 0
+H 92ae94d3cb2e0cd50aeeacfacbdb7824bccf43f7760841c3feb5d9b218770478
+S -- main.nomi 81 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo({a: "x", b: "y"})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({a: "x", b: "y"})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: field 'a' of Foo: expected Int, got String
+T  --> main.nomi:6:15
+T   |
+T 6 |   f = Foo({a: "x", b: "y"})
+T   |               ^^^
+T
+C checker_234@52223754
+A check main.nomi
+E 1
+N 0
+H c2a10f6e949684ad6c717eb8e8d57eb1966cffbb168f9d7c53e73d4faaf45524
+S -- main.nomi 71 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo({a: 1})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({a: 1})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: missing field 'b' of Foo
+T  --> main.nomi:6:11
+T   |
+T 6 |   f = Foo({a: 1})
+T   |           ^
+T
+C checker_235@e41b021d
+A check main.nomi
+E 1
+N 0
+H a679436b871a07c9b8538095c26e539dc6b5eba1a001eaf25763cf653ee2e052
+S -- main.nomi 67 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo(42)
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo(42)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Foo expects an anonymous struct literal {...} matching its fields, got Int
+T  --> main.nomi:6:11
+T   |
+T 6 |   f = Foo(42)
+T   |           ^^
+T
+C checker_236@b8b6ab31
+A check main.nomi
+E 1
+N 0
+H ffd933d018e57fbb1ec8bbf357a09f3c7743dae9d8c0fdcd27bfa32fe437e31d
+S -- main.nomi 79 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo({a: 1, b: "x"})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({a: 1, b: "x"})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_237@dcdeb30b
+A check main.nomi
+E 1
+N 0
+H 1516e86bbcd96cd7a4e913d75b067edf75a819ad0d4bef2f684a42089dafd584
+S -- main.nomi 81 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo({a: 1}, {b: "y"})
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo({a: 1}, {b: "y"})
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Foo takes 1 argument, got 2; expected Foo({...}) with the struct's fields
+T  --> main.nomi:6:19
+T   |
+T 6 |   f = Foo({a: 1}, {b: "y"})
+T   |                   ^^^^^^^^
+T
+C checker_238@96586d07
+A check main.nomi
+E 1
+N 0
+H fafa1286965f80a5d1e74e5826cd9c5c42c351714503fa2e2b2027434f476db3
+S -- main.nomi 77 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f = Foo{a: 1, b: "x"}
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f = Foo{a: 1, b: "x"}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_239@982cac7e
+A check main.nomi
+E 1
+N 0
+H d01da381ae9a98089da281abfbcdd67a75be2d7ea6f6610f4aaa054c2062c6b4
+S -- main.nomi 79 --
+S struct Foo
+S     a: Int
+S     b: String
+S end
+S fn main()
+S   f: Foo = {a: 1, b: "x"}
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   f: Foo = {a: 1, b: "x"}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_240@9319b18a
+A check main.nomi
+E 1
+N 0
+H 6d3cb53638b29a76ef6375688cc42f2c96f406e9f1e26cf9bf39c4ff5c17395a
+S -- main.nomi 136 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s: Shape<String> = Shape.Wrap{inner: 3}
+S   take(s)
+S end
+S fn take(_x: Shape<String>) end
+S
+T --- stderr ---
+T error: field 'inner' type mismatch: expected String, got Int
+T  --> main.nomi:5:33
+T   |
+T 5 |   s: Shape<String> = Shape.Wrap{inner: 3}
+T   |                                 ^^^^^
+T
+C checker_241@132832cc
+A check main.nomi
+E 1
+N 0
+H 0ea743d629a530888abe1b51d347d59d76813fac30f28e5c2472c4dfe0781cbc
+S -- main.nomi 173 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: 3}
+S   case s
+S     Shape.Wrap{inner:} -> takes_string(inner)
+S   end
+S end
+S fn takes_string(_x: String) end
+S
+T --- stderr ---
+T error: argument 1: expected String, got Int
+T  --> main.nomi:7:40
+T   |
+T 7 |     Shape.Wrap{inner:} -> takes_string(inner)
+T   |                                        ^^^^^
+T
+C checker_242@24b83c14
+A check main.nomi
+E 1
+N 0
+H 2f133fb1c40d8d5d14f9e8eef042b6204534918b5394e5a4517741084bf1e566
+S -- main.nomi 174 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S enum Option2<T>
+S     Just { v: T }
+S end
+S fn main()
+S   s: Option2<Int> = Shape.Wrap{inner: "s"}
+S   take(s)
+S end
+S fn take(_x: Option2<Int>) end
+S
+T --- stderr ---
+T error: type mismatch: expected Option2<Int>, got Shape<String>
+T  --> main.nomi:8:21
+T   |
+T 8 |   s: Option2<Int> = Shape.Wrap{inner: "s"}
+T   |                     ^^^^^^^^^^^^^^^^^^^^^^
+T
+C checker_243@05965991
+A check main.nomi
+E 1
+N 0
+H 3bdb8433d92a9138a90cfd18458e1adc70e3271bf87ce73603915fdd61428b0c
+S -- main.nomi 132 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: [1, 2]}
+S   take(s)
+S end
+S fn take(_x: Shape<List<String>>) end
+S
+T --- stderr ---
+T error: argument 1: expected Shape<List<String>>, got Shape<List<Int>>
+T  --> main.nomi:6:8
+T   |
+T 6 |   take(s)
+T   |        ^
+T
+C checker_244@122649d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S enum Two<A, B>
+S     Both { left: A, right: B }
+S end
+S fn main()
+S   t = Two.Both{left: 1, right: "s"}
+S   take(t)
+S end
+S fn take(_x: Two<Int, String>) end
+S
+T ok main.nomi
+T
+C checker_245@3aa8c890
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 112 --
+S enum Shape
+S     Wrap { inner: Int }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: 3}
+S   take(s)
+S end
+S fn take(_x: Shape) end
+S
+T ok main.nomi
+T
+C checker_246@56a30f10
+A check main.nomi
+E 1
+N 0
+H 3ad640f22ede01a68bc05fed6e13c0f10d3a9655a9808bad24089a6962c75eac
+S -- main.nomi 127 --
+S enum Holder<T>
+S     Of { items: List<T> }
+S end
+S fn main()
+S   h = Holder.Of{items: ["a"]}
+S   take(h)
+S end
+S fn take(_x: Holder<Int>) end
+S
+T --- stderr ---
+T error: argument 1: expected Holder<Int>, got Holder<String>
+T  --> main.nomi:6:8
+T   |
+T 6 |   take(h)
+T   |        ^
+T
+C checker_247@5dfedc3e
+A check main.nomi
+E 1
+N 0
+H 62c3bbe7ccb180f01c42b17ce436568c762ba2dbcb6804c203ba21ccbb3ec53d
+S -- main.nomi 121 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: 3}
+S   take(s)
+S end
+S fn take(_x: Shape<String>) end
+S
+T --- stderr ---
+T error: argument 1: expected Shape<String>, got Shape<Int>
+T  --> main.nomi:6:8
+T   |
+T 6 |   take(s)
+T   |        ^
+T
+C checker_248@700fb7df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 118 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: 3}
+S   take(s)
+S end
+S fn take(_x: Shape<Int>) end
+S
+T ok main.nomi
+T
+C checker_249@75e409cd
+A check main.nomi
+E 1
+N 0
+H 6682e698c4446bc8a939e7769604c025f1869ae5ca9a3ca8ef90a62ee80bd4a2
+S -- main.nomi 112 --
+S enum Shape
+S     Wrap { inner: Int }
+S end
+S fn main()
+S   s = Shape.Wrap{bogus: 3}
+S   take(s)
+S end
+S fn take(_x: Shape) end
+S
+T --- stderr ---
+T error: no field 'bogus' on variant Wrap of enum Shape
+T  --> main.nomi:5:18
+T   |
+T 5 |   s = Shape.Wrap{bogus: 3}
+T   |                  ^^^^^
+T
+T error: missing field 'inner' of Shape.Wrap
+T  --> main.nomi:5:13
+T   |
+T 5 |   s = Shape.Wrap{bogus: 3}
+T   |             ^^^^
+T
+C checker_250@86c32290
+A check main.nomi
+E 1
+N 0
+H 4e8dd03cb0735743c3060c3eee4457d59ae366ec04074622927d3b5fef863503
+S -- main.nomi 140 --
+S enum Two<A, B>
+S     Both { left: A, right: B }
+S end
+S fn main()
+S   t = Two.Both{left: 1, right: "s"}
+S   take(t)
+S end
+S fn take(_x: Two<Int, Int>) end
+S
+T --- stderr ---
+T error: argument 1: expected Two<Int, Int>, got Two<Int, String>
+T  --> main.nomi:6:8
+T   |
+T 6 |   take(t)
+T   |        ^
+T
+C checker_251@86cace8d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S enum Shape<T>
+S     Wrap { inner: T }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: [1, 2]}
+S   take(s)
+S end
+S fn take(_x: Shape<List<Int>>) end
+S
+T ok main.nomi
+T
+C checker_252@cf7c2c07
+A check main.nomi
+E 1
+N 0
+H 8cebfcf6cc67dc6f418a29168ad031468fed05c01011fe61bb7b8816d800d61e
+S -- main.nomi 114 --
+S enum Shape
+S     Wrap { inner: Int }
+S end
+S fn main()
+S   s = Shape.Wrap{inner: "x"}
+S   take(s)
+S end
+S fn take(_x: Shape) end
+S
+T --- stderr ---
+T error: field 'inner' type mismatch: expected Int, got String
+T  --> main.nomi:5:18
+T   |
+T 5 |   s = Shape.Wrap{inner: "x"}
+T   |                  ^^^^^
+T
+C checker_253@d122dcb0
+A check main.nomi
+E 1
+N 0
+H a0789faa54c294b14fd5b98d07502914c9ee4bc109c8c97f063b258bd1675231
+S -- main.nomi 100 --
+S struct Box<T>
+S     value: T
+S end
+S fn main()
+S   b = Box{bogus: 1}
+S   take(b)
+S end
+S fn take(_x: Box<Int>) end
+S
+T --- stderr ---
+T error: Box has no field 'bogus'
+T  --> main.nomi:5:11
+T   |
+T 5 |   b = Box{bogus: 1}
+T   |           ^^^^^
+T
+T error: missing field 'value' of Box
+T  --> main.nomi:5:7
+T   |
+T 5 |   b = Box{bogus: 1}
+T   |       ^^^
+T
+C checker_254@d7ade9c8
+A check main.nomi
+E 1
+N 0
+H 542b604e4f55f558b2202353b405e13b40c2ee1ffe7a496f75f1979de1d2cb9f
+S -- main.nomi 103 --
+S struct Box<T>
+S     value: T
+S end
+S fn main()
+S   b = Box{value: 1}
+S   take(b)
+S end
+S fn take(_x: Box<String>) end
+S
+T --- stderr ---
+T error: argument 1: expected Box<String>, got Box<Int>
+T  --> main.nomi:6:8
+T   |
+T 6 |   take(b)
+T   |        ^
+T
+C checker_255@8003c95e
+A check main.nomi
+E 1
+N 0
+H 1b22e22b12809a90406ab16655bb3455b427ba5132af3ddede12626f74cfab4b
+S -- main.nomi 62 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair((1, "x"))
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair((1, "x"))
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_256@cf0bc20c
+A check main.nomi
+E 1
+N 0
+H 47c23447d76199ec8872e2d174e2cb59f7bfee53fa6071b79bebaa7bd353b7b7
+S -- main.nomi 60 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair((1, 2))
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair((1, 2))
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: cannot unify String with Int
+T  --> main.nomi:3:12
+T   |
+T 3 |   p = Pair((1, 2))
+T   |            ^^^^^^
+T
+C checker_257@2ea90347
+A check main.nomi
+E 1
+N 0
+H c1b9680dce13c54566dff50439f5b51abf44257debc642bdd55e021e10dc72d7
+S -- main.nomi 102 --
+S type Pair (Int, String) end
+S fn demo() -> Int
+S   p = Pair(1, "x")
+S   case p
+S     Pair(a, b) -> a
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:13
+T   |
+T 5 |     Pair(a, b) -> a
+T   |             ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_258@34f008a4
+A check main.nomi
+E 1
+N 0
+H cbeea22186cc11e220171639c0edbb05b060a08db657fa0d7d6d5622a9a0eddb
+S -- main.nomi 98 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair(1, "x")
+S   case p
+S     Pair(a, b, c) -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:5:10
+T   |
+T 5 |     Pair(a, b, c) -> 0
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:5:13
+T   |
+T 5 |     Pair(a, b, c) -> 0
+T   |             ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T  --> main.nomi:5:16
+T   |
+T 5 |     Pair(a, b, c) -> 0
+T   |                ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern has 3 elements but expected 2
+T  --> main.nomi:5:9
+T   |
+T 5 |     Pair(a, b, c) -> 0
+T   |         ^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:2:4
+T   |
+T 2 | fn main()
+T   |    ^^^^
+T
+C checker_259@4f98fa05
+A check main.nomi
+E 1
+N 0
+H 3cd9dfd5ab58aef615e60c80923d0f187ac38cc781afdecc02162bee9b7437c1
+S -- main.nomi 60 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair(1, "x")
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair(1, "x")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_260@b39b18b4
+A check main.nomi
+E 1
+N 0
+H a9252dd63dc9adc14b9c32a6e2eb55c87ca2279e65ccb85069f3ea3f57b968c3
+S -- main.nomi 55 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair(1)
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair(1)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Pair wraps (Int, String), got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |   p = Pair(1)
+T   |            ^
+T
+C checker_261@ad3ced68
+A check main.nomi
+E 1
+N 0
+H 7bbc7649dfffe4b1394cef13637dc83863ca99250f068af781d3066aefe5817e
+S -- main.nomi 64 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair(1, "x", 99)
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair(1, "x", 99)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Pair wraps (Int, String), a tuple of 2 elements; got 3
+T  --> main.nomi:3:20
+T   |
+T 3 |   p = Pair(1, "x", 99)
+T   |                    ^^
+T   = help: build it from the elements, `Pair(a, b)`, or from a tuple, `Pair((a, b))`
+T
+C checker_262@c0378d36
+A check main.nomi
+E 1
+N 0
+H 26a76907c0487621fcbb26fe8b75dc48ed4856083e7ada169383b05760cc4d8e
+S -- main.nomi 60 --
+S type Pair (Int, String) end
+S fn main()
+S   p = Pair("x", 1)
+S end
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   p = Pair("x", 1)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: element 1 of Pair: expected Int, got String
+T  --> main.nomi:3:12
+T   |
+T 3 |   p = Pair("x", 1)
+T   |            ^^^
+T
+T error: element 2 of Pair: expected String, got Int
+T  --> main.nomi:3:17
+T   |
+T 3 |   p = Pair("x", 1)
+T   |                 ^
+T
+C checker_263@f9bd8398
+A check main.nomi
+E 1
+N 0
+H 02b29ed4e78775a62185f318264fdd3cdfd4d2c227c19b64f521767a1de716a1
+S -- main.nomi 104 --
+S type Pair (Int, String) end
+S fn demo() -> Int
+S   p = Pair(1, "x")
+S   case p
+S     Pair((a, b)) -> a
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:14
+T   |
+T 5 |     Pair((a, b)) -> a
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_264@154320dc
+A check main.nomi
+E 1
+N 0
+H 2e6ea16df12b29990284ab15aa516aac55859bd96f563a3efdb249ed0dac0fdf
+S -- main.nomi 154 --
+S enum Shape
+S     Rect (Float, Float)
+S     Empty
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Rect(w, h, extra) -> w * h
+S     Shape.Empty -> 0.0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'extra' is never read
+T  --> main.nomi:7:22
+T   |
+T 7 |     Shape.Rect(w, h, extra) -> w * h
+T   |                      ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern has 3 elements but expected 2
+T  --> main.nomi:7:15
+T   |
+T 7 |     Shape.Rect(w, h, extra) -> w * h
+T   |               ^
+T
+C checker_265@2aea7922
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S fn f(p: (Int, {x: Int, y: Int})) -> Int
+S   case p
+S     (n, _) -> n
+S   end
+S end
+S
+S fn demo() -> Int
+S   f((42, {y: 2, x: 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C checker_266@f5ec0cfa
+A check main.nomi
+E 1
+N 0
+H c66bb549643f0e6e0984c4fe1ef491d2b707c948557234fbaa4cc325daa80115
+S -- main.nomi 46 --
+S fn demo() -> Int
+S   s = {a: 1, a: 2}
+S   s.a
+S end
+S
+S
+T --- stderr ---
+T error: field 'a' is given twice in this struct literal
+T  --> main.nomi:2:14
+T   |
+T 2 |   s = {a: 1, a: 2}
+T   |              ^
+T
+C checker_267@128ebcdc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S fn f(p: {a: Int, b: String}) -> String
+S   p.b
+S end
+S
+S fn demo() -> String
+S   f({b: "x", a: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_268@bf5f7605
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 135 --
+S enum Option<T>
+S     Some(T)
+S     None
+S end
+S
+S fn f(_p: {head: Option<Int>}) -> Int
+S     0
+S end
+S
+S fn demo() -> Int
+S   f({head: Option.None})
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_269@5d1e3794
+A check main.nomi
+E 1
+N 0
+H 6e600d01ac1373175f9692155d8d7a652f96d763074281511e3efc8a3276ce64
+S -- main.nomi 47 --
+S fn f(_p: {a: Int, a: String}) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: duplicate field 'a' in anon struct type
+T  --> main.nomi:1:19
+T   |
+T 1 | fn f(_p: {a: Int, a: String}) -> Int
+T   |                   ^
+T
+C checker_270@2505af6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn greet(p: {name: String, age: Int}) -> String
+S   p.name
+S end
+S
+S
+T ok main.nomi
+T
+C checker_271@61357099
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn greet(p: {name: String}) -> String
+S   p.name
+S end
+S
+S fn demo() -> String
+S   greet({name: "World"})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_272@18aba9fc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S fn first<T>(p: {head: T, tail: List<T>}) -> T
+S   p.head
+S end
+S
+S fn demo() -> Int
+S   first({head: 1, tail: [2, 3]})
+S end
+S
+S
+T ok main.nomi
+T
+C checker_273@bd95fb54
+A check main.nomi
+E 1
+N 0
+H 0ae8fe38cb49b960a87b11a8520aad06c663bade219f600528544a8986bee6cf
+S -- main.nomi 118 --
+S fn first<T>(p: {head: T, tail: List<T>}) -> T
+S   p.head
+S end
+S
+S fn demo() -> Int
+S   first({head: 1, tail: ["a", "b"]})
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:6:26
+T   |
+T 6 |   first({head: 1, tail: ["a", "b"]})
+T   |                          ^^^
+T
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:6:31
+T   |
+T 6 |   first({head: 1, tail: ["a", "b"]})
+T   |                               ^^^
+T
+C checker_274@3aff6e5d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 32 --
+S
+S fn f() -> Int
+S   dbg 41 + 1
+S end
+S
+S
+T ok main.nomi
+T
+C checker_275@bfc497b7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn default_color() -> Color
+S     .Red
+S end
+S
+T ok main.nomi
+T
+C checker_276@b5e0d27c
+A check main.nomi
+E 1
+N 0
+H 1cdbfc2494989befd97502159a246a3edadee03ef78a2004150ddc1d0e915244
+S -- main.nomi 73 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   c: Color = .Red
+S end
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   c: Color = .Red
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_277@6d36e4a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn name(c: Color) -> Int
+S   case c
+S     .Red -> 1
+S     .Green -> 2
+S     .Blue -> 3
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_278@e662f329
+A check main.nomi
+E 1
+N 0
+H 6b3f5d502351b32d8e0df48f5892f674ef421c61cefc595a402a6e409b1377d4
+S -- main.nomi 88 --
+S enum Shape
+S     Circle Float
+S     Square Float
+S end
+S fn main()
+S   s: Shape = .Circle(1.0)
+S end
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   s: Shape = .Circle(1.0)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_279@2dc7ccdb
+A check main.nomi
+E 1
+N 0
+H e252ba70cfdf12a50790b1d7e96348a22c37e10aba76c76f56a6d2d0a683e4ce
+S -- main.nomi 118 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   x = 1
+S   c: Color = case x
+S     1 -> .Red
+S     _ -> .Blue
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   c: Color = case x
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_280@0c17f987
+A check main.nomi
+E 1
+N 0
+H 8fdb5f9428067075adc60c34cc8584e5a28ccb0d7386fb8e1feafacbd1e13e0f
+S -- main.nomi 95 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn f(x: Int) -> Int
+S     x
+S end
+S fn main()
+S   f(.Red)
+S end
+S
+T --- stderr ---
+T error: .Red resolves only to enum variants, but the expected type at this position is Int
+T   --> main.nomi:10:5
+T    |
+T 10 |   f(.Red)
+T    |     ^
+T
+T error: return type mismatch: expected Unit, got Int
+T   --> main.nomi:10:3
+T    |
+T 10 |   f(.Red)
+T    |   ^^^^^^^
+T
+C checker_281@309ee27f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn paint(_c: Color) -> Int
+S     0
+S end
+S fn demo() -> Int
+S   paint(.Red)
+S end
+S
+T ok main.nomi
+T
+C checker_282@c325ffd9
+A check main.nomi
+E 1
+N 0
+H 9123d890244051f0f3ab0e84822f4aba930e13dfb30ed4c78b20f03c6e181b73
+S -- main.nomi 98 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   c: Color = if 1 > 0 then .Red else .Blue
+S end
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   c: Color = if 1 > 0 then .Red else .Blue
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_283@2f63d49e
+A check main.nomi
+E 1
+N 0
+H bfe476786ee564532e060e929c18ca5098cbdda1451a6ce332da4b34f1a5514e
+S -- main.nomi 135 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn map1<T, U>(x: T, f: (T) -> U) -> U
+S     f(x)
+S end
+S fn main()
+S   _ = map1(1, fn _n -> .Red)
+S end
+S
+T --- stderr ---
+T error: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:10:24
+T    |
+T 10 |   _ = map1(1, fn _n -> .Red)
+T    |                        ^
+T
+C checker_284@7d424a90
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn apply(f: (Int) -> Color) -> Color
+S     f(1)
+S end
+S fn main()
+S   _ = apply(fn n -> if n > 0 then .Red else .Blue)
+S   _ = apply(fn _n ->
+S     .Green
+S   end)
+S end
+S
+T ok main.nomi
+T
+C checker_285@da523e37
+A check main.nomi
+E 1
+N 0
+H c49821306fa259ad22aff6adb3e28838fe6cd2666250d8683c5ee05763e8c236
+S -- main.nomi 95 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   palette: List<Color> = [.Red, .Green]
+S end
+S
+T --- stderr ---
+T error: binding 'palette' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   palette: List<Color> = [.Red, .Green]
+T   |   ^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_286@9e38ee51
+A check main.nomi
+E 1
+N 0
+H c1bb46924fe078c7b720b402468a88292bc5cf0978d43905ef1bd8baa163d166
+S -- main.nomi 73 --
+S enum V
+S     Arr List<Int>
+S     Nil
+S end
+S fn main()
+S   v: V = .Arr[1, 2, 3]
+S end
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   v: V = .Arr[1, 2, 3]
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_287@1077f4d7
+A check main.nomi
+E 1
+N 0
+H d83c500f1dca6e959dbd67f2cfcfeb4f61dd0f8383ada28b73ced9ce13d5e2e9
+S -- main.nomi 81 --
+S enum V
+S     Obj Map<String, Int>
+S     Nil
+S end
+S fn main()
+S   v: V = .Obj{"k" => 1}
+S end
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   v: V = .Obj{"k" => 1}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_288@927a4945
+A check main.nomi
+E 1
+N 0
+H aaf81becaa1fea09601d417c010ebd34dc1f47f419ef09e94662b08ccfd65ae4
+S -- main.nomi 100 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   themes: Map<String, Color> = {"a" => .Red}
+S end
+S
+T --- stderr ---
+T error: binding 'themes' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   themes: Map<String, Color> = {"a" => .Red}
+T   |   ^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_289@6c1d9b3a
+A check main.nomi
+E 1
+N 0
+H c83c1e96ecb13e46b76d8a0b06c0da9a4446cd704f9e85884ba5dc0b23045641
+S -- main.nomi 66 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   c = .Red
+S end
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   c = .Red
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
+T  --> main.nomi:7:7
+T   |
+T 7 |   c = .Red
+T   |       ^
+T
+C checker_290@c577c5af
+A check main.nomi
+E 1
+N 0
+H c9fb0a4b1369ff9c66108f31d63d4074ac87493965f47f44c702d8afa6bbcdba
+S -- main.nomi 76 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S fn main()
+S   c: Color = .Purple
+S end
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   c: Color = .Purple
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: no variant 'Purple' on enum Color
+T  --> main.nomi:7:14
+T   |
+T 7 |   c: Color = .Purple
+T   |              ^
+T
+C checker_291@91027852
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 188 --
+S enum Shape
+S     Circle Float
+S     Square Float
+S     Origin
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     .Circle(r) -> 3.14 * r * r
+S     .Square(side) -> side * side
+S     .Origin -> 0.0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_292@0d741f48
+A check main.nomi
+E 1
+N 0
+H 507e725522d115ffb39274a07a4a7fcde0727bec219a18d916fe3c1e53190c6a
+S -- main.nomi 115 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S struct Box
+S     color: Color
+S end
+S fn main()
+S   b: Box = Box{color: .Red}
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   b: Box = Box{color: .Red}
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_293@2ea3ca1e
+A check main.nomi
+E 1
+N 0
+H 327abc46288b2fb16b42284ba6e3f0fa7f532f1fa45e20c4c9b18bebfafa56e3
+S -- main.nomi 103 --
+S enum Shape
+S     Rect{w: Float, h: Float}
+S     Origin
+S end
+S fn main()
+S   s: Shape = .Rect{w: 4.0, h: 3.0}
+S end
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   s: Shape = .Rect{w: 4.0, h: 3.0}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_294@6e845e6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 146 --
+S enum Shape
+S     Rect{w: Float, h: Float}
+S     Origin
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     .Rect{w:, h:} -> w * h
+S     .Origin -> 0.0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_295@5ed27020
+A check main.nomi
+E 1
+N 0
+H 9f9926889b06a736ef313d51b1e57db033970a338b3ff781517cd8c05c9d330b
+S -- main.nomi 105 --
+S
+S host type True end
+S host type False end
+S
+S fn main()
+S   same = True == True
+S   different = True == False
+S end
+S
+S
+T --- stderr ---
+T error: binding 'same' is never read
+T  --> main.nomi:6:3
+T   |
+T 6 |   same = True == True
+T   |   ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'different' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   different = True == False
+T   |   ^^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:2:11
+T   |
+T 2 | host type True end
+T   |           ^^^^
+T
+T error: orphan impl: `Debug` (declared in package "std") for `False` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:3:11
+T   |
+T 3 | host type False end
+T   |           ^^^^^
+T
+C checker_296@1fb5ece2
+A check main.nomi
+E 1
+N 0
+H 1ca6a5952754722a473fbbda074b4b5e7ef2881a5f8a336174a40d30fe669bd3
+S -- main.nomi 36 --
+S fn main()
+S   i = 1
+S   b = i == 1.0
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   b = i == 1.0
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: equality type mismatch: Int vs Float
+T  --> main.nomi:3:9
+T   |
+T 3 |   b = i == 1.0
+T   |         ^^
+T
+C checker_297@d7d4629f
+A check main.nomi
+E 1
+N 0
+H 71e612f23d9bfa0beae11e1314cf369b2d6a4d5dc6120de7897ed796d04495fd
+S -- main.nomi 28 --
+S fn main()
+S   b = "x" == 5
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   b = "x" == 5
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: equality type mismatch: String vs Int
+T  --> main.nomi:2:11
+T   |
+T 2 |   b = "x" == 5
+T   |           ^^
+T
+C checker_298@c9d367fe
+A check main.nomi
+E 1
+N 0
+H 4ba8f59bf491abca9888575e547c10250bf03cbb5d96628e010dc837d6664f95
+S -- main.nomi 26 --
+S fn main()
+S   b = 1 == 2
+S end
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   b = 1 == 2
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_299@9a1f43b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 15 --
+S
+S fn main() end
+S
+S
+T ok main.nomi
+T
+C checker_300@42bc8888
+A check main.nomi
+E 1
+N 0
+H ba121495442ebaded72b35489bf5e25ce541487192b50442f2d49b127857a70c
+S -- main.nomi 20 --
+S
+S fn main()
+S   42
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:3:3
+T   |
+T 3 |   42
+T   |   ^^
+T
+C checker_301@1fa6520c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S fn identity<T>(x: T) -> T
+S     x
+S end
+S fn demo() -> Int
+S     identity(42)
+S end
+S
+T ok main.nomi
+T
+C checker_302@cfce5447
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 102 --
+S fn pair<A, B>(a: A, b: B) -> (A, B)
+S     (a, b)
+S end
+S fn demo() -> (Int, String)
+S     pair(1, "hello")
+S end
+S
+T ok main.nomi
+T
+C checker_303@b6964d0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn identity<T>(x: T) -> T
+S     x
+S end
+S fn demo() -> Int
+S 	42 |> identity()
+S end
+S
+T ok main.nomi
+T
+C checker_304@acad4a92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S fn filter<T>(list: List<T>, _f: (T) -> Bool) -> List<T>
+S     list
+S end
+S fn demo() -> List<Int>
+S 	[1, 2, 3] |> filter(fn x -> x > 1)
+S end
+S
+T ok main.nomi
+T
+C checker_305@d8684190
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 134 --
+S
+S fn pick<K>(_xs: List<Int>, _limit: Int = 10, key: (Int) -> K) -> K
+S   key(0)
+S end
+S fn demo() -> Int
+S     pick([2, 1], fn x -> x * 2)
+S end
+S
+S
+T ok main.nomi
+T
+C checker_306@1d5acfed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 596 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias ShowAndTag Showable and Tagged
+S fn identity<T>(x: T) -> T where T: ShowAndTag
+S     x
+S end
+S fn demo() -> User
+S     identity(User{name: "Alice"})
+S end
+S
+T ok main.nomi
+T
+C checker_307@8d09bd90
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 618 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias ShowAndTag Showable and Tagged
+S typealias Outer ShowAndTag
+S fn identity<T>(x: T) -> T where T: Outer
+S     x
+S end
+S fn demo() -> User
+S     identity(User{name: "Alice"})
+S end
+S
+T ok main.nomi
+T
+C checker_308@df7749a2
+A check main.nomi
+E 1
+N 0
+H ecad49909d573c84239358e875a99fbb9f7c5c6a0a25426103b4638c14fa66a8
+S -- main.nomi 622 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias ShowAndTag Showable and Tagged
+S typealias Outer ShowAndTag
+S fn identity<T>(x: T) -> T where T: Outer
+S     x
+S end
+S fn demo() -> ShowOnly
+S     identity(ShowOnly{name: "x"})
+S end
+S
+T --- stderr ---
+T error: ShowOnly does not implement Tagged (required by `where T: Tagged`)
+T   --> main.nomi:35:5
+T    |
+T 35 |     identity(ShowOnly{name: "x"})
+T    |     ^^^^^^^^
+T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
+T
+C checker_309@e7222880
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 594 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias S Showable
+S typealias ST S and Tagged
+S fn identity<T>(x: T) -> T where T: ST
+S     x
+S end
+S fn demo() -> User
+S     identity(User{name: "Alice"})
+S end
+S
+T ok main.nomi
+T
+C checker_310@1b34f7e0
+A check main.nomi
+E 1
+N 0
+H 132349621bac555a0fd394e1905bf52783de97fc6ec623e91810a9d834f50924
+S -- main.nomi 600 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias ShowAndTag Showable and Tagged
+S fn identity<T>(x: T) -> T where T: ShowAndTag
+S     x
+S end
+S fn demo() -> ShowOnly
+S     identity(ShowOnly{name: "x"})
+S end
+S
+T --- stderr ---
+T error: ShowOnly does not implement Tagged (required by `where T: Tagged`)
+T   --> main.nomi:34:5
+T    |
+T 34 |     identity(ShowOnly{name: "x"})
+T    |     ^^^^^^^^
+T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
+T
+C checker_311@320f623d
+A check main.nomi
+E 1
+N 0
+H 3a9bda98722ea02df7a719f0ab4755f1a6476b296d4cbdb4b1d8bf6a42cd29f6
+S -- main.nomi 540 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable
+S     x
+S end
+S fn demo() -> Anon
+S     identity(Anon{})
+S end
+S
+T --- stderr ---
+T error: Anon does not implement Showable (required by `where T: Showable`)
+T   --> main.nomi:33:5
+T    |
+T 33 |     identity(Anon{})
+T    |     ^^^^^^^^
+T    = help: write an `impl Showable for Anon` block with `fn show(value: Anon) -> String`
+T
+C checker_312@9e4e143a
+A check main.nomi
+E 1
+N 0
+H e4d0746251b4806bde1a5dbd3396c55ee83e58f124c617e6821afb766a4bc647
+S -- main.nomi 535 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable
+S     x
+S end
+S fn demo() -> Int
+S     identity(42)
+S end
+S
+T --- stderr ---
+T error: Int does not implement Showable (required by `where T: Showable`)
+T   --> main.nomi:33:5
+T    |
+T 33 |     identity(42)
+T    |     ^^^^^^^^
+T    = help: write an `impl Showable for Int` block with `fn show(value: Int) -> String`
+T
+C checker_313@7ed1cd76
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 553 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable
+S     x
+S end
+S fn demo() -> User
+S     identity(User{name: "Alice"})
+S end
+S
+T ok main.nomi
+T
+C checker_314@1fb5b18f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 564 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable and Tagged
+S     x
+S end
+S fn demo() -> User
+S     identity(User{name: "Alice"})
+S end
+S
+T ok main.nomi
+T
+C checker_315@16ef2e6e
+A check main.nomi
+E 1
+N 0
+H 4e0d899a366aa4b3fa9857478fde0e789967107edc2f42801dda23aaac3dadde
+S -- main.nomi 551 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable and Tagged
+S     x
+S end
+S fn demo() -> Anon
+S     identity(Anon{})
+S end
+S
+T --- stderr ---
+T error: Anon does not implement Showable (required by `where T: Showable`)
+T   --> main.nomi:33:5
+T    |
+T 33 |     identity(Anon{})
+T    |     ^^^^^^^^
+T    = help: write an `impl Showable for Anon` block with `fn show(value: Anon) -> String`
+T
+T error: Anon does not implement Tagged (required by `where T: Tagged`)
+T   --> main.nomi:33:5
+T    |
+T 33 |     identity(Anon{})
+T    |     ^^^^^^^^
+T    = help: write an `impl Tagged for Anon` block with `fn tag(value: Anon) -> String`
+T
+C checker_316@363ba26f
+A check main.nomi
+E 1
+N 0
+H d9811bd7c9c501ba5cf52489231aa8e1e631bd9771e1a869682b5467139debe5
+S -- main.nomi 568 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable and Tagged
+S     x
+S end
+S fn demo() -> ShowOnly
+S     identity(ShowOnly{name: "x"})
+S end
+S
+T --- stderr ---
+T error: ShowOnly does not implement Tagged (required by `where T: Tagged`)
+T   --> main.nomi:33:5
+T    |
+T 33 |     identity(ShowOnly{name: "x"})
+T    |     ^^^^^^^^
+T    = help: write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
+T
+C checker_317@60c775b2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 508 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable and Tagged
+S     x
+S end
+S
+T ok main.nomi
+T
+C checker_318@047857ed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 497 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn identity<T>(x: T) -> T where T: Showable
+S     x
+S end
+S
+T ok main.nomi
+T
+C checker_319@4ecd2fd8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S enum Shape
+S     Rect(Float, Float)
+S     Empty
+S end
+S
+T ok main.nomi
+T
+C checker_320@305b00ee
+A check main.nomi
+E 1
+N 0
+H d2bd8f358250c1da69cdacf581c1ffa183e21b89d56d2dc5e3ab69b90f3bd938
+S -- main.nomi 50 --
+S fn f() -> Int
+S   a = {userName: 1}
+S   a.userName
+S end
+S
+T --- stderr ---
+T error: anon struct field name "userName" must be snake_case
+T  --> main.nomi:2:8
+T   |
+T 2 |   a = {userName: 1}
+T   |        ^^^^^^^^
+T
+C checker_321@4756592a
+A check main.nomi
+E 1
+N 0
+H 839219d15f0ed9425f97325f5748ceb1d941e55e3778796ae0721294ab154b3b
+S -- main.nomi 60 --
+S fn width(box: {ok?: Int, count: Int}) -> Int
+S   box.count
+S end
+S
+T --- stderr ---
+T error: a name ends in `?` only when it holds a Bool or a function that returns Bool, and `ok?` is an anon struct field of type `Int`
+T  --> main.nomi:1:16
+T   |
+T 1 | fn width(box: {ok?: Int, count: Int}) -> Int
+T   |                ^^^
+T   = help: name it `ok`
+T
+C checker_322@961d8225
+A check main.nomi
+E 1
+N 0
+H cc52f312b3534b99f4f673fced0cc47d76c91fc58909ae2da1fbde4b06872176
+S -- main.nomi 52 --
+S fn f() -> Int
+S   a = {ok?: 1, count: 2}
+S   a.count
+S end
+S
+T --- stderr ---
+T error: a name ends in `?` only when it holds a Bool or a function that returns Bool, and `ok?` is an anon struct field of type `Int`
+T  --> main.nomi:2:8
+T   |
+T 2 |   a = {ok?: 1, count: 2}
+T   |        ^^^
+T   = help: name it `ok`
+T
+C checker_323@5b98eb1d
+A check main.nomi
+E 1
+N 0
+H e940ea6a61a43f3ffba72f555a5e69f68f1d872d348571b9a0675fc8bc50f248
+S -- main.nomi 56 --
+S fn width(box: {userName: Int}) -> Int
+S   box.userName
+S end
+S
+T --- stderr ---
+T error: anon struct field name "userName" must be snake_case
+T  --> main.nomi:1:16
+T   |
+T 1 | fn width(box: {userName: Int}) -> Int
+T   |                ^^^^^^^^
+T
+C checker_324@09989983
+A check main.nomi
+E 1
+N 0
+H e36e16f74556dc5a9adf3b62ad2aa191511359c2a0bfea0371eb43e140a7941c
+S -- main.nomi 39 --
+S fn f() -> Int
+S     my_Var = 5
+S my_Var
+S end
+S
+T --- stderr ---
+T error: binding name "my_Var" must be snake_case
+T  --> main.nomi:2:5
+T   |
+T 2 |     my_Var = 5
+T   |     ^^^^^^
+T
+C checker_325@a82b73a2
+A check main.nomi
+E 1
+N 0
+H 5ae50cbff39a8c4a82e52df4c5a62edeeea2d74a751aa9585cc342c7f51b7c9c
+S -- main.nomi 41 --
+S fn f() -> Int
+S     someVar = 5
+S someVar
+S end
+S
+T --- stderr ---
+T error: binding name "someVar" must be snake_case
+T  --> main.nomi:2:5
+T   |
+T 2 |     someVar = 5
+T   |     ^^^^^^^
+T
+C checker_326@b9dc1799
+A check main.nomi
+E 1
+N 0
+H d60754d7fd71392441304b5ad2d628944c69f1a59ef66ad02798094a17089d26
+S -- main.nomi 72 --
+S type UserId Int end
+S fn f(u: UserId) -> Int
+S     UserId(myId) = u
+S myId
+S end
+S
+T --- stderr ---
+T error: binding name "myId" must be snake_case
+T  --> main.nomi:3:12
+T   |
+T 3 |     UserId(myId) = u
+T   |            ^^^^
+T
+C checker_327@65c8eb9a
+A check main.nomi
+E 1
+N 0
+H 41e55ae69ae91b84524e56e10f7f05c036f1ac38110c109523fadd2c0f00a290
+S -- main.nomi 20 --
+S type User_Id Int end
+S
+T --- stderr ---
+T error: distinct type name "User_Id" must be PascalCase
+T  --> main.nomi:1:6
+T   |
+T 1 | type User_Id Int end
+T   |      ^^^^^^^
+T
+C checker_328@6d0aa0c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+T ok main.nomi
+T
+C checker_329@49190870
+A check main.nomi
+E 1
+N 0
+H f98372005cfe46a5c7c4518f29757b288009f0f691e88cdfacdc9f4b3e47fc4c
+S -- main.nomi 45 --
+S enum Color
+S     Red_Hue
+S     Green
+S     Blue
+S end
+S
+T --- stderr ---
+T error: enum variant name "Red_Hue" must be PascalCase
+T  --> main.nomi:2:5
+T   |
+T 2 |     Red_Hue
+T   |     ^^^^^^^
+T
+C checker_330@202b9c85
+A check main.nomi
+E 1
+N 0
+H 0589f3f7f6cb034715f7402cc711b5bbaaefc35948e8c444a139c85ec5dec36c
+S -- main.nomi 35 --
+S fn f(_userId: Int) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: parameter name "_userId" must be snake_case
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(_userId: Int) -> Int
+T   |      ^^^^^^^
+T
+C checker_331@f0620e7a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S fn f(user_id: Int, max_retries: Int) -> Int
+S     user_id + max_retries
+S end
+S
+T ok main.nomi
+T
+C checker_332@616840d1
+A check main.nomi
+E 1
+N 0
+H d8a1803f0670a28c8765b6b5ad75f49dc50c5decd90ea02c10de05e5708cc0eb
+S -- main.nomi 42 --
+S fn ParseInput(_s: String) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: function name "ParseInput" must be snake_case
+T  --> main.nomi:1:4
+T   |
+T 1 | fn ParseInput(_s: String) -> Int
+T   |    ^^^^^^^^^^
+T
+C checker_333@d21ee1cc
+A check main.nomi
+E 1
+N 0
+H 06f1b8c4f361e9f0abcd9e05c373cb6b39f4eae9dbd31578cbb344dfdcc160ea
+S -- main.nomi 30 --
+S fn DO_THING() -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: function name "DO_THING" must be snake_case
+T  --> main.nomi:1:4
+T   |
+T 1 | fn DO_THING() -> Int
+T   |    ^^^^^^^^
+T
+C checker_334@d3d68ba7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn parse_input(_s: String) -> Int
+S     0
+S end
+S
+T ok main.nomi
+T
+C checker_335@35159b8e
+A check main.nomi
+E 1
+N 0
+H 28e04da7d2b9ea05e5b572950ca77edeef57e4a39c1e55ef7dd910a4170cf3ca
+S -- main.nomi 41 --
+S import
+S   parsers::date.parse as Parse
+S end
+S -- parsers/date.nomi 44 --
+S pub fn parse(_text: String) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: imported name 'parse' (bound as 'Parse') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |   parsers::date.parse as Parse
+T   |                 ^^^^^
+T
+T error: import alias "Parse" must be snake_case
+T  --> main.nomi:2:26
+T   |
+T 2 |   parsers::date.parse as Parse
+T   |                          ^^^^^
+T
+C checker_336@eea3a302
+A check main.nomi
+E 1
+N 0
+H d5881ab903d10e9aa7775875602f0e8cafc7636b73f0919cc84fc681d835b515
+S -- main.nomi 27 --
+S import std::bad_Mix: BadMix
+S
+T --- stderr ---
+T error: no module `std::bad_Mix`: the standard library has no bad_Mix.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::bad_Mix: BadMix
+T   |        ^^^^^^^^^^^^
+T
+T error: import path segment "bad_Mix" must be snake_case
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::bad_Mix: BadMix
+T   |             ^^^^^^^
+T
+C checker_337@3aa4a8aa
+A check main.nomi
+E 1
+N 0
+H 4a2017e6a2f6d5a2d885ed3b12bb7d2c48e13b609a62daa55e367c51e93df534
+S -- main.nomi 31 --
+S import std::option.{Some_Thing}
+S
+T --- stderr ---
+T error: file 'std::option' has no exported name 'Some_Thing'
+T  --> main.nomi:1:21
+T   |
+T 1 | import std::option.{Some_Thing}
+T   |                     ^^^^^^^^^^
+T
+T error: imported name "Some_Thing" must be PascalCase
+T  --> main.nomi:1:21
+T   |
+T 1 | import std::option.{Some_Thing}
+T   |                     ^^^^^^^^^^
+T
+C checker_338@bbdc6a92
+A check main.nomi
+E 1
+N 0
+H 774da8d0e22b215d15bdd897f80d9b61b29f4c4beff830f49b9455bb267dd4ae
+S -- main.nomi 61 --
+S interface Format_Pretty
+S     fn fmt(value: self) -> String
+S end
+S
+T --- stderr ---
+T error: interface name "Format_Pretty" must be PascalCase
+T  --> main.nomi:1:11
+T   |
+T 1 | interface Format_Pretty
+T   |           ^^^^^^^^^^^^^
+T
+C checker_339@75566893
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 35 --
+S fn f(_unused: Int) -> Int
+S     0
+S end
+S
+T ok main.nomi
+T
+C checker_340@33921cce
+A check main.nomi
+E 1
+N 0
+H 782cadc07e021386e46da96abede4c0205d7944bf66b7d8985afd1f20694c723
+S -- iter.nomi 18 --
+S pub fn count() end
+S -- main.nomi 18 --
+S import iter as Seq
+S
+T --- stderr ---
+T error: import alias "Seq" must be snake_case
+T  --> main.nomi:1:16
+T   |
+T 1 | import iter as Seq
+T   |                ^^^
+T
+T error: imported module 'Seq' is unused — remove the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import iter as Seq
+T   |                ^^^
+T
+C checker_341@0311e719
+A check main.nomi
+E 1
+N 0
+H 17c2ab9c5a45f05d0f2c50fa042ea1d4694ade7ad01eec56b69f537600a18b1b
+S -- main.nomi 110 --
+S struct Person
+S     name: String
+S     age: Int
+S end
+S fn f(p: Person) -> Int
+S     {name: nameAlias, age:} = p
+S age
+S end
+S
+T --- stderr ---
+T error: binding 'nameAlias' is never read
+T  --> main.nomi:6:12
+T   |
+T 6 |     {name: nameAlias, age:} = p
+T   |            ^^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding name "nameAlias" must be snake_case
+T  --> main.nomi:6:12
+T   |
+T 6 |     {name: nameAlias, age:} = p
+T   |            ^^^^^^^^^
+T
+C checker_342@72f95186
+A check main.nomi
+E 1
+N 0
+H f7adb5f165bb0cb382e92fe094427af672e2c7f9cac91727fe49b437c2839015
+S -- main.nomi 36 --
+S struct User
+S     userName: String
+S end
+S
+T --- stderr ---
+T error: struct field name "userName" must be snake_case
+T  --> main.nomi:2:5
+T   |
+T 2 |     userName: String
+T   |     ^^^^^^^^
+T
+C checker_343@4737f95a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S struct User
+S     user_name: String
+S     email_addr: String
+S end
+S
+T ok main.nomi
+T
+C checker_344@0a375eca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 32 --
+S struct User
+S     name: String
+S end
+S
+T ok main.nomi
+T
+C checker_345@8354fe51
+A check main.nomi
+E 1
+N 0
+H 05c81e2a505a18d3ce7719f4a05c1ee71c630b56ea372938b89fcb71c58ccc61
+S -- main.nomi 40 --
+S struct Http_Request
+S     name: String
+S end
+S
+T --- stderr ---
+T error: struct name "Http_Request" must be PascalCase
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Http_Request
+T   |        ^^^^^^^^^^^^
+T
+C checker_346@3b815eb8
+A check main.nomi
+E 1
+N 0
+H 77e8a60aeac92903aa0d90fd313f579b5e8802a03a5d77670f153f1c6c8e5a57
+S -- main.nomi 19 --
+S once MaxRetries = 3
+S
+T --- stderr ---
+T error: once binding name "MaxRetries" must be snake_case
+T  --> main.nomi:1:6
+T   |
+T 1 | once MaxRetries = 3
+T   |      ^^^^^^^^^^
+T
+C checker_347@a37ff6b1
+A check main.nomi
+E 1
+N 0
+H cc0d5c2ecb02bb5822e9adc0bc22e59bfadbed5042e315a2974ed20d19115447
+S -- main.nomi 20 --
+S once MAX_RETRIES = 3
+S
+T --- stderr ---
+T error: once binding name "MAX_RETRIES" must be snake_case
+T  --> main.nomi:1:6
+T   |
+T 1 | once MAX_RETRIES = 3
+T   |      ^^^^^^^^^^^
+T
+C checker_348@b21766ce
+A check main.nomi
+E 1
+N 0
+H 4d3326c52cfbf8f808649ca1ef169a73871495e64c99da2b31a706bbff8fecdf
+S -- main.nomi 51 --
+S fn f() -> Int
+S     (myVar, y) = (1, 2)
+S myVar + y
+S end
+S
+T --- stderr ---
+T error: binding name "myVar" must be snake_case
+T  --> main.nomi:2:6
+T   |
+T 2 |     (myVar, y) = (1, 2)
+T   |      ^^^^^
+T
+C checker_349@e65d1964
+A check main.nomi
+E 1
+N 0
+H c43b5dcdfd44217695befdc65694ae307ab0f3e8e32febe413cc1fd4505d9563
+S -- main.nomi 21 --
+S typealias User_Id Int
+S
+T --- stderr ---
+T error: type alias name "User_Id" must be PascalCase
+T  --> main.nomi:1:11
+T   |
+T 1 | typealias User_Id Int
+T   |           ^^^^^^^
+T
+C checker_350@1c18f805
+A check main.nomi
+E 1
+N 0
+H b5ede20c0d45c21d8eb2c3b2f4ff8888f365ce804ed055800907ceddb4423d5b
+S -- main.nomi 76 --
+S import option.Option as Opt
+S
+S fn f(value: Opt<Int>) -> Opt<Int>
+S     value
+S end
+S -- option.nomi 42 --
+S pub enum Option<T>
+S     Some T
+S     None
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> option.nomi:1:10
+T   |
+T 1 | pub enum Option<T>
+T   |          ^^^^^^
+T
+C checker_351@f4059cb1
+A check main.nomi
+E 1
+N 0
+H 4f05903a8c6abd231dc7307367b5dbc8537449230df1c5c136f02a41a1f43d1e
+S -- main.nomi 26 --
+S import maps.Map as bad_Mix
+S -- maps.nomi 18 --
+S pub struct Map end
+S
+T --- stderr ---
+T error: type name 'Map' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyMap`)
+T  --> maps.nomi:1:12
+T   |
+T 1 | pub struct Map end
+T   |            ^^^
+T
+C checker_352@4e255348
+A check main.nomi
+E 1
+N 0
+H 462882212ba18e60a24c5ffd58845ddd0957ec7fbadf4b9c41763455984a7796
+S -- main.nomi 28 --
+S fn f<a>(x: a) -> a
+S     x
+S end
+S
+T --- stderr ---
+T error: type parameter "a" must be PascalCase
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f<a>(x: a) -> a
+T   |      ^
+T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
+T
+C checker_353@55858f18
+A check main.nomi
+E 1
+N 0
+H 66dafe66430ea87fcb35578364abbb3290bf4180ae2a78275774e1dc7fb06ad4
+S -- main.nomi 23 --
+S enum Foo<a>
+S     A a
+S end
+S
+T --- stderr ---
+T error: type parameter "a" must be PascalCase
+T  --> main.nomi:1:10
+T   |
+T 1 | enum Foo<a>
+T   |          ^
+T
+C checker_354@0c5d09ef
+A check main.nomi
+E 1
+N 0
+H 023d4ae5bd0e1cb14a4aa75d0e335c60e9101ae39b3a32dea988cb70c55a9896
+S -- main.nomi 49 --
+S interface Foo<a>
+S     fn fmt(value: self) -> a
+S end
+S
+T --- stderr ---
+T error: type parameter "a" must be PascalCase
+T  --> main.nomi:1:15
+T   |
+T 1 | interface Foo<a>
+T   |               ^
+T
+C checker_355@18b598f3
+A check main.nomi
+E 1
+N 0
+H d9febfd5e0bc447d816b9bab87d38e67e99611a6774f0c2366326eb115481e4f
+S -- main.nomi 26 --
+S struct Foo<a>
+S     x: a
+S end
+S
+T --- stderr ---
+T error: type parameter "a" must be PascalCase
+T  --> main.nomi:1:12
+T   |
+T 1 | struct Foo<a>
+T   |            ^
+T
+C checker_356@61a66401
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S struct Pair<A, B>
+S     first: A
+S     second: B
+S end
+S
+T ok main.nomi
+T
+C checker_357@53fae5e4
+A check main.nomi
+E 1
+N 0
+H ea1323189350fdae9ed45df3e84d98ae3fe45463b7cde998c37e1218dbd78a19
+S -- main.nomi 40 --
+S fn f<acc_t>(x: acc_t) -> acc_t
+S     x
+S end
+S
+T --- stderr ---
+T error: type parameter "acc_t" must be PascalCase
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f<acc_t>(x: acc_t) -> acc_t
+T   |      ^^^^^
+T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
+T
+C checker_358@9dbf32b3
+A check main.nomi
+E 1
+N 0
+H b5ede20c0d45c21d8eb2c3b2f4ff8888f365ce804ed055800907ceddb4423d5b
+S -- main.nomi 135 --
+S import option.Option.{self, Some as Just, None as Nothing}
+S
+S fn f() -> Option<Int>
+S     Just(1)
+S end
+S fn g() -> Option<Int>
+S     Nothing
+S end
+S -- option.nomi 42 --
+S pub enum Option<T>
+S     Some T
+S     None
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> option.nomi:1:10
+T   |
+T 1 | pub enum Option<T>
+T   |          ^^^^^^
+T
+C checker_359@d768cb98
+A check main.nomi
+E 1
+N 0
+H b5ede20c0d45c21d8eb2c3b2f4ff8888f365ce804ed055800907ceddb4423d5b
+S -- main.nomi 35 --
+S import option.Option.{Some as just}
+S -- option.nomi 42 --
+S pub enum Option<T>
+S     Some T
+S     None
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> option.nomi:1:10
+T   |
+T 1 | pub enum Option<T>
+T   |          ^^^^^^
+T
+C checker_360@5a03aab5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn demo() -> Int
+S 	21 |> then fn n -> n * 2
+S end
+S
+T ok main.nomi
+T
+C checker_361@7d5df04c
+A check main.nomi
+E 1
+N 0
+H c1977fd55aa73ea3795416fe4661fbeee5aff45a1349997dab3fb7790ee75bfd
+S -- main.nomi 49 --
+S fn demo() -> Int
+S 	21 |> then fn a, b -> a + b
+S end
+S
+T --- stderr ---
+T error: a `then` lambda takes one parameter, the piped value; this one takes 2
+T  --> main.nomi:2:13
+T   |
+T 2 | 	21 |> then fn a, b -> a + b
+T   | 	           ^^
+T
+C checker_362@aea05885
+A check main.nomi
+E 1
+N 0
+H 43cfa14feb870bf800d7f3f0d9c2ba6d5b31c81ffb7fea4f9ccc3d8612020930
+S -- main.nomi 41 --
+S fn demo() -> Int
+S 	21 |> then fn -> 42
+S end
+S
+T --- stderr ---
+T error: a `then` lambda takes one parameter, the piped value; this one takes 0
+T  --> main.nomi:2:13
+T   |
+T 2 | 	21 |> then fn -> 42
+T   | 	           ^^
+T
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:2:13
+T   |
+T 2 | 	21 |> then fn -> 42
+T   | 	           ^^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C checker_363@6425ba04
+A check main.nomi
+E 1
+N 0
+H 7da925f269666652eb259124b4b2c74ddb2ec8decf427015b1b5d183daa5c614
+S -- main.nomi 42 --
+S import other.{h}
+S
+S fn main()
+S   _ = h()
+S end
+S
+S -- other.nomi 30 --
+S private fn h() -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: `h` is private to `other.nomi`
+T  --> main.nomi:1:15
+T   |
+T 1 | import other.{h}
+T   |               ^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C checker_364@2ba2bfe6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 135 --
+S
+S fn apply(f: (Int) -> Int) -> Int
+S   f(3)
+S end
+S
+S fn main()
+S   _ = apply(fn x ->
+S     if x == 3 then return 300
+S     x
+S   end)
+S   begin end
+S end
+S
+S
+T ok main.nomi
+T
+C checker_365@ab6b6cac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 199 --
+S enum Shape
+S     Rect (Float, Float)
+S     Empty
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Rect((w, h)) -> w * h
+S     Shape.Empty -> 0.0
+S   end
+S end
+S fn make() -> Shape
+S     Shape.Rect((3.0, 5.0))
+S end
+S
+T ok main.nomi
+T
+C checker_366@5dbcbf0e
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 124 --
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn f(r: Result<Int, String>) -> Int
+S   case r
+S     Ok(n) -> n
+S     Err -> -1
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_367@73550056
+A check main.nomi
+E 1
+N 0
+H 0ba678d2b119b5b0af8c078cc898d56b4cbbec364a9208a68bcdab0bcddf09ce
+S -- main.nomi 116 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S fn f(m: Option<Int>) -> Int
+S   case m
+S     Some(n) -> n
+S     None -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+C checker_368@f627ea0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn f(b: Bool) -> Int
+S   case b
+S     True -> 1
+S     False -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_369@9bf51ca9
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 128 --
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn f(r: Result<Int, String>) -> Int
+S   case r
+S     Ok(n) -> n
+S     Err(msg) -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_370@4bc366b8
+A check main.nomi
+E 1
+N 0
+H 5428084b0885d59644106b105a92bc38b3a65477f92b6987ff984c9c4eedc174
+S -- main.nomi 127 --
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn f(r: Result<Int, String>) -> Int
+S   case r
+S     Ok(n) -> n
+S     Err(_) -> -1
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_371@58fb9ce5
+A check main.nomi
+E 1
+N 0
+H b04499497b45ecc771b66a41916092bc2a3467af060f12a725c2034e1301abc4
+S -- main.nomi 205 --
+S enum Option<T>
+S     Some T
+S     None
+S end
+S enum Result<T, E>
+S     Ok T
+S     Err E
+S end
+S fn unwrap_or(m: Option<Result<Int, String>>) -> Int
+S   case m
+S     Some(Ok(n)) -> n
+S     Some(Err) -> -1
+S     None -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyOption`)
+T  --> main.nomi:1:6
+T   |
+T 1 | enum Option<T>
+T   |      ^^^^^^
+T
+T error: type name 'Result' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyResult`)
+T  --> main.nomi:5:6
+T   |
+T 5 | enum Result<T, E>
+T   |      ^^^^^^
+T
+C checker_372@3a849220
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S enum Shape
+S     Rect (Float, Float)
+S     Empty
+S end
+S fn make() -> Shape
+S     Shape.Rect(3.0, 5.0)
+S end
+S
+T ok main.nomi
+T
+C checker_373@e13dbaaa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S enum Shape
+S     Rect (Float, Float)
+S     Empty
+S end
+S fn area(s: Shape) -> Float
+S   case s
+S     Shape.Rect(w, h) -> w * h
+S     Shape.Empty -> 0.0
+S   end
+S end
+S
+T ok main.nomi
+T
+C checker_374@f4ec0daf
+A check main.nomi
+E 1
+N 0
+H f5abc710d2baf4e0f33a91b08cbc6e7c311e5cbcb4a2be6116d05814edcfccbd
+S -- main.nomi 63 --
+S enum E
+S     Pos (Int, Int)
+S end
+S fn main()
+S   bad = Pos(10, 20)
+S end
+S
+T --- stderr ---
+T error: binding 'bad' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   bad = Pos(10, 20)
+T   |   ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant 'Pos' must be qualified through its enum; use 'E.Pos'
+T  --> main.nomi:5:9
+T   |
+T 5 |   bad = Pos(10, 20)
+T   |         ^^^
+T
+C checker_375@7cae39b1
+A check main.nomi
+E 1
+N 0
+H e61a26dcd772eb7ba0774ab5ca0339c50efc2e78a769747d06fa870565b66bfb
+S -- main.nomi 63 --
+S enum E
+S     Arr List<Int>
+S end
+S fn main()
+S   bad = Arr[1, 2, 3]
+S end
+S
+T --- stderr ---
+T error: binding 'bad' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   bad = Arr[1, 2, 3]
+T   |   ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant 'Arr' must be qualified through its enum; use 'E.Arr'
+T  --> main.nomi:5:9
+T   |
+T 5 |   bad = Arr[1, 2, 3]
+T   |         ^^^
+T
+C checker_376@b1795d8f
+A check main.nomi
+E 1
+N 0
+H f33916c6aad7a5fad0d428c6a4dfdf3405b2303b4b52f427a35be580252a6cc4
+S -- main.nomi 71 --
+S enum E
+S     Obj Map<String, Int>
+S end
+S fn main()
+S   bad = Obj{"k" => 1}
+S end
+S
+T --- stderr ---
+T error: binding 'bad' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   bad = Obj{"k" => 1}
+T   |   ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant 'Obj' must be qualified through its enum; use 'E.Obj'
+T  --> main.nomi:5:9
+T   |
+T 5 |   bad = Obj{"k" => 1}
+T   |         ^^^
+T
+C checker_377@5458ea10
+A check main.nomi
+E 1
+N 0
+H a5727731e1ab70736b2f28a9a5e103bacfafab0ea306b0d16d6593d868f5ebc3
+S -- main.nomi 158 --
+S enum E
+S     Obj Map<String, Int>
+S     Arr List<Int>
+S     Empty
+S end
+S fn describe(e: E) -> Int
+S   case e
+S     .Obj(m) -> 1
+S     .Arr(xs) -> 2
+S     .Empty -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:8:10
+T   |
+T 8 |     .Obj(m) -> 1
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'xs' is never read
+T  --> main.nomi:9:10
+T   |
+T 9 |     .Arr(xs) -> 2
+T   |          ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_378@66769aa0
+A check main.nomi
+E 1
+N 0
+H 5f30f8c3cbcdd853269e6740e5b88430c2b9eadc537ea4d934144ef14ef9aaea
+S -- main.nomi 66 --
+S enum E
+S     Arr List<Int>
+S end
+S fn main()
+S   good = E.Arr[1, 2, 3]
+S end
+S
+T --- stderr ---
+T error: binding 'good' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   good = E.Arr[1, 2, 3]
+T   |   ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_379@c06fd63b
+A check main.nomi
+E 1
+N 0
+H f72a20b73cd0c3822e7485e1ce114b2b058b3d9b77a30ae73891cbf344c55a49
+S -- main.nomi 74 --
+S enum E
+S     Obj Map<String, Int>
+S end
+S fn main()
+S   good = E.Obj{"k" => 1}
+S end
+S
+T --- stderr ---
+T error: binding 'good' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   good = E.Obj{"k" => 1}
+T   |   ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_380@472a2156
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S pub struct Public
+S     value: String
+S end
+S pub fn make() -> Public
+S     Public{value: "x"}
+S end
+S
+T ok main.nomi
+T
+C checker_381@2127d5a6
+A check main.nomi
+E 1
+N 0
+H dd1da193520ac35f39417e50374a3b1ef0f46760cf29bb8cad35351118e7f9b4
+S -- main.nomi 94 --
+S private struct Secret
+S     value: String
+S end
+S pub fn leak() -> Secret
+S     Secret{value: "x"}
+S end
+S
+T --- stderr ---
+T error: function return exposes private type Secret
+T  --> main.nomi:4:18
+T   |
+T 4 | pub fn leak() -> Secret
+T   |                  ^^^^^^
+T
+C checker_382@1e4172a9
+A check main.nomi
+E 1
+N 0
+H 4767f0ffc5154775b2656f9037d0d2e789430e4a976dbaa8febf310303f69c87
+S -- main.nomi 90 --
+S private struct Secret
+S     value: String
+S end
+S pub fn use_secret(_s: Secret) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T  --> main.nomi:4:23
+T   |
+T 4 | pub fn use_secret(_s: Secret) -> Int
+T   |                       ^^^^^^
+T
+C checker_383@efedd7a1
+A check main.nomi
+E 1
+N 0
+H 6a92c943fba4e0157344467554a560d26330f4284212332e79ed39673a0d75b9
+S -- main.nomi 101 --
+S private struct Secret
+S     value: String
+S end
+S pub interface Reader
+S   fn read(value: self) -> Secret
+S end
+S
+T --- stderr ---
+T error: public interface function return exposes private type Secret
+T  --> main.nomi:5:27
+T   |
+T 5 |   fn read(value: self) -> Secret
+T   |                           ^^^^^^
+T
+C checker_384@3ecb1344
+A check main.nomi
+E 1
+N 0
+H f7528bdf93bad18296eb31cabf2e6a1fe0f13892beff2ceb6b93471e4b95de52
+S -- main.nomi 85 --
+S private struct Secret
+S     value: String
+S end
+S pub struct Container
+S     data: Secret
+S end
+S
+T --- stderr ---
+T error: public struct field exposes private type Secret
+T  --> main.nomi:5:11
+T   |
+T 5 |     data: Secret
+T   |           ^^^^^^
+T
+C checker_385@e4218fb3
+A check main.nomi
+E 1
+N 0
+H c42b4a4b82de892052593791df4d28ea1a22f7dbcec28a3441523d3c5c5dc77a
+S -- main.nomi 66 --
+S private struct Secret
+S     value: String
+S end
+S pub typealias S Secret
+S
+T --- stderr ---
+T error: public type alias exposes private type Secret
+T  --> main.nomi:4:17
+T   |
+T 4 | pub typealias S Secret
+T   |                 ^^^^^^
+T
+C checker_386@f5f78305
+A check main.nomi
+E 1
+N 0
+H d9db4390fe63c6904732bc27570bfe27b9b5eaab21f8bb6fcdf85e0de83ce332
+S -- main.nomi 86 --
+S private struct Secret
+S     value: String
+S end
+S pub fn lookup() -> List<Secret>
+S     []
+S end
+S
+T --- stderr ---
+T error: function return exposes private type Secret
+T  --> main.nomi:4:25
+T   |
+T 4 | pub fn lookup() -> List<Secret>
+T   |                         ^^^^^^
+T
+C checker_387@f3c85b18
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S struct Secret
+S     value: String
+S end
+S fn make() -> Secret
+S     Secret{value: "x"}
+S end
+S
+T ok main.nomi
+T
+C checker_388@3f40ee74
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 26 --
+S fn demo() -> Int
+S     0
+S end
+S
+T ok main.nomi
+T
+C checker_389@00c3e873
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 71 --
+S struct Secret
+S     value: String
+S end
+S once x: Secret = Secret{value: "x"}
+S
+T ok main.nomi
+T
+C checker_390@085cdd04
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 30 --
+S pub fn demo() -> Int
+S     0
+S end
+S
+T ok main.nomi
+T
+C checker_391@9a9d7e11
+A check main.nomi
+E 1
+N 0
+H 9295b465b24a52428cc7384483ec745c07df321c00248f54009c5c8f6a190f58
+S -- main.nomi 83 --
+S private struct Secret
+S     value: String
+S end
+S pub once x: Secret = Secret{value: "x"}
+S
+T --- stderr ---
+T error: public once binding exposes private type Secret
+T  --> main.nomi:4:13
+T   |
+T 4 | pub once x: Secret = Secret{value: "x"}
+T   |             ^^^^^^
+T
+C checker_392@ac2f1e89
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S pub struct Public
+S     value: String
+S end
+S pub once x: Public = Public{value: "x"}
+S
+T ok main.nomi
+T
+C checker_393@f378eb41
+A check main.nomi
+E 1
+N 0
+H d742d14e4b2ecf8cbb7419c0e8ac4190fc4567405055cfeb5a5407fc42ff7dc6
+S -- main.nomi 88 --
+S private struct Secret
+S     value: String
+S end
+S pub enum Wrapper
+S   embeds Secret
+S   Other
+S end
+S
+T --- stderr ---
+T error: public enum embed exposes private type Secret
+T  --> main.nomi:5:10
+T   |
+T 5 |   embeds Secret
+T   |          ^^^^^^
+T
+C checker_394@aebfc42b
+A check main.nomi
+E 1
+N 0
+H 6532adfdbb64bab7cf1aa628c6fb6ad9086fa9652436f4d8c850d826d91ddbf1
+S -- main.nomi 87 --
+S private struct Secret
+S     value: String
+S end
+S pub enum Wrapper
+S   Holds Secret
+S   Other
+S end
+S
+T --- stderr ---
+T error: public enum variant data exposes private type Secret
+T  --> main.nomi:5:9
+T   |
+T 5 |   Holds Secret
+T   |         ^^^^^^
+T
+C checker_395@568f4bc5
+A check main.nomi
+E 1
+N 0
+H 071f842056356eae3bc05ceec84c4cfff2523ad71862a8ef208a600100a214a8
+S -- main.nomi 99 --
+S private struct Secret
+S     value: String
+S end
+S pub enum Wrapper
+S   Holds { secret: Secret }
+S   Other
+S end
+S
+T --- stderr ---
+T error: public enum variant field exposes private type Secret
+T  --> main.nomi:5:19
+T   |
+T 5 |   Holds { secret: Secret }
+T   |                   ^^^^^^
+T
+C checker_396@e1a7a5e4
+A check main.nomi
+E 1
+N 0
+H 061a27a55bc7d7a54e801d2fb4fe399d21005c9948d9392b4b51a946fb14abf0
+S -- main.nomi 108 --
+S private struct Secret
+S     value: String
+S end
+S pub interface Sink
+S   fn write(value: self, s: Secret) -> Int
+S end
+S
+T --- stderr ---
+T error: public interface function parameter exposes private type Secret
+T  --> main.nomi:5:28
+T   |
+T 5 |   fn write(value: self, s: Secret) -> Int
+T   |                            ^^^^^^
+T

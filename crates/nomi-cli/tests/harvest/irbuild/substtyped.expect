@@ -1,0 +1,251 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C substtyped_001@2e14a1f2
+A run main.nomi
+E 0
+N 0
+H 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3
+S -- main.nomi 200 --
+S import std::io
+S
+S subtype Many<T> List<T>
+S     when fn xs -> List.length(xs) > 1
+S end
+S
+S fn count(m: Many<Int>) -> Int
+S     List.length(m)
+S end
+S
+S fn main()
+S     m: Many<Int> = [1, 2]
+S     io.print(count(m))
+S end
+S
+S
+T 2
+T
+C substtyped_002@80825887
+A run main.nomi
+E 0
+N 0
+H 2ca6ff62f75b34051d34914c29499688dd1a80a1e6f2fc3d316ca2ed7f9952c3
+S -- main.nomi 383 --
+S import std::io
+S
+S struct Box<T>
+S     item: T
+S
+S     fn get(b: Box<T>) -> T
+S         b.item
+S     end
+S end
+S
+S struct Pair<A, B>
+S     left: A
+S     right: B
+S end
+S
+S struct Holder
+S     pair: Pair<String, Int>
+S end
+S
+S fn unbox<T>(b: Box<T>) -> T
+S     Box.get(b)
+S end
+S
+S fn main()
+S     b: Box<Int> = Box{item: 1}
+S     h = Holder{pair: Pair{left: "a", right: 2}}
+S     io.print(unbox(b))
+S     io.print(h.pair.left)
+S end
+S
+S
+T 1
+T a
+T
+C substtyped_003@0b99ceef
+A run main.nomi
+E 0
+N 0
+H acc07b62f23f458923737c4cd4a66bd05d1e71eb4f384003baaf2dcc760d6349
+S -- main.nomi 196 --
+S import std::io
+S import pads.{Pads}
+S
+S struct Row
+S     n: Int
+S end
+S
+S impl Pads<String> for Row
+S     fn fill(r: Row) -> String
+S         "${r.n}"
+S     end
+S end
+S
+S fn main()
+S     io.print(Pads.pad(Row{n: 1}))
+S end
+S
+S -- pads.nomi 134 --
+S pub interface Pads<T>
+S     fn fill(s: self) -> T
+S
+S     fn pad(s: self, extra: List<T> = [fill(s)]) -> List<T>
+S         extra
+S     end
+S end
+S
+S
+T [1]
+T
+C substtyped_004@dd19fcb5
+A run main.nomi
+E 0
+N 0
+H 3b121ea60c864cf40cc7d7bf0e7d8fff8733240f4c0e92edbe7ec085e157c902
+S -- main.nomi 402 --
+S import std::io
+S import std::json.{Json, ToJson}
+S
+S struct Away
+S     n: Int
+S end
+S
+S derive ToJson for Away
+S
+S fn main()
+S     v: ToJson = Away{n: 1}
+S     io.print(Json.encode(ToJson.to_json(v)))
+S     io.print("${[[2, 1], [1]] |> Iter.sort()}")
+S     io.print("${[(2, [1]), (1, [2])] |> Iter.sort()}")
+S     io.print("${[[3], [1, 2]] |> Iter.sort_by(fn xs -> [List.length(xs)])}")
+S     io.print(Debug.inspect([1..3]))
+S end
+S
+S
+T {"n":1}
+T [[1], [2, 1]]
+T [(1, [2]), (2, [1])]
+T [[3], [1, 2]]
+T [1..3]
+T
+C substtyped_005@b618bfb6
+A run main.nomi
+E 0
+N 0
+H d6c1839da2daefa710cc3d8f0a0f81c281b44bf783419b39a3c05795e1beee96
+S -- main.nomi 427 --
+S import std::io
+S
+S interface Show
+S     fn show(s: self) -> String
+S end
+S
+S impl Show for Int
+S     fn show(n: Int) -> String
+S         "#${n}"
+S     end
+S end
+S
+S impl Show for Option<T> where T: Show
+S     fn show(m: Option<T>) -> String
+S         case m
+S             Some(x) -> "some " + T.show(x)
+S             None -> "none"
+S         end
+S     end
+S end
+S
+S fn main()
+S     m: Option<Int> = Some(3)
+S     io.print(Option.show(m))
+S     io.print(Show.show(m))
+S end
+S
+S
+T some #3
+T some #3
+T
+C substtyped_006@f1f26560
+A run main.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- main.nomi 270 --
+S import std::io
+S
+S struct Bag
+S     items: List<Int>
+S end
+S
+S impl Contains<Int> for Bag
+S     fn contains?(b: Bag, x: Int) -> Bool
+S         List.contains?(b.items, x)
+S     end
+S end
+S
+S fn main()
+S     b = Bag{items: [1, 2]}
+S     io.print(Contains.contains?(b, 2))
+S     io.print(3 in b)
+S end
+S
+S
+T True
+T False
+T
+C substtyped_007@6187d6f5
+A run main.nomi
+E 0
+N 0
+H 6ef6848efb0f1b7aa03609bd74d9816179ebfdd4b8e26a37366b8c3d4c91dc1e
+S -- main.nomi 222 --
+S import std::io
+S
+S fn main()
+S     xs = [1, 2, 3]
+S     io.print("${xs}")
+S     io.print(Int.max(3, 4))
+S     r: Result<Int, String> = Ok(1)
+S     io.print("${r}")
+S     io.print([Some(1), None])
+S     io.print([Some(2)] == [Some(2)])
+S end
+S
+S
+T [1, 2, 3]
+T 4
+T Ok(1)
+T [Some(1), None]
+T True
+T
+C substtyped_008@04c087af
+A run main.nomi
+E 0
+N 0
+H c8d0121e0906e5fbb1aad9e5292aeba5249d8eff887a6101bf6fe7520dd1514f
+S -- main.nomi 327 --
+S import std::io
+S
+S fn holders(x: Int, cs: List<Contains<Int>>) -> Int
+S     cs |> Iter.filter(fn c -> x in c) |> Iter.count()
+S end
+S
+S fn main()
+S     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Set[3]])))
+S     h: Hashable = [1, 2]
+S     same: Hashable = [1, 2]
+S     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
+S end
+S
+S
+T 2
+T True
+T

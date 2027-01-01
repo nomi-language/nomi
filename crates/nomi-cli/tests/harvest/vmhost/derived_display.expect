@@ -1,0 +1,246 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C derived_display_001@ed4e85d9
+A run main.nomi
+E 0
+N 0
+H bbea423cd2defc00bc2b61e6beb10febc0398496fbd9ceee596618450029ed50
+S -- main.nomi 3739 --
+S import
+S     std::io
+S end
+S
+S struct Point
+S     y: Int
+S     x: Int
+S end
+S
+S derive Display for Point
+S
+S struct Empty
+S end
+S
+S derive Display for Empty
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         "$${m.cents}"
+S     end
+S end
+S
+S type Id Int end
+S
+S derive Display for Id
+S
+S type Name String end
+S
+S derive Display for Name
+S
+S type Pair (Int, String) end
+S
+S derive Display for Pair
+S
+S type Kvs Map<String, Int> end
+S
+S derive Display for Kvs
+S
+S type Path Vector<Int> end
+S
+S derive Display for Path
+S
+S
+S
+S type Items List<Point> end
+S
+S derive Display for Items
+S
+S type Expired end
+S
+S derive Display for Expired
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S derive Display for Circle
+S
+S struct Click
+S     x: Int
+S end
+S
+S derive Display for Click
+S
+S enum Shape
+S     Dot
+S     Round(Float)
+S     Two(Int, String)
+S     Wrapped((Int, Int))
+S     Rect{w: Int, label: String}
+S     Click(Click)
+S     embeds Circle
+S     embeds Id
+S     embeds Expired
+S     embeds Money
+S end
+S
+S derive Display for Shape
+S
+S enum Tree
+S     Leaf(Int)
+S     Node(Tree, Tree)
+S end
+S
+S derive Display for Tree
+S
+S struct Box<T>
+S     value: T
+S     note: String
+S end
+S
+S derive Display for Box
+S
+S enum Either<A, B>
+S     Left(A)
+S     Right(B)
+S end
+S
+S derive Display for Either
+S
+S struct All
+S     s: String
+S     i: Int
+S     f: Float
+S     d: Decimal
+S     b: Bool
+S     by: Byte
+S     bs: Bytes
+S     o: Option<String>
+S     r: Result<Int, String>
+S     l: List<String>
+S     m: Map<String, Point>
+S     v: Vector<String>
+S     st: Set<String>
+S     t: (Int, String, Point)
+S     an: {z: String, a: Int}
+S     rg: Range<Int>
+S     money: Money
+S     shown: Display
+S     boxed: Box<Money>
+S     either: Either<String, Money>
+S     big: Int
+S end
+S
+S derive Display for All
+S
+S fn show<T>(x: T) -> String where T: Display
+S     "<${x}>"
+S end
+S
+S fn main()
+S     a: Byte = 200
+S     c: Byte = 97
+S     io.print(Point{y: 1, x: 2})
+S     io.print(Empty{})
+S     io.print(Id(3))
+S     io.print(Name("bob"))
+S     io.print(Pair((1, "x")))
+S     io.print(Kvs({"a" => 1, "b" => 2}))
+S     io.print(Path(Vector[1, 2]))
+S     io.print(Items([Point{y: 1, x: 2}]))
+S     io.print(Expired)
+S     shapes = [
+S         Shape.Dot,
+S         Shape.Round(1.5),
+S         Shape.Two(1, "two"),
+S         Shape.Wrapped((3, 4)),
+S         Shape.Rect{w: 2, label: "r"},
+S         Shape.Click(Click{x: 9}),
+S         Circle{radius: 2.0},
+S         Id(7),
+S         Expired,
+S         Money{cents: 12},
+S     ]
+S     io.print(shapes)
+S     io.print(shapes |> Iter.map(show) |> String.join("; "))
+S     io.print(shapes |> Iter.map(Display.to_string) |> String.join("; "))
+S     io.print(Tree.Node(Tree.Leaf(1), Tree.Node(Tree.Leaf(2), Tree.Leaf(3))))
+S     io.print(Box{value: "s", note: "n"})
+S     io.print(Box{value: Money{cents: 3}, note: "n"})
+S     io.print(Box{value: Box{value: Point{y: 0, x: 0}, note: "in"}, note: "out"})
+S     l: Either<String, Money> = Either.Left("l")
+S     r: Either<String, Money> = Either.Right(Money{cents: 4})
+S     io.print(l)
+S     io.print(r)
+S     all = All{
+S         s: "str",
+S         i: -1,
+S         f: 2.0,
+S         d: 1.50d,
+S         b: True,
+S         by: a,
+S         bs: Bytes.from_list([a, c]),
+S         o: Some("o"),
+S         r: Err("e"),
+S         l: ["x", "y"],
+S         m: {"p" => Point{y: 1, x: 1}},
+S         v: Vector["v"],
+S         st: Set["s"],
+S         t: (1, "t", Point{y: 2, x: 3}),
+S         an: {z: "zz", a: 1},
+S         rg: 1..3,
+S         money: Money{cents: 5},
+S         shown: Money{cents: 6},
+S         boxed: Box{value: Money{cents: 7}, note: "bx"},
+S         either: Either.Right(Money{cents: 8}),
+S         big: 123456789012345678901234567890,
+S     }
+S     io.print(all)
+S     io.print("${all}")
+S     io.print(show(all))
+S     io.print(Some(Point{y: 1, x: 2}))
+S     io.print([Some(Shape.Dot), None])
+S     io.print((Point{y: 1, x: 2}, "q"))
+S     io.print({k: Point{y: 1, x: 2}})
+S     io.print([Point{y: 1, x: 2}])
+S     io.print({"k" => Shape.Two(1, "x")})
+S end
+S
+S
+T Point{y: 1, x: 2}
+T Empty{}
+T Id(3)
+T Name(bob)
+T Pair(1, x)
+T Kvs({a => 1, b => 2})
+T Path(Vector[1, 2])
+T Items([Point{y: 1, x: 2}])
+T Expired
+T [Dot, Round(1.5), Two(1, two), Wrapped(3, 4), Rect{w: 2, label: r}, Click(Click{x: 9}), Circle{radius: 2.0}, Id(7), Expired, $12]
+T <Dot>; <Round(1.5)>; <Two(1, two)>; <Wrapped(3, 4)>; <Rect{w: 2, label: r}>; <Click(Click{x: 9})>; <Circle{radius: 2.0}>; <Id(7)>; <Expired>; <$12>
+T Dot; Round(1.5); Two(1, two); Wrapped(3, 4); Rect{w: 2, label: r}; Click(Click{x: 9}); Circle{radius: 2.0}; Id(7); Expired; $12
+T Node(Leaf(1), Node(Leaf(2), Leaf(3)))
+T Box{value: s, note: n}
+T Box{value: $3, note: n}
+T Box{value: Box{value: Point{y: 0, x: 0}, note: in}, note: out}
+T Left(l)
+T Right($4)
+T All{s: str, i: -1, f: 2.0, d: 1.50, b: True, by: 200, bs: Bytes(2), o: Some(o), r: Err(e), l: [x, y], m: {p => Point{y: 1, x: 1}}, v: Vector[v], st: Set[s], t: (1, t, Point{y: 2, x: 3}), an: {a: 1, z: zz}, rg: 1..3, money: $5, shown: $6, boxed: Box{value: $7, note: bx}, either: Right($8), big: 123456789012345678901234567890}
+T All{s: str, i: -1, f: 2.0, d: 1.50, b: True, by: 200, bs: Bytes(2), o: Some(o), r: Err(e), l: [x, y], m: {p => Point{y: 1, x: 1}}, v: Vector[v], st: Set[s], t: (1, t, Point{y: 2, x: 3}), an: {a: 1, z: zz}, rg: 1..3, money: $5, shown: $6, boxed: Box{value: $7, note: bx}, either: Right($8), big: 123456789012345678901234567890}
+T <All{s: str, i: -1, f: 2.0, d: 1.50, b: True, by: 200, bs: Bytes(2), o: Some(o), r: Err(e), l: [x, y], m: {p => Point{y: 1, x: 1}}, v: Vector[v], st: Set[s], t: (1, t, Point{y: 2, x: 3}), an: {a: 1, z: zz}, rg: 1..3, money: $5, shown: $6, boxed: Box{value: $7, note: bx}, either: Right($8), big: 123456789012345678901234567890}>
+T Some(Point{y: 1, x: 2})
+T [Some(Dot), None]
+T (Point{y: 1, x: 2}, q)
+T {k: Point{y: 1, x: 2}}
+T [Point{y: 1, x: 2}]
+T {k => Two(1, x)}
+T

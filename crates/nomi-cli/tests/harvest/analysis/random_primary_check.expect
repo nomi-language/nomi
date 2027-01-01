@@ -1,0 +1,25 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C random_primary_check_001@54aef3ba
+A check main.nomi
+E 1
+N 0
+H 811f991e479254b5dce169545db8a8fa175e36dbb039ea3e8eb1e9f83964fc25
+S -- main.nomi 27 --
+S import std::random: Random
+S
+S
+T --- stderr ---
+T error: file 'std::random' has no exported name 'Random'
+T  --> main.nomi:1:21
+T   |
+T 1 | import std::random: Random
+T   |                     ^^^^^^
+T   = help: did you mean 'random'?
+T

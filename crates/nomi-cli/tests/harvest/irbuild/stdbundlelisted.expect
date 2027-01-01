@@ -1,0 +1,57 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C stdbundlelisted_001@3137274b
+A run listedreach.nomi
+E 0
+N 0
+H 3376cfbda2c42d7fe056d91baeb84d8c401d4b612d6ed97b101687be54d7ca61
+S -- listedreach.nomi 56 --
+S import std::uuid.Uuid
+S
+S fn main()
+S     dbg Uuid.nil()
+S end
+S
+S
+T dbg line 4: Uuid.nil() = Uuid"00000000-0000-0000-0000-000000000000"
+T
+C stdbundlelisted_002@c74d995e
+A run listedreach.nomi
+E 0
+N 0
+H 8a1bc7d79ab833562015a3195130f338c490b42bbdf7a9c64f9a107b6c07c8a2
+S -- listedreach.nomi 114 --
+S import std::sql::testing.Fake
+S
+S fn log(fake: Fake) -> List<String>
+S     Fake.log(fake)
+S end
+S
+S fn main()
+S     dbg 1
+S end
+S
+S
+T dbg line 8: 1 = 1
+T
+C stdbundlelisted_003@dbf6f428
+A run listedreach.nomi
+E 0
+N 0
+H b4a011b09a750b9dae532d84cd22ca9b26fe929d0fc087ade4182c3efef9ad1e
+S -- listedreach.nomi 64 --
+S import std::fs
+S
+S fn main()
+S     dbg fs.read_text("notes.txt")
+S end
+S
+S
+T dbg line 4: fs.read_text("notes.txt") = Err(NotFound{path: "notes.txt"})
+T

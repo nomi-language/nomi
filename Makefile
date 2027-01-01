@@ -1,8 +1,7 @@
 NODE22_BIN ?= /opt/homebrew/opt/node@22/bin
 
-CARGO_MANIFEST := --manifest-path rust/Cargo.toml
 # nomi from this checkout, built as build-cli builds it.
-NOMI := cargo run --release $(CARGO_MANIFEST) -p nomi-cli --
+NOMI := cargo run --release -p nomi-cli --
 
 .PHONY: test test-std test-programs test-rust test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode install-zed dev-editors dev-nvim dev-helix dev-zed use-release use-source enable-hooks check-full fuzz publish-main
 
@@ -24,7 +23,7 @@ test-programs:
 # The tests of the Rust workspace, the packages under lib/ and the
 # repository's own checks among them.
 test-rust:
-	cargo test $(CARGO_MANIFEST)
+	cargo test
 
 # What the site shows: the blocks of its pages against the text after them, the
 # bundle that its pages run, the grammar that colors them, and the scripts.
@@ -35,9 +34,9 @@ test-rust:
 # minutes.
 test-tour: export CARGO_PROFILE_RELEASE_LTO = off
 test-tour:
-	NOMI_EXPECT=pages cargo test --release $(CARGO_MANIFEST) -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
-	NOMI_REQUIRE_TOUR_WASM=1 cargo test --release $(CARGO_MANIFEST) -p nomi-cli --test expect -- --nocapture bundle::
-	cargo test $(CARGO_MANIFEST) -p nomi-repo --test repo grammar::
+	NOMI_EXPECT=pages cargo test --release -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
+	NOMI_REQUIRE_TOUR_WASM=1 cargo test --release -p nomi-cli --test expect -- --nocapture bundle::
+	cargo test -p nomi-repo --test repo grammar::
 	npm --prefix tour test
 
 # The full check before a batch is published (FUZZTIME, STEPS: see the
@@ -92,18 +91,18 @@ tour/node_modules/.package-lock.json: tour/package-lock.json
 # engines that it runs programs on beside it. ./nomi at the root is the same
 # command.
 BIN_DIR ?= $(or $(CARGO_HOME),$(HOME)/.cargo)/bin
-RUST_OUT := rust/target/release
+RUST_OUT := target/release
 
 build-cli:
-	cargo build --release $(CARGO_MANIFEST) -p nomi-cli -p nomi-vm -p nomi-compile
+	cargo build --release -p nomi-cli -p nomi-vm -p nomi-compile
 	install -d "$(BIN_DIR)"
 	install -m 755 $(RUST_OUT)/nomi-rs "$(BIN_DIR)/nomi"
 	install -m 755 $(RUST_OUT)/nomi-rs nomi
 	for b in nomi-engine nomi-engine-compiler; do install -m 755 $(RUST_OUT)/$$b "$(BIN_DIR)/$$b" || exit 1; done
 	@# The engines that nomi build --web and --target wasip1/wasm write, where Rust can build them.
 	if [ -d "$$(rustc --print sysroot)/lib/rustlib/wasm32-wasip1" ]; then \
-		cargo build --release $(CARGO_MANIFEST) --target wasm32-wasip1 -p nomi-page -p nomi-vm -p nomi-reactor && \
-		for m in nomi-engine-web nomi-engine nomi_engine_reactor; do install -m 644 rust/target/wasm32-wasip1/release/$$m.wasm "$(BIN_DIR)/$$m.wasm" || exit 1; done; \
+		cargo build --release --target wasm32-wasip1 -p nomi-page -p nomi-vm -p nomi-reactor && \
+		for m in nomi-engine-web nomi-engine nomi_engine_reactor; do install -m 644 target/wasm32-wasip1/release/$$m.wasm "$(BIN_DIR)/$$m.wasm" || exit 1; done; \
 	fi
 
 # Zed's highlights.scm is generated from tree-sitter-nomi/queries/highlights.scm
@@ -159,7 +158,7 @@ build-vscode:
 	npm --prefix editors/vscode run package
 
 # The extensions that are built, not copied, are in a nomi that was built with
-# the variable that names the file (rust/nomi-cli/build.rs), as a release is.
+# the variable that names the file (crates/nomi-cli/build.rs), as a release is.
 install-vscode: build-vscode
 	NOMI_BUILD_VSIX="$(CURDIR)/editors/vscode/nomi.vsix" $(NOMI) editor install vscode
 

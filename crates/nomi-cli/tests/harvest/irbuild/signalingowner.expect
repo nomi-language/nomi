@@ -1,0 +1,54 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C signalingowner_001@72305509
+A run entry.nomi
+E 0
+N 0
+H f4ccd05b3271c386ee55d9876c7450012a3b361e5065c09dc22075e38b3cc35c
+S -- entry.nomi 203 --
+S import std::io
+S import std::random.{Generator as Iter, Seed}
+S
+S fn main()
+S     gen = Iter.map(Iter.constant(3), fn x -> x * 10)
+S     (value, _) = Iter.step(gen, Seed.from_int(1))
+S     io.print("${value}")
+S end
+S
+S
+T 30
+T
+C signalingowner_002@e4f9e23e
+A run entry.nomi
+E 0
+N 0
+H a39889ae7fccc4bce654388cdb77db9e439427f56fdd02bf67abbc1f93495001
+S -- entry.nomi 375 --
+S import std::io
+S import std::iter.{Iter as It}
+S import std::maps.{Map as M}
+S
+S fn main()
+S     xs =
+S         It.map([1, 2, 3, 4], fn x ->
+S             if x > 2 then break
+S             x * 10
+S         end)
+S         |> It.to_list()
+S     m =
+S         M.map_values({"a" => 1, "b" => 5}, fn v ->
+S             if v > 2 then continue
+S             v * 10
+S         end)
+S     io.print("${xs} ${m}")
+S end
+S
+S
+T [10, 20] {a => 10}
+T

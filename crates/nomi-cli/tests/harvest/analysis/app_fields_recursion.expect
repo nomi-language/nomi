@@ -1,0 +1,164 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C app_fields_recursion_001@97a68d21
+A check main.nomi
+E 1
+N 0
+H 9a2e162be9fe36680af6c9b96a8cbb9288de28a1ddacde86ee6fc04f66deb672
+S -- main.nomi 293 --
+S
+S struct App
+S     name: String
+S     n: Int
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "app", n: 1})
+S end
+S fn main()
+S     _ = 1
+S end
+S fn total(xs: List<Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, _ -> acc + App.n + total([]))
+S end
+S test "default"
+S     assert total([1]) == 1
+S end
+S
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:13)
+T   --> main.nomi:15:1
+T    |
+T 15 | test "default"
+T    | ^^^^
+T
+C app_fields_recursion_002@c0d45444
+A check main.nomi
+E 1
+N 0
+H 9a2e162be9fe36680af6c9b96a8cbb9288de28a1ddacde86ee6fc04f66deb672
+S -- main.nomi 289 --
+S
+S struct App
+S     name: String
+S     n: Int
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "app", n: 1})
+S end
+S fn main()
+S     _ = 1
+S end
+S fn later(x: Int) -> (Int) -> Int
+S   fn k -> if k == 0 then App.n else later(x)(k - 1)
+S end
+S test "default"
+S     assert later(1)(0) == 1
+S end
+S
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:13)
+T   --> main.nomi:15:1
+T    |
+T 15 | test "default"
+T    | ^^^^
+T
+C app_fields_recursion_003@708d737e
+A check main.nomi
+E 1
+N 0
+H 7d092a112a980cd93864b6687813086f051df2f3d62a5ddbd20c61261cd58f7f
+S -- main.nomi 471 --
+S
+S struct App
+S     name: String
+S     n: Int
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "app", n: 1})
+S end
+S fn main()
+S     _ = 1
+S end
+S struct Bag
+S     items: List<Int>
+S end
+S impl Iter<Int> for Bag
+S   fn each_while?(collection: Bag, yield: (Int) -> Bool) -> Bool
+S       Iter.each_while?(collection.items, yield)
+S   end
+S   fn known_count(_collection: Bag) -> Option<Int>
+S       Some(App.n)
+S   end
+S end
+S test "default"
+S     assert Iter.count(Bag{items: [1]}) == 1
+S end
+S
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
+T   --> main.nomi:23:1
+T    |
+T 23 | test "default"
+T    | ^^^^
+T
+C app_fields_recursion_004@0891d2ed
+A check main.nomi
+E 1
+N 0
+H bf7fea9a944833abb0dd769c905b762e7c4fbaa2e093d7d6b85d7358719a0b22
+S -- main.nomi 343 --
+S
+S struct App
+S     name: String
+S     n: Int
+S end
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "app", n: 1})
+S end
+S fn main()
+S     _ = 1
+S end
+S fn ping(x: Int) -> (Int) -> Int
+S   fn k -> pong(x)(k)
+S end
+S fn pong(x: Int) -> (Int) -> Int
+S   fn k -> if k == 0 then App.n else ping(x)(k - 1)
+S end
+S test "default"
+S     assert ping(1)(0) == 1
+S end
+S
+S
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:16)
+T   --> main.nomi:18:1
+T    |
+T 18 | test "default"
+T    | ^^^^
+T
+C app_fields_recursion_005@fef95328
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S
+S fn later(x: Int) -> (Int) -> Int
+S   fn n -> later(x)(n)
+S end
+S fn main()
+S     _ = later(1)(2)
+S end
+S
+S
+T ok main.nomi
+T

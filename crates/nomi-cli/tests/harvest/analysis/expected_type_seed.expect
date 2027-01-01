@@ -1,0 +1,594 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C expected_type_seed_001@95fbad17
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 196 --
+S fn v() -> Vector<Option<Int>>
+S   x = Vector[Some(1), None]
+S   x
+S end
+S fn w() -> Vector<Option<String>>
+S   y = Vector[None, Some("a")]
+S   y
+S end
+S fn s() -> Set<Option<Int>>
+S   z = Set[None, Some(2)]
+S   z
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_002@d1494768
+A check main.nomi
+E 1
+N 0
+H aab44f537a317491063d2223a9fc14037c08feb7ee9fafc3003c13ef96600cb4
+S -- main.nomi 46 --
+S fn main()
+S   _ = Vector[Some(1), Some("a")]
+S end
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Option<Int>, got Option<String>
+T  --> main.nomi:2:23
+T   |
+T 2 |   _ = Vector[Some(1), Some("a")]
+T   |                       ^^^^^^^^^
+T
+C expected_type_seed_003@fab188b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> Int
+S   exits: Map<Direction, Place> = Iter.to_map([(.North, .Cave)])
+S   Map.size(exits)
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_004@d36b7da2
+A check main.nomi
+E 1
+N 0
+H 13d05713833b72df74fb2c83bd925c158e38c7e02a9839f04e819d452160ab36
+S -- main.nomi 139 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits() -> Map<Direction, Place>
+S   Iter.to_map([(.North, 5)])
+S end
+S
+T --- stderr ---
+T error: list element type mismatch: expected (Direction, Place), got (Direction, Int)
+T   --> main.nomi:10:16
+T    |
+T 10 |   Iter.to_map([(.North, 5)])
+T    |                ^^^^^^^^^^^
+T
+C expected_type_seed_005@10befd62
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 191 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn take(m: Map<Direction, Place>) -> Int
+S     Map.size(m)
+S end
+S fn demo() -> Int
+S   take(Iter.to_map([(.North, .Cave)]))
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_006@d5a5b2c4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits(d: Direction) -> Map<Direction, Place>
+S   case d
+S     .North -> Iter.to_map([(.North, .Cave)])
+S     .East -> Iter.to_map([(.East, .Hall)])
+S   end
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_007@cff608b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 334 --
+S pub enum Shape
+S   Circle {radius: Int}
+S   Square {side: Int}
+S end
+S pub enum Holder
+S   Holds(Shape)
+S end
+S fn ok(side: Int) -> Result<Shape, String>
+S   Ok(.Square{side:})
+S end
+S fn err() -> Result<Int, Shape>
+S   Err(.Circle{radius: 1})
+S end
+S fn some() -> Option<Shape>
+S   Some(.Square{side: 1})
+S end
+S fn held() -> Holder
+S   .Holds(.Circle{radius: 2})
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_008@b6ebe961
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn demo() -> Int
+S   x: Map<String, List<Int>> = Iter.to_map([])
+S   Map.size(x)
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_009@26caa1c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn demo() -> Map<String, Int>
+S   [] |> Iter.to_map()
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_010@592d68d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S struct Index
+S   words: Map<String, List<Int>>
+S end
+S fn demo() -> Index
+S   Index{words: Iter.to_map([])}
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_011@119ecbdf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 261 --
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn demo() -> Int
+S   a: Option<(Int) -> String> = Some(Display.to_string)
+S   b: Option<List<Display>> = Some([1, "a"])
+S   c: Option<(Int) -> Int> = Some(ident)
+S   d: Option<(Int) -> Int> = Some(fn x -> x * 3)
+S   _ = (a, b, c, d)
+S   1
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_012@433ba3c1
+A check main.nomi
+E 1
+N 0
+H 721436b1a6d022338f33da8fe53dea20c3756aca8dcc6509d29e352cbe9616e0
+S -- main.nomi 84 --
+S fn demo() -> Int
+S   f: Option<(Int) -> Int> = Some(Display.to_string)
+S   _ = f
+S   1
+S end
+S
+T --- stderr ---
+T error: argument 1: expected (Int) -> Int, got (Int) -> String
+T  --> main.nomi:2:34
+T   |
+T 2 |   f: Option<(Int) -> Int> = Some(Display.to_string)
+T   |                                  ^^^^^^^^^^^^^^^^^
+T
+C expected_type_seed_013@f651291c
+A check main.nomi
+E 1
+N 0
+H cfe15438e7f7c81176893025c6f6b2c291425ea1f1f167c734d5aba219c4199b
+S -- main.nomi 51 --
+S fn demo() -> Option<List<Int>>
+S   Some([1, "a"])
+S end
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:2:12
+T   |
+T 2 |   Some([1, "a"])
+T   |            ^^^
+T
+C expected_type_seed_014@26dd1be7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S fn demo() -> Map<String, List<Int>>
+S   Iter.to_map([])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_015@1f4b4404
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 334 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S pub enum Exit
+S   Door(Place)
+S   Gap
+S end
+S fn exits() -> Map<Direction, Option<Exit>>
+S   Iter.to_map([(.North, Some(.Door(.Cave))), (.East, None), (.East, Some(.Gap))])
+S end
+S fn piped() -> Map<Direction, Option<Exit>>
+S   [(.North, Some(.Door(.Hall)))] |> Iter.to_map()
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_016@3162baae
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 163 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits() -> Map<Direction, Place>
+S   [(.North, .Cave), (.East, .Hall)] |> Iter.to_map()
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_017@367f1f27
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 159 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits() -> Map<Direction, Place>
+S   Iter.to_map([(.North, .Cave), (.East, .Hall)])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_018@530fd969
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 275 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn v() -> Vector<(Direction, Place)>
+S   Iter.to_vector(Vector[(.North, .Cave)])
+S end
+S fn s() -> Set<Direction>
+S   Set[.North, .East] |> Iter.to_set()
+S end
+S fn l() -> List<Direction>
+S   Iter.to_list([.North])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_019@38f894cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 181 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> List<Map<Direction, Place>>
+S   [Iter.to_map([(.North, .Cave)]), Iter.to_map([(.East, .Hall)])]
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_020@9cb6019c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> Map<String, Map<Direction, Place>>
+S   {"hall" => Iter.to_map([(.North, .Cave)])}
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_021@d6516a3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 134 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> List<Option<Direction>>
+S   [Some(.North), None]
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_022@fcf1b141
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> Map<String, Option<Direction>>
+S   Iter.to_map([("a", None), ("b", Some(.East))])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_023@a6edda14
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits() -> Map<Direction, Place>
+S   [(.North, .Cave)] |> Iter.to_map()
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_024@0774a0b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 217 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits(early: Bool) -> Map<Direction, Place>
+S   if early then
+S     return Iter.to_map([(.East, .Hall)])
+S   end
+S   Iter.to_map([(.North, .Cave)])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_025@26660099
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn exits() -> Map<Direction, Place>
+S   Iter.to_map([(.North, .Cave)])
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_026@76caa750
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S struct Room
+S   exits: Map<Direction, Place>
+S end
+S fn demo() -> Room
+S   Room{exits: Iter.to_map([(.North, .Cave), (.East, .Hall)])}
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_027@4ed99baa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 154 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn demo() -> (Map<Direction, Place>, Int)
+S   (Iter.to_map([(.North, .Cave)]), 1)
+S end
+S
+T ok main.nomi
+T
+C expected_type_seed_028@d817aecd
+A check main.nomi
+E 1
+N 0
+H 9b7b1828df560d99cc5e7365bfd428cdeb38679b8140e7ef6e80f24f306833fd
+S -- main.nomi 61 --
+S fn demo() -> Int
+S   x: Int = Iter.to_map([(1, "one")])
+S   x
+S end
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Map<Int, String>
+T  --> main.nomi:2:12
+T   |
+T 2 |   x: Int = Iter.to_map([(1, "one")])
+T   |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C expected_type_seed_029@cb16ce02
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 207 --
+S pub enum Direction
+S   North
+S   East
+S end
+S pub enum Place
+S   Cave
+S   Hall
+S end
+S fn pairs<K, V>(xs: List<(K, V)>) -> Map<K, V>
+S     Iter.to_map(xs)
+S end
+S fn exits() -> Map<Direction, Place>
+S   pairs([(.North, .Cave)])
+S end
+S
+T ok main.nomi
+T

@@ -1,0 +1,636 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 34
+declared-cases 24
+failing 3
+C tour_doctest_001@245f4029
+A run main.nomi
+E 0
+N 0
+H 2782b3cabf45b64fbba3ba0659ad57ae42bdaef4bf1067c33eeee1dee531b003
+S -- main.nomi 23 --
+S fn main()
+S     dbg 2
+S end
+S
+T dbg line 2: 2 = 2
+T
+C tour_doctest_002@4ac5ef71
+A run main.nomi
+E 0
+N 0
+H 2782b3cabf45b64fbba3ba0659ad57ae42bdaef4bf1067c33eeee1dee531b003
+S -- main.nomi 25 --
+S fn main()
+S     dbg 2
+S end
+S
+S
+S -- nomi.toml 51 --
+S [package]
+S   entry_points = ["main"]
+S   name = "two"
+S
+S
+T dbg line 2: 2 = 2
+T
+C tour_doctest_003@92ffcdc3
+A run main.nomi
+E 1
+N 0
+H 0574cd04287c2f011f0cdc0bbe4cb6448f071e00dc79641a597671cc04d7e262
+S -- main.nomi 26 --
+S fn main()
+S     dbg nope
+S end
+S
+T --- stderr ---
+T error: undefined variable 'nope'
+T  --> main.nomi:2:9
+T   |
+T 2 |     dbg nope
+T   |         ^^^^
+T
+C tour_doctest_004@059e1ef2
+A run main.nomi
+E 0
+N 0
+H 10532ce87a60c611d57e6ddf6ea1a6884b106b4bd878920b78f719c186505f22
+S -- main.nomi 59 --
+S fn main()
+S     dbg "Hello"
+S     dbg 40 + 2
+S     dbg 10 > 3
+S end
+S
+T dbg line 2: "Hello" = "Hello"
+T dbg line 3: 40 + 2 = 42
+T dbg line 4: 10 > 3 = True
+T
+C tour_doctest_005@06ee18c6
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 43d21b716f1fa31f45e86e1be3219fc2d9a2046ac75f0b0e9e13174dd5cf0654
+S -- main.nomi 132 --
+S import std::calendar.Date
+S
+S test "assert can match an error variant"
+S     assert Err(.InvalidFormat(_)) = Date.parse("not-a-date")
+S end
+S
+T ok main.nomi :: assert can match an error variant
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_006@10080c7b
+A run main.nomi
+E 0
+N 0
+H a7ddd978552e1e8e7c33a0c7183140e65a8d8c2cac29855195a576be86c89844
+S -- main.nomi 68 --
+S import std::io
+S
+S fn main()
+S     io.print("echo \${HOME} costs $5")
+S end
+S
+T echo ${HOME} costs $5
+T
+C tour_doctest_007@162a29b7
+A run main.nomi
+E 0
+N 0
+H d3d39e49235232ce16e2b07f4f12e21a5e635393f6a8a87956073220ed5caa8d
+S -- main.nomi 60 --
+S fn main()
+S     greeting = "Hello, Nomi!"
+S     dbg greeting
+S end
+S
+T dbg line 3: greeting = "Hello, Nomi!"
+T
+C tour_doctest_008@211e4dcc
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H cb5a2fe00fd33f386a5b868ec0dadcfda96c79e7876320e8d8d0990af796c658
+S -- main.nomi 220 --
+S fn teen?(age: Int) -> Bool
+S     age >= 13 and age <= 19
+S end
+S
+S // Write your tests below. Check runs them on this teen? and on one with a mistake.
+S
+S test "a teen and a child"
+S     assert teen?(15)
+S     assert not teen?(10)
+S end
+S
+T ok main.nomi :: a teen and a child
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_009@21ca13dc
+A test --all --timeout 0 main.nomi
+E 1
+N 2
+H e6d8662961fe8c9cc8a2198b6d92e46e5bb99f3363a34a7ec65b941d837d1832
+S -- main.nomi 309 --
+S // A diver must be at least 12 years old to swim on the reef.
+S fn may_dive?(age: Int) -> Bool
+S     age > 12
+S end
+S
+S test "an older diver and a younger one"
+S     assert may_dive?(30)
+S     assert not may_dive?(8)
+S end
+S
+S test "exactly at the limit, and one below"
+S     assert may_dive?(12)
+S     assert not may_dive?(11)
+S end
+S
+T ok main.nomi :: an older diver and a younger one
+T FAIL main.nomi :: exactly at the limit, and one below
+T   line 12: assertion failed
+T     assert may_dive?(12)
+T     values:
+T       12
+T         = 12
+T test result: FAILED. 1 passed, 1 failed
+T
+C tour_doctest_010@234d0690
+A run main.nomi
+E 0
+N 0
+H c8f5ef79c794b5fbe24b98617b4b8789477d23925944b939527b2267f97fc26f
+S -- main.nomi 68 --
+S fn main()
+S     dbg Iter.to_list(1..5)
+S     dbg Iter.to_list(1..=5)
+S end
+S
+T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
+T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
+T
+C tour_doctest_011@2ffe8f4e
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H ab9e9658116de293eec3c19956d0ef9519ce94a02190f525e66ad2ba0f172e61
+S -- main.nomi 207 --
+S // A diver must be at least 12 years old to swim on the reef.
+S fn may_dive?(age: Int) -> Bool
+S     age > 12
+S end
+S
+S test "an older diver and a younger one"
+S     assert may_dive?(30)
+S     assert not may_dive?(8)
+S end
+S
+T ok main.nomi :: an older diver and a younger one
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_012@4e8a29c0
+A run main.nomi
+E 1
+N 0
+H fc535c96c88142e0c07d2888a65e2d85548e9e061c4a43c2825326f2c1ec39bb
+S -- main.nomi 113 --
+S fn main()
+S     m = {} // error: nothing here says what the map holds
+S     m = Map.put(m, "alice", 90)
+S     dbg m
+S end
+S
+T --- stderr ---
+T error: binding 'm' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`m: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     m = {} // error: nothing here says what the map holds
+T   |     ^
+T
+C tour_doctest_013@4f49ea69
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H f5843a307577583dfbb9eebe12de00e582378485bb6da7bd869c545d142c96b1
+S -- main.nomi 90 --
+S //! assert double(4) == 8
+S //! refute double(4) == 9
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+T ok main.nomi :: double //! test lines 1-2
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_014@59a97503
+A run main.nomi
+E 0
+N 0
+H 1ff324bcbd4b480cb8e2658ba66e55daf1682cc823b821251fb37478e104b2a2
+S -- main.nomi 92 --
+S fn main()
+S     dbg Range.contains?("a".."m", "h")
+S     dbg Range.contains?(0.0..=1.0, 1.0)
+S end
+S
+T dbg line 2: Range.contains?("a".."m", "h") = True
+T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
+T
+C tour_doctest_015@709fc354
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 723a9a5d770f30144f336f3f12dabbf7824b5caf2e8d9247d99f37b6d1bbdfc7
+S -- main.nomi 475 --
+S // How many of the fish are long enough to keep: 20 centimeters or more.
+S fn keepers(lengths: List<Int>) -> Int
+S     Iter.count(Iter.filter(lengths, fn length -> length >= 20))
+S end
+S
+S // Write your tests below. Check runs them on this keepers and on one with a mistake.
+S
+S test "no fish, a long fish and a short fish"
+S     assert keepers([]) == 0
+S     assert keepers([25]) == 1
+S     assert keepers([12]) == 0
+S end
+S
+S test "two long fish are two"
+S     assert keepers([25, 12, 22]) == 2
+S end
+S
+T ok main.nomi :: no fish, a long fish and a short fish
+T ok main.nomi :: two long fish are two
+T test result: ok. 2 passed, 0 failed
+T
+C tour_doctest_016@7129cdab
+A run main.nomi
+E 0
+N 0
+H 2181111a89a7011c81911202d1c2ed31bb5d4e0bf98ce6f5c2fbfa4bbdf0d8bc
+S -- main.nomi 80 --
+S fn main()
+S     point = {x: 10, y: 20}
+S     dbg point
+S     dbg point.x + point.y
+S end
+S
+T dbg line 3: point = {x: 10, y: 20}
+T dbg line 4: point.x + point.y = 30
+T
+C tour_doctest_017@7758cbb3
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H b9293ed9888d699cb4f6bc5ddc2349bfa685b8cf1efd3a7044b58ca6d00f453d
+S -- main.nomi 325 --
+S // How many of the fish are long enough to keep: 20 centimeters or more.
+S fn keepers(lengths: List<Int>) -> Int
+S     if Iter.any_match?(lengths, fn length -> length >= 20) then 1 else 0
+S end
+S
+S test "no fish, a long fish and a short fish"
+S     assert keepers([]) == 0
+S     assert keepers([25]) == 1
+S     assert keepers([12]) == 0
+S end
+S
+T ok main.nomi :: no fish, a long fish and a short fish
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_018@7866bf96
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H dce6175bafc5fdb6f49c0cc15fb4f190ba4e0c96d6f879a9ab15ee7744cf00c6
+S -- main.nomi 399 --
+S // A diver must be at least 12 years old to swim on the reef.
+S fn may_dive?(age: Int) -> Bool
+S     age >= 12
+S end
+S
+S // Write your tests below. Check runs them on this may_dive? and on one with a mistake.
+S
+S test "an older diver and a younger one"
+S     assert may_dive?(30)
+S     assert not may_dive?(8)
+S end
+S
+S test "exactly at the limit, and one below"
+S     assert may_dive?(12)
+S     assert not may_dive?(11)
+S end
+S
+T ok main.nomi :: an older diver and a younger one
+T ok main.nomi :: exactly at the limit, and one below
+T test result: ok. 2 passed, 0 failed
+T
+C tour_doctest_019@78f6d1a6
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H b9293ed9888d699cb4f6bc5ddc2349bfa685b8cf1efd3a7044b58ca6d00f453d
+S -- main.nomi 403 --
+S // How many of the fish are long enough to keep: 20 centimeters or more.
+S fn keepers(lengths: List<Int>) -> Int
+S     Iter.count(Iter.filter(lengths, fn length -> length >= 20))
+S end
+S
+S // Write your tests below. Check runs them on this keepers and on one with a mistake.
+S
+S test "no fish, a long fish and a short fish"
+S     assert keepers([]) == 0
+S     assert keepers([25]) == 1
+S     assert keepers([12]) == 0
+S end
+S
+T ok main.nomi :: no fish, a long fish and a short fish
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_020@9100c296
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H ab9e9658116de293eec3c19956d0ef9519ce94a02190f525e66ad2ba0f172e61
+S -- main.nomi 297 --
+S // A diver must be at least 12 years old to swim on the reef.
+S fn may_dive?(age: Int) -> Bool
+S     age >= 12
+S end
+S
+S // Write your tests below. Check runs them on this may_dive? and on one with a mistake.
+S
+S test "an older diver and a younger one"
+S     assert may_dive?(30)
+S     assert not may_dive?(8)
+S end
+S
+T ok main.nomi :: an older diver and a younger one
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_021@9524a3da
+A run main.nomi
+E 0
+N 0
+H f1ce9f0fd2ba16f67eb9831220b9f42f970c698541e0d9e1ea886cd3286aa270
+S -- main.nomi 51 --
+S fn main()
+S     dbg 0.1 + 0.2
+S     dbg 0.1d + 0.2d
+S end
+S
+T dbg line 2: 0.1 + 0.2 = 0.30000000000000004
+T dbg line 3: 0.1d + 0.2d = 0.3d
+T
+C tour_doctest_022@961f65b8
+A run main.nomi
+E 1
+N 0
+H 8be35c5dffb7302cbb60876601f4a7d81fff1548574f05fe46e9d67c6e247d71
+S -- main.nomi 29 --
+S fn main()
+S     dbg 3 + "4"
+S end
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:2:11
+T   |
+T 2 |     dbg 3 + "4"
+T   |           ^
+T
+C tour_doctest_023@9c8f1677
+A test --all --timeout 0 hello_world_test.nomi
+E 0
+N 1
+H 647bc89fa705648f625177f9df6af4c0f8f15bb53cd2461d3c3adda1bdbcd476
+S -- hello_world.nomi 126 --
+S //# The classic first program.
+S
+S /// The greeting every program starts with.
+S pub fn hello() -> String
+S     "Hello, World!"
+S end
+S
+S
+S -- hello_world_test.nomi 82 --
+S import hello_world.hello
+S
+S test "Say Hi!"
+S     assert hello() == "Hello, World!"
+S end
+S
+T ok hello_world_test.nomi :: Say Hi!
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_024@c136671b
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 3ef6bba351d9e00290e5f1293f1a5414b773f8c09478ce9fd10b9d285797d6ff
+S -- main.nomi 334 --
+S fn teen?(age: Int) -> Bool
+S     age >= 13 and age <= 19
+S end
+S
+S // Write your tests below. Check runs them on this teen? and on one with a mistake.
+S
+S test "a teen and a child"
+S     assert teen?(15)
+S     assert not teen?(10)
+S end
+S
+S test "the edges"
+S     assert not teen?(12)
+S     assert teen?(13)
+S     assert teen?(19)
+S     assert not teen?(20)
+S end
+S
+T ok main.nomi :: a teen and a child
+T ok main.nomi :: the edges
+T test result: ok. 2 passed, 0 failed
+T
+C tour_doctest_025@c8ca0f3e
+A test --all --timeout 0 main.nomi
+E 1
+N 2
+H f5ccb41e31528117c8fcae7b9c431c7fcd75daaee5a046945dddc36059b51319
+S -- main.nomi 248 --
+S fn teen?(age: Int) -> Bool
+S     age >= 13 and age < 19
+S end
+S
+S test "a teen and a child"
+S     assert teen?(15)
+S     assert not teen?(10)
+S end
+S
+S test "the edges"
+S     assert not teen?(12)
+S     assert teen?(13)
+S     assert teen?(19)
+S     assert not teen?(20)
+S end
+S
+T ok main.nomi :: a teen and a child
+T FAIL main.nomi :: the edges
+T   line 13: assertion failed
+T     assert teen?(19)
+T     values:
+T       19
+T         = 19
+T test result: FAILED. 1 passed, 1 failed
+T
+C tour_doctest_026@c9707e57
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 9df012df139188bf795b42abc7d9fe2298bea5bb657566c40a73b7ec24eaaed2
+S -- main.nomi 124 --
+S test "pipeline result is true"
+S     assert "  Ada Lovelace  "
+S         |> String.trim()
+S         |> String.contains?("Ada")
+S end
+S
+T ok main.nomi :: pipeline result is true
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_027@e3b25c63
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H f36c434f252cbd3ceea239de695594c134e8685815ed15949c4d39f4539be2b9
+S -- main.nomi 116 --
+S test "assert can destructure expected shapes"
+S     assert [left, right] = [10, 32]
+S
+S     assert left + right == 42
+S end
+S
+T ok main.nomi :: assert can destructure expected shapes
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_028@e6fef3a1
+A test --all --timeout 0 main.nomi
+E 1
+N 2
+H 9e627d7b6db08712169c7cda4e8d731c6426da69b786366157aea0ef8aef8b0b
+S -- main.nomi 397 --
+S // How many of the fish are long enough to keep: 20 centimeters or more.
+S fn keepers(lengths: List<Int>) -> Int
+S     if Iter.any_match?(lengths, fn length -> length >= 20) then 1 else 0
+S end
+S
+S test "no fish, a long fish and a short fish"
+S     assert keepers([]) == 0
+S     assert keepers([25]) == 1
+S     assert keepers([12]) == 0
+S end
+S
+S test "two long fish are two"
+S     assert keepers([25, 12, 22]) == 2
+S end
+S
+T ok main.nomi :: no fish, a long fish and a short fish
+T FAIL main.nomi :: two long fish are two
+T   line 13: assertion failed
+T     assert keepers([25, 12, 22]) == 2
+T     values:
+T       keepers([25, 12, 22])
+T         = 1
+T test result: FAILED. 1 passed, 1 failed
+T
+C tour_doctest_029@e9f28144
+A run main.nomi
+E 0
+N 0
+H bdb17030e84e1e7bf1be59534071e1598ba5548f11c14d2be326b044a9675eec
+S -- main.nomi 51 --
+S fn main()
+S     _ignored_count = 3
+S     dbg "done"
+S end
+S
+T dbg line 3: "done" = "done"
+T
+C tour_doctest_030@e9f77876
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 3b3507312c9590663892aab2d00a1f4e2be58a69957eed67f1a627c2e252454d
+S -- main.nomi 88 --
+S test "arithmetic has the expected shape"
+S     assert 1 + 1 == 2
+S     refute 2 * 2 == 5
+S end
+S
+T ok main.nomi :: arithmetic has the expected shape
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_031@eda10d67
+A run main.nomi
+E 0
+N 0
+H 1f320a933bc4f5d92e31ea807bcfd61cdd72175e230fe9794fc6c138f7049c48
+S -- main.nomi 75 --
+S fn main()
+S     1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() |> dbg
+S end
+S
+T dbg line 2: 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() = [1, 4, 9, 16, 25]
+T
+C tour_doctest_032@efabadf9
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H cb5a2fe00fd33f386a5b868ec0dadcfda96c79e7876320e8d8d0990af796c658
+S -- main.nomi 134 --
+S fn teen?(age: Int) -> Bool
+S     age >= 13 and age < 19
+S end
+S
+S test "a teen and a child"
+S     assert teen?(15)
+S     assert not teen?(10)
+S end
+S
+T ok main.nomi :: a teen and a child
+T test result: ok. 1 passed, 0 failed
+T
+C tour_doctest_033@f4f120fa
+A run main.nomi
+E 0
+N 0
+H 60a00437b13e53b7b1b2b08354453a50eb0b9d650079ed41b4c4b11d25d3f7ed
+S -- main.nomi 143 --
+S fn main()
+S     scores = {"ada" => [3, 1]}
+S     dbg {..scores, "ada" => [5, ..], "bob" => [1, ..]}
+S     dbg {..scores, "ada" => Iter.sort(old)}
+S end
+S
+T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
+T dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
+T
+C tour_doctest_034@f840b023
+A run main.nomi
+E 0
+N 0
+H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
+S -- main.nomi 73 --
+S fn main()
+S     age = 15
+S     dbg if age >= 18 then "adult" else "young"
+S end
+S
+T dbg line 3: if age >= 18 then "adult" else "young" = "young"
+T

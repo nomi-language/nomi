@@ -1,0 +1,169 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C effects_host_001@2b0d940b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 322 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S struct Order
+S     items: Int
+S     loyal: Bool
+S end
+S
+S fn discount(order: Order) -> Decimal
+S     _ = http.get(Url"https://rates.example.com/today")
+S     if order.loyal and order.items >= 10 then
+S         0.15d
+S     else if order.loyal then
+S         0.05d
+S     else
+S         0.00d
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C effects_host_002@7ce24fa0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 224 --
+S struct Order
+S     items: Int
+S     loyal: Bool
+S end
+S
+S fn discount(order: Order) -> Decimal
+S     if order.loyal and order.items >= 10 then
+S         0.15d
+S     else if order.loyal then
+S         0.05d
+S     else
+S         0.00d
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C effects_host_003@20fb474f
+A run main.nomi
+E 1
+N 0
+H 892692d06d1ccebed1aafdabb08ae7b366365dd23697635979209e4f89694fb0
+S -- main.nomi 133 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn main() -> Result<Unit, io.Error>
+S     io.print(try fs.read_text("notes.txt"))
+S     Ok(Unit)
+S end
+S
+S -- nomi.toml 96 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::fs"]
+S
+S
+T --- stderr ---
+T error: notes.txt: not found
+T
+C effects_host_004@cb403b5c
+A run main.nomi
+E 1
+N 0
+H c014670bb65fe763b832d922cc773277496cb1cc33e82f0f81575006a37dcac9
+S -- main.nomi 133 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn main() -> Result<Unit, io.Error>
+S     io.print(try fs.read_text("notes.txt"))
+S     Ok(Unit)
+S end
+S
+S -- nomi.toml 85 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
+T  --> main.nomi:7:18
+T   |
+T 7 |     io.print(try fs.read_text("notes.txt"))
+T   |                  ^^
+T   = help: reached from `main`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C effects_host_005@7b03a25c
+A check rules.nomi
+E 1
+N 0
+H 54f9f31834fda21e517ebf9a05c8b4c44b66fa9b1a38d82548d9b7b22743050e
+S -- nomi.toml 52 --
+S [package]
+S name = "app"
+S
+S [effects.self]
+S effects = []
+S
+S -- rules.nomi 121 --
+S import std::io
+S
+S pub fn quiet(n: Int) -> Int
+S     n + 1
+S end
+S
+S pub fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n + 1
+S end
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::io, and [effects.self] allows it no effects
+T  --> rules.nomi:8:5
+T   |
+T 8 |     io.print("loud")
+T   |     ^^
+T   = help: reached from `loud`
+T   = help: add "std::io" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C effects_host_006@c4f11f6c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 14 --
+S fn main()
+S end
+S
+S
+T

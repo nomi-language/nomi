@@ -1,0 +1,196 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C ifacedefaultearlier_001@290dd696
+A run main.nomi
+E 0
+N 0
+H 23c36d4642f7ea7abe196fd1b20ed3f53d71b8bc4f6b758dd6d746aebf536b2c
+S -- main.nomi 1191 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("scale", 1), extra: Int = note("extra", scale * 10 + Shape.side(value)), tail: Int = 0) -> Int
+S         Shape.side(value) * scale + extra + tail
+S     end
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S end
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x, written(2))
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s, written(2))
+S end
+S
+S fn main()
+S     c = Circle{r: 3}
+S     io.print("direct ${Circle.area(c, written(2))}")
+S     io.print("qualified ${Shape.area(c, written(2))}")
+S     io.print("type parameter ${via(c)}")
+S     io.print("erased ${erased(c)}")
+S     s: Shape = c
+S     io.print("erased binding ${Shape.area(s, written(2))}")
+S     io.print("piped ${c |> Shape.area(written(2))}")
+S     io.print("named ${Shape.area(c, tail: written(100))}")
+S     io.print("named direct ${Circle.area(c, tail: written(100))}")
+S     f = fn x: Circle -> Shape.area(x)
+S     io.print("lambda ${f(c)}")
+S end
+S
+S
+T written
+T extra
+T direct 29
+T written
+T extra
+T qualified 29
+T written
+T extra
+T type parameter 29
+T written
+T extra
+T erased 29
+T written
+T extra
+T erased binding 29
+T written
+T extra
+T piped 29
+T written
+T scale
+T extra
+T named 116
+T written
+T scale
+T extra
+T named direct 116
+T scale
+T extra
+T lambda 16
+T
+C ifacedefaultearlier_002@3709b288
+A run main.nomi
+E 0
+N 0
+H 23c36d4642f7ea7abe196fd1b20ed3f53d71b8bc4f6b758dd6d746aebf536b2c
+S -- circle.nomi 130 --
+S import shape.Shape
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S end
+S
+S -- main.nomi 793 --
+S import std::io
+S import shape.Shape
+S import circle.Circle
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x, written(2))
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s, written(2))
+S end
+S
+S fn main()
+S     c = Circle{r: 3}
+S     io.print("direct ${Circle.area(c, written(2))}")
+S     io.print("qualified ${Shape.area(c, written(2))}")
+S     io.print("type parameter ${via(c)}")
+S     io.print("erased ${erased(c)}")
+S     s: Shape = c
+S     io.print("erased binding ${Shape.area(s, written(2))}")
+S     io.print("piped ${c |> Shape.area(written(2))}")
+S     io.print("named ${Shape.area(c, tail: written(100))}")
+S     io.print("named direct ${Circle.area(c, tail: written(100))}")
+S     f = fn x: Circle -> Shape.area(x)
+S     io.print("lambda ${f(c)}")
+S end
+S
+S -- shape.nomi 342 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("scale", 1), extra: Int = note("extra", scale * 10 + Shape.side(value)), tail: Int = 0) -> Int
+S         Shape.side(value) * scale + extra + tail
+S     end
+S end
+S
+S
+T written
+T extra
+T direct 29
+T written
+T extra
+T qualified 29
+T written
+T extra
+T type parameter 29
+T written
+T extra
+T erased 29
+T written
+T extra
+T erased binding 29
+T written
+T extra
+T piped 29
+T written
+T scale
+T extra
+T named 116
+T written
+T scale
+T extra
+T named direct 116
+T scale
+T extra
+T lambda 16
+T

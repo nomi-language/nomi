@@ -1,0 +1,686 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C optiontuple_001@00fddc64
+A run main.nomi
+E 0
+N 0
+H 385503838190be05eb100227cf82353a7db1b97690c4bf4144a142a72d7d347f
+S -- main.nomi 719 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = if Some((v, next)) = branches(n) then v + next else 0
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 10210100
+T
+C optiontuple_002@0ff26675
+A run main.nomi
+E 0
+N 0
+H 8013f5149678d6636b7f376daeb61153d5f2e1870e3318007795b99b2bf0c77a
+S -- main.nomi 742 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = begin
+S             (v, next) = must early(n)
+S             v + next
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 20320100
+T
+C optiontuple_003@17f1779c
+A run main.nomi
+E 0
+N 0
+H ff05d1c8f8930f37f29bfe3e0fdfafb83075f8d812e4d8a52b74a972aee9ac3d
+S -- main.nomi 759 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case branches(n + 1)
+S             Some((v, next)) -> v + next
+S             None -> 7
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 675825
+T
+C optiontuple_004@4af6ce10
+A run main.nomi
+E 0
+N 0
+H a3d1102f957b0a754a9e83efae86f2242a97132a55bde467fa7e9ce9b1ab256e
+S -- main.nomi 762 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case result(n)
+S             Ok((v, s)) -> v + String.length(s)
+S             Err(_) -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 675800
+T
+C optiontuple_005@4bc9e655
+A run main.nomi
+E 0
+N 0
+H 79b6ef338f9f17d826ca985b77de4d10a0294218816a28f25040881d378ba800
+S -- main.nomi 735 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case sum(n)
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 1223725
+T
+C optiontuple_006@5a6fbd3c
+A run main.nomi
+E 0
+N 0
+H 79b6ef338f9f17d826ca985b77de4d10a0294218816a28f25040881d378ba800
+S -- main.nomi 752 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case early(n)
+S             Some((v, next)) -> v - next
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 1223725
+T
+C optiontuple_007@6b842c89
+A run main.nomi
+E 0
+N 0
+H 1cf064bfb7010e4542b7f3dac7f9794286de736d4fd1b33bc5e1bd0c39c724b5
+S -- main.nomi 760 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case branches(n + 1)
+S             Some((v, next)) -> v + next
+S             None -> 7
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 10210800
+T
+C optiontuple_008@92a588a3
+A run main.nomi
+E 0
+N 0
+H f5626be0dabf145a63ffe380a12883a7fcdc52e8d62a1db9844217223a9f8f13
+S -- main.nomi 736 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case sum(n)
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 19879900
+T
+C optiontuple_009@9f2e2685
+A run main.nomi
+E 0
+N 0
+H 792c714639bdcb6a4ae10753b6035db1ca206d1fb08b7e041047be139f1ba673
+S -- main.nomi 763 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case result(n)
+S             Ok((v, s)) -> v + String.length(s)
+S             Err(_) -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 10210700
+T
+C optiontuple_010@b4e5c47e
+A run main.nomi
+E 0
+N 0
+H 6bfe470ea23d029f78374ec222a22b6a76ec2b8e2cd0cada3475944ef8c8d8ce
+S -- main.nomi 741 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = begin
+S             (v, next) = must early(n)
+S             v + next
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 1326275
+T
+C optiontuple_011@bb07a85b
+A run main.nomi
+E 0
+N 0
+H f5626be0dabf145a63ffe380a12883a7fcdc52e8d62a1db9844217223a9f8f13
+S -- main.nomi 753 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case early(n)
+S             Some((v, next)) -> v - next
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 19879900
+T
+C optiontuple_012@ca445c52
+A run main.nomi
+E 0
+N 0
+H c2aa0b8b21be50b4281f6eb4708633ae81ef30fdfe35b13885db0818b633f72e
+S -- main.nomi 718 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n * 1000, n + 1000))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
+S end
+S
+S fn result(n: Int) -> Result<(Int, String), String>
+S     case Int.remainder(n, 2)
+S         0 -> Ok((n * 1000, "zero"))
+S         1 -> Ok((n + 1000, "one"))
+S         _ -> Err("two")
+S     end
+S end
+S
+S fn sum(n: Int) -> Option<Int>
+S     (v, next) = try early(n)
+S     Some(v - next)
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = if Some((v, next)) = branches(n) then v + next else 0
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 675650
+T
+C optiontuple_013@d8e21e29
+A run main.nomi
+E 0
+N 0
+H 1c8af66e9937b46a9ea0a77f71b84223e27eb48e081aab1dbc3c3ab0256178f9
+S -- main.nomi 924 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, String)>
+S     if n < 0 then return None
+S
+S     Some((n * 1180591620717411303424, "s${n}"))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if n == 0 then None else Some((n, -n))
+S end
+S
+S fn result(n: Int) -> Result<(Int, Bool), String>
+S     case n
+S         0 -> Err("zero")
+S         _ -> Ok((n, n > 1))
+S     end
+S end
+S
+S fn kept(n: Int) -> Option<(Int, Int)>
+S     branches(n)
+S end
+S
+S fn main()
+S     io.print("${early(2)} ${early(-1)} ${branches(0)} ${branches(3)} ${result(0)} ${result(2)} ${kept(4)}")
+S     (big, s) = must early(3)
+S     io.print("${big} ${s} ${early(1) == Some((1180591620717411303424, "s1"))}")
+S     m = case early(-5)
+S         Some((v, _)) -> v
+S         None -> -1
+S     end
+S     r = case result(1)
+S         Ok((v, flag)) -> if flag then v else -v
+S         Err(e) -> String.length(e)
+S     end
+S     io.print("${m} ${r}")
+S     if Some((a, b)) = branches(9) then io.print("${a + b}")
+S end
+S
+S
+T Some((2361183241434822606848, s2)) None None Some((3, -3)) Err(zero) Ok((2, True)) Some((4, -4))
+T 3541774862152233910272 s3 True
+T -1 -1
+T 0
+T
+C optiontuple_014@b17b6f63
+A run main.nomi
+E 0
+N 0
+H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
+S -- main.nomi 376 --
+S import std::io
+S
+S fn early(n: Int) -> Option<(Int, Int)>
+S     if n < 0 then return None
+S
+S     Some((n, n + 1))
+S end
+S
+S fn branches(n: Int) -> Option<(Int, Int)>
+S     if n == 0 then None else Some((n, -n))
+S end
+S
+S fn use(n: Int) -> Int
+S     (a, b) = must early(n)
+S     case branches(n)
+S         Some((c, d)) -> a + b + c + d
+S         None -> a
+S     end
+S end
+S
+S fn main()
+S     io.print(use(3))
+S end
+S
+S
+T 7
+T

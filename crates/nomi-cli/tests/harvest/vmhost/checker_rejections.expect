@@ -1,0 +1,237 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C checker_rejections_001@d55f5409
+A run main.nomi
+E 1
+N 0
+H eb68a48e0fc0bc57713ddf50a8a925ecf639819c9ee29dbe17ba429b14f6ee95
+S -- main.nomi 130 --
+S fn evens<T>(xs: List<T>) -> List<T>
+S   case xs
+S     [] -> []
+S     [x, ..rest] -> [x(rest)]
+S   end
+S end
+S
+S fn main()
+S   _ = evens([1])
+S end
+S
+S
+T --- stderr ---
+T error: `T` is not a function
+T  --> main.nomi:4:21
+T   |
+T 4 |     [x, ..rest] -> [x(rest)]
+T   |                     ^
+T
+C checker_rejections_002@b7a5b99d
+A run main.nomi
+E 1
+N 0
+H 1ebdb5ec1636595c5454142f34ecb7cf3ac41802cb3111b8084dd146a8883362
+S -- main.nomi 239 --
+S import std::io
+S
+S fn sign(x: Int) -> String
+S   case
+S     x > 0 -> "positive"
+S     x == 0 -> "zero"
+S   end
+S end
+S
+S fn word(s: String) -> Int
+S   case s
+S     "a" -> 1
+S     "b" -> 2
+S   end
+S end
+S
+S fn main()
+S   io.print(sign(-1))
+S   io.print("${word("c")}")
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:4:3
+T   |
+T 4 |   case
+T   |   ^^^^
+T
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:11:3
+T    |
+T 11 |   case s
+T    |   ^^^^^^
+T
+C checker_rejections_003@1ba6fff3
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 66 --
+S fn uses(uses: Int) -> Int
+S   uses
+S end
+S
+S fn main()
+S   _ = uses(1)
+S end
+S
+S
+T
+C checker_rejections_004@1f21cb85
+A check main.nomi
+E 1
+N 0
+H be9a9cf0eef478b5a6d27343c9b247a6df1987fece58ecd88ac8bb47c115cac0
+S -- main.nomi 30 --
+S @uses io
+S fn main()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: `@uses` is not supported: Nomi has no decorators
+T  --> main.nomi:1:1
+T   |
+T 1 | @uses io
+T   | ^
+T
+C checker_rejections_005@6b55a603
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 115 --
+S import std::iter.Iter as It
+S import std::comparable.Ordering.{Less}
+S
+S fn main()
+S   _n = It.count([1])
+S   _o = Less
+S end
+S
+S
+T
+C checker_rejections_006@7e840b0d
+A run main.nomi
+E 1
+N 0
+H 79c0053f34a58eb1161ddcdd59694bd0deee075dd99e6db2817e352a42a4ae9c
+S -- main.nomi 176 --
+S import std::iter.Iter
+S import std::float.Float
+S import std::option.Option.{self, None}
+S
+S fn main()
+S   _n = Iter.count([1])
+S   _s = Float.to_string(1.5)
+S   _m: Option<Int> = None
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Iter' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:18
+T   |
+T 1 | import std::iter.Iter
+T   |                  ^^^^
+T
+T error: imported name 'Float' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:2:19
+T   |
+T 2 | import std::float.Float
+T   |                   ^^^^^
+T
+T error: imported name 'None' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:3:34
+T   |
+T 3 | import std::option.Option.{self, None}
+T   |                                  ^^^^
+T
+T error: imported name 'Option' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:3:28
+T   |
+T 3 | import std::option.Option.{self, None}
+T   |                            ^^^^
+T
+C checker_rejections_007@0242a29f
+A run main.nomi
+E 0
+N 0
+H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
+S -- main.nomi 126 --
+S import std::io
+S
+S fn middle(a: Int, b: Int = 10, c: Int) -> Int
+S   a + b + c
+S end
+S
+S fn main()
+S   io.print("${middle(1, c: 3)}")
+S end
+S
+S
+T 14
+T
+C checker_rejections_008@39ed9806
+A run main.nomi
+E 1
+N 0
+H 04d4d5205abdb3be08ded759dc96b57ecdf2c1a684e63dab9ee3e1182e1d826c
+S -- main.nomi 123 --
+S import std::io
+S
+S fn middle(a: Int, b: Int = 10, c: Int) -> Int
+S   a + b + c
+S end
+S
+S fn main()
+S   io.print("${middle(1, 2)}")
+S end
+S
+S
+T --- stderr ---
+T error: missing argument for parameter 'c'; positional arguments fill parameters in order and cannot skip the defaulted 'b', so pass this one by name (c: ...)
+T  --> main.nomi:8:15
+T   |
+T 8 |   io.print("${middle(1, 2)}")
+T   |               ^^^^^^^^^^^^
+T
+C checker_rejections_009@ea717e23
+A run main.nomi
+E 1
+N 0
+H 537932b0769baba56bb3626d53dc0378568bac5d7a0f476b37cec16cec58c5f8
+S -- main.nomi 124 --
+S import std::io
+S
+S fn early(n: Int) -> Int
+S   return n
+S   io.print("never")
+S   n + 1
+S end
+S
+S fn main()
+S   io.print("${early(1)}")
+S end
+S
+S
+T --- stderr ---
+T error: unreachable code after return
+T  --> main.nomi:5:3
+T   |
+T 5 |   io.print("never")
+T   |   ^^
+T   = help: remove it
+T

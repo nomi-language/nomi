@@ -1,0 +1,7202 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 73
+declared-cases 0
+failing 0
+C subtype_base_forms_001@14ffc6e3
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1128 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     if Short[a, _] = xs then a + short(xs) else 0
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_002@48cc9819
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1113 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(k: Kvs) -> Int
+S     Kvs{"a" => v} = k else return 0
+S     v
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_003@4fac74e7
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1156 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(v: Vector<Int>) -> Int
+S     case v
+S         Row[a, .., z] -> a + z
+S         _             -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_004@5b1c9ac9
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1160 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(m: Option<List<Int>>) -> Int
+S     case m
+S         Some(Short[a]) -> a
+S         _              -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_005@5d8ae1bd
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1173 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: Set<String>) -> Int
+S     case s
+S         Tags["a", ..rest] -> Set.size(rest)
+S         _                 -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_006@61ce8a37
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1170 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short[_, ..] -> short(xs) + first(xs)
+S         _            -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_007@620a19f8
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1163 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: Short<Int>) -> Int
+S     case xs
+S         Short[]          -> 0
+S         Short[first, ..] -> first
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_008@62412dab
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1196 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short[a, b]      -> a + b
+S         Short[first, ..] -> first
+S         _                -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_009@a79f32ca
+A check main.nomi
+E 1
+N 0
+H e630ab3456d76fa3c5cb7a51c388c080d58fdd953a103ba204402a37f7c5fc17
+S -- main.nomi 1109 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     Short[a, b] = xs
+S     a + b
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type List<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:75:5
+T    |
+T 75 |     Short[a, b] = xs
+T    |     ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_010@ab3170c5
+A check main.nomi
+E 1
+N 0
+H b55cc15e49773aee80468e47a6a3c42bcc75afbd6b784773e7eff0b22d19dc1c
+S -- main.nomi 1110 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: Short<Int>) -> Int
+S     Short[a, b] = xs
+S     a + b
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Short<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:75:5
+T    |
+T 75 |     Short[a, b] = xs
+T    |     ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_011@b90542e2
+A check main.nomi
+E 1
+N 0
+H 8ff5727230f0fe6f840132dc475300df9e83d55ef188dd95a8603287a723c2ce
+S -- main.nomi 1090 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(Short[a]: List<Int>) -> Int
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T   --> main.nomi:74:6
+T    |
+T 74 | fn f(Short[a]: List<Int>) -> Int
+T    |      ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_012@ba94a578
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1163 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(m: Map<String, Int>) -> Int
+S     case m
+S         Scores{"a" => v} -> v
+S         _                -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_013@c7d62c62
+A check main.nomi
+E 1
+N 0
+H 6f3fee70c283a3f1ec5aa4844f645828814765f0a23e9c9d64dbab4085dc077a
+S -- main.nomi 1146 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short["a"] -> 1
+S         _          -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "a" is a String, but the value is an Int
+T   --> main.nomi:76:15
+T    |
+T 76 |         Short["a"] -> 1
+T    |               ^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_014@cdde3c9c
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1167 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short[_, ..] as s -> short(s)
+S         _                 -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_015@d8a38549
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1111 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(ids: Ids) -> Int
+S     [x, ..] = ids else return 0
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_016@d9232192
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1142 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(ids: Ids) -> Int
+S     case ids
+S         Ids[x, ..] -> x
+S         Ids[]      -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_017@e31705b8
+A check main.nomi
+E 1
+N 0
+H 64acfe66462a4d0d896f04efb63c841109e6acb13ccd23a23675576d25fafc0e
+S -- main.nomi 1148 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short[] -> 0
+S         _       -> first(xs)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonEmptyList<Int>, got List<Int>
+T   --> main.nomi:77:26
+T    |
+T 77 |         _       -> first(xs)
+T    |                          ^^
+T    = help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`, which is `Some` when it satisfies `fn list -> not Iter.empty?(list)` and `None` when not
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_018@e42a0256
+A check main.nomi
+E 1
+N 0
+H 319a0f6c3ddffbc037285d58c85b4fdc73438eb3aa3435bc22e65ce2b0fe07df
+S -- main.nomi 1142 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(v: Vector<Int>) -> Int
+S     case v
+S         Short[a] -> a
+S         _        -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: vector pattern `Short[...]` requires a type over a vector, got Vector<Int>
+T   --> main.nomi:76:9
+T    |
+T 76 |         Short[a] -> a
+T    |         ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_019@e4452d26
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1189 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f<T>(xs: List<T>) -> Option<T>
+S     case xs
+S         NonEmptyList[head, ..] -> Some(head)
+S         _                      -> None
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_020@eab21185
+A check main.nomi
+E 1
+N 0
+H c792fa4aa8964908760cb5cd24597b7c0d52882f157716080e5e994fb3ec362e
+S -- main.nomi 1143 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: Short<Int>) -> Int
+S     case xs
+S         Short[a] -> a
+S         Short[]  -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Short<Int>: missing [_, _, ..]
+T   --> main.nomi:75:5
+T    |
+T 75 |     case xs
+T    |     ^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_021@eafa4a0f
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1112 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(p: Path) -> Int
+S     Path[a, ..] = p else return 0
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_022@f126c641
+A check main.nomi
+E 1
+N 0
+H a8d76e209e9822128b2a9f5c6075efcdb60e3085af9da512d7c1b17742de8d95
+S -- main.nomi 1121 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Short[..] -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:75:5
+T    |
+T 75 |     case xs
+T    |     ^^^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_023@05c64174
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1222 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     case p
+S         Right{x:, y: 0} -> x
+S         Right{x:, y:}   -> x + y
+S         {x:, y: _}      -> x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_024@0a876cd1
+A check main.nomi
+E 1
+N 0
+H 8b5747b5c71ddfe98d1e8c2d6d3faae4745e5a59b2dcdd6321fb22a0c7ffa941
+S -- main.nomi 1187 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     if Right{z:} = p then z else 0
+S end
+S
+S
+T --- stderr ---
+T error: field z not found in type Point
+T   --> main.nomi:84:8
+T    |
+T 84 |     if Right{z:} = p then z else 0
+T    |        ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_025@10eaf825
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1155 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(r: Right) -> Int
+S     if Upper{x:, y:} = r then x + y else 0
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_026@116c7478
+A check main.nomi
+E 1
+N 0
+H 48e92426bd0d2b3080ea93a175b3b65e853b1998470bc4d16322c19adb10ce37
+S -- main.nomi 1200 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     case p
+S         Right{x:, y: _} -> x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:84:5
+T    |
+T 84 |     case p
+T    |     ^^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_027@12057594
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1156 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     Right{x:, y: _} = p else return 0
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_028@1febde60
+A check main.nomi
+E 1
+N 0
+H bb2018151c237437fc122546fa4875e5d3a4e741f8db4ddc3d82ac3ff38ffaed
+S -- main.nomi 1184 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     Right{x:, y:} = p
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Point; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:84:5
+T    |
+T 84 |     Right{x:, y:} = p
+T    |     ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_029@28ee3e6a
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1210 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     case p
+S         Right{x: _, y: _} as r -> right(r)
+S         _                      -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_030@400f04fa
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1209 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(m: Option<Point>) -> Int
+S     case m
+S         Some(Right{x:, y: _}) -> x
+S         _                     -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_031@74375a61
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1155 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     if Upper{x:, y:} = p then x + y else 0
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_032@84ec9e47
+A check main.nomi
+E 1
+N 0
+H 3b7ee7e84bee45270390172a3e9ac1c2671e3f0cc6a1c67b936b23f8c49f697f
+S -- main.nomi 1240 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     case p
+S         Right{x: 0, y: _} -> 0
+S         _                 -> right(p)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Right, got Point
+T   --> main.nomi:86:36
+T    |
+T 86 |         _                 -> right(p)
+T    |                                    ^
+T    = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_033@89a1bd73
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1153 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     if Right{x:, y: _} = p then x else 0
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_034@aaf76af7
+A check main.nomi
+E 1
+N 0
+H 805246a4ac148facccae94537ae182c89e7a172976c77fc7ac4f6356e9c32ea2
+S -- main.nomi 1182 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(o: Other) -> Int
+S     Right{x:, y: _} = o
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Right, but the value is a Other
+T   --> main.nomi:84:5
+T    |
+T 84 |     Right{x:, y: _} = o
+T    |     ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_035@afb1d875
+A check main.nomi
+E 1
+N 0
+H 16ce611b6a491e948e1e19cb56da82b02f32fb7b73276fd637e36b87e5e1f134
+S -- main.nomi 1196 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(r: Right) -> Int
+S     Right{x:, y: _} = r else return 0
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches; remove the else
+T   --> main.nomi:84:25
+T    |
+T 84 |     Right{x:, y: _} = r else return 0
+T    |                         ^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_036@b1377d47
+A check main.nomi
+E 1
+N 0
+H affb010916f732563223f40563cf63d05f5a4d0824aebe5daf816aa65f418d2e
+S -- main.nomi 1187 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(s: Shape) -> Int
+S     if Round{w:} = s then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T   --> main.nomi:84:14
+T    |
+T 84 |     if Round{w:} = s then 1 else 0
+T    |              ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: struct pattern requires a struct type, got Shape
+T   --> main.nomi:84:8
+T    |
+T 84 |     if Round{w:} = s then 1 else 0
+T    |        ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_037@b86613dc
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1144 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(r: Right) -> Int
+S     Right{x:, y:} = r
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_038@c14f2700
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1144 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(u: Upper) -> Int
+S     Right{x:, y:} = u
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_039@c6759b5b
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1127 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(Right{x:, y:}) -> Int
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_040@ee5a4c7b
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1200 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(p: Point) -> Int
+S     case p
+S         Right{x: _, y: _} -> right(p)
+S         _                 -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_041@ef2b7a5c
+A check main.nomi
+E 1
+N 0
+H f10dc743ec6cf1a6df5eee32d1a16ceafb900497d55b7050e4599691e36464df
+S -- main.nomi 1172 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(Right{x:, y: _}: Point) -> Int
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T   --> main.nomi:83:6
+T    |
+T 83 | fn f(Right{x:, y: _}: Point) -> Int
+T    |      ^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_042@f54eeb76
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1134 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f(Right{x:, y:}: Right) -> Int
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_043@fa9e60cf
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1141 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn right(r: Right) -> Int
+S     r.x
+S end
+S
+S fn f?(p: Point) -> Bool
+S     p is Right{x: 1, y: _}
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_044@318e2fe0
+A check main.nomi
+E 1
+N 0
+H da59cd213b0008db9d06707ed41ae64b72fc96960b6aa0784d5f588020b8690d
+S -- main.nomi 1110 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Round) -> Float
+S     .Circle(radius) = r
+S     radius
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Round; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:75:5
+T    |
+T 75 |     .Circle(radius) = r
+T    |     ^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_045@4d36f344
+A check main.nomi
+E 1
+N 0
+H 4e1b1caf6b7642630e234195df476fc3f412fc9243ec2217edcd94a9631f1706
+S -- main.nomi 1099 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: SmallId) -> Int
+S     Meters(n) = s
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Meters, but the value is an Id
+T   --> main.nomi:75:5
+T    |
+T 75 |     Meters(n) = s
+T    |     ^^^^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_046@58a61b5e
+A check main.nomi
+E 1
+N 0
+H c6bdf85e4a0de1c4be5fd9c2f6381a4ab82be0667a195d09eb80e2135204fe5a
+S -- main.nomi 1081 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Int
+S     r.z
+S end
+S
+S
+T --- stderr ---
+T error: struct 'Point' has no field 'z'
+T   --> main.nomi:75:7
+T    |
+T 75 |     r.z
+T    |       ^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_047@7750ed47
+A check main.nomi
+E 1
+N 0
+H 13eb361265929b02381e7234992dfcee0a00cb9dc0214f2d73969e045ef2348a
+S -- main.nomi 1134 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Round) -> Int
+S     case r
+S         .Square -> 1
+S         _       -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Square not found in enum Shape
+T   --> main.nomi:76:9
+T    |
+T 76 |         .Square -> 1
+T    |         ^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_048@96048003
+A check main.nomi
+E 1
+N 0
+H 686ac905b9c88db888468b5f6914b381863886ebfab03254d7c4b7ff72e5bebe
+S -- main.nomi 1091 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Right
+S     {..r, x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Right, got Point
+T   --> main.nomi:75:5
+T    |
+T 75 |     {..r, x: 1}
+T    |     ^^^^^^^^^^^
+T    = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T    = note: the return type is declared here: main.nomi:74:19
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_049@978d3aad
+A check main.nomi
+E 1
+N 0
+H 7d87a92f3321b67395e5be44b1dc1454a7d31bd66feac267040d2a23e580f6d6
+S -- main.nomi 1159 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Round) -> Float
+S     case r
+S         .Circle(radius) -> radius
+S         .Dot            -> 0.0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Round: missing Rect{..}
+T   --> main.nomi:75:5
+T    |
+T 75 |     case r
+T    |     ^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_050@ae6ed766
+A check main.nomi
+E 1
+N 0
+H 4f510d8e52e8d5f154cc39dab8b5348dfcba4f6b737436c0f29e76c7bc11ee9b
+S -- main.nomi 1148 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(p: Port) -> Int
+S     case p
+S         "a" + rest -> text(rest)
+S         _          -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: string prefix pattern requires a String scrutinee, got Int
+T   --> main.nomi:76:9
+T    |
+T 76 |         "a" + rest -> text(rest)
+T    |         ^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_051@cc96afc6
+A check main.nomi
+E 1
+N 0
+H 54f4c0bc628ec47a141b97ab6c52b9227044b85650489d0b1f32ac2bd6684081
+S -- main.nomi 1117 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(a: Asc) -> Int
+S     (low, mid, high) = a
+S     low + mid + high
+S end
+S
+S
+T --- stderr ---
+T error: tuple pattern has 3 elements but expected 2
+T   --> main.nomi:75:5
+T    |
+T 75 |     (low, mid, high) = a
+T    |     ^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_052@d67ec3ae
+A check main.nomi
+E 1
+N 0
+H e832ccb6aa52fb5bacc9758c60c84ffe7207c3d98891ee60543db5551581978d
+S -- main.nomi 1125 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(p: Port) -> Int
+S     case p
+S         "a" -> 1
+S         _   -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "a" is a String, but the value is an Int
+T   --> main.nomi:76:9
+T    |
+T 76 |         "a" -> 1
+T    |         ^^^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_053@fc283d00
+A check main.nomi
+E 1
+N 0
+H ddfd4259ffbf29b762710e4536a68cf22719c2b2d27d4b891dcfe7c8e08c958a
+S -- main.nomi 1097 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(p: Port) -> Int
+S     (a, b) = p
+S     a + b
+S end
+S
+S
+T --- stderr ---
+T error: tuple pattern requires a tuple type, got Int
+T   --> main.nomi:75:5
+T    |
+T 75 |     (a, b) = p
+T    |     ^
+T
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_054@05b5a578
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1154 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: Shape) -> Int
+S     case s
+S         Round(.Circle(_)) -> 1
+S         _                 -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_055@073dd075
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1085 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(Id(n): SmallId) -> Int
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_056@215af451
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1123 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(p: Port) -> Int
+S     case p
+S         80 -> 1
+S         _  -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_057@2c731c51
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1147 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f?(r: Round) -> Bool
+S     case r
+S         Shape.Dot -> True
+S         _         -> False
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_058@2f00b336
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1119 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Round) -> Float
+S     .Circle(radius) = r else 0.0
+S     radius
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_059@37659c4d
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1096 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f((low, high): Asc) -> Int
+S     high - low
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_060@37b3c638
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1094 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(a: Asc) -> Int
+S     a.second - a.first
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_061@3e188ca6
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1081 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(u: Upper) -> Int
+S     u.x
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_062@47107685
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1129 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(t: (Int, Int)) -> Int
+S     if Asc((low, high)) = t then high - low else 0
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_063@4f3f0478
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1106 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(a: Asc) -> Int
+S     (low, high) = a
+S     high - low
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_064@501fd0aa
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1105 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Int
+S     Point{x:, y:} = r
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_065@5b0a7007
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1095 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: SmallId) -> Int
+S     Id(n) = s
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_066@8a3690ed
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1087 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Int
+S     r.x + r.y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_067@a13dd600
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1192 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Round) -> Float
+S     case r
+S         .Circle(radius) -> radius
+S         .Rect{w:, h:}   -> w * h
+S         .Dot            -> 0.0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_068@ae6fc8ec
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1091 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Point
+S     {..r, x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_069@b8f90e15
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1111 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(a: Asc) -> Int
+S     Asc((low, high)) = a
+S     high - low
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_070@bd733f9b
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1096 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(r: Right) -> Int
+S     {x:, ..} = r
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_071@d20af5b4
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1095 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(Point{x:, y:}: Right) -> Int
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_072@e7173905
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1155 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f(s: NonEmptyString) -> String
+S     case s
+S         "a" + rest -> rest
+S         _          -> s
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C subtype_base_forms_073@ea0ae7ac
+A check main.nomi
+E 1
+N 0
+H da8f32ecef92ba8fa5b9139b9734b36cc9c4a891774b6a7ff53014a9332c3925
+S -- main.nomi 1089 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S type Meters Int end
+S
+S fn short(xs: Short<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn text(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn f?(r: Round) -> Bool
+S     r is .Dot
+S end
+S
+S
+T --- stderr ---
+T error: this .Rect pattern leaves out the fields 'w' and 'h'
+T   --> main.nomi:21:28
+T    |
+T 21 |     when fn s -> not (s is .Rect{})
+T    |                            ^^^^^^^
+T    = help: write `.Rect{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`w: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T

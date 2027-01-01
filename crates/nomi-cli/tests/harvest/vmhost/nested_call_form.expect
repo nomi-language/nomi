@@ -1,0 +1,234 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C nested_call_form_001@61e77695
+A run main.nomi
+E 1
+N 0
+H ddec288bd451cd4ad6ffee2338a7b45fbc96335fecdb4e808cf3a979dcfae6c5
+S -- main.nomi 304 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S fn main()
+S     dbg Low(Held({low: 7, high: 9}))
+S end
+S
+S
+T --- stderr ---
+T error: this Low literal breaks its rule: `fn Held(s) -> s.low < 5` is false
+T   --> main.nomi:20:13
+T    |
+T 20 |     dbg Low(Held({low: 7, high: 9}))
+T    |             ^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
+T
+C nested_call_form_002@6b922e02
+A run main.nomi
+E 1
+N 0
+H fc07502ae4e0624d188fe87e02715e0cd154b4ce1593804f7f8c423c13036d5b
+S -- main.nomi 285 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S fn main()
+S     dbg Asc(3, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:20:9
+T    |
+T 20 |     dbg Asc(3, 1)
+T    |         ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Asc.option_from(...)`, an `Option<Asc>`
+T
+C nested_call_form_003@b09b8d52
+A run main.nomi
+E 1
+N 0
+H 4570edefb30c91147a9a70c22f49ca14ca2cb0795d764ea24d956a9e72870e79
+S -- main.nomi 314 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S fn main()
+S     l: Low = Held({low: 4, high: 3})
+S     dbg l
+S end
+S
+S
+T --- stderr ---
+T error: this Low literal breaks the rule of Span: Low is a subtype of Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false
+T   --> main.nomi:20:14
+T    |
+T 20 |     l: Low = Held({low: 4, high: 3})
+T    |              ^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Low.option_from(...)`, an `Option<Low>`
+T
+C nested_call_form_004@29e6516a
+A run main.nomi
+E 1
+N 0
+H 54e10dc92cea68f46e29c0f14e262d0495dfc843e49ceaa37dbff6e6125a1884
+S -- main.nomi 158 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S fn main()
+S     m = 5
+S     m |> Small() |> Percent() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`
+T   --> main.nomi:11:5
+T    |
+T 11 |     m |> Small() |> Percent() |> dbg
+T    |     ^^^^^^^^^^^^
+T    = help: check the value with `Percent.option_from(m |> Small())`, an `Option<Percent>`
+T
+C nested_call_form_005@69cd140d
+A run main.nomi
+E 0
+N 0
+H 2877be798765fca668c9312708b37c45fcf4fe87964152504f6ca6d8ebc8d6c8
+S -- main.nomi 202 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S fn main()
+S     m = 5
+S     dbg Small(m)
+S     dbg Percent(Small(5))
+S     dbg Percent.option_from(Small(m))
+S end
+S
+S
+T dbg line 11: Small(m) = 5
+T dbg line 12: Percent(Small(5)) = Percent(5)
+T dbg line 13: Percent.option_from(Small(m)) = Some(Percent(5))
+T
+C nested_call_form_006@8e11038e
+A run main.nomi
+E 1
+N 0
+H cbcf5759b2a30781b5c5ec49674d2ebda924dffd36c96dfdddbbd9f3dfc24fd5
+S -- main.nomi 147 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S fn main()
+S     m = 5
+S     dbg Percent(Small(m))
+S end
+S
+S
+T --- stderr ---
+T error: Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`
+T   --> main.nomi:11:17
+T    |
+T 11 |     dbg Percent(Small(m))
+T    |                 ^^^^^^^^
+T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
+T
+C nested_call_form_007@cb8ebce5
+A run main.nomi
+E 1
+N 0
+H 1f6563171bfa631db4f3b6731d57fc90800b24601347d6473e9490c21d8b24fc
+S -- main.nomi 175 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S fn f(n: Int) -> Percent
+S     Percent(Small(n))
+S end
+S
+S fn main()
+S     dbg f(1)
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:10:19
+T    |
+T 10 |     Percent(Small(n))
+T    |                   ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T

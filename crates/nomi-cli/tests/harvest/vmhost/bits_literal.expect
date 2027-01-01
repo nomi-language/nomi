@@ -1,0 +1,152 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C bits_literal_001@089732b0
+A run main.nomi
+E 1
+N 0
+H f42ba2fce4f9d310295ff45f7834bb7f871860e3d9da2012f112c4093a5283e2
+S -- main.nomi 54 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits"__"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits"__" is invalid: a bit pattern needs at least one bit: `0`, `1`, `x` or a field letter
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits"__"
+T   |         ^^^^^^^^
+T
+C bits_literal_002@53b9b7ed
+A run main.nomi
+E 1
+N 0
+H 5a12b6a6248672bf3c208278d9f5808943df8b150a9348868dd6b9f16ace581d
+S -- main.nomi 56 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits"10X0"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits"10X0" is invalid: `X` at index 2 is not a bit: a bit pattern is written in `0`, `1`, `x`, one lowercase field letter and `_`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits"10X0"
+T   |         ^^^^^^^^^^
+T
+C bits_literal_003@8be75c44
+A run main.nomi
+E 1
+N 0
+H 5b373054f08cbd0f3e1c0bc5d4b9723b6062b5e053fdb2c9d05bcabfbef0c223
+S -- main.nomi 56 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits"aa0a"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits"aa0a" is invalid: `a` at index 3 splits field `a`: write its bits together
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits"aa0a"
+T   |         ^^^^^^^^^^
+T
+C bits_literal_004@9c2ab0a6
+A run main.nomi
+E 1
+N 0
+H 721eaf7f489ab0f541d12cadccb9f6d5b1ef4cea53a06898acb8f07a785fc473
+S -- main.nomi 56 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits"10x2"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits"10x2" is invalid: `2` at index 3 is not a bit: a bit pattern is written in `0`, `1`, `x`, one lowercase field letter and `_`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits"10x2"
+T   |         ^^^^^^^^^^
+T
+C bits_literal_005@ca1ede77
+A run main.nomi
+E 1
+N 0
+H d3ece23b6e2615f6a8adfc805a285c26c7b07f399f011639168d4dc87e094b0b
+S -- main.nomi 57 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits"aa_bb"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits"aa_bb" is invalid: `b` at index 3 names a second field: this pattern's field is `a`, and a pattern has one
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits"aa_bb"
+T   |         ^^^^^^^^^^^
+T
+C bits_literal_006@f986eb23
+A run main.nomi
+E 1
+N 0
+H 0d4e29a5a34cecdcfb4bda3dc1e1946e70a696ac8f4c8b1aafa05f04e84468c0
+S -- main.nomi 52 --
+S import std::bits.Bits
+S
+S fn main()
+S     _ = Bits``
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Bits`` is invalid: a bit pattern needs at least one bit: `0`, `1`, `x` or a field letter
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Bits``
+T   |         ^^^^^^
+T
+C bits_literal_007@13b14580
+A run main.nomi
+E 0
+N 0
+H b5c74575f7142ec0673c382f8a3bea6141646ab5971a3cf0ff1b45849e54c699
+S -- main.nomi 250 --
+S import
+S     std::bits.{Bits, FieldBits}
+S     std::io
+S end
+S
+S once lead: FieldBits = Bits"110a_aaaa"
+S
+S fn main()
+S     io.print(Bits.matches?(lead, 0b1100_0011))
+S     io.print(Debug.inspect(Bits.field(lead, 0b1100_0011)))
+S     io.print(Debug.inspect(lead))
+S end
+S
+S
+T True
+T Some(3)
+T Bits"110a_aaaa"
+T

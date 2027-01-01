@@ -1,0 +1,414 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C default_self_lambda_001@e78a638f
+A run main.nomi
+E 0
+N 0
+H 752629dec2c4db7d7dafb8ea6699d43afa7e34dbbd5bd417255e5a5718152e66
+S -- main.nomi 1344 --
+S import
+S     std::io
+S     temps.{Temperature}
+S end
+S
+S type Celsius Decimal end
+S type Fahrenheit Decimal end
+S
+S impl Temperature for Celsius
+S     fn unit(_t: Celsius) -> String
+S         "C"
+S     end
+S end
+S
+S impl Temperature for Fahrenheit
+S     fn unit(_t: Fahrenheit) -> String
+S         "F"
+S     end
+S end
+S
+S fn main()
+S     c = Celsius(1d)
+S     f = Fahrenheit(2d)
+S     io.print(Celsius.units(c))
+S     io.print(Temperature.units(f))
+S     io.print(Celsius.kept(c))
+S     io.print(Fahrenheit.kept(f))
+S     Celsius.printed(c)
+S     Fahrenheit.printed(f)
+S     io.print(Celsius.joined(c))
+S     io.print(Fahrenheit.joined(f))
+S     io.print(Celsius.looped(c))
+S     io.print(Fahrenheit.looped(f))
+S     io.print(Celsius.named(c))
+S     io.print(Fahrenheit.named(f))
+S     io.print(Celsius.nested(c))
+S     io.print(Fahrenheit.nested(f))
+S     io.inspect(Celsius.total(c, [Celsius(1d), Celsius(2.5d)]))
+S     io.inspect(Fahrenheit.total(f, [Fahrenheit(3d)]))
+S     io.inspect(Celsius.sum(c, [Celsius(1d), Celsius(2d)]))
+S     io.inspect(Fahrenheit.sum(f, []))
+S     io.inspect(Celsius.doubled(c, [Celsius(1d), Celsius(2.5d)]))
+S     io.inspect(Fahrenheit.doubled(f, [Fahrenheit(3d)]))
+S     io.print(Celsius.first(c))
+S     io.print(Fahrenheit.first(f))
+S     io.print(Celsius.pick(c, Some(Celsius(5d))))
+S     io.print(Fahrenheit.pick(f, None))
+S     io.print(Celsius.chained(c))
+S     io.print(Fahrenheit.chained(f))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- temps.nomi 2381 --
+S import std::io
+S
+S pub interface Temperature
+S     fn unit(t: self) -> String
+S
+S     fn printed(t: self)
+S         [t, t] |> Iter.each(fn c -> io.print("each ${Temperature.unit(c)}"))
+S     end
+S
+S     fn units(t: self) -> String
+S         [t, t] |> Iter.map(fn c -> Temperature.unit(c)) |> String.join(",")
+S     end
+S
+S     fn kept(t: self) -> Int
+S         [t, t, t] |> Iter.filter(fn c -> Temperature.unit(c) != "K") |> Iter.count()
+S     end
+S
+S     fn joined(t: self) -> String
+S         [t, t, t] |> Iter.reduce("", fn acc, c -> "${acc}${Temperature.unit(c)}")
+S     end
+S
+S     fn looped(t: self) -> String
+S         (c, n) = Iter.loop((t, 0), fn state ->
+S             (c, n) = state
+S             if n == 2 then
+S                 break state
+S             end
+S             (c, n + 1)
+S         end)
+S         "${Temperature.unit(c)}${n}"
+S     end
+S
+S     fn named(t: self) -> String
+S         f = fn c = t -> "<${Temperature.unit(c)}>"
+S         g = fn -> [t] |> Iter.map(f) |> String.join("")
+S         "${f(t)}${g()}"
+S     end
+S
+S     fn nested(t: self) -> String
+S         [t, t]
+S             |> Iter.map(fn a -> [a, a] |> Iter.map(fn b -> Temperature.unit(b)) |> String.join("+"))
+S             |> String.join(",")
+S     end
+S
+S     fn total(_t: self, ts: List<self>) -> Decimal where self: Distinct<Decimal>
+S         ts
+S             |> Iter.map(fn c ->
+S                 self(n) = c
+S                 n
+S             end)
+S             |> Iter.reduce(0d, fn acc, n -> acc + n)
+S     end
+S
+S     fn sum(_t: self, ts: List<self>) -> Decimal where self: Distinct<Decimal>
+S         ts |> Iter.map(fn self(n) -> n) |> Iter.reduce(0d, fn acc, n -> acc + n)
+S     end
+S
+S     fn doubled(_t: self, ts: List<self>) -> List<self> where self: Distinct<Decimal>
+S         ts
+S             |> Iter.map(fn c -> case c
+S                 self(n) -> self(n * 2d)
+S             end)
+S             |> Iter.to_list()
+S     end
+S
+S     fn first(t: self) -> String
+S         cs = [t, t]
+S         head = cs |> Iter.map(fn c -> c) |> Iter.to_list() |> List.first()
+S         case head
+S             Some(c) -> "first ${Temperature.unit(c)}"
+S             None -> "none"
+S         end
+S     end
+S
+S     fn pick(t: self, m: Option<self>) -> String
+S         case m
+S             Some(c) -> [c, t] |> Iter.map(fn x -> Temperature.unit(x)) |> String.join("")
+S             None -> "-"
+S         end
+S     end
+S
+S     fn chained(t: self) -> String
+S         [t] |> Iter.map(fn c -> Temperature.units(c)) |> String.join(";")
+S     end
+S end
+S
+S
+T C,C
+T F,F
+T 3
+T 3
+T each C
+T each C
+T each F
+T each F
+T CCC
+T FFF
+T C2
+T F2
+T <C><C>
+T <F><F>
+T C+C,C+C
+T F+F,F+F
+T 3.5d
+T 3d
+T 3d
+T 0d
+T [Celsius(2d), Celsius(5.0d)]
+T [Fahrenheit(6d)]
+T first C
+T first F
+T CC
+T -
+T C,C
+T F,F
+T
+C default_self_lambda_002@cd589700
+A run main.nomi
+E 0
+N 0
+H c488802a232a48170a2b9bf8024753d1ec6361fa8decb54d90f38e31993a3d2f
+S -- main.nomi 801 --
+S import std::io
+S
+S interface Temperature
+S     fn unit(t: self) -> String
+S
+S     fn against(t: self, other: Temperature) -> String
+S         mine = [t] |> Iter.map(fn c -> Temperature.unit(c)) |> String.join("")
+S         theirs = [other, other] |> Iter.map(fn o -> Temperature.unit(o)) |> String.join("")
+S         "${mine} vs ${theirs} vs ${Temperature.unit(other)}"
+S     end
+S end
+S
+S struct Celsius
+S     v: Int
+S end
+S
+S struct Kelvin
+S     v: Int
+S end
+S
+S impl Temperature for Celsius
+S     fn unit(_t: Celsius) -> String
+S         "C"
+S     end
+S end
+S
+S impl Temperature for Kelvin
+S     fn unit(_t: Kelvin) -> String
+S         "K"
+S     end
+S end
+S
+S fn main()
+S     io.print(Celsius.against(Celsius{v: 1}, Kelvin{v: 2}))
+S     io.print(Kelvin.against(Kelvin{v: 2}, Celsius{v: 1}))
+S     io.print(Temperature.against(Celsius{v: 1}, Celsius{v: 3}))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T C vs KK vs K
+T K vs CC vs C
+T C vs CC vs C
+T
+C default_self_lambda_003@067cd143
+A run main.nomi
+E 0
+N 0
+H 752629dec2c4db7d7dafb8ea6699d43afa7e34dbbd5bd417255e5a5718152e66
+S -- main.nomi 3674 --
+S import std::io
+S
+S interface Temperature
+S     fn unit(t: self) -> String
+S
+S     fn printed(t: self)
+S         [t, t] |> Iter.each(fn c -> io.print("each ${Temperature.unit(c)}"))
+S     end
+S
+S     fn units(t: self) -> String
+S         [t, t] |> Iter.map(fn c -> Temperature.unit(c)) |> String.join(",")
+S     end
+S
+S     fn kept(t: self) -> Int
+S         [t, t, t] |> Iter.filter(fn c -> Temperature.unit(c) != "K") |> Iter.count()
+S     end
+S
+S     fn joined(t: self) -> String
+S         [t, t, t] |> Iter.reduce("", fn acc, c -> "${acc}${Temperature.unit(c)}")
+S     end
+S
+S     fn looped(t: self) -> String
+S         (c, n) = Iter.loop((t, 0), fn state ->
+S             (c, n) = state
+S             if n == 2 then
+S                 break state
+S             end
+S             (c, n + 1)
+S         end)
+S         "${Temperature.unit(c)}${n}"
+S     end
+S
+S     fn named(t: self) -> String
+S         f = fn c = t -> "<${Temperature.unit(c)}>"
+S         g = fn -> [t] |> Iter.map(f) |> String.join("")
+S         "${f(t)}${g()}"
+S     end
+S
+S     fn nested(t: self) -> String
+S         [t, t]
+S             |> Iter.map(fn a -> [a, a] |> Iter.map(fn b -> Temperature.unit(b)) |> String.join("+"))
+S             |> String.join(",")
+S     end
+S
+S     fn total(_t: self, ts: List<self>) -> Decimal where self: Distinct<Decimal>
+S         ts
+S             |> Iter.map(fn c ->
+S                 self(n) = c
+S                 n
+S             end)
+S             |> Iter.reduce(0d, fn acc, n -> acc + n)
+S     end
+S
+S     fn sum(_t: self, ts: List<self>) -> Decimal where self: Distinct<Decimal>
+S         ts |> Iter.map(fn self(n) -> n) |> Iter.reduce(0d, fn acc, n -> acc + n)
+S     end
+S
+S     fn doubled(_t: self, ts: List<self>) -> List<self> where self: Distinct<Decimal>
+S         ts
+S             |> Iter.map(fn c -> case c
+S                 self(n) -> self(n * 2d)
+S             end)
+S             |> Iter.to_list()
+S     end
+S
+S     fn first(t: self) -> String
+S         cs = [t, t]
+S         head = cs |> Iter.map(fn c -> c) |> Iter.to_list() |> List.first()
+S         case head
+S             Some(c) -> "first ${Temperature.unit(c)}"
+S             None -> "none"
+S         end
+S     end
+S
+S     fn pick(t: self, m: Option<self>) -> String
+S         case m
+S             Some(c) -> [c, t] |> Iter.map(fn x -> Temperature.unit(x)) |> String.join("")
+S             None -> "-"
+S         end
+S     end
+S
+S     fn chained(t: self) -> String
+S         [t] |> Iter.map(fn c -> Temperature.units(c)) |> String.join(";")
+S     end
+S end
+S
+S type Celsius Decimal end
+S type Fahrenheit Decimal end
+S
+S impl Temperature for Celsius
+S     fn unit(_t: Celsius) -> String
+S         "C"
+S     end
+S end
+S
+S impl Temperature for Fahrenheit
+S     fn unit(_t: Fahrenheit) -> String
+S         "F"
+S     end
+S end
+S
+S fn main()
+S     c = Celsius(1d)
+S     f = Fahrenheit(2d)
+S     io.print(Celsius.units(c))
+S     io.print(Temperature.units(f))
+S     io.print(Celsius.kept(c))
+S     io.print(Fahrenheit.kept(f))
+S     Celsius.printed(c)
+S     Fahrenheit.printed(f)
+S     io.print(Celsius.joined(c))
+S     io.print(Fahrenheit.joined(f))
+S     io.print(Celsius.looped(c))
+S     io.print(Fahrenheit.looped(f))
+S     io.print(Celsius.named(c))
+S     io.print(Fahrenheit.named(f))
+S     io.print(Celsius.nested(c))
+S     io.print(Fahrenheit.nested(f))
+S     io.inspect(Celsius.total(c, [Celsius(1d), Celsius(2.5d)]))
+S     io.inspect(Fahrenheit.total(f, [Fahrenheit(3d)]))
+S     io.inspect(Celsius.sum(c, [Celsius(1d), Celsius(2d)]))
+S     io.inspect(Fahrenheit.sum(f, []))
+S     io.inspect(Celsius.doubled(c, [Celsius(1d), Celsius(2.5d)]))
+S     io.inspect(Fahrenheit.doubled(f, [Fahrenheit(3d)]))
+S     io.print(Celsius.first(c))
+S     io.print(Fahrenheit.first(f))
+S     io.print(Celsius.pick(c, Some(Celsius(5d))))
+S     io.print(Fahrenheit.pick(f, None))
+S     io.print(Celsius.chained(c))
+S     io.print(Fahrenheit.chained(f))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T C,C
+T F,F
+T 3
+T 3
+T each C
+T each C
+T each F
+T each F
+T CCC
+T FFF
+T C2
+T F2
+T <C><C>
+T <F><F>
+T C+C,C+C
+T F+F,F+F
+T 3.5d
+T 3d
+T 3d
+T 0d
+T [Celsius(2d), Celsius(5.0d)]
+T [Fahrenheit(6d)]
+T first C
+T first F
+T CC
+T -
+T C,C
+T F,F
+T

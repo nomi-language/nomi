@@ -1,0 +1,2852 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 81
+declared-cases 0
+failing 0
+C type_name_value_001@5b0b835b
+A check main.nomi
+E 1
+N 0
+H 671c846c23344fdd1667f0eb596b887ef3ed4423285cdb36ba57af925d5ceb13
+S -- main.nomi 118 --
+S import secret
+S
+S fn main()
+S   xs = Iter.map(["a"], secret.Secret) |> Iter.to_list()
+S   _ = xs
+S   _ = secret.all(["b"])
+S end
+S
+S -- secret.nomi 125 --
+S pub opaque type Secret String end
+S
+S pub fn all(xs: List<String>) -> List<Secret>
+S   Iter.map(xs, Secret) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
+T  --> main.nomi:4:31
+T   |
+T 4 |   xs = Iter.map(["a"], secret.Secret) |> Iter.to_list()
+T   |                               ^^^^^^
+T
+C type_name_value_002@e28feb73
+A check main.nomi
+E 1
+N 0
+H 9c4f3b26df1bf71baecb8446907d4372a736cfb96c5eb156da01ee27d5269a0e
+S -- main.nomi 101 --
+S enum Shape
+S   Circle Float
+S   Rect {w: Int}
+S end
+S
+S fn main()
+S   x: (Float) -> Shape = .Circle
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: .Circle resolves only to enum variants, but the expected type at this position is (Float) -> Shape
+T  --> main.nomi:7:25
+T   |
+T 7 |   x: (Float) -> Shape = .Circle
+T   |                         ^
+T   = help: a constructor as a function value is written qualified, `Shape.Circle`
+T
+C type_name_value_003@fc320ef4
+A check main.nomi
+E 1
+N 0
+H 290437deef8df779737ae678318b7cb5a00b9598bd8d39c38343bf697787c760
+S -- main.nomi 124 --
+S enum Shape
+S   Circle Float
+S   Rect {w: Int}
+S end
+S
+S fn main()
+S   x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Rect is a struct-shaped variant and is not a function value; build it with Shape.Rect{...} or Shape.Rect({...}), inside a lambda where a function is needed
+T  --> main.nomi:7:32
+T   |
+T 7 |   x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()
+T   |                                ^^^^
+T
+C type_name_value_004@3bec22f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S type Pair (Int, String) end
+S
+S enum Shape
+S   Seg (Int, Int)
+S end
+S
+S fn main()
+S   x = Iter.map([(1, 2)], Shape.Seg) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_005@7b454570
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 135 --
+S type Pair (Int, String) end
+S
+S enum Shape
+S   Seg (Int, Int)
+S end
+S
+S fn main()
+S   x = Iter.map([(1, "a")], Pair) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_006@8f8410de
+A check main.nomi
+E 1
+N 0
+H dfe8bdeee26a05e589ab66deb8a8cd1fb9f3092031ea29fb06a8752d1d79bef1
+S -- main.nomi 111 --
+S type Pair (Int, String) end
+S
+S enum Shape
+S   Seg (Int, Int)
+S end
+S
+S fn main()
+S   f = Pair
+S   x = f(1, "a")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 2
+T  --> main.nomi:9:12
+T   |
+T 9 |   x = f(1, "a")
+T   |            ^^^
+T
+T error: argument 1: expected (Int, String), got Int
+T  --> main.nomi:9:9
+T   |
+T 9 |   x = f(1, "a")
+T   |         ^
+T
+C type_name_value_007@c009ed41
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S type Pair (Int, String) end
+S
+S enum Shape
+S   Seg (Int, Int)
+S end
+S
+S fn main()
+S   f: ((Int, String)) -> Pair = Pair
+S   x = f((1, "a"))
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_008@bb400f18
+A check main.nomi
+E 1
+N 0
+H 0c868f8321578d8815208684b5ef9a875313ba63ce65fad55ce97c1777ac01e7
+S -- main.nomi 200 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S test "x"
+S   assert True
+S   Point
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, not a value
+T   --> main.nomi:22:3
+T    |
+T 22 |   Point
+T    |   ^^^^^
+T    = help: build a value with `Point{...}`
+T
+C type_name_value_009@cf3635c6
+A check main.nomi
+E 1
+N 0
+H 61b0562dbe1a8fd678c81f0edda556d1dc8e030b0075833c1edd67f935772a8e
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S test "x"
+S   assert True
+S   Map
+S end
+S
+S
+T --- stderr ---
+T error: `Map` is a type, not a value
+T   --> main.nomi:22:3
+T    |
+T 22 |   Map
+T    |   ^^^
+T
+C type_name_value_010@4d8f6b30
+A check main.nomi
+E 1
+N 0
+H 9bc47c564628c540b6c714199970d9604e7f589cf76d33b4f3087f16bfbb10f3
+S -- main.nomi 199 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Point
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Point
+T    |       ^^^^^
+T    = help: build a value with `Point{...}`
+T
+C type_name_value_011@5673e51f
+A check main.nomi
+E 1
+N 0
+H 670890252be248e770e167e52427c3dd75e8a22f32024676bed9ba4b82284b51
+S -- main.nomi 197 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Map
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Map` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Map
+T    |       ^^^
+T
+C type_name_value_012@7a561630
+A check main.nomi
+E 1
+N 0
+H d793169c7e7ba28ee5e5a0dfad6e937c8ff4ab992db97788908a04308b776a21
+S -- main.nomi 247 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<String> = Iter.map([1], String) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `String` is a type, not a value
+T   --> main.nomi:21:35
+T    |
+T 21 |   x: List<String> = Iter.map([1], String) |> Iter.to_list()
+T    |                                   ^^^^^^
+T    = help: to turn a value into a String, interpolate it (`fn x -> "${x}"`) or pass `Display.to_string`
+T
+C type_name_value_013@847555ec
+A check main.nomi
+E 1
+N 0
+H 7d9bb31f1543ee9b2a7838af2bd2c1a87828f69baa87514a9154f4f1b6528f0d
+S -- main.nomi 199 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Bytes
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Bytes` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Bytes
+T    |       ^^^^^
+T
+C type_name_value_014@8d226ba7
+A check main.nomi
+E 1
+N 0
+H b20864967793b0d4f432398bfbe929b58833ac36f2c578a7f283d8151339072d
+S -- main.nomi 205 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Option.Some
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type parameter T of generic constructor 'Option.Some' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Option.Some
+T    |       ^^^^^^
+T
+C type_name_value_015@8f8ffa63
+A check main.nomi
+E 1
+N 0
+H d8744f171e08137d6817b02d53e7368f18be09dc5860dad2ef18eae5bdbdf246
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Some
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type parameter T of generic constructor 'Some' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Some
+T    |       ^^^^
+T
+C type_name_value_016@a9699c46
+A check main.nomi
+E 1
+N 0
+H fdde313bbb8032b9e9c3c197de5c2d02f511c72315fa1251e40322526c64c29e
+S -- main.nomi 245 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<Int> = Iter.map([Id(1)], Int) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a value
+T   --> main.nomi:21:36
+T    |
+T 21 |   x: List<Int> = Iter.map([Id(1)], Int) |> Iter.to_list()
+T    |                                    ^^^
+T    = help: a type is not a function; pass a function that converts, such as a lambda
+T
+C type_name_value_017@b60f23a8
+A check main.nomi
+E 1
+N 0
+H 1f5b30b11906b0b7092a1b9cc3eb526969b0ad7eb61673212b1b3127854b4871
+S -- main.nomi 237 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([{x: 1}], Point) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, not a value
+T   --> main.nomi:21:26
+T    |
+T 21 |   x = Iter.map([{x: 1}], Point) |> Iter.to_list()
+T    |                          ^^^^^
+T    = help: build a value with `Point{...}`
+T
+C type_name_value_018@bd3210f4
+A check main.nomi
+E 1
+N 0
+H 1a239e1c32cbba0f01c8fbb899d697aafc1d435b2a1cd36a170a1c5ac659fcc7
+S -- main.nomi 232 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([1], Named) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Named` is an interface, not a value
+T   --> main.nomi:21:21
+T    |
+T 21 |   x = Iter.map([1], Named) |> Iter.to_list()
+T    |                     ^^^^^
+T    = help: call one of its functions, as in `Named.function(x)`
+T
+C type_name_value_019@c2a383be
+A check main.nomi
+E 1
+N 0
+H 0498b4b99c80fd40f28c9c99ad28cd12a0b2b179882919e54da775a8d74b6244
+S -- main.nomi 197 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Int
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Int
+T    |       ^^^
+T    = help: a type is not a function; pass a function that converts, such as a lambda
+T
+C type_name_value_020@c6e21a7e
+A check main.nomi
+E 1
+N 0
+H ad5f8a8484f30e88000e27bceae468093a225846d95593c65edfa712ce85b631
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = List
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `List` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = List
+T    |       ^^^^
+T
+C type_name_value_021@ca3e3de0
+A check main.nomi
+E 1
+N 0
+H d7ac291c3644906b7478d5f8e193f58535b144b6ddaa8d7976886b466758190a
+S -- main.nomi 199 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Named
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Named` is an interface, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Named
+T    |       ^^^^^
+T    = help: call one of its functions, as in `Named.function(x)`
+T
+C type_name_value_022@cc3427bc
+A check main.nomi
+E 1
+N 0
+H 64cab370b8ca82a9d5f216c1efcba5d20e992ddd78c037e9493324fd5f352443
+S -- main.nomi 200 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Vector
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Vector` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Vector
+T    |       ^^^^^^
+T
+C type_name_value_023@e0191ed0
+A check main.nomi
+E 1
+N 0
+H 9848189eaaa179081dee3d0de7ce8bff5b3645d661f602bc4133986dc87f57da
+S -- main.nomi 229 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([1], Ok) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type parameter E of generic constructor 'Ok' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
+T   --> main.nomi:21:21
+T    |
+T 21 |   x = Iter.map([1], Ok) |> Iter.to_list()
+T    |                     ^^
+T
+C type_name_value_024@fa50194e
+A check main.nomi
+E 1
+N 0
+H 168aac41cf86cee8dc89a834f0b74073e6287bea78aca63c225e2fceac189e7b
+S -- main.nomi 197 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Dir
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Dir` is a type, not a value
+T   --> main.nomi:21:7
+T    |
+T 21 |   x = Dir
+T    |       ^^^
+T    = help: a value of `Dir` is one of its variants, as in `Dir.North`
+T
+C type_name_value_025@1a77b41f
+A check main.nomi
+E 1
+N 0
+H 4cdcc3d18f5f14826ef17cd6570c76af2b045a30303774f55b61b9038bdd1ce1
+S -- main.nomi 194 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Int("4")
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Int("4")
+T    |       ^^^
+T    = help: to parse a String, call `String.to_int`, which returns an `Option<Int>`
+T
+C type_name_value_026@225621e1
+A check main.nomi
+E 1
+N 0
+H 1318f0025db1d26553a69181b20902b3504c31670033d61fa8cc741c38af2457
+S -- main.nomi 193 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Bool(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Bool` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Bool(1)
+T    |       ^^^^
+T    = help: build a value with one of its variants, as in `Bool.False`
+T
+C type_name_value_027@44e4c3ff
+A check main.nomi
+E 1
+N 0
+H 0e61ddfc843d9ce81a1581a5e8a4002497dbfc1e4017a8d56182aac6ab5368f1
+S -- main.nomi 195 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Option(3)
+S end
+S
+S
+T --- stderr ---
+T error: `Option` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Option(3)
+T    |       ^^^^^^
+T    = help: build a value with one of its variants, as in `Option.Some`
+T
+C type_name_value_028@5f27e0e3
+A check main.nomi
+E 1
+N 0
+H 6e5cb1d4a70f1471d3fa30393563790d62217a41bef78553c310e8de9f6b3130
+S -- main.nomi 192 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Dir(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Dir` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Dir(1)
+T    |       ^^^
+T    = help: build a value with one of its variants, as in `Dir.North`
+T
+C type_name_value_029@5faf052f
+A check main.nomi
+E 1
+N 0
+H f575dec183d275d10ed1742bd6f9970b16babd0521680a090a9351a93b7637e4
+S -- main.nomi 194 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Int(2.5)
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Int(2.5)
+T    |       ^^^
+T    = help: to convert a Float, call `Float.to_int`, which returns an `Option<Int>`, or `Float.round` first
+T
+C type_name_value_030@794404ef
+A check main.nomi
+E 1
+N 0
+H 689bdacf7937647d025b58ef3d593a7f9ba42efd7eb72c3a42f8a5188cc799f2
+S -- main.nomi 194 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Named(3)
+S end
+S
+S
+T --- stderr ---
+T error: `Named` is an interface, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Named(3)
+T    |       ^^^^^
+T    = help: call one of its functions, as in `Named.function(x)`
+T
+C type_name_value_031@86b16407
+A check main.nomi
+E 1
+N 0
+H 7da11ff71debaf0e07aa78687207755d08d20cf9ef30f1ca010fbf45d89bf162
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = "4" |> Int()
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:21:14
+T    |
+T 21 |   _ = "4" |> Int()
+T    |              ^^^
+T    = help: to parse a String, call `String.to_int`, which returns an `Option<Int>`
+T
+C type_name_value_032@8bb2b500
+A check main.nomi
+E 1
+N 0
+H 705e5ed2444e5b416a974682121a1a8f290f65d596e1d942742da2e1bca8f55f
+S -- main.nomi 195 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = String(4)
+S end
+S
+S
+T --- stderr ---
+T error: `String` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = String(4)
+T    |       ^^^^^^
+T    = help: to turn a value into a String, interpolate it (`"${x}"`) or call `Display.to_string(x)`
+T
+C type_name_value_033@9204a34b
+A check main.nomi
+E 1
+N 0
+H a3d533c1c0aec5fbdb2ef643820ec39bfd140d7ce4d49c3a6c4d102ef8c50e07
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Float("1.5")
+S end
+S
+S
+T --- stderr ---
+T error: `Float` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Float("1.5")
+T    |       ^^^^^
+T
+C type_name_value_034@99782553
+A check main.nomi
+E 1
+N 0
+H c4af57d3729e6056d4248cdcc7d0cecaa5b673a9ee7e6bb664953a47585dc126
+S -- main.nomi 199 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = String(Id(4))
+S end
+S
+S
+T --- stderr ---
+T error: `String` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = String(Id(4))
+T    |       ^^^^^^
+T    = help: to get the Int inside, destructure the Id: `Id(n) = value`
+T
+C type_name_value_035@9c033770
+A check main.nomi
+E 1
+N 0
+H 1fb3b57e6528e7ea54dd06784538838c59e8d72a76b87f0e3272ad3d22dd616c
+S -- main.nomi 194 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = Float(3)
+S end
+S
+S
+T --- stderr ---
+T error: `Float` is a type, not a function
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = Float(3)
+T    |       ^^^^^
+T    = help: to convert an Int, call `Int.to_float`
+T
+C type_name_value_036@26120745
+A check main.nomi
+E 1
+N 0
+H a569a43cb28f1dd4d9bbaa0a550912cd1a660adf8cc889ae7f52c5fe9e17de28
+S -- main.nomi 228 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   label = Label("a")
+S   x = String(label)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `String` is a type, not a function
+T   --> main.nomi:22:7
+T    |
+T 22 |   x = String(label)
+T    |       ^^^^^^
+T    = help: to get the String inside, destructure the Label: `Label(s) = label`
+T
+C type_name_value_037@8be02ca1
+A check main.nomi
+E 1
+N 0
+H 8c482a1befcc91c34102be8a608a5a2f96ede226d221d1c1c4c60fc6e1853b6a
+S -- main.nomi 214 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   id = Id(4)
+S   x = Int(id)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:22:7
+T    |
+T 22 |   x = Int(id)
+T    |       ^^^
+T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
+T
+C type_name_value_038@94ff578d
+A check main.nomi
+E 1
+N 0
+H b80da461faee7b0f0379ceddfdc3e470f31c99d356da83b309578d747e50d399
+S -- main.nomi 217 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   id = Id(4)
+S   x = String(id)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `String` is a type, not a function
+T   --> main.nomi:22:7
+T    |
+T 22 |   x = String(id)
+T    |       ^^^^^^
+T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
+T
+C type_name_value_039@a8898ab4
+A check main.nomi
+E 1
+N 0
+H a8e630a6c4d8c07aff6f6ead73ac8eb8d276fba8973eb0404de63d25cdbdb656
+S -- main.nomi 212 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   n = Id(4)
+S   x = Int(n)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:22:7
+T    |
+T 22 |   x = Int(n)
+T    |       ^^^
+T    = help: to get the Int inside, destructure the Id: `Id(inner) = n`
+T
+C type_name_value_040@eaa6d862
+A check main.nomi
+E 1
+N 0
+H de3deab61be466e037b5f30cd5305634383f13f61603e0b35d08489155a05448
+S -- main.nomi 218 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   id = Id(4)
+S   x = id |> Int()
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Int` is a type, not a function
+T   --> main.nomi:22:13
+T    |
+T 22 |   x = id |> Int()
+T    |             ^^^
+T    = help: to get the Int inside, destructure the Id: `Id(n) = id`
+T
+C type_name_value_041@ef087972
+A check main.nomi
+E 1
+N 0
+H 98f369c815f62395f5a44b985e3d9bb45175fd28261256ec1c64270afbc2a1f3
+S -- main.nomi 242 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   type Ratio Float end
+S   r = Ratio(1.5)
+S   x = Float(r)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: `Float` is a type, not a function
+T   --> main.nomi:23:7
+T    |
+T 23 |   x = Float(r)
+T    |       ^^^^^
+T    = help: to get the Float inside, destructure the Ratio: `Ratio(x) = r`
+T
+C type_name_value_042@03211416
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 199 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Id(4)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_043@0524b1ee
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 208 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Option.Some(3)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_044@0e780ef5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   f: (Int) -> Option<Int> = Some
+S   x = f(3)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_045@11a6d62f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Unit
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_046@14a94941
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 206 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: Type<Id> = Id
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_047@17ee973f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 210 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Int.to_string(3)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_048@19e40063
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 233 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = [1] |> Iter.map(Some) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_049@22eaad58
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 238 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([1], Option.Some) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_050@23e5118f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 207 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Point({x: 1})
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_051@2ad04461
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 243 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   f: (String) -> Result<Int, String> = Err
+S   x = f("e")
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_052@4cf1df6f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 207 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   f = Id
+S   x = f(3)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_053@4d2f9227
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 203 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = 4 |> Id()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_054@59885582
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 220 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   f: (Int) -> Id = Id
+S   x = f(3)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_055@60bd9e11
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = True
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_056@63725041
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 223 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   type Token String end
+S   x = Token
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_057@6b49452e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 203 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Dir.North
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_058@7b4f9526
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 236 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   type Token String end
+S   x: Type<Token> = Token
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_059@84164af1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 229 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([1], Id) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_060@9ec63f70
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 259 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<Result<Int, String>> = Iter.map(["e"], Err) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_061@a8cf5952
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 205 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Point{x: 1}
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_062@be62acbf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 217 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Option.map(Some(1), Id)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_063@d3aa8336
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Expired
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_064@e754a508
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 241 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Result.map_err(Err("e"), Label) |> Result.ok?()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_065@e7bd3341
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 256 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<Result<Int, String>> = Iter.map([1], Ok) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_066@f748c6be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 250 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<Option<Int>> = Iter.map([1], Some) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_067@f9abcf30
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 239 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x: List<Id> = Iter.map([1], Id) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_068@fa6c856b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = Iter.map([1], Some) |> Iter.to_list()
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_069@0a6c82a8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 222 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   f = fn Id(n) -> n
+S   x = f(Id(4))
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_070@1d09dec8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 203 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   Id(x) = Id(4)
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_071@2ff39ee4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 211 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   Label(x) = Label("a")
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_072@ce76a457
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 223 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = case Id(4)
+S     Id(n) -> n
+S end
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_073@dfe4ef6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 235 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   Some(Id(x)) = Some(Id(4)) else
+S     return
+S end
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_074@e25168bc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 236 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = if Some(Id(n)) = Some(Id(4)) then n else 0
+S   _ = x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_075@93197963
+A check main.nomi
+E 1
+N 0
+H 52853706e76aa28ebfc95f3411d7b83e9662147f9097971a89f5aabfd12125de
+S -- main.nomi 204 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = {x: 1} |> Point(2)
+S end
+S
+S
+T --- stderr ---
+T error: Point takes the piped record as its only argument, got 1 more
+T   --> main.nomi:21:23
+T    |
+T 21 |   _ = {x: 1} |> Point(2)
+T    |                       ^
+T
+C type_name_value_076@9b432fe2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 213 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   x = {x: 1} |> Point()
+S   _ = x.x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_077@bff4ad40
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 221 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   r = {x: 1}
+S   x = r |> Point()
+S   _ = x.x
+S end
+S
+S
+T ok main.nomi
+T
+C type_name_value_078@cffe56ab
+A check main.nomi
+E 1
+N 0
+H 7246f37cead031f09397c65de04b83f879a9ec012091a69d3ddceb202c7d1121
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = 0 |> Range()
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Range' is private to `ranges.nomi` — use an exported constructor function
+T   --> main.nomi:21:12
+T    |
+T 21 |   _ = 0 |> Range()
+T    |            ^^^^^
+T
+C type_name_value_079@de9b2f84
+A check main.nomi
+E 1
+N 0
+H 27187cff9864f4705a49442e6579e4a97033be95847bee2955b889cfb5dfe021
+S -- main.nomi 203 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = {y: 1} |> Point()
+S end
+S
+S
+T --- stderr ---
+T error: Point has no field 'y'
+T   --> main.nomi:21:8
+T    |
+T 21 |   _ = {y: 1} |> Point()
+T    |        ^
+T
+T error: missing field 'x' of Point
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = {y: 1} |> Point()
+T    |       ^
+T
+C type_name_value_080@f008e373
+A check main.nomi
+E 1
+N 0
+H 745908184c1b5a57e426605815c63bf1777432a470bae83facb97a65d784dcfc
+S -- main.nomi 229 --
+S import std::instant.Instant
+S
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = 1 |> Instant()
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Instant' is private to `instant.nomi` — use an exported constructor function
+T   --> main.nomi:23:12
+T    |
+T 23 |   _ = 1 |> Instant()
+T    |            ^^^^^^^
+T
+C type_name_value_081@ffc82f10
+A check main.nomi
+E 1
+N 0
+H 6d9ddafced564a09f1361240b989082fa7879a3718a6e4b4360a9bd83841930e
+S -- main.nomi 198 --
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S type Label String end
+S
+S type Expired end
+S
+S enum Dir
+S   North
+S   South
+S end
+S
+S interface Named
+S   fn name(n: self) -> String
+S end
+S
+S fn main()
+S   _ = 1 |> Point()
+S end
+S
+S
+T --- stderr ---
+T error: Point expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:21:7
+T    |
+T 21 |   _ = 1 |> Point()
+T    |       ^
+T

@@ -6,7 +6,7 @@
 # library under lib/. A project names a library by this repository, its
 # directory and the tag (`sqlite = { repo = "github.com/nomi-language/nomi",
 # subdir = "lib/sql/sqlite", version = "v0.0.2" }`), and a release `nomi`
-# takes the libraries at its own version (rust/nomi-project/src/version.rs), so a release without its tag fails each
+# takes the libraries at its own version (crates/nomi-project/src/version.rs), so a release without its tag fails each
 # `nomi add` of a library with the tag it lacks.
 #
 # Before tagging, the script checks the libraries, every directory under
@@ -19,7 +19,7 @@
 #     entry with this repository's version would pin a library to an older
 #     release of its neighbors.
 #
-# It lists each problem and exits 1. rust/nomi-repo/tests/repo/scripts.rs runs
+# It lists each problem and exits 1. crates/nomi-repo/tests/repo/scripts.rs runs
 # it on this tree and on a tree with each problem.
 #
 # With --create it also checks that tour/release.txt, the release the
@@ -72,7 +72,7 @@ done
 
 # A release version is a vX.Y.Z tag, or a prerelease vX.Y.Z-..., not a
 # pseudo-version, which ends in a time and a commit, and not `git describe`'s
-# name for a commit past a tag, as rust/nomi-cache/src/version.rs's is_release
+# name for a commit past a tag, as crates/nomi-cache/src/version.rs's is_release
 # reads one. scripts/release.sh runs this check on the version it stamps
 # `nomi` with, since a `nomi` stamped with anything else is no release.
 if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] ||

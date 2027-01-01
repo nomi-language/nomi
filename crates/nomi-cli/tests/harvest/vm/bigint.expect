@@ -1,0 +1,140 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C bigint_001@f97e41d9
+A run main.nomi
+E 1
+N 0
+H 530ba855d62495325e6154adbe4638d8dd48c1bb81ac1cf4c237be6b1530cfd8
+S -- main.nomi 399 --
+S import std::io
+S
+S fn main()
+S   big = Int.pow(10, 30)
+S   xs = [1, 2, 3]
+S   io.print(Iter.get(xs, big))
+S   io.print(Iter.take(xs, Int.abs(big)) |> Iter.to_list())
+S   io.print(Iter.drop(xs, Int.abs(big)) |> Iter.to_list())
+S   io.print(String.slice("hello", 1, big))
+S   io.print(Bytes.get(String.to_bytes("ab"), -big))
+S   io.print(Vector.get(Vector[1, 2], big))
+S   io.print(must Vector.get(Vector[1, 2], big))
+S end
+S
+S
+T None
+T [1, 2, 3]
+T []
+T ello
+T None
+T None
+T --- stderr ---
+T line 12: `Vector.get(Vector[1, 2], big)` found nothing
+T
+C bigint_002@7146c581
+A run main.nomi
+E 0
+N 0
+H 08388961147012b6f983cf387fd4c28560d50d6d318e1dceaac6868d3e6a855c
+S -- main.nomi 1614 --
+S import std::io
+S
+S struct Account
+S   id: Int
+S   balance: Int
+S end
+S
+S enum Amount
+S   Exact Int
+S   Unknown
+S end
+S
+S type Cents Int end
+S
+S fn factorial(n: Int) -> Int
+S   if n <= 1 then 1 else n * factorial(n - 1)
+S end
+S
+S fn sum_to(n: Int, acc: Int) -> Int
+S   if n == 0 then acc else sum_to(n - 1, acc + n * 1_000_000_000_000_000_000)
+S end
+S
+S fn through(a: Int, b: Int, c: Int) -> Int
+S   if a == 0 then b - c else through(a - 1, c, b)
+S end
+S
+S fn pick(n: Int) -> String
+S   case n
+S     18_446_744_073_709_551_616 -> "2^64"
+S     -9_223_372_036_854_775_808 -> "-2^63"
+S     _ -> "other"
+S   end
+S end
+S
+S fn main()
+S   top = 9_223_372_036_854_775_807
+S   past = top + 1
+S   io.print(past)
+S   io.print(past - 1 == top)
+S   io.print(-past)
+S   io.print(-(-past))
+S   io.print(past * past)
+S   io.print(past / 3)
+S   io.print(Int.remainder(past, 1_000_000_007))
+S   io.print(-past / 7)
+S   io.print(Int.remainder(-past, 7))
+S   io.print(past > top and top < past and -past <= -top)
+S   io.print(factorial(25))
+S   io.print(sum_to(100, 0))
+S   io.print(through(3, past, 1))
+S   io.print(through(4, past, 1))
+S   account = Account{id: 1, balance: past * 4}
+S   io.print(account.balance - past)
+S   io.print(account == Account{id: 1, balance: 36_893_488_147_419_103_232})
+S   io.print(Amount.Exact(past) == Amount.Exact(top + 1))
+S   io.print(Cents(past) == Cents(top + 1))
+S   io.print([past, 1, -past])
+S   io.print({past => "big"} |> Map.get(top + 1))
+S   io.print(pick(Int.pow(2, 64)))
+S   io.print(pick(-past))
+S   io.print(pick(past))
+S   io.print(Int.wrapping_add(past, past))
+S   io.print(Int.wrapping_mul(past + 3, 2))
+S   io.print(Hashable.hash(past) == Hashable.hash(top + 1))
+S   io.print(past - past + 5 == 5)
+S end
+S
+S
+T 9223372036854775808
+T True
+T -9223372036854775808
+T 9223372036854775808
+T 85070591730234615865843651857942052864
+T 3074457345618258602
+T 291172004
+T -1317624576693539401
+T -1
+T True
+T 15511210043330985984000000
+T 5050000000000000000000
+T -9223372036854775807
+T 9223372036854775807
+T 27670116110564327424
+T True
+T True
+T True
+T [9223372036854775808, 1, -9223372036854775808]
+T Some(big)
+T 2^64
+T -2^63
+T other
+T 0
+T 6
+T True
+T True
+T

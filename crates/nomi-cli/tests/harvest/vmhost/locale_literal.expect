@@ -1,0 +1,103 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C locale_literal_001@4f50f852
+A run main.nomi
+E 1
+N 0
+H 24860dc7ae11217e9bdaf7ef4e7ed1a6d00bf33f9e13dcf86b6748c370f41cac
+S -- main.nomi 36 --
+S fn main()
+S     _ = Locale"pt_BR"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Locale"pt_BR" is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Locale"pt_BR"
+T   |         ^^^^^^^^^^^^^
+T
+C locale_literal_002@7ff51563
+A run main.nomi
+E 1
+N 0
+H 8af4305787d979cbb254f7f046be8f4f265d72969e5a931592adc4704790d4f5
+S -- main.nomi 31 --
+S fn main()
+S     _ = Locale``
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Locale`` is invalid: a locale tag cannot be empty
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Locale``
+T   |         ^^^^^^^^
+T
+C locale_literal_003@8ed4c653
+A run main.nomi
+E 1
+N 0
+H 3e6bb26ecb9538e210b1ca5dc27ea8a5f7ada5930f8ca74940b752792f9d6ad9
+S -- main.nomi 37 --
+S fn main()
+S     _ = Locale"en--US"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Locale"en--US" is invalid: `en--US` is not a well-formed BCP 47 tag
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Locale"en--US"
+T   |         ^^^^^^^^^^^^^^
+T
+C locale_literal_004@ea375e30
+A run main.nomi
+E 1
+N 0
+H aa8a13434d153de6f6db6c9bd9e97dfe886e276e070a25514bce01bb62c4e2cf
+S -- main.nomi 33 --
+S fn main()
+S     _ = Locale"xx"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Locale"xx" is invalid: `xx` is not a known language, script or region subtag
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = Locale"xx"
+T   |         ^^^^^^^^^^
+T
+C locale_literal_005@ef6f4194
+A run main.nomi
+E 0
+N 0
+H ea954ac07e4ade4dbe087446606e46e5f12ff8f0f4071cd519e733a44155e20f
+S -- main.nomi 173 --
+S import
+S     std::io
+S end
+S
+S once polish = Locale"pl-PL"
+S
+S fn main()
+S     io.print(Locale"EN-us")
+S     io.print(Debug.inspect(Locale"iw"))
+S     io.print(polish == Locale"pl-pl")
+S end
+S
+S
+T en-US
+T Locale"he"
+T True
+T

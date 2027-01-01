@@ -1,0 +1,250 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C decimal_check_001@bab4cdb5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn f?() -> Bool
+S   a = 1.50d < 2d
+S   b = 1.50d == 1.5d
+S   c = 1.50d >= 1.5d
+S   a and b and c
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_002@dc56eeca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 292 --
+S fn quotient(x: Decimal, y: NonZeroDecimal) -> Decimal
+S   x / y
+S end
+S
+S fn half<T, D>(x: T, two: D) -> T where T: Divide<D, T>
+S   x / two
+S end
+S
+S fn f() -> Decimal
+S   a = 1d / 3d
+S   b = Divide.divide(1d, 3d)
+S   c = Decimal.divide(1d, 3d)
+S   a + b + c + quotient(1d, 2d) + half(3d, NonZeroDecimal(2d))
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_003@de5ac136
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 240 --
+S struct Money
+S   amount: Decimal
+S end
+S
+S impl Divide<Decimal, Money> for Money
+S   fn divide(lhs: Money, rhs: Decimal) -> Money
+S     Money{amount: if rhs == 0d then 0d else lhs.amount / rhs}
+S   end
+S end
+S
+S fn f() -> Money
+S   Money{amount: 10d} / 4d
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_004@73aa9fbc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S fn f?() -> Bool
+S   sum = 1.50d + 1.5d
+S   prod = 1.50d * 1.5d
+S   quot = Decimal.divide_exact(10.00d, 4d)
+S   diff = 2.50d - 1d
+S   sum == 3.00d and prod == 2.250d and quot == Some(2.50d) and diff == 1.50d
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_005@397d1301
+A check main.nomi
+E 1
+N 0
+H e9cdd7a9df4aadab491d4b355beb98759a47a22a460fc5021ef1b0c236fb7bea
+S -- main.nomi 40 --
+S fn f(i: Int) -> Decimal
+S   i + 1.50d
+S end
+S
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and Decimal
+T  --> main.nomi:2:5
+T   |
+T 2 |   i + 1.50d
+T   |     ^
+T   = help: only a literal takes the other operand's type: annotate the binding of `i` (`i: Decimal = ...`) so the literal it holds is a Decimal, or convert it with `Int.to_decimal`
+T
+T error: return type mismatch: expected Decimal, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   i + 1.50d
+T   |   ^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:17
+T
+C decimal_check_006@710bde08
+A check main.nomi
+E 1
+N 0
+H 521c32feaadaad07d1f97e38a954447deb4762045aa317d4433cae12d4324c31
+S -- main.nomi 38 --
+S fn f?(i: Int) -> Bool
+S   i < 2.50d
+S end
+S
+S
+T --- stderr ---
+T error: comparison type mismatch: Int vs Decimal
+T  --> main.nomi:2:5
+T   |
+T 2 |   i < 2.50d
+T   |     ^
+T
+C decimal_check_007@63deff4f
+A check main.nomi
+E 1
+N 0
+H b25cf5ff7b5e4fbbafa18d31e395c127a9d46993f0b82dcf10a13ad5b98993a0
+S -- main.nomi 37 --
+S fn f(i: Int) -> Decimal
+S   i / 3d
+S end
+S
+S
+T --- stderr ---
+T error: `/` needs two values of one type, and these are Int and Decimal
+T  --> main.nomi:2:5
+T   |
+T 2 |   i / 3d
+T   |     ^
+T   = help: only a literal takes the other operand's type: annotate the binding of `i` (`i: Decimal = ...`) so the literal it holds is a Decimal, or convert it with `Int.to_decimal`
+T
+T error: return type mismatch: expected Decimal, got Int
+T  --> main.nomi:2:3
+T   |
+T 2 |   i / 3d
+T   |   ^^^^^^
+T   = note: the return type is declared here: main.nomi:1:17
+T
+C decimal_check_008@bbcf6e46
+A check main.nomi
+E 1
+N 0
+H 25289e307668db88fe763cb82389803ce759adc6c8c37dc98dc6766e7f5f943e
+S -- main.nomi 37 --
+S fn f(i: Int) -> Decimal
+S   1d / i
+S end
+S
+S
+T --- stderr ---
+T error: `/` needs two values of one type, and these are Decimal and Int
+T  --> main.nomi:2:6
+T   |
+T 2 |   1d / i
+T   |      ^
+T   = help: only a literal takes the other operand's type: annotate the binding of `i` (`i: Decimal = ...`) so the literal it holds is a Decimal, or convert it with `Int.to_decimal`
+T
+C decimal_check_009@4a2b580a
+A check main.nomi
+E 1
+N 0
+H ff60c6a186bb618f39e5f8e03c36baa8b036f9c4e8321e542b69c99dbd5871de
+S -- main.nomi 38 --
+S fn f?(x: Float) -> Bool
+S   x == 1d
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: Float vs Decimal
+T  --> main.nomi:2:5
+T   |
+T 2 |   x == 1d
+T   |     ^^
+T
+C decimal_check_010@3929ac09
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn f(a: Int, b: NonZeroInt) -> Int
+S   Int.remainder(a, b)
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_011@721a2a9e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 402 --
+S import std::duration.Duration
+S
+S fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
+S   T.remainder(a, b)
+S end
+S
+S fn f?() -> Bool
+S   d = Decimal.remainder(5.0d, 2d)
+S   x = Float.remainder(7.5, 2.0)
+S   quarter = Remainder.remainder(Duration.minutes(40), Duration.minutes(15))
+S   d == 1.0d and x == 1.5 and rem(10.5d, NonZeroDecimal(3d)) == 1.5d and rem(1.5, 1.0) == 0.5 and quarter == Duration.minutes(10)
+S end
+S
+S
+T ok main.nomi
+T
+C decimal_check_012@85f298e8
+A check main.nomi
+E 1
+N 0
+H d9aa5010901741be3aa4b94f6ae28d173f223df58a3a547fa3d83bb9b4d98f2a
+S -- main.nomi 86 --
+S type Score Int end
+S
+S fn f(a: Score, b: Score) -> Score
+S   Remainder.remainder(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no matching Remainder impl for Score and Score
+T  --> main.nomi:4:3
+T   |
+T 4 |   Remainder.remainder(a, b)
+T   |   ^^^^^^^^^
+T

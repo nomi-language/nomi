@@ -1,0 +1,146 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C generic_field_default_001@9ab2976f
+A run main.nomi
+E 0
+N 0
+H 0dbf7c57f540464cd46b5a54f72a187a8a354f450a309d5df08961a48bd1d726
+S -- main.nomi 969 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S fn wrap<T>(xs: List<T>) -> Option<List<T>>
+S     Some(xs)
+S end
+S
+S fn pair<A, B>(a: List<A>, b: List<B>) -> (List<A>, List<B>)
+S     (a, b)
+S end
+S
+S struct Bag<T>
+S     items: Option<Short<T>> = Short.option_from([])
+S     plain: List<T> = []
+S     wrapped: Option<List<T>> = wrap([])
+S     both: (List<T>, List<Int>) = pair([], [1])
+S     table: Map<String, T> = {}
+S     n: Int = 0
+S end
+S
+S struct Two<A, B>
+S     first: Option<List<A>> = wrap([])
+S     second: Option<Short<B>> = Short.option_from([])
+S     n: Int = 0
+S end
+S
+S enum Shape<T>
+S     Rec{items: Option<List<T>> = wrap([]), n: Int = 0}
+S     Dot
+S end
+S
+S fn local() -> Bag<Bool>
+S     Bag{n: 9}
+S end
+S fn make<T>(n: Int) -> Bag<T>
+S     Bag{n:}
+S end
+S
+S fn main()
+S     a: Bag<String> = Bag{n: 1}
+S     dbg a
+S     b: Bag<Int> = Bag{n: 2}
+S     dbg b
+S     c: Two<Int, String> = Two{n: 3}
+S     dbg c
+S     d: Shape<Float> = Shape.Rec{n: 4}
+S     dbg d
+S     e: Bag<Float> = make(5)
+S     dbg e
+S     dbg local()
+S end
+S
+S
+T dbg line 42: a = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 1}
+T dbg line 44: b = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 2}
+T dbg line 46: c = Two{first: Some([]), second: Some(Short([])), n: 3}
+T dbg line 48: d = Rec{items: Some([]), n: 4}
+T dbg line 50: e = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 5}
+T dbg line 51: local() = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 9}
+T
+C generic_field_default_002@ba99c63e
+A run main.nomi
+E 0
+N 0
+H 1a904aba59c046a54ad02fb0479eda0bce584d93acb9c7caf5eb6546d79a9669
+S -- lib.nomi 702 --
+S pub type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S fn wrap<T>(xs: List<T>) -> Option<List<T>>
+S     Some(xs)
+S end
+S
+S fn pair<A, B>(a: List<A>, b: List<B>) -> (List<A>, List<B>)
+S     (a, b)
+S end
+S
+S pub struct Bag<T>
+S     items: Option<Short<T>> = Short.option_from([])
+S     plain: List<T> = []
+S     wrapped: Option<List<T>> = wrap([])
+S     both: (List<T>, List<Int>) = pair([], [1])
+S     table: Map<String, T> = {}
+S     n: Int = 0
+S end
+S
+S pub struct Two<A, B>
+S     first: Option<List<A>> = wrap([])
+S     second: Option<Short<B>> = Short.option_from([])
+S     n: Int = 0
+S end
+S
+S pub enum Shape<T>
+S     Rec{items: Option<List<T>> = wrap([]), n: Int = 0}
+S     Dot
+S end
+S
+S pub fn local() -> Bag<Bool>
+S     Bag{n: 9}
+S end
+S
+S -- main.nomi 324 --
+S import lib.{Bag, Two, Shape, local}
+S
+S fn make<T>(n: Int) -> Bag<T>
+S     Bag{n:}
+S end
+S
+S fn main()
+S     a: Bag<String> = Bag{n: 1}
+S     dbg a
+S     b: Bag<Int> = Bag{n: 2}
+S     dbg b
+S     c: Two<Int, String> = Two{n: 3}
+S     dbg c
+S     d: Shape<Float> = Shape.Rec{n: 4}
+S     dbg d
+S     e: Bag<Float> = make(5)
+S     dbg e
+S     dbg local()
+S end
+S
+S
+T dbg line 9: a = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 1}
+T dbg line 11: b = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 2}
+T dbg line 13: c = Two{first: Some([]), second: Some(Short([])), n: 3}
+T dbg line 15: d = Rec{items: Some([]), n: 4}
+T dbg line 17: e = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 5}
+T dbg line 18: local() = Bag{items: Some(Short([])), plain: [], wrapped: Some([]), both: ([], [1]), table: {}, n: 9}
+T

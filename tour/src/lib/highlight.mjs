@@ -171,7 +171,7 @@ function applyRegexLiteralOverlay(code, cls) {
 // language server's `effect` modifier is in an editor.
 //
 // options.frameLines, when given, lists 1-based lines of a ```nomi-run frame
-// block's frame (rust/nomi-web's frame lines): every character on them but
+// block's frame (crates/nomi-web's frame lines): every character on them but
 // the line break also gets the class nomi-frame, which the page draws
 // muted. The layer is runs of characters, not lines, so the class is on
 // each run of the line.

@@ -1,0 +1,955 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C refused_form_001@5a39f31b
+A check main.nomi
+E 1
+N 0
+H 2d1a0fd031f3d8bdf52d641613875f777ee3ac900921fa91c1b45fa7690c4a2e
+S -- main.nomi 366 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn main()
+S     _a = Meters()
+S end
+S
+S
+T --- stderr ---
+T error: Meters wraps Int, so Meters(...) takes one argument, an Int; got 0
+T   --> main.nomi:28:10
+T    |
+T 28 |     _a = Meters()
+T    |          ^^^^^^
+T
+C refused_form_002@9fa98f6d
+A check main.nomi
+E 1
+N 0
+H 5f9e29cdda4e8c214c7a7d11d44dd1bf4eee0aa6aef3df6d849b357c891d13b8
+S -- main.nomi 369 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn main()
+S     _a = Meters("x")
+S end
+S
+S
+T --- stderr ---
+T error: Meters wraps Int, so Meters(...) takes an Int; got String
+T   --> main.nomi:28:17
+T    |
+T 28 |     _a = Meters("x")
+T    |                 ^^^
+T
+C refused_form_003@cd47c6de
+A check main.nomi
+E 1
+N 0
+H c344e7b7d3b0a44c4346ab326df1977c0e00bb704289af9ddf33ccab15190470
+S -- main.nomi 370 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn main()
+S     _a = Span{low: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Span
+T   --> main.nomi:28:10
+T    |
+T 28 |     _a = Span{low: 1}
+T    |          ^^^^
+T
+C refused_form_004@ce440a54
+A check main.nomi
+E 1
+N 0
+H 7d8a9dbb6fdd0f9ae16331f8b4d4834ee791eefa7c15d5bba3673f2d20d600ca
+S -- main.nomi 372 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S fn main()
+S     _a: Int = Meters(1)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Meters
+T   --> main.nomi:28:15
+T    |
+T 28 |     _a: Int = Meters(1)
+T    |               ^^^^^^^^^
+T
+C refused_form_005@2acb3af9
+A check main.nomi
+E 1
+N 0
+H 7add4acf7bf218e5776124e53a96c8f55e2ff62bc6c7c6193201cb876061f2b0
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 83 --
+S import lib.{Meters, Span}
+S
+S fn main()
+S     _a = Span{low: Meters(1, 2), high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span{low: Meters(1, 2), high: 1}
+T   |          ^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:20
+T   |
+T 4 |     _a = Span{low: Meters(1, 2), high: 1}
+T   |                    ^^^^^^
+T
+C refused_form_006@3a394823
+A check main.nomi
+E 1
+N 0
+H 9f3cbf1b41e992aa8f060ec72b6ff82abc0a48791d902ae2555fbf787072aba5
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 61 --
+S import lib.{Meters}
+S
+S fn main()
+S     _a = nope |> Meters()
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'nope'
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = nope |> Meters()
+T   |          ^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:18
+T   |
+T 4 |     _a = nope |> Meters()
+T   |                  ^^^^^^
+T
+C refused_form_007@67c4d882
+A check main.nomi
+E 1
+N 0
+H c4948653fe2f9c4a859a2a82e12fc0c400ef73a7d09d2e1b3e8428a03b556696
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 69 --
+S import lib.{Span}
+S
+S fn main()
+S     _a: Int = Span{low: 1, high: 2}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:15
+T   |
+T 4 |     _a: Int = Span{low: 1, high: 2}
+T   |               ^^^^
+T
+C refused_form_008@8f5a380f
+A check main.nomi
+E 1
+N 0
+H c2d9822dad6527d1cf1e0a4d3dbb22ca3b9d8ff14a54de2ea6dacb9cef34733f
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 57 --
+S import lib.{Meters}
+S
+S fn main()
+S     _a = Meters(nope)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Meters(nope)
+T   |          ^^^^^^
+T
+T error: undefined variable 'nope'
+T  --> main.nomi:4:17
+T   |
+T 4 |     _a = Meters(nope)
+T   |                 ^^^^
+T
+C refused_form_009@e1949b14
+A check main.nomi
+E 1
+N 0
+H 38c0f2e874673fa3af92e80d6b703b6f29d3be5a6a89add8416890b1759452e5
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 69 --
+S import lib.{Meters}
+S
+S fn main()
+S     _a = String.length(Meters(1))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:24
+T   |
+T 4 |     _a = String.length(Meters(1))
+T   |                        ^^^^^^
+T
+C refused_form_010@eb60d290
+A check main.nomi
+E 1
+N 0
+H 18343bc0224a03d1fce268b96067eedea9cc11cd4362dd3165f73443d4dd42cb
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 67 --
+S import lib.{Span}
+S
+S fn main()
+S     _a = Span{low: nope, high: 1}
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = Span{low: nope, high: 1}
+T   |          ^^^^
+T
+T error: undefined variable 'nope'
+T  --> main.nomi:4:20
+T   |
+T 4 |     _a = Span{low: nope, high: 1}
+T   |                    ^^^^
+T
+C refused_form_011@f3839d78
+A check main.nomi
+E 1
+N 0
+H 9387dd4f297137386ca7cdf2d5dc5d796c0ff0aa450216c179e738b42f0a6c35
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 59 --
+S import lib.{Meters}
+S
+S fn main()
+S     _a: Int = Meters(1)
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:15
+T   |
+T 4 |     _a: Int = Meters(1)
+T   |               ^^^^^^
+T
+C refused_form_012@30546ed7
+A check main.nomi
+E 1
+N 0
+H 1dab127bd5d3630ca527ff5a13c9e735a954f4b29a79f384cb885207ab4741c6
+S -- lib.nomi 333 --
+S pub opaque type Meters Int end
+S
+S pub opaque type Date (Int, Int) end
+S
+S pub opaque type Tagged<T> List<T> end
+S
+S pub struct Inner
+S     n: Int
+S end
+S
+S pub opaque enum Status
+S     Active
+S     Boxed(Int)
+S     Rec{n: Int}
+S     embeds Inner
+S end
+S
+S pub opaque struct Span
+S     low: Int
+S     high: Int
+S end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 736 --
+S import lib.{Meters, Date, Status, Span, Tagged}
+S
+S fn f(n: Int, s: String)
+S     v0 = Meters()
+S     v1 = Meters(1, 2)
+S     v2 = Meters(s)
+S     v3 = Meters(n: 1)
+S     v4 = Date(1)
+S     v5 = Date(1, 2, 3)
+S     v6 = Date(s, 1)
+S     v7 = Tagged([s], 2)
+S     v8 = s |> Meters()
+S     v9 = n |> Meters(2)
+S     v10 = Status.Boxed(s)
+S     v11 = Status.Boxed()
+S     v12 = Status.Boxed(1, 2)
+S     v13 = Status.Active(1)
+S     v14 = s |> Status.Boxed()
+S     v15 = Status.Rec{n: s}
+S     v16 = Status.Rec{}
+S     v17 = Status.Rec(1)
+S     v18 = Status.Inner{n: s}
+S     v19 = Status.Inner(1)
+S     v20 = Span{low: 1}
+S     v21 = Span{low: s, high: 1}
+S     v22 = Span{lo: 1, high: 2}
+S     v23 = Span(1)
+S     v24 = Span({low: 1})
+S     v25 = {low: s} |> Span()
+S     v26 = Tagged[s, 1]
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v0' is never read
+T  --> main.nomi:4:5
+T   |
+T 4 |     v0 = Meters()
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v1' is never read
+T  --> main.nomi:5:5
+T   |
+T 5 |     v1 = Meters(1, 2)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v2' is never read
+T  --> main.nomi:6:5
+T   |
+T 6 |     v2 = Meters(s)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v3' is never read
+T  --> main.nomi:7:5
+T   |
+T 7 |     v3 = Meters(n: 1)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v4' is never read
+T  --> main.nomi:8:5
+T   |
+T 8 |     v4 = Date(1)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v5' is never read
+T  --> main.nomi:9:5
+T   |
+T 9 |     v5 = Date(1, 2, 3)
+T   |     ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v6' is never read
+T   --> main.nomi:10:5
+T    |
+T 10 |     v6 = Date(s, 1)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v7' is never read
+T   --> main.nomi:11:5
+T    |
+T 11 |     v7 = Tagged([s], 2)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v8' is never read
+T   --> main.nomi:12:5
+T    |
+T 12 |     v8 = s |> Meters()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v9' is never read
+T   --> main.nomi:13:5
+T    |
+T 13 |     v9 = n |> Meters(2)
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v10' is never read
+T   --> main.nomi:14:5
+T    |
+T 14 |     v10 = Status.Boxed(s)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v11' is never read
+T   --> main.nomi:15:5
+T    |
+T 15 |     v11 = Status.Boxed()
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v12' is never read
+T   --> main.nomi:16:5
+T    |
+T 16 |     v12 = Status.Boxed(1, 2)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v13' is never read
+T   --> main.nomi:17:5
+T    |
+T 17 |     v13 = Status.Active(1)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v14' is never read
+T   --> main.nomi:18:5
+T    |
+T 18 |     v14 = s |> Status.Boxed()
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v15' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     v15 = Status.Rec{n: s}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v16' is never read
+T   --> main.nomi:20:5
+T    |
+T 20 |     v16 = Status.Rec{}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v17' is never read
+T   --> main.nomi:21:5
+T    |
+T 21 |     v17 = Status.Rec(1)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v18' is never read
+T   --> main.nomi:22:5
+T    |
+T 22 |     v18 = Status.Inner{n: s}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v19' is never read
+T   --> main.nomi:23:5
+T    |
+T 23 |     v19 = Status.Inner(1)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v20' is never read
+T   --> main.nomi:24:5
+T    |
+T 24 |     v20 = Span{low: 1}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v21' is never read
+T   --> main.nomi:25:5
+T    |
+T 25 |     v21 = Span{low: s, high: 1}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v22' is never read
+T   --> main.nomi:26:5
+T    |
+T 26 |     v22 = Span{lo: 1, high: 2}
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v23' is never read
+T   --> main.nomi:27:5
+T    |
+T 27 |     v23 = Span(1)
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v24' is never read
+T   --> main.nomi:28:5
+T    |
+T 28 |     v24 = Span({low: 1})
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v25' is never read
+T   --> main.nomi:29:5
+T    |
+T 29 |     v25 = {low: s} |> Span()
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'v26' is never read
+T   --> main.nomi:30:5
+T    |
+T 30 |     v26 = Tagged[s, 1]
+T    |     ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     v0 = Meters()
+T   |          ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:5:10
+T   |
+T 5 |     v1 = Meters(1, 2)
+T   |          ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:6:10
+T   |
+T 6 |     v2 = Meters(s)
+T   |          ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:7:10
+T   |
+T 7 |     v3 = Meters(n: 1)
+T   |          ^^^^^^
+T
+T error: constructor of opaque type 'Date' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:8:10
+T   |
+T 8 |     v4 = Date(1)
+T   |          ^^^^
+T
+T error: constructor of opaque type 'Date' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:9:10
+T   |
+T 9 |     v5 = Date(1, 2, 3)
+T   |          ^^^^
+T
+T error: constructor of opaque type 'Date' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:10:10
+T    |
+T 10 |     v6 = Date(s, 1)
+T    |          ^^^^
+T
+T error: constructor of opaque type 'Tagged' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:11:10
+T    |
+T 11 |     v7 = Tagged([s], 2)
+T    |          ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:12:15
+T    |
+T 12 |     v8 = s |> Meters()
+T    |               ^^^^^^
+T
+T error: constructor of opaque type 'Meters' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:13:15
+T    |
+T 13 |     v9 = n |> Meters(2)
+T    |               ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:14:18
+T    |
+T 14 |     v10 = Status.Boxed(s)
+T    |                  ^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:15:18
+T    |
+T 15 |     v11 = Status.Boxed()
+T    |                  ^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:16:18
+T    |
+T 16 |     v12 = Status.Boxed(1, 2)
+T    |                  ^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:17:18
+T    |
+T 17 |     v13 = Status.Active(1)
+T    |                  ^^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:18:23
+T    |
+T 18 |     v14 = s |> Status.Boxed()
+T    |                       ^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:19:18
+T    |
+T 19 |     v15 = Status.Rec{n: s}
+T    |                  ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:18
+T    |
+T 20 |     v16 = Status.Rec{}
+T    |                  ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:21:18
+T    |
+T 21 |     v17 = Status.Rec(1)
+T    |                  ^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:22:18
+T    |
+T 22 |     v18 = Status.Inner{n: s}
+T    |                  ^^^^^
+T
+T error: constructor of opaque type 'Status' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:23:18
+T    |
+T 23 |     v19 = Status.Inner(1)
+T    |                  ^^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:24:11
+T    |
+T 24 |     v20 = Span{low: 1}
+T    |           ^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:25:11
+T    |
+T 25 |     v21 = Span{low: s, high: 1}
+T    |           ^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:26:11
+T    |
+T 26 |     v22 = Span{lo: 1, high: 2}
+T    |           ^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:27:11
+T    |
+T 27 |     v23 = Span(1)
+T    |           ^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:28:11
+T    |
+T 28 |     v24 = Span({low: 1})
+T    |           ^^^^
+T
+T error: constructor of opaque type 'Span' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:29:23
+T    |
+T 29 |     v25 = {low: s} |> Span()
+T    |                       ^^^^
+T
+T error: constructor of opaque type 'Tagged' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:30:11
+T    |
+T 30 |     v26 = Tagged[s, 1]
+T    |           ^^^^^^
+T

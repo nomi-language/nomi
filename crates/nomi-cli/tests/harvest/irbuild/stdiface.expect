@@ -1,0 +1,126 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C stdiface_001@7fda3251
+A run stdiface_probe.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- stdiface_probe.nomi 107 --
+S import std::io
+S
+S fn show(d: Display) -> String
+S   Display.to_string(d)
+S end
+S
+S fn main()
+S   io.print("${1}")
+S end
+S
+S
+T 1
+T
+C stdiface_002@7ef475b0
+A run stdiface_probe.nomi
+E 0
+N 0
+H 5367a05c175b975adadd98147c09b9c57483c472b1ddc69c89f78ab182f4439b
+S -- stdiface_probe.nomi 290 --
+S import std::io
+S
+S pub interface ToJson
+S   fn to_string(value: self) -> String
+S end
+S
+S struct Mine
+S   n: Int
+S end
+S
+S impl ToJson for Mine
+S   fn to_string(m: Mine) -> String
+S     "mine(${m.n})"
+S   end
+S end
+S
+S fn show(d: ToJson) -> String
+S   ToJson.to_string(d)
+S end
+S
+S fn main()
+S   io.print(show(Mine{n: 1}))
+S end
+S
+S
+T mine(1)
+T
+C stdiface_003@4800bc4e
+A run stdiface_fence.nomi
+E 1
+N 0
+H 2783c4965910c5fc19cfc97ebb3aac140295e51c661dbe2e2f67843e44316e3d
+S -- stdiface_fence.nomi 91 --
+S pub interface Display
+S   fn probe(value: self) -> String
+S end
+S
+S fn main()
+S   io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> stdiface_fence.nomi:1:15
+T   |
+T 1 | pub interface Display
+T   |               ^^^^^^^
+T
+C stdiface_004@a082b810
+A run stdiface_fence.nomi
+E 1
+N 0
+H 24621514203e8a0854c0f4bc96e80e9c969a9d7a2ad825c3a3b52ddb48a4531b
+S -- stdiface_fence.nomi 89 --
+S pub interface Debug
+S   fn probe(value: self) -> String
+S end
+S
+S fn main()
+S   io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Debug' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDebug`)
+T  --> stdiface_fence.nomi:1:15
+T   |
+T 1 | pub interface Debug
+T   |               ^^^^^
+T
+C stdiface_005@f64dec03
+A run stdiface_fence.nomi
+E 1
+N 0
+H 6dfcdd94edefd35187a5ef20f2b6f37fda2f40b7d4e06fc41b61750d2b46d56f
+S -- stdiface_fence.nomi 94 --
+S pub interface Comparable
+S   fn probe(value: self) -> String
+S end
+S
+S fn main()
+S   io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Comparable' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyComparable`)
+T  --> stdiface_fence.nomi:1:15
+T   |
+T 1 | pub interface Comparable
+T   |               ^^^^^^^^^^
+T

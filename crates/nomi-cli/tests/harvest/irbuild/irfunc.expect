@@ -1,0 +1,815 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 39
+declared-cases 0
+failing 0
+C irfunc_001@4754ef58
+A run main.nomi
+E 0
+N 0
+H 4b1d1bf1647e1ad9fda79fa69da8d6a1caf88420d76246050646b24ce6e71368
+S -- main.nomi 229 --
+S import std::io
+S
+S fn step(acc: Int) -> Int
+S   acc + Int.remainder(acc, 7) + 1
+S end
+S
+S fn many(a: Int, b: Int, c: Int, d: Int) -> Int
+S   a * 1000 + b * 100 + c * 10 + d
+S end
+S
+S fn main()
+S   io.print("v = ${step(3)} ${many(1, 2, 3, 4)}")
+S end
+S
+S
+T v = 7 1234
+T
+C irfunc_002@004982b4
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 88 --
+S import std::io
+S
+S fn f(s: String) -> String
+S   s + "!"
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_003@02a63422
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 120 --
+S import std::io
+S
+S fn f(n: Int) -> String
+S   case n + 1
+S     0 -> "z"
+S     _ -> "m"
+S   end
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_004@03de80c8
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 91 --
+S import std::io
+S
+S fn f(c: Bool) -> Unit
+S   if c then Unit
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_005@18f11e6d
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 134 --
+S import std::io
+S
+S fn f(a: Bool, b: Bool) -> Int
+S     case
+S         a and b -> 1
+S         _ -> 0
+S     end
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_006@1b16ce95
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 100 --
+S import std::io
+S
+S fn f(a: Int) -> Int
+S   y = a * 2
+S   y = y + 1
+S   y
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_007@2b332a05
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 92 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   _ = x * 2
+S   x + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_008@31eeca5e
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 110 --
+S import std::io
+S
+S fn f(c: Bool, a: Int, b: Int) -> Int
+S   if c then a else b
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_009@3ac56b9b
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 105 --
+S import std::io
+S
+S fn f(a: Int, b: Int) -> Int
+S   if a > b then a else b
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_010@3fb919bc
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 119 --
+S import std::io
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S fn f(x: Int) -> Int
+S   y = g(x)
+S   y + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_011@4501c584
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 94 --
+S import std::io
+S
+S fn f(a: Int, b: Int) -> Int
+S   (a + b) * 2
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_012@53a0b02e
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 92 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   y = x * 2
+S   y + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_013@592ee6b7
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 98 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   _y: Int = x * 2
+S   x + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_014@5a74fbcb
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 74 --
+S import std::io
+S
+S fn f() -> Unit
+S   Unit
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_015@5be0948a
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 176 --
+S import std::io
+S
+S type M Int end
+S
+S impl Add<M, M> for M
+S   fn add(lhs: M, rhs: M) -> M
+S       _ = rhs
+S     lhs
+S   end
+S end
+S
+S fn f(m: M) -> M
+S   m + m
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_016@5eadae84
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 111 --
+S import std::io
+S
+S struct P
+S   x: Int
+S end
+S
+S fn f(p: P) -> Int
+S   y = p.x
+S   y + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_017@602e577b
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 88 --
+S import std::io
+S
+S fn f(a: Int) -> Int
+S   k = 7
+S   a + k
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_018@6498c592
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 103 --
+S import std::io
+S
+S struct P
+S   x: Int
+S end
+S
+S fn f(p: P) -> Int
+S   p.x * 2
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_019@74cc13c7
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 122 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S     case
+S         x < 0 -> 0
+S         _ -> x
+S     end
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_020@7f37b2e5
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 162 --
+S import std::io
+S
+S fn f(flag: Bool) -> String
+S     make = fn x: Display = if flag then 1 else 2 -> Display.to_string(x)
+S     make()
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_021@889aa884
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 112 --
+S import std::io
+S
+S fn f(a: Int, b: Int) -> Int
+S   p = a + 1
+S   q = b * 2
+S   p + q
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_022@9151c070
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 86 --
+S import std::io
+S
+S fn f(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_023@928dc116
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 97 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   y: Int = x * 2
+S   y + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_024@9c8b3357
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 106 --
+S import std::io
+S
+S fn f(a: Int) -> Int
+S   h = Int.remainder(a, 3)
+S   h * h
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_025@9cd384c2
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 77 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   -x
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_026@9f023386
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 130 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S     y = begin
+S         if x < 0 then 0 else x
+S     end
+S     y
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_027@9f1b4267
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 92 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   x = x * 2
+S   x + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_028@a249a028
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 80 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   x * 2
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_029@af7abc9e
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 97 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S   io.print("hi")
+S   x + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_030@ba3d1a3b
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 90 --
+S import std::io
+S
+S fn f?(a: Int, b: Int) -> Bool
+S   a > b
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_031@bf8c8ef7
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 116 --
+S import std::io
+S
+S fn f(n: Int) -> String
+S   case n
+S     0 -> "z"
+S     _ -> "m"
+S   end
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_032@c2daa64c
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 111 --
+S import std::io
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S fn f(x: Int) -> Int
+S   g(x) + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_033@c8cd2101
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 91 --
+S import std::io
+S
+S fn f(d: Decimal) -> Decimal
+S   d + 1.5d
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_034@ca4a5502
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 123 --
+S import std::io
+S
+S fn f() -> List<Int>
+S     xs: List<Int> = begin
+S         []
+S     end
+S     xs
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_035@cc194dce
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 102 --
+S import std::io
+S
+S fn f(a: Int) -> Int
+S   a + Int.remainder(a, 7) + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_036@dda7ee1e
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 135 --
+S import std::io
+S
+S fn f(x: Int) -> Int
+S     y = begin
+S         a = x + 1
+S         a * 2
+S     end
+S     y + 1
+S end
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_037@ee015c08
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 104 --
+S import std::io
+S
+S fn f(a: Int) -> Int
+S   p = a + 1
+S   q = p * 2
+S   p + q
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_038@f26ed523
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 124 --
+S import std::io
+S
+S fn f(c: Bool) -> String
+S   case c
+S     True -> "t"
+S     False -> "f"
+S   end
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T
+C irfunc_039@f5bf36cd
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 114 --
+S import std::io
+S
+S fn g(n: Int) -> Int
+S   n
+S end
+S fn f(x: Int) -> Int
+S   g(n: x) + 1
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T

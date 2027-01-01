@@ -1,0 +1,123 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C optiondefault_001@cb9b7278
+A run main.nomi
+E 0
+N 0
+H a83f6e379e068f2bf041e00951aebc5f0bf8e00c633602d83bd200a588967f03
+S -- main.nomi 877 --
+S import std::io
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd")
+S end
+S
+S fn show(i: Int) -> String
+S     ints = Vector[7, 8]
+S     bigs = Vector[100000000000000000000, 200000000000000000000]
+S     floats = Vector[1.5, 2.5]
+S     words = {"a" => "apple"}
+S     lists = Vector[[1, 2]]
+S     keys = Vector["a", "b"]
+S     key = Vector.get(keys, i) |> Option.with_default("z")
+S     a = Vector.get(ints, i) |> Option.with_default(-1)
+S     b = Vector.get(bigs, i) |> Option.with_default(300000000000000000000)
+S     c = Vector.get(floats, i) |> Option.with_default(0.25)
+S     d = Map.get(words, key) |> Option.with_default("none")
+S     e = Vector.get(lists, i) |> Option.with_default([9])
+S     f = half(i) |> Result.with_default(-2)
+S     "${a} ${b} ${c} ${d} ${e} ${f}"
+S end
+S
+S fn main()
+S     io.print(show(0))
+S     io.print(show(1))
+S     io.print(show(2))
+S end
+S
+S
+T 7 100000000000000000000 1.5 apple [1, 2] 0
+T 8 200000000000000000000 2.5 none [9] -2
+T -1 300000000000000000000 0.25 none [9] 1
+T
+C optiondefault_002@212e00b1
+A run main.nomi
+E 0
+N 0
+H 44f6f5d341d5448421ae3cd30a56ae005bf3eb25370d9b931bb72c57cb1206ac
+S -- main.nomi 406 --
+S import std::io
+S
+S fn down(n: Int, v: Vector<Int>, data: Bytes) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = Vector.get(v, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         y = Bytes.uint8_at(data, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         down(n - 1, v, data) + x + y
+S     end
+S end
+S
+S fn main()
+S     down(200, Vector[1000, 2000, 3000], Bytes.from_list([1, 2, 3])) |> io.print()
+S end
+S
+S
+T 300200
+T
+C optiondefault_003@498a7155
+A run main.nomi
+E 0
+N 0
+H f32f29ac8986ca1de93616dcf57ac2e3fcf932b833a2404378dcd7ea9bb89a61
+S -- main.nomi 404 --
+S import std::io
+S
+S fn down(n: Int, v: Vector<Int>, data: Bytes) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = Vector.get(v, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         y = Bytes.uint8_at(data, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         down(n - 1, v, data) + x + y
+S     end
+S end
+S
+S fn main()
+S     down(9, Vector[1000, 2000, 3000], Bytes.from_list([1, 2, 3])) |> io.print()
+S end
+S
+S
+T 14010
+T
+C optiondefault_004@5121bb46
+A run main.nomi
+E 0
+N 0
+H 576cec2416d450091ceb09af95ba9d7e0ff90ffd3cd0a2cbdd0e393b08b71c23
+S -- main.nomi 405 --
+S import std::io
+S
+S fn down(n: Int, v: Vector<Int>, data: Bytes) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = Vector.get(v, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         y = Bytes.uint8_at(data, Int.remainder(n, 4)) |> Option.with_default(-1)
+S         down(n - 1, v, data) + x + y
+S     end
+S end
+S
+S fn main()
+S     down(50, Vector[1000, 2000, 3000], Bytes.from_list([1, 2, 3])) |> io.print()
+S end
+S
+S
+T 77053
+T

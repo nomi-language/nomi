@@ -1,0 +1,3001 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C coverage_cost_001@0b9e8526
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1543 --
+S fn f(s: String) -> Int
+S   case s
+S     "k0" -> 1
+S     "k1" -> 1
+S     "k2" -> 1
+S     "k3" -> 1
+S     "k4" -> 1
+S     "k5" -> 1
+S     "k6" -> 1
+S     "k7" -> 1
+S     "k8" -> 1
+S     "k9" -> 1
+S     "k10" -> 1
+S     "k11" -> 1
+S     "k12" -> 1
+S     "k13" -> 1
+S     "k14" -> 1
+S     "k15" -> 1
+S     "k16" -> 1
+S     "k17" -> 1
+S     "k18" -> 1
+S     "k19" -> 1
+S     "k20" -> 1
+S     "k21" -> 1
+S     "k22" -> 1
+S     "k23" -> 1
+S     "k24" -> 1
+S     "k25" -> 1
+S     "k26" -> 1
+S     "k27" -> 1
+S     "k28" -> 1
+S     "k29" -> 1
+S     "k30" -> 1
+S     "k31" -> 1
+S     "k32" -> 1
+S     "k33" -> 1
+S     "k34" -> 1
+S     "k35" -> 1
+S     "k36" -> 1
+S     "k37" -> 1
+S     "k38" -> 1
+S     "k39" -> 1
+S     "k40" -> 1
+S     "k41" -> 1
+S     "k42" -> 1
+S     "k43" -> 1
+S     "k44" -> 1
+S     "k45" -> 1
+S     "k46" -> 1
+S     "k47" -> 1
+S     "k48" -> 1
+S     "k49" -> 1
+S     "k50" -> 1
+S     "k51" -> 1
+S     "k52" -> 1
+S     "k53" -> 1
+S     "k54" -> 1
+S     "k55" -> 1
+S     "k56" -> 1
+S     "k57" -> 1
+S     "k58" -> 1
+S     "k59" -> 1
+S     "k60" -> 1
+S     "k61" -> 1
+S     "k62" -> 1
+S     "k63" -> 1
+S     "k64" -> 1
+S     "k65" -> 1
+S     "k66" -> 1
+S     "k67" -> 1
+S     "k68" -> 1
+S     "k69" -> 1
+S     "k70" -> 1
+S     "k71" -> 1
+S     "k72" -> 1
+S     "k73" -> 1
+S     "k74" -> 1
+S     "k75" -> 1
+S     "k76" -> 1
+S     "k77" -> 1
+S     "k78" -> 1
+S     "k79" -> 1
+S     "k80" -> 1
+S     "k81" -> 1
+S     "k82" -> 1
+S     "k83" -> 1
+S     "k84" -> 1
+S     "k85" -> 1
+S     "k86" -> 1
+S     "k87" -> 1
+S     "k88" -> 1
+S     "k89" -> 1
+S     "k90" -> 1
+S     "k91" -> 1
+S     "k92" -> 1
+S     "k93" -> 1
+S     "k94" -> 1
+S     "k95" -> 1
+S     "k96" -> 1
+S     "k97" -> 1
+S     "k98" -> 1
+S     "k99" -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_002@2b65a1da
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 2746 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 or 36 or 37 or 38 or 39 or 40 or 41 or 42 or 43 or 44 or 45 or 46 or 47 or 48 or 49 or 50 or 51 or 52 or 53 or 54 or 55 or 56 or 57 or 58 or 59 or 60 or 61 or 62 or 63 or 64 or 65 or 66 or 67 or 68 or 69 or 70 or 71 or 72 or 73 or 74 or 75 or 76 or 77 or 78 or 79 or 80 or 81 or 82 or 83 or 84 or 85 or 86 or 87 or 88 or 89 or 90 or 91 or 92 or 93 or 94 or 95 or 96 or 97 or 98 or 99 or 100 or 101 or 102 or 103 or 104 or 105 or 106 or 107 or 108 or 109 or 110 or 111 or 112 or 113 or 114 or 115 or 116 or 117 or 118 or 119 or 120 or 121 or 122 or 123 or 124 or 125 or 126 or 127 or 128 or 129 or 130 or 131 or 132 or 133 or 134 or 135 or 136 or 137 or 138 or 139 or 140 or 141 or 142 or 143 or 144 or 145 or 146 or 147 or 148 or 149 or 150 or 151 or 152 or 153 or 154 or 155 or 156 or 157 or 158 or 159 or 160 or 161 or 162 or 163 or 164 or 165 or 166 or 167 or 168 or 169 or 170 or 171 or 172 or 173 or 174 or 175 or 176 or 177 or 178 or 179 or 180 or 181 or 182 or 183 or 184 or 185 or 186 or 187 or 188 or 189 or 190 or 191 or 192 or 193 or 194 or 195 or 196 or 197 or 198 or 199 or 200 or 201 or 202 or 203 or 204 or 205 or 206 or 207 or 208 or 209 or 210 or 211 or 212 or 213 or 214 or 215 or 216 or 217 or 218 or 219 or 220 or 221 or 222 or 223 or 224 or 225 or 226 or 227 or 228 or 229 or 230 or 231 or 232 or 233 or 234 or 235 or 236 or 237 or 238 or 239 or 240 or 241 or 242 or 243 or 244 or 245 or 246 or 247 or 248 or 249 or 250 or 251 or 252 or 253 or 254 or 255 or 256 or 257 or 258 or 259 or 260 or 261 or 262 or 263 or 264 or 265 or 266 or 267 or 268 or 269 or 270 or 271 or 272 or 273 or 274 or 275 or 276 or 277 or 278 or 279 or 280 or 281 or 282 or 283 or 284 or 285 or 286 or 287 or 288 or 289 or 290 or 291 or 292 or 293 or 294 or 295 or 296 or 297 or 298 or 299 or 300 or 301 or 302 or 303 or 304 or 305 or 306 or 307 or 308 or 309 or 310 or 311 or 312 or 313 or 314 or 315 or 316 or 317 or 318 or 319 or 320 or 321 or 322 or 323 or 324 or 325 or 326 or 327 or 328 or 329 or 330 or 331 or 332 or 333 or 334 or 335 or 336 or 337 or 338 or 339 or 340 or 341 or 342 or 343 or 344 or 345 or 346 or 347 or 348 or 349 or 350 or 351 or 352 or 353 or 354 or 355 or 356 or 357 or 358 or 359 or 360 or 361 or 362 or 363 or 364 or 365 or 366 or 367 or 368 or 369 or 370 or 371 or 372 or 373 or 374 or 375 or 376 or 377 or 378 or 379 or 380 or 381 or 382 or 383 or 384 or 385 or 386 or 387 or 388 or 389 or 390 or 391 or 392 or 393 or 394 or 395 or 396 or 397 or 398 or 399 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_003@2bf583ab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 2180 --
+S enum Side
+S   L Int
+S   R
+S end
+S fn f(a: Int, b: Side) -> Int
+S   case (a, b)
+S     (0, .L(_)) -> 1
+S     (1, .L(_)) -> 1
+S     (2, .L(_)) -> 1
+S     (3, .L(_)) -> 1
+S     (4, .L(_)) -> 1
+S     (5, .L(_)) -> 1
+S     (6, .L(_)) -> 1
+S     (7, .L(_)) -> 1
+S     (8, .L(_)) -> 1
+S     (9, .L(_)) -> 1
+S     (10, .L(_)) -> 1
+S     (11, .L(_)) -> 1
+S     (12, .L(_)) -> 1
+S     (13, .L(_)) -> 1
+S     (14, .L(_)) -> 1
+S     (15, .L(_)) -> 1
+S     (16, .L(_)) -> 1
+S     (17, .L(_)) -> 1
+S     (18, .L(_)) -> 1
+S     (19, .L(_)) -> 1
+S     (20, .L(_)) -> 1
+S     (21, .L(_)) -> 1
+S     (22, .L(_)) -> 1
+S     (23, .L(_)) -> 1
+S     (24, .L(_)) -> 1
+S     (25, .L(_)) -> 1
+S     (26, .L(_)) -> 1
+S     (27, .L(_)) -> 1
+S     (28, .L(_)) -> 1
+S     (29, .L(_)) -> 1
+S     (30, .L(_)) -> 1
+S     (31, .L(_)) -> 1
+S     (32, .L(_)) -> 1
+S     (33, .L(_)) -> 1
+S     (34, .L(_)) -> 1
+S     (35, .L(_)) -> 1
+S     (36, .L(_)) -> 1
+S     (37, .L(_)) -> 1
+S     (38, .L(_)) -> 1
+S     (39, .L(_)) -> 1
+S     (40, .L(_)) -> 1
+S     (41, .L(_)) -> 1
+S     (42, .L(_)) -> 1
+S     (43, .L(_)) -> 1
+S     (44, .L(_)) -> 1
+S     (45, .L(_)) -> 1
+S     (46, .L(_)) -> 1
+S     (47, .L(_)) -> 1
+S     (48, .L(_)) -> 1
+S     (49, .L(_)) -> 1
+S     (50, .L(_)) -> 1
+S     (51, .L(_)) -> 1
+S     (52, .L(_)) -> 1
+S     (53, .L(_)) -> 1
+S     (54, .L(_)) -> 1
+S     (55, .L(_)) -> 1
+S     (56, .L(_)) -> 1
+S     (57, .L(_)) -> 1
+S     (58, .L(_)) -> 1
+S     (59, .L(_)) -> 1
+S     (60, .L(_)) -> 1
+S     (61, .L(_)) -> 1
+S     (62, .L(_)) -> 1
+S     (63, .L(_)) -> 1
+S     (64, .L(_)) -> 1
+S     (65, .L(_)) -> 1
+S     (66, .L(_)) -> 1
+S     (67, .L(_)) -> 1
+S     (68, .L(_)) -> 1
+S     (69, .L(_)) -> 1
+S     (70, .L(_)) -> 1
+S     (71, .L(_)) -> 1
+S     (72, .L(_)) -> 1
+S     (73, .L(_)) -> 1
+S     (74, .L(_)) -> 1
+S     (75, .L(_)) -> 1
+S     (76, .L(_)) -> 1
+S     (77, .L(_)) -> 1
+S     (78, .L(_)) -> 1
+S     (79, .L(_)) -> 1
+S     (80, .L(_)) -> 1
+S     (81, .L(_)) -> 1
+S     (82, .L(_)) -> 1
+S     (83, .L(_)) -> 1
+S     (84, .L(_)) -> 1
+S     (85, .L(_)) -> 1
+S     (86, .L(_)) -> 1
+S     (87, .L(_)) -> 1
+S     (88, .L(_)) -> 1
+S     (89, .L(_)) -> 1
+S     (90, .L(_)) -> 1
+S     (91, .L(_)) -> 1
+S     (92, .L(_)) -> 1
+S     (93, .L(_)) -> 1
+S     (94, .L(_)) -> 1
+S     (95, .L(_)) -> 1
+S     (96, .L(_)) -> 1
+S     (97, .L(_)) -> 1
+S     (98, .L(_)) -> 1
+S     (99, .L(_)) -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_004@3618bee8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1240 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 -> 1
+S     1 -> 1
+S     2 -> 1
+S     3 -> 1
+S     4 -> 1
+S     5 -> 1
+S     6 -> 1
+S     7 -> 1
+S     8 -> 1
+S     9 -> 1
+S     10 -> 1
+S     11 -> 1
+S     12 -> 1
+S     13 -> 1
+S     14 -> 1
+S     15 -> 1
+S     16 -> 1
+S     17 -> 1
+S     18 -> 1
+S     19 -> 1
+S     20 -> 1
+S     21 -> 1
+S     22 -> 1
+S     23 -> 1
+S     24 -> 1
+S     25 -> 1
+S     26 -> 1
+S     27 -> 1
+S     28 -> 1
+S     29 -> 1
+S     30 -> 1
+S     31 -> 1
+S     32 -> 1
+S     33 -> 1
+S     34 -> 1
+S     35 -> 1
+S     36 -> 1
+S     37 -> 1
+S     38 -> 1
+S     39 -> 1
+S     40 -> 1
+S     41 -> 1
+S     42 -> 1
+S     43 -> 1
+S     44 -> 1
+S     45 -> 1
+S     46 -> 1
+S     47 -> 1
+S     48 -> 1
+S     49 -> 1
+S     50 -> 1
+S     51 -> 1
+S     52 -> 1
+S     53 -> 1
+S     54 -> 1
+S     55 -> 1
+S     56 -> 1
+S     57 -> 1
+S     58 -> 1
+S     59 -> 1
+S     60 -> 1
+S     61 -> 1
+S     62 -> 1
+S     63 -> 1
+S     64 -> 1
+S     65 -> 1
+S     66 -> 1
+S     67 -> 1
+S     68 -> 1
+S     69 -> 1
+S     70 -> 1
+S     71 -> 1
+S     72 -> 1
+S     73 -> 1
+S     74 -> 1
+S     75 -> 1
+S     76 -> 1
+S     77 -> 1
+S     78 -> 1
+S     79 -> 1
+S     80 -> 1
+S     81 -> 1
+S     82 -> 1
+S     83 -> 1
+S     84 -> 1
+S     85 -> 1
+S     86 -> 1
+S     87 -> 1
+S     88 -> 1
+S     89 -> 1
+S     90 -> 1
+S     91 -> 1
+S     92 -> 1
+S     93 -> 1
+S     94 -> 1
+S     95 -> 1
+S     96 -> 1
+S     97 -> 1
+S     98 -> 1
+S     99 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_005@3877c452
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1378 --
+S enum E
+S   V0 Int
+S   V1 Int
+S   V2 Int
+S   V3 Int
+S   V4 Int
+S   V5 Int
+S   V6 Int
+S   V7 Int
+S   V8 Int
+S   V9 Int
+S   V10 Int
+S   V11 Int
+S   V12 Int
+S   V13 Int
+S   V14 Int
+S   V15 Int
+S   V16 Int
+S   V17 Int
+S   V18 Int
+S   V19 Int
+S   V20 Int
+S   V21 Int
+S   V22 Int
+S   V23 Int
+S   V24 Int
+S   V25 Int
+S   V26 Int
+S   V27 Int
+S   V28 Int
+S   V29 Int
+S   V30 Int
+S   V31 Int
+S   V32 Int
+S   V33 Int
+S   V34 Int
+S   V35 Int
+S   V36 Int
+S   V37 Int
+S   V38 Int
+S   V39 Int
+S   V40 Int
+S   V41 Int
+S   V42 Int
+S   V43 Int
+S   V44 Int
+S   V45 Int
+S   V46 Int
+S   V47 Int
+S   V48 Int
+S   V49 Int
+S end
+S fn f(e: E) -> Int
+S   case e
+S     .V0(n) -> n
+S     .V1(n) -> n
+S     .V2(n) -> n
+S     .V3(n) -> n
+S     .V4(n) -> n
+S     .V5(n) -> n
+S     .V6(n) -> n
+S     .V7(n) -> n
+S     .V8(n) -> n
+S     .V9(n) -> n
+S     .V10(n) -> n
+S     .V11(n) -> n
+S     .V12(n) -> n
+S     .V13(n) -> n
+S     .V14(n) -> n
+S     .V15(n) -> n
+S     .V16(n) -> n
+S     .V17(n) -> n
+S     .V18(n) -> n
+S     .V19(n) -> n
+S     .V20(n) -> n
+S     .V21(n) -> n
+S     .V22(n) -> n
+S     .V23(n) -> n
+S     .V24(n) -> n
+S     .V25(n) -> n
+S     .V26(n) -> n
+S     .V27(n) -> n
+S     .V28(n) -> n
+S     .V29(n) -> n
+S     .V30(n) -> n
+S     .V31(n) -> n
+S     .V32(n) -> n
+S     .V33(n) -> n
+S     .V34(n) -> n
+S     .V35(n) -> n
+S     .V36(n) -> n
+S     .V37(n) -> n
+S     .V38(n) -> n
+S     .V39(n) -> n
+S     .V40(n) -> n
+S     .V41(n) -> n
+S     .V42(n) -> n
+S     .V43(n) -> n
+S     .V44(n) -> n
+S     .V45(n) -> n
+S     .V46(n) -> n
+S     .V47(n) -> n
+S     .V48(n) -> n
+S     .V49(n) -> n
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_006@3c94b42b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 640 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 -> 1
+S     1 -> 1
+S     2 -> 1
+S     3 -> 1
+S     4 -> 1
+S     5 -> 1
+S     6 -> 1
+S     7 -> 1
+S     8 -> 1
+S     9 -> 1
+S     10 -> 1
+S     11 -> 1
+S     12 -> 1
+S     13 -> 1
+S     14 -> 1
+S     15 -> 1
+S     16 -> 1
+S     17 -> 1
+S     18 -> 1
+S     19 -> 1
+S     20 -> 1
+S     21 -> 1
+S     22 -> 1
+S     23 -> 1
+S     24 -> 1
+S     25 -> 1
+S     26 -> 1
+S     27 -> 1
+S     28 -> 1
+S     29 -> 1
+S     30 -> 1
+S     31 -> 1
+S     32 -> 1
+S     33 -> 1
+S     34 -> 1
+S     35 -> 1
+S     36 -> 1
+S     37 -> 1
+S     38 -> 1
+S     39 -> 1
+S     40 -> 1
+S     41 -> 1
+S     42 -> 1
+S     43 -> 1
+S     44 -> 1
+S     45 -> 1
+S     46 -> 1
+S     47 -> 1
+S     48 -> 1
+S     49 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_007@5def3f01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 793 --
+S fn f(s: String) -> Int
+S   case s
+S     "k0" -> 1
+S     "k1" -> 1
+S     "k2" -> 1
+S     "k3" -> 1
+S     "k4" -> 1
+S     "k5" -> 1
+S     "k6" -> 1
+S     "k7" -> 1
+S     "k8" -> 1
+S     "k9" -> 1
+S     "k10" -> 1
+S     "k11" -> 1
+S     "k12" -> 1
+S     "k13" -> 1
+S     "k14" -> 1
+S     "k15" -> 1
+S     "k16" -> 1
+S     "k17" -> 1
+S     "k18" -> 1
+S     "k19" -> 1
+S     "k20" -> 1
+S     "k21" -> 1
+S     "k22" -> 1
+S     "k23" -> 1
+S     "k24" -> 1
+S     "k25" -> 1
+S     "k26" -> 1
+S     "k27" -> 1
+S     "k28" -> 1
+S     "k29" -> 1
+S     "k30" -> 1
+S     "k31" -> 1
+S     "k32" -> 1
+S     "k33" -> 1
+S     "k34" -> 1
+S     "k35" -> 1
+S     "k36" -> 1
+S     "k37" -> 1
+S     "k38" -> 1
+S     "k39" -> 1
+S     "k40" -> 1
+S     "k41" -> 1
+S     "k42" -> 1
+S     "k43" -> 1
+S     "k44" -> 1
+S     "k45" -> 1
+S     "k46" -> 1
+S     "k47" -> 1
+S     "k48" -> 1
+S     "k49" -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_008@600cd66a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 346 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 or 36 or 37 or 38 or 39 or 40 or 41 or 42 or 43 or 44 or 45 or 46 or 47 or 48 or 49 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_009@8d1c4957
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 2728 --
+S enum E
+S   V0 Int
+S   V1 Int
+S   V2 Int
+S   V3 Int
+S   V4 Int
+S   V5 Int
+S   V6 Int
+S   V7 Int
+S   V8 Int
+S   V9 Int
+S   V10 Int
+S   V11 Int
+S   V12 Int
+S   V13 Int
+S   V14 Int
+S   V15 Int
+S   V16 Int
+S   V17 Int
+S   V18 Int
+S   V19 Int
+S   V20 Int
+S   V21 Int
+S   V22 Int
+S   V23 Int
+S   V24 Int
+S   V25 Int
+S   V26 Int
+S   V27 Int
+S   V28 Int
+S   V29 Int
+S   V30 Int
+S   V31 Int
+S   V32 Int
+S   V33 Int
+S   V34 Int
+S   V35 Int
+S   V36 Int
+S   V37 Int
+S   V38 Int
+S   V39 Int
+S   V40 Int
+S   V41 Int
+S   V42 Int
+S   V43 Int
+S   V44 Int
+S   V45 Int
+S   V46 Int
+S   V47 Int
+S   V48 Int
+S   V49 Int
+S   V50 Int
+S   V51 Int
+S   V52 Int
+S   V53 Int
+S   V54 Int
+S   V55 Int
+S   V56 Int
+S   V57 Int
+S   V58 Int
+S   V59 Int
+S   V60 Int
+S   V61 Int
+S   V62 Int
+S   V63 Int
+S   V64 Int
+S   V65 Int
+S   V66 Int
+S   V67 Int
+S   V68 Int
+S   V69 Int
+S   V70 Int
+S   V71 Int
+S   V72 Int
+S   V73 Int
+S   V74 Int
+S   V75 Int
+S   V76 Int
+S   V77 Int
+S   V78 Int
+S   V79 Int
+S   V80 Int
+S   V81 Int
+S   V82 Int
+S   V83 Int
+S   V84 Int
+S   V85 Int
+S   V86 Int
+S   V87 Int
+S   V88 Int
+S   V89 Int
+S   V90 Int
+S   V91 Int
+S   V92 Int
+S   V93 Int
+S   V94 Int
+S   V95 Int
+S   V96 Int
+S   V97 Int
+S   V98 Int
+S   V99 Int
+S end
+S fn f(e: E) -> Int
+S   case e
+S     .V0(n) -> n
+S     .V1(n) -> n
+S     .V2(n) -> n
+S     .V3(n) -> n
+S     .V4(n) -> n
+S     .V5(n) -> n
+S     .V6(n) -> n
+S     .V7(n) -> n
+S     .V8(n) -> n
+S     .V9(n) -> n
+S     .V10(n) -> n
+S     .V11(n) -> n
+S     .V12(n) -> n
+S     .V13(n) -> n
+S     .V14(n) -> n
+S     .V15(n) -> n
+S     .V16(n) -> n
+S     .V17(n) -> n
+S     .V18(n) -> n
+S     .V19(n) -> n
+S     .V20(n) -> n
+S     .V21(n) -> n
+S     .V22(n) -> n
+S     .V23(n) -> n
+S     .V24(n) -> n
+S     .V25(n) -> n
+S     .V26(n) -> n
+S     .V27(n) -> n
+S     .V28(n) -> n
+S     .V29(n) -> n
+S     .V30(n) -> n
+S     .V31(n) -> n
+S     .V32(n) -> n
+S     .V33(n) -> n
+S     .V34(n) -> n
+S     .V35(n) -> n
+S     .V36(n) -> n
+S     .V37(n) -> n
+S     .V38(n) -> n
+S     .V39(n) -> n
+S     .V40(n) -> n
+S     .V41(n) -> n
+S     .V42(n) -> n
+S     .V43(n) -> n
+S     .V44(n) -> n
+S     .V45(n) -> n
+S     .V46(n) -> n
+S     .V47(n) -> n
+S     .V48(n) -> n
+S     .V49(n) -> n
+S     .V50(n) -> n
+S     .V51(n) -> n
+S     .V52(n) -> n
+S     .V53(n) -> n
+S     .V54(n) -> n
+S     .V55(n) -> n
+S     .V56(n) -> n
+S     .V57(n) -> n
+S     .V58(n) -> n
+S     .V59(n) -> n
+S     .V60(n) -> n
+S     .V61(n) -> n
+S     .V62(n) -> n
+S     .V63(n) -> n
+S     .V64(n) -> n
+S     .V65(n) -> n
+S     .V66(n) -> n
+S     .V67(n) -> n
+S     .V68(n) -> n
+S     .V69(n) -> n
+S     .V70(n) -> n
+S     .V71(n) -> n
+S     .V72(n) -> n
+S     .V73(n) -> n
+S     .V74(n) -> n
+S     .V75(n) -> n
+S     .V76(n) -> n
+S     .V77(n) -> n
+S     .V78(n) -> n
+S     .V79(n) -> n
+S     .V80(n) -> n
+S     .V81(n) -> n
+S     .V82(n) -> n
+S     .V83(n) -> n
+S     .V84(n) -> n
+S     .V85(n) -> n
+S     .V86(n) -> n
+S     .V87(n) -> n
+S     .V88(n) -> n
+S     .V89(n) -> n
+S     .V90(n) -> n
+S     .V91(n) -> n
+S     .V92(n) -> n
+S     .V93(n) -> n
+S     .V94(n) -> n
+S     .V95(n) -> n
+S     .V96(n) -> n
+S     .V97(n) -> n
+S     .V98(n) -> n
+S     .V99(n) -> n
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_010@a15502af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1130 --
+S enum Side
+S   L Int
+S   R
+S end
+S fn f(a: Int, b: Side) -> Int
+S   case (a, b)
+S     (0, .L(_)) -> 1
+S     (1, .L(_)) -> 1
+S     (2, .L(_)) -> 1
+S     (3, .L(_)) -> 1
+S     (4, .L(_)) -> 1
+S     (5, .L(_)) -> 1
+S     (6, .L(_)) -> 1
+S     (7, .L(_)) -> 1
+S     (8, .L(_)) -> 1
+S     (9, .L(_)) -> 1
+S     (10, .L(_)) -> 1
+S     (11, .L(_)) -> 1
+S     (12, .L(_)) -> 1
+S     (13, .L(_)) -> 1
+S     (14, .L(_)) -> 1
+S     (15, .L(_)) -> 1
+S     (16, .L(_)) -> 1
+S     (17, .L(_)) -> 1
+S     (18, .L(_)) -> 1
+S     (19, .L(_)) -> 1
+S     (20, .L(_)) -> 1
+S     (21, .L(_)) -> 1
+S     (22, .L(_)) -> 1
+S     (23, .L(_)) -> 1
+S     (24, .L(_)) -> 1
+S     (25, .L(_)) -> 1
+S     (26, .L(_)) -> 1
+S     (27, .L(_)) -> 1
+S     (28, .L(_)) -> 1
+S     (29, .L(_)) -> 1
+S     (30, .L(_)) -> 1
+S     (31, .L(_)) -> 1
+S     (32, .L(_)) -> 1
+S     (33, .L(_)) -> 1
+S     (34, .L(_)) -> 1
+S     (35, .L(_)) -> 1
+S     (36, .L(_)) -> 1
+S     (37, .L(_)) -> 1
+S     (38, .L(_)) -> 1
+S     (39, .L(_)) -> 1
+S     (40, .L(_)) -> 1
+S     (41, .L(_)) -> 1
+S     (42, .L(_)) -> 1
+S     (43, .L(_)) -> 1
+S     (44, .L(_)) -> 1
+S     (45, .L(_)) -> 1
+S     (46, .L(_)) -> 1
+S     (47, .L(_)) -> 1
+S     (48, .L(_)) -> 1
+S     (49, .L(_)) -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_011@a4db86e3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 646 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 or 36 or 37 or 38 or 39 or 40 or 41 or 42 or 43 or 44 or 45 or 46 or 47 or 48 or 49 or 50 or 51 or 52 or 53 or 54 or 55 or 56 or 57 or 58 or 59 or 60 or 61 or 62 or 63 or 64 or 65 or 66 or 67 or 68 or 69 or 70 or 71 or 72 or 73 or 74 or 75 or 76 or 77 or 78 or 79 or 80 or 81 or 82 or 83 or 84 or 85 or 86 or 87 or 88 or 89 or 90 or 91 or 92 or 93 or 94 or 95 or 96 or 97 or 98 or 99 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_012@b7a9a264
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 11428 --
+S enum E
+S   V0 Int
+S   V1 Int
+S   V2 Int
+S   V3 Int
+S   V4 Int
+S   V5 Int
+S   V6 Int
+S   V7 Int
+S   V8 Int
+S   V9 Int
+S   V10 Int
+S   V11 Int
+S   V12 Int
+S   V13 Int
+S   V14 Int
+S   V15 Int
+S   V16 Int
+S   V17 Int
+S   V18 Int
+S   V19 Int
+S   V20 Int
+S   V21 Int
+S   V22 Int
+S   V23 Int
+S   V24 Int
+S   V25 Int
+S   V26 Int
+S   V27 Int
+S   V28 Int
+S   V29 Int
+S   V30 Int
+S   V31 Int
+S   V32 Int
+S   V33 Int
+S   V34 Int
+S   V35 Int
+S   V36 Int
+S   V37 Int
+S   V38 Int
+S   V39 Int
+S   V40 Int
+S   V41 Int
+S   V42 Int
+S   V43 Int
+S   V44 Int
+S   V45 Int
+S   V46 Int
+S   V47 Int
+S   V48 Int
+S   V49 Int
+S   V50 Int
+S   V51 Int
+S   V52 Int
+S   V53 Int
+S   V54 Int
+S   V55 Int
+S   V56 Int
+S   V57 Int
+S   V58 Int
+S   V59 Int
+S   V60 Int
+S   V61 Int
+S   V62 Int
+S   V63 Int
+S   V64 Int
+S   V65 Int
+S   V66 Int
+S   V67 Int
+S   V68 Int
+S   V69 Int
+S   V70 Int
+S   V71 Int
+S   V72 Int
+S   V73 Int
+S   V74 Int
+S   V75 Int
+S   V76 Int
+S   V77 Int
+S   V78 Int
+S   V79 Int
+S   V80 Int
+S   V81 Int
+S   V82 Int
+S   V83 Int
+S   V84 Int
+S   V85 Int
+S   V86 Int
+S   V87 Int
+S   V88 Int
+S   V89 Int
+S   V90 Int
+S   V91 Int
+S   V92 Int
+S   V93 Int
+S   V94 Int
+S   V95 Int
+S   V96 Int
+S   V97 Int
+S   V98 Int
+S   V99 Int
+S   V100 Int
+S   V101 Int
+S   V102 Int
+S   V103 Int
+S   V104 Int
+S   V105 Int
+S   V106 Int
+S   V107 Int
+S   V108 Int
+S   V109 Int
+S   V110 Int
+S   V111 Int
+S   V112 Int
+S   V113 Int
+S   V114 Int
+S   V115 Int
+S   V116 Int
+S   V117 Int
+S   V118 Int
+S   V119 Int
+S   V120 Int
+S   V121 Int
+S   V122 Int
+S   V123 Int
+S   V124 Int
+S   V125 Int
+S   V126 Int
+S   V127 Int
+S   V128 Int
+S   V129 Int
+S   V130 Int
+S   V131 Int
+S   V132 Int
+S   V133 Int
+S   V134 Int
+S   V135 Int
+S   V136 Int
+S   V137 Int
+S   V138 Int
+S   V139 Int
+S   V140 Int
+S   V141 Int
+S   V142 Int
+S   V143 Int
+S   V144 Int
+S   V145 Int
+S   V146 Int
+S   V147 Int
+S   V148 Int
+S   V149 Int
+S   V150 Int
+S   V151 Int
+S   V152 Int
+S   V153 Int
+S   V154 Int
+S   V155 Int
+S   V156 Int
+S   V157 Int
+S   V158 Int
+S   V159 Int
+S   V160 Int
+S   V161 Int
+S   V162 Int
+S   V163 Int
+S   V164 Int
+S   V165 Int
+S   V166 Int
+S   V167 Int
+S   V168 Int
+S   V169 Int
+S   V170 Int
+S   V171 Int
+S   V172 Int
+S   V173 Int
+S   V174 Int
+S   V175 Int
+S   V176 Int
+S   V177 Int
+S   V178 Int
+S   V179 Int
+S   V180 Int
+S   V181 Int
+S   V182 Int
+S   V183 Int
+S   V184 Int
+S   V185 Int
+S   V186 Int
+S   V187 Int
+S   V188 Int
+S   V189 Int
+S   V190 Int
+S   V191 Int
+S   V192 Int
+S   V193 Int
+S   V194 Int
+S   V195 Int
+S   V196 Int
+S   V197 Int
+S   V198 Int
+S   V199 Int
+S   V200 Int
+S   V201 Int
+S   V202 Int
+S   V203 Int
+S   V204 Int
+S   V205 Int
+S   V206 Int
+S   V207 Int
+S   V208 Int
+S   V209 Int
+S   V210 Int
+S   V211 Int
+S   V212 Int
+S   V213 Int
+S   V214 Int
+S   V215 Int
+S   V216 Int
+S   V217 Int
+S   V218 Int
+S   V219 Int
+S   V220 Int
+S   V221 Int
+S   V222 Int
+S   V223 Int
+S   V224 Int
+S   V225 Int
+S   V226 Int
+S   V227 Int
+S   V228 Int
+S   V229 Int
+S   V230 Int
+S   V231 Int
+S   V232 Int
+S   V233 Int
+S   V234 Int
+S   V235 Int
+S   V236 Int
+S   V237 Int
+S   V238 Int
+S   V239 Int
+S   V240 Int
+S   V241 Int
+S   V242 Int
+S   V243 Int
+S   V244 Int
+S   V245 Int
+S   V246 Int
+S   V247 Int
+S   V248 Int
+S   V249 Int
+S   V250 Int
+S   V251 Int
+S   V252 Int
+S   V253 Int
+S   V254 Int
+S   V255 Int
+S   V256 Int
+S   V257 Int
+S   V258 Int
+S   V259 Int
+S   V260 Int
+S   V261 Int
+S   V262 Int
+S   V263 Int
+S   V264 Int
+S   V265 Int
+S   V266 Int
+S   V267 Int
+S   V268 Int
+S   V269 Int
+S   V270 Int
+S   V271 Int
+S   V272 Int
+S   V273 Int
+S   V274 Int
+S   V275 Int
+S   V276 Int
+S   V277 Int
+S   V278 Int
+S   V279 Int
+S   V280 Int
+S   V281 Int
+S   V282 Int
+S   V283 Int
+S   V284 Int
+S   V285 Int
+S   V286 Int
+S   V287 Int
+S   V288 Int
+S   V289 Int
+S   V290 Int
+S   V291 Int
+S   V292 Int
+S   V293 Int
+S   V294 Int
+S   V295 Int
+S   V296 Int
+S   V297 Int
+S   V298 Int
+S   V299 Int
+S   V300 Int
+S   V301 Int
+S   V302 Int
+S   V303 Int
+S   V304 Int
+S   V305 Int
+S   V306 Int
+S   V307 Int
+S   V308 Int
+S   V309 Int
+S   V310 Int
+S   V311 Int
+S   V312 Int
+S   V313 Int
+S   V314 Int
+S   V315 Int
+S   V316 Int
+S   V317 Int
+S   V318 Int
+S   V319 Int
+S   V320 Int
+S   V321 Int
+S   V322 Int
+S   V323 Int
+S   V324 Int
+S   V325 Int
+S   V326 Int
+S   V327 Int
+S   V328 Int
+S   V329 Int
+S   V330 Int
+S   V331 Int
+S   V332 Int
+S   V333 Int
+S   V334 Int
+S   V335 Int
+S   V336 Int
+S   V337 Int
+S   V338 Int
+S   V339 Int
+S   V340 Int
+S   V341 Int
+S   V342 Int
+S   V343 Int
+S   V344 Int
+S   V345 Int
+S   V346 Int
+S   V347 Int
+S   V348 Int
+S   V349 Int
+S   V350 Int
+S   V351 Int
+S   V352 Int
+S   V353 Int
+S   V354 Int
+S   V355 Int
+S   V356 Int
+S   V357 Int
+S   V358 Int
+S   V359 Int
+S   V360 Int
+S   V361 Int
+S   V362 Int
+S   V363 Int
+S   V364 Int
+S   V365 Int
+S   V366 Int
+S   V367 Int
+S   V368 Int
+S   V369 Int
+S   V370 Int
+S   V371 Int
+S   V372 Int
+S   V373 Int
+S   V374 Int
+S   V375 Int
+S   V376 Int
+S   V377 Int
+S   V378 Int
+S   V379 Int
+S   V380 Int
+S   V381 Int
+S   V382 Int
+S   V383 Int
+S   V384 Int
+S   V385 Int
+S   V386 Int
+S   V387 Int
+S   V388 Int
+S   V389 Int
+S   V390 Int
+S   V391 Int
+S   V392 Int
+S   V393 Int
+S   V394 Int
+S   V395 Int
+S   V396 Int
+S   V397 Int
+S   V398 Int
+S   V399 Int
+S end
+S fn f(e: E) -> Int
+S   case e
+S     .V0(n) -> n
+S     .V1(n) -> n
+S     .V2(n) -> n
+S     .V3(n) -> n
+S     .V4(n) -> n
+S     .V5(n) -> n
+S     .V6(n) -> n
+S     .V7(n) -> n
+S     .V8(n) -> n
+S     .V9(n) -> n
+S     .V10(n) -> n
+S     .V11(n) -> n
+S     .V12(n) -> n
+S     .V13(n) -> n
+S     .V14(n) -> n
+S     .V15(n) -> n
+S     .V16(n) -> n
+S     .V17(n) -> n
+S     .V18(n) -> n
+S     .V19(n) -> n
+S     .V20(n) -> n
+S     .V21(n) -> n
+S     .V22(n) -> n
+S     .V23(n) -> n
+S     .V24(n) -> n
+S     .V25(n) -> n
+S     .V26(n) -> n
+S     .V27(n) -> n
+S     .V28(n) -> n
+S     .V29(n) -> n
+S     .V30(n) -> n
+S     .V31(n) -> n
+S     .V32(n) -> n
+S     .V33(n) -> n
+S     .V34(n) -> n
+S     .V35(n) -> n
+S     .V36(n) -> n
+S     .V37(n) -> n
+S     .V38(n) -> n
+S     .V39(n) -> n
+S     .V40(n) -> n
+S     .V41(n) -> n
+S     .V42(n) -> n
+S     .V43(n) -> n
+S     .V44(n) -> n
+S     .V45(n) -> n
+S     .V46(n) -> n
+S     .V47(n) -> n
+S     .V48(n) -> n
+S     .V49(n) -> n
+S     .V50(n) -> n
+S     .V51(n) -> n
+S     .V52(n) -> n
+S     .V53(n) -> n
+S     .V54(n) -> n
+S     .V55(n) -> n
+S     .V56(n) -> n
+S     .V57(n) -> n
+S     .V58(n) -> n
+S     .V59(n) -> n
+S     .V60(n) -> n
+S     .V61(n) -> n
+S     .V62(n) -> n
+S     .V63(n) -> n
+S     .V64(n) -> n
+S     .V65(n) -> n
+S     .V66(n) -> n
+S     .V67(n) -> n
+S     .V68(n) -> n
+S     .V69(n) -> n
+S     .V70(n) -> n
+S     .V71(n) -> n
+S     .V72(n) -> n
+S     .V73(n) -> n
+S     .V74(n) -> n
+S     .V75(n) -> n
+S     .V76(n) -> n
+S     .V77(n) -> n
+S     .V78(n) -> n
+S     .V79(n) -> n
+S     .V80(n) -> n
+S     .V81(n) -> n
+S     .V82(n) -> n
+S     .V83(n) -> n
+S     .V84(n) -> n
+S     .V85(n) -> n
+S     .V86(n) -> n
+S     .V87(n) -> n
+S     .V88(n) -> n
+S     .V89(n) -> n
+S     .V90(n) -> n
+S     .V91(n) -> n
+S     .V92(n) -> n
+S     .V93(n) -> n
+S     .V94(n) -> n
+S     .V95(n) -> n
+S     .V96(n) -> n
+S     .V97(n) -> n
+S     .V98(n) -> n
+S     .V99(n) -> n
+S     .V100(n) -> n
+S     .V101(n) -> n
+S     .V102(n) -> n
+S     .V103(n) -> n
+S     .V104(n) -> n
+S     .V105(n) -> n
+S     .V106(n) -> n
+S     .V107(n) -> n
+S     .V108(n) -> n
+S     .V109(n) -> n
+S     .V110(n) -> n
+S     .V111(n) -> n
+S     .V112(n) -> n
+S     .V113(n) -> n
+S     .V114(n) -> n
+S     .V115(n) -> n
+S     .V116(n) -> n
+S     .V117(n) -> n
+S     .V118(n) -> n
+S     .V119(n) -> n
+S     .V120(n) -> n
+S     .V121(n) -> n
+S     .V122(n) -> n
+S     .V123(n) -> n
+S     .V124(n) -> n
+S     .V125(n) -> n
+S     .V126(n) -> n
+S     .V127(n) -> n
+S     .V128(n) -> n
+S     .V129(n) -> n
+S     .V130(n) -> n
+S     .V131(n) -> n
+S     .V132(n) -> n
+S     .V133(n) -> n
+S     .V134(n) -> n
+S     .V135(n) -> n
+S     .V136(n) -> n
+S     .V137(n) -> n
+S     .V138(n) -> n
+S     .V139(n) -> n
+S     .V140(n) -> n
+S     .V141(n) -> n
+S     .V142(n) -> n
+S     .V143(n) -> n
+S     .V144(n) -> n
+S     .V145(n) -> n
+S     .V146(n) -> n
+S     .V147(n) -> n
+S     .V148(n) -> n
+S     .V149(n) -> n
+S     .V150(n) -> n
+S     .V151(n) -> n
+S     .V152(n) -> n
+S     .V153(n) -> n
+S     .V154(n) -> n
+S     .V155(n) -> n
+S     .V156(n) -> n
+S     .V157(n) -> n
+S     .V158(n) -> n
+S     .V159(n) -> n
+S     .V160(n) -> n
+S     .V161(n) -> n
+S     .V162(n) -> n
+S     .V163(n) -> n
+S     .V164(n) -> n
+S     .V165(n) -> n
+S     .V166(n) -> n
+S     .V167(n) -> n
+S     .V168(n) -> n
+S     .V169(n) -> n
+S     .V170(n) -> n
+S     .V171(n) -> n
+S     .V172(n) -> n
+S     .V173(n) -> n
+S     .V174(n) -> n
+S     .V175(n) -> n
+S     .V176(n) -> n
+S     .V177(n) -> n
+S     .V178(n) -> n
+S     .V179(n) -> n
+S     .V180(n) -> n
+S     .V181(n) -> n
+S     .V182(n) -> n
+S     .V183(n) -> n
+S     .V184(n) -> n
+S     .V185(n) -> n
+S     .V186(n) -> n
+S     .V187(n) -> n
+S     .V188(n) -> n
+S     .V189(n) -> n
+S     .V190(n) -> n
+S     .V191(n) -> n
+S     .V192(n) -> n
+S     .V193(n) -> n
+S     .V194(n) -> n
+S     .V195(n) -> n
+S     .V196(n) -> n
+S     .V197(n) -> n
+S     .V198(n) -> n
+S     .V199(n) -> n
+S     .V200(n) -> n
+S     .V201(n) -> n
+S     .V202(n) -> n
+S     .V203(n) -> n
+S     .V204(n) -> n
+S     .V205(n) -> n
+S     .V206(n) -> n
+S     .V207(n) -> n
+S     .V208(n) -> n
+S     .V209(n) -> n
+S     .V210(n) -> n
+S     .V211(n) -> n
+S     .V212(n) -> n
+S     .V213(n) -> n
+S     .V214(n) -> n
+S     .V215(n) -> n
+S     .V216(n) -> n
+S     .V217(n) -> n
+S     .V218(n) -> n
+S     .V219(n) -> n
+S     .V220(n) -> n
+S     .V221(n) -> n
+S     .V222(n) -> n
+S     .V223(n) -> n
+S     .V224(n) -> n
+S     .V225(n) -> n
+S     .V226(n) -> n
+S     .V227(n) -> n
+S     .V228(n) -> n
+S     .V229(n) -> n
+S     .V230(n) -> n
+S     .V231(n) -> n
+S     .V232(n) -> n
+S     .V233(n) -> n
+S     .V234(n) -> n
+S     .V235(n) -> n
+S     .V236(n) -> n
+S     .V237(n) -> n
+S     .V238(n) -> n
+S     .V239(n) -> n
+S     .V240(n) -> n
+S     .V241(n) -> n
+S     .V242(n) -> n
+S     .V243(n) -> n
+S     .V244(n) -> n
+S     .V245(n) -> n
+S     .V246(n) -> n
+S     .V247(n) -> n
+S     .V248(n) -> n
+S     .V249(n) -> n
+S     .V250(n) -> n
+S     .V251(n) -> n
+S     .V252(n) -> n
+S     .V253(n) -> n
+S     .V254(n) -> n
+S     .V255(n) -> n
+S     .V256(n) -> n
+S     .V257(n) -> n
+S     .V258(n) -> n
+S     .V259(n) -> n
+S     .V260(n) -> n
+S     .V261(n) -> n
+S     .V262(n) -> n
+S     .V263(n) -> n
+S     .V264(n) -> n
+S     .V265(n) -> n
+S     .V266(n) -> n
+S     .V267(n) -> n
+S     .V268(n) -> n
+S     .V269(n) -> n
+S     .V270(n) -> n
+S     .V271(n) -> n
+S     .V272(n) -> n
+S     .V273(n) -> n
+S     .V274(n) -> n
+S     .V275(n) -> n
+S     .V276(n) -> n
+S     .V277(n) -> n
+S     .V278(n) -> n
+S     .V279(n) -> n
+S     .V280(n) -> n
+S     .V281(n) -> n
+S     .V282(n) -> n
+S     .V283(n) -> n
+S     .V284(n) -> n
+S     .V285(n) -> n
+S     .V286(n) -> n
+S     .V287(n) -> n
+S     .V288(n) -> n
+S     .V289(n) -> n
+S     .V290(n) -> n
+S     .V291(n) -> n
+S     .V292(n) -> n
+S     .V293(n) -> n
+S     .V294(n) -> n
+S     .V295(n) -> n
+S     .V296(n) -> n
+S     .V297(n) -> n
+S     .V298(n) -> n
+S     .V299(n) -> n
+S     .V300(n) -> n
+S     .V301(n) -> n
+S     .V302(n) -> n
+S     .V303(n) -> n
+S     .V304(n) -> n
+S     .V305(n) -> n
+S     .V306(n) -> n
+S     .V307(n) -> n
+S     .V308(n) -> n
+S     .V309(n) -> n
+S     .V310(n) -> n
+S     .V311(n) -> n
+S     .V312(n) -> n
+S     .V313(n) -> n
+S     .V314(n) -> n
+S     .V315(n) -> n
+S     .V316(n) -> n
+S     .V317(n) -> n
+S     .V318(n) -> n
+S     .V319(n) -> n
+S     .V320(n) -> n
+S     .V321(n) -> n
+S     .V322(n) -> n
+S     .V323(n) -> n
+S     .V324(n) -> n
+S     .V325(n) -> n
+S     .V326(n) -> n
+S     .V327(n) -> n
+S     .V328(n) -> n
+S     .V329(n) -> n
+S     .V330(n) -> n
+S     .V331(n) -> n
+S     .V332(n) -> n
+S     .V333(n) -> n
+S     .V334(n) -> n
+S     .V335(n) -> n
+S     .V336(n) -> n
+S     .V337(n) -> n
+S     .V338(n) -> n
+S     .V339(n) -> n
+S     .V340(n) -> n
+S     .V341(n) -> n
+S     .V342(n) -> n
+S     .V343(n) -> n
+S     .V344(n) -> n
+S     .V345(n) -> n
+S     .V346(n) -> n
+S     .V347(n) -> n
+S     .V348(n) -> n
+S     .V349(n) -> n
+S     .V350(n) -> n
+S     .V351(n) -> n
+S     .V352(n) -> n
+S     .V353(n) -> n
+S     .V354(n) -> n
+S     .V355(n) -> n
+S     .V356(n) -> n
+S     .V357(n) -> n
+S     .V358(n) -> n
+S     .V359(n) -> n
+S     .V360(n) -> n
+S     .V361(n) -> n
+S     .V362(n) -> n
+S     .V363(n) -> n
+S     .V364(n) -> n
+S     .V365(n) -> n
+S     .V366(n) -> n
+S     .V367(n) -> n
+S     .V368(n) -> n
+S     .V369(n) -> n
+S     .V370(n) -> n
+S     .V371(n) -> n
+S     .V372(n) -> n
+S     .V373(n) -> n
+S     .V374(n) -> n
+S     .V375(n) -> n
+S     .V376(n) -> n
+S     .V377(n) -> n
+S     .V378(n) -> n
+S     .V379(n) -> n
+S     .V380(n) -> n
+S     .V381(n) -> n
+S     .V382(n) -> n
+S     .V383(n) -> n
+S     .V384(n) -> n
+S     .V385(n) -> n
+S     .V386(n) -> n
+S     .V387(n) -> n
+S     .V388(n) -> n
+S     .V389(n) -> n
+S     .V390(n) -> n
+S     .V391(n) -> n
+S     .V392(n) -> n
+S     .V393(n) -> n
+S     .V394(n) -> n
+S     .V395(n) -> n
+S     .V396(n) -> n
+S     .V397(n) -> n
+S     .V398(n) -> n
+S     .V399(n) -> n
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_013@cf713e4e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 6343 --
+S fn f(s: String) -> Int
+S   case s
+S     "k0" -> 1
+S     "k1" -> 1
+S     "k2" -> 1
+S     "k3" -> 1
+S     "k4" -> 1
+S     "k5" -> 1
+S     "k6" -> 1
+S     "k7" -> 1
+S     "k8" -> 1
+S     "k9" -> 1
+S     "k10" -> 1
+S     "k11" -> 1
+S     "k12" -> 1
+S     "k13" -> 1
+S     "k14" -> 1
+S     "k15" -> 1
+S     "k16" -> 1
+S     "k17" -> 1
+S     "k18" -> 1
+S     "k19" -> 1
+S     "k20" -> 1
+S     "k21" -> 1
+S     "k22" -> 1
+S     "k23" -> 1
+S     "k24" -> 1
+S     "k25" -> 1
+S     "k26" -> 1
+S     "k27" -> 1
+S     "k28" -> 1
+S     "k29" -> 1
+S     "k30" -> 1
+S     "k31" -> 1
+S     "k32" -> 1
+S     "k33" -> 1
+S     "k34" -> 1
+S     "k35" -> 1
+S     "k36" -> 1
+S     "k37" -> 1
+S     "k38" -> 1
+S     "k39" -> 1
+S     "k40" -> 1
+S     "k41" -> 1
+S     "k42" -> 1
+S     "k43" -> 1
+S     "k44" -> 1
+S     "k45" -> 1
+S     "k46" -> 1
+S     "k47" -> 1
+S     "k48" -> 1
+S     "k49" -> 1
+S     "k50" -> 1
+S     "k51" -> 1
+S     "k52" -> 1
+S     "k53" -> 1
+S     "k54" -> 1
+S     "k55" -> 1
+S     "k56" -> 1
+S     "k57" -> 1
+S     "k58" -> 1
+S     "k59" -> 1
+S     "k60" -> 1
+S     "k61" -> 1
+S     "k62" -> 1
+S     "k63" -> 1
+S     "k64" -> 1
+S     "k65" -> 1
+S     "k66" -> 1
+S     "k67" -> 1
+S     "k68" -> 1
+S     "k69" -> 1
+S     "k70" -> 1
+S     "k71" -> 1
+S     "k72" -> 1
+S     "k73" -> 1
+S     "k74" -> 1
+S     "k75" -> 1
+S     "k76" -> 1
+S     "k77" -> 1
+S     "k78" -> 1
+S     "k79" -> 1
+S     "k80" -> 1
+S     "k81" -> 1
+S     "k82" -> 1
+S     "k83" -> 1
+S     "k84" -> 1
+S     "k85" -> 1
+S     "k86" -> 1
+S     "k87" -> 1
+S     "k88" -> 1
+S     "k89" -> 1
+S     "k90" -> 1
+S     "k91" -> 1
+S     "k92" -> 1
+S     "k93" -> 1
+S     "k94" -> 1
+S     "k95" -> 1
+S     "k96" -> 1
+S     "k97" -> 1
+S     "k98" -> 1
+S     "k99" -> 1
+S     "k100" -> 1
+S     "k101" -> 1
+S     "k102" -> 1
+S     "k103" -> 1
+S     "k104" -> 1
+S     "k105" -> 1
+S     "k106" -> 1
+S     "k107" -> 1
+S     "k108" -> 1
+S     "k109" -> 1
+S     "k110" -> 1
+S     "k111" -> 1
+S     "k112" -> 1
+S     "k113" -> 1
+S     "k114" -> 1
+S     "k115" -> 1
+S     "k116" -> 1
+S     "k117" -> 1
+S     "k118" -> 1
+S     "k119" -> 1
+S     "k120" -> 1
+S     "k121" -> 1
+S     "k122" -> 1
+S     "k123" -> 1
+S     "k124" -> 1
+S     "k125" -> 1
+S     "k126" -> 1
+S     "k127" -> 1
+S     "k128" -> 1
+S     "k129" -> 1
+S     "k130" -> 1
+S     "k131" -> 1
+S     "k132" -> 1
+S     "k133" -> 1
+S     "k134" -> 1
+S     "k135" -> 1
+S     "k136" -> 1
+S     "k137" -> 1
+S     "k138" -> 1
+S     "k139" -> 1
+S     "k140" -> 1
+S     "k141" -> 1
+S     "k142" -> 1
+S     "k143" -> 1
+S     "k144" -> 1
+S     "k145" -> 1
+S     "k146" -> 1
+S     "k147" -> 1
+S     "k148" -> 1
+S     "k149" -> 1
+S     "k150" -> 1
+S     "k151" -> 1
+S     "k152" -> 1
+S     "k153" -> 1
+S     "k154" -> 1
+S     "k155" -> 1
+S     "k156" -> 1
+S     "k157" -> 1
+S     "k158" -> 1
+S     "k159" -> 1
+S     "k160" -> 1
+S     "k161" -> 1
+S     "k162" -> 1
+S     "k163" -> 1
+S     "k164" -> 1
+S     "k165" -> 1
+S     "k166" -> 1
+S     "k167" -> 1
+S     "k168" -> 1
+S     "k169" -> 1
+S     "k170" -> 1
+S     "k171" -> 1
+S     "k172" -> 1
+S     "k173" -> 1
+S     "k174" -> 1
+S     "k175" -> 1
+S     "k176" -> 1
+S     "k177" -> 1
+S     "k178" -> 1
+S     "k179" -> 1
+S     "k180" -> 1
+S     "k181" -> 1
+S     "k182" -> 1
+S     "k183" -> 1
+S     "k184" -> 1
+S     "k185" -> 1
+S     "k186" -> 1
+S     "k187" -> 1
+S     "k188" -> 1
+S     "k189" -> 1
+S     "k190" -> 1
+S     "k191" -> 1
+S     "k192" -> 1
+S     "k193" -> 1
+S     "k194" -> 1
+S     "k195" -> 1
+S     "k196" -> 1
+S     "k197" -> 1
+S     "k198" -> 1
+S     "k199" -> 1
+S     "k200" -> 1
+S     "k201" -> 1
+S     "k202" -> 1
+S     "k203" -> 1
+S     "k204" -> 1
+S     "k205" -> 1
+S     "k206" -> 1
+S     "k207" -> 1
+S     "k208" -> 1
+S     "k209" -> 1
+S     "k210" -> 1
+S     "k211" -> 1
+S     "k212" -> 1
+S     "k213" -> 1
+S     "k214" -> 1
+S     "k215" -> 1
+S     "k216" -> 1
+S     "k217" -> 1
+S     "k218" -> 1
+S     "k219" -> 1
+S     "k220" -> 1
+S     "k221" -> 1
+S     "k222" -> 1
+S     "k223" -> 1
+S     "k224" -> 1
+S     "k225" -> 1
+S     "k226" -> 1
+S     "k227" -> 1
+S     "k228" -> 1
+S     "k229" -> 1
+S     "k230" -> 1
+S     "k231" -> 1
+S     "k232" -> 1
+S     "k233" -> 1
+S     "k234" -> 1
+S     "k235" -> 1
+S     "k236" -> 1
+S     "k237" -> 1
+S     "k238" -> 1
+S     "k239" -> 1
+S     "k240" -> 1
+S     "k241" -> 1
+S     "k242" -> 1
+S     "k243" -> 1
+S     "k244" -> 1
+S     "k245" -> 1
+S     "k246" -> 1
+S     "k247" -> 1
+S     "k248" -> 1
+S     "k249" -> 1
+S     "k250" -> 1
+S     "k251" -> 1
+S     "k252" -> 1
+S     "k253" -> 1
+S     "k254" -> 1
+S     "k255" -> 1
+S     "k256" -> 1
+S     "k257" -> 1
+S     "k258" -> 1
+S     "k259" -> 1
+S     "k260" -> 1
+S     "k261" -> 1
+S     "k262" -> 1
+S     "k263" -> 1
+S     "k264" -> 1
+S     "k265" -> 1
+S     "k266" -> 1
+S     "k267" -> 1
+S     "k268" -> 1
+S     "k269" -> 1
+S     "k270" -> 1
+S     "k271" -> 1
+S     "k272" -> 1
+S     "k273" -> 1
+S     "k274" -> 1
+S     "k275" -> 1
+S     "k276" -> 1
+S     "k277" -> 1
+S     "k278" -> 1
+S     "k279" -> 1
+S     "k280" -> 1
+S     "k281" -> 1
+S     "k282" -> 1
+S     "k283" -> 1
+S     "k284" -> 1
+S     "k285" -> 1
+S     "k286" -> 1
+S     "k287" -> 1
+S     "k288" -> 1
+S     "k289" -> 1
+S     "k290" -> 1
+S     "k291" -> 1
+S     "k292" -> 1
+S     "k293" -> 1
+S     "k294" -> 1
+S     "k295" -> 1
+S     "k296" -> 1
+S     "k297" -> 1
+S     "k298" -> 1
+S     "k299" -> 1
+S     "k300" -> 1
+S     "k301" -> 1
+S     "k302" -> 1
+S     "k303" -> 1
+S     "k304" -> 1
+S     "k305" -> 1
+S     "k306" -> 1
+S     "k307" -> 1
+S     "k308" -> 1
+S     "k309" -> 1
+S     "k310" -> 1
+S     "k311" -> 1
+S     "k312" -> 1
+S     "k313" -> 1
+S     "k314" -> 1
+S     "k315" -> 1
+S     "k316" -> 1
+S     "k317" -> 1
+S     "k318" -> 1
+S     "k319" -> 1
+S     "k320" -> 1
+S     "k321" -> 1
+S     "k322" -> 1
+S     "k323" -> 1
+S     "k324" -> 1
+S     "k325" -> 1
+S     "k326" -> 1
+S     "k327" -> 1
+S     "k328" -> 1
+S     "k329" -> 1
+S     "k330" -> 1
+S     "k331" -> 1
+S     "k332" -> 1
+S     "k333" -> 1
+S     "k334" -> 1
+S     "k335" -> 1
+S     "k336" -> 1
+S     "k337" -> 1
+S     "k338" -> 1
+S     "k339" -> 1
+S     "k340" -> 1
+S     "k341" -> 1
+S     "k342" -> 1
+S     "k343" -> 1
+S     "k344" -> 1
+S     "k345" -> 1
+S     "k346" -> 1
+S     "k347" -> 1
+S     "k348" -> 1
+S     "k349" -> 1
+S     "k350" -> 1
+S     "k351" -> 1
+S     "k352" -> 1
+S     "k353" -> 1
+S     "k354" -> 1
+S     "k355" -> 1
+S     "k356" -> 1
+S     "k357" -> 1
+S     "k358" -> 1
+S     "k359" -> 1
+S     "k360" -> 1
+S     "k361" -> 1
+S     "k362" -> 1
+S     "k363" -> 1
+S     "k364" -> 1
+S     "k365" -> 1
+S     "k366" -> 1
+S     "k367" -> 1
+S     "k368" -> 1
+S     "k369" -> 1
+S     "k370" -> 1
+S     "k371" -> 1
+S     "k372" -> 1
+S     "k373" -> 1
+S     "k374" -> 1
+S     "k375" -> 1
+S     "k376" -> 1
+S     "k377" -> 1
+S     "k378" -> 1
+S     "k379" -> 1
+S     "k380" -> 1
+S     "k381" -> 1
+S     "k382" -> 1
+S     "k383" -> 1
+S     "k384" -> 1
+S     "k385" -> 1
+S     "k386" -> 1
+S     "k387" -> 1
+S     "k388" -> 1
+S     "k389" -> 1
+S     "k390" -> 1
+S     "k391" -> 1
+S     "k392" -> 1
+S     "k393" -> 1
+S     "k394" -> 1
+S     "k395" -> 1
+S     "k396" -> 1
+S     "k397" -> 1
+S     "k398" -> 1
+S     "k399" -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_014@dcf23c78
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 5140 --
+S fn f(n: Int) -> Int
+S   case n
+S     0 -> 1
+S     1 -> 1
+S     2 -> 1
+S     3 -> 1
+S     4 -> 1
+S     5 -> 1
+S     6 -> 1
+S     7 -> 1
+S     8 -> 1
+S     9 -> 1
+S     10 -> 1
+S     11 -> 1
+S     12 -> 1
+S     13 -> 1
+S     14 -> 1
+S     15 -> 1
+S     16 -> 1
+S     17 -> 1
+S     18 -> 1
+S     19 -> 1
+S     20 -> 1
+S     21 -> 1
+S     22 -> 1
+S     23 -> 1
+S     24 -> 1
+S     25 -> 1
+S     26 -> 1
+S     27 -> 1
+S     28 -> 1
+S     29 -> 1
+S     30 -> 1
+S     31 -> 1
+S     32 -> 1
+S     33 -> 1
+S     34 -> 1
+S     35 -> 1
+S     36 -> 1
+S     37 -> 1
+S     38 -> 1
+S     39 -> 1
+S     40 -> 1
+S     41 -> 1
+S     42 -> 1
+S     43 -> 1
+S     44 -> 1
+S     45 -> 1
+S     46 -> 1
+S     47 -> 1
+S     48 -> 1
+S     49 -> 1
+S     50 -> 1
+S     51 -> 1
+S     52 -> 1
+S     53 -> 1
+S     54 -> 1
+S     55 -> 1
+S     56 -> 1
+S     57 -> 1
+S     58 -> 1
+S     59 -> 1
+S     60 -> 1
+S     61 -> 1
+S     62 -> 1
+S     63 -> 1
+S     64 -> 1
+S     65 -> 1
+S     66 -> 1
+S     67 -> 1
+S     68 -> 1
+S     69 -> 1
+S     70 -> 1
+S     71 -> 1
+S     72 -> 1
+S     73 -> 1
+S     74 -> 1
+S     75 -> 1
+S     76 -> 1
+S     77 -> 1
+S     78 -> 1
+S     79 -> 1
+S     80 -> 1
+S     81 -> 1
+S     82 -> 1
+S     83 -> 1
+S     84 -> 1
+S     85 -> 1
+S     86 -> 1
+S     87 -> 1
+S     88 -> 1
+S     89 -> 1
+S     90 -> 1
+S     91 -> 1
+S     92 -> 1
+S     93 -> 1
+S     94 -> 1
+S     95 -> 1
+S     96 -> 1
+S     97 -> 1
+S     98 -> 1
+S     99 -> 1
+S     100 -> 1
+S     101 -> 1
+S     102 -> 1
+S     103 -> 1
+S     104 -> 1
+S     105 -> 1
+S     106 -> 1
+S     107 -> 1
+S     108 -> 1
+S     109 -> 1
+S     110 -> 1
+S     111 -> 1
+S     112 -> 1
+S     113 -> 1
+S     114 -> 1
+S     115 -> 1
+S     116 -> 1
+S     117 -> 1
+S     118 -> 1
+S     119 -> 1
+S     120 -> 1
+S     121 -> 1
+S     122 -> 1
+S     123 -> 1
+S     124 -> 1
+S     125 -> 1
+S     126 -> 1
+S     127 -> 1
+S     128 -> 1
+S     129 -> 1
+S     130 -> 1
+S     131 -> 1
+S     132 -> 1
+S     133 -> 1
+S     134 -> 1
+S     135 -> 1
+S     136 -> 1
+S     137 -> 1
+S     138 -> 1
+S     139 -> 1
+S     140 -> 1
+S     141 -> 1
+S     142 -> 1
+S     143 -> 1
+S     144 -> 1
+S     145 -> 1
+S     146 -> 1
+S     147 -> 1
+S     148 -> 1
+S     149 -> 1
+S     150 -> 1
+S     151 -> 1
+S     152 -> 1
+S     153 -> 1
+S     154 -> 1
+S     155 -> 1
+S     156 -> 1
+S     157 -> 1
+S     158 -> 1
+S     159 -> 1
+S     160 -> 1
+S     161 -> 1
+S     162 -> 1
+S     163 -> 1
+S     164 -> 1
+S     165 -> 1
+S     166 -> 1
+S     167 -> 1
+S     168 -> 1
+S     169 -> 1
+S     170 -> 1
+S     171 -> 1
+S     172 -> 1
+S     173 -> 1
+S     174 -> 1
+S     175 -> 1
+S     176 -> 1
+S     177 -> 1
+S     178 -> 1
+S     179 -> 1
+S     180 -> 1
+S     181 -> 1
+S     182 -> 1
+S     183 -> 1
+S     184 -> 1
+S     185 -> 1
+S     186 -> 1
+S     187 -> 1
+S     188 -> 1
+S     189 -> 1
+S     190 -> 1
+S     191 -> 1
+S     192 -> 1
+S     193 -> 1
+S     194 -> 1
+S     195 -> 1
+S     196 -> 1
+S     197 -> 1
+S     198 -> 1
+S     199 -> 1
+S     200 -> 1
+S     201 -> 1
+S     202 -> 1
+S     203 -> 1
+S     204 -> 1
+S     205 -> 1
+S     206 -> 1
+S     207 -> 1
+S     208 -> 1
+S     209 -> 1
+S     210 -> 1
+S     211 -> 1
+S     212 -> 1
+S     213 -> 1
+S     214 -> 1
+S     215 -> 1
+S     216 -> 1
+S     217 -> 1
+S     218 -> 1
+S     219 -> 1
+S     220 -> 1
+S     221 -> 1
+S     222 -> 1
+S     223 -> 1
+S     224 -> 1
+S     225 -> 1
+S     226 -> 1
+S     227 -> 1
+S     228 -> 1
+S     229 -> 1
+S     230 -> 1
+S     231 -> 1
+S     232 -> 1
+S     233 -> 1
+S     234 -> 1
+S     235 -> 1
+S     236 -> 1
+S     237 -> 1
+S     238 -> 1
+S     239 -> 1
+S     240 -> 1
+S     241 -> 1
+S     242 -> 1
+S     243 -> 1
+S     244 -> 1
+S     245 -> 1
+S     246 -> 1
+S     247 -> 1
+S     248 -> 1
+S     249 -> 1
+S     250 -> 1
+S     251 -> 1
+S     252 -> 1
+S     253 -> 1
+S     254 -> 1
+S     255 -> 1
+S     256 -> 1
+S     257 -> 1
+S     258 -> 1
+S     259 -> 1
+S     260 -> 1
+S     261 -> 1
+S     262 -> 1
+S     263 -> 1
+S     264 -> 1
+S     265 -> 1
+S     266 -> 1
+S     267 -> 1
+S     268 -> 1
+S     269 -> 1
+S     270 -> 1
+S     271 -> 1
+S     272 -> 1
+S     273 -> 1
+S     274 -> 1
+S     275 -> 1
+S     276 -> 1
+S     277 -> 1
+S     278 -> 1
+S     279 -> 1
+S     280 -> 1
+S     281 -> 1
+S     282 -> 1
+S     283 -> 1
+S     284 -> 1
+S     285 -> 1
+S     286 -> 1
+S     287 -> 1
+S     288 -> 1
+S     289 -> 1
+S     290 -> 1
+S     291 -> 1
+S     292 -> 1
+S     293 -> 1
+S     294 -> 1
+S     295 -> 1
+S     296 -> 1
+S     297 -> 1
+S     298 -> 1
+S     299 -> 1
+S     300 -> 1
+S     301 -> 1
+S     302 -> 1
+S     303 -> 1
+S     304 -> 1
+S     305 -> 1
+S     306 -> 1
+S     307 -> 1
+S     308 -> 1
+S     309 -> 1
+S     310 -> 1
+S     311 -> 1
+S     312 -> 1
+S     313 -> 1
+S     314 -> 1
+S     315 -> 1
+S     316 -> 1
+S     317 -> 1
+S     318 -> 1
+S     319 -> 1
+S     320 -> 1
+S     321 -> 1
+S     322 -> 1
+S     323 -> 1
+S     324 -> 1
+S     325 -> 1
+S     326 -> 1
+S     327 -> 1
+S     328 -> 1
+S     329 -> 1
+S     330 -> 1
+S     331 -> 1
+S     332 -> 1
+S     333 -> 1
+S     334 -> 1
+S     335 -> 1
+S     336 -> 1
+S     337 -> 1
+S     338 -> 1
+S     339 -> 1
+S     340 -> 1
+S     341 -> 1
+S     342 -> 1
+S     343 -> 1
+S     344 -> 1
+S     345 -> 1
+S     346 -> 1
+S     347 -> 1
+S     348 -> 1
+S     349 -> 1
+S     350 -> 1
+S     351 -> 1
+S     352 -> 1
+S     353 -> 1
+S     354 -> 1
+S     355 -> 1
+S     356 -> 1
+S     357 -> 1
+S     358 -> 1
+S     359 -> 1
+S     360 -> 1
+S     361 -> 1
+S     362 -> 1
+S     363 -> 1
+S     364 -> 1
+S     365 -> 1
+S     366 -> 1
+S     367 -> 1
+S     368 -> 1
+S     369 -> 1
+S     370 -> 1
+S     371 -> 1
+S     372 -> 1
+S     373 -> 1
+S     374 -> 1
+S     375 -> 1
+S     376 -> 1
+S     377 -> 1
+S     378 -> 1
+S     379 -> 1
+S     380 -> 1
+S     381 -> 1
+S     382 -> 1
+S     383 -> 1
+S     384 -> 1
+S     385 -> 1
+S     386 -> 1
+S     387 -> 1
+S     388 -> 1
+S     389 -> 1
+S     390 -> 1
+S     391 -> 1
+S     392 -> 1
+S     393 -> 1
+S     394 -> 1
+S     395 -> 1
+S     396 -> 1
+S     397 -> 1
+S     398 -> 1
+S     399 -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C coverage_cost_015@e2cf3e65
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 8780 --
+S enum Side
+S   L Int
+S   R
+S end
+S fn f(a: Int, b: Side) -> Int
+S   case (a, b)
+S     (0, .L(_)) -> 1
+S     (1, .L(_)) -> 1
+S     (2, .L(_)) -> 1
+S     (3, .L(_)) -> 1
+S     (4, .L(_)) -> 1
+S     (5, .L(_)) -> 1
+S     (6, .L(_)) -> 1
+S     (7, .L(_)) -> 1
+S     (8, .L(_)) -> 1
+S     (9, .L(_)) -> 1
+S     (10, .L(_)) -> 1
+S     (11, .L(_)) -> 1
+S     (12, .L(_)) -> 1
+S     (13, .L(_)) -> 1
+S     (14, .L(_)) -> 1
+S     (15, .L(_)) -> 1
+S     (16, .L(_)) -> 1
+S     (17, .L(_)) -> 1
+S     (18, .L(_)) -> 1
+S     (19, .L(_)) -> 1
+S     (20, .L(_)) -> 1
+S     (21, .L(_)) -> 1
+S     (22, .L(_)) -> 1
+S     (23, .L(_)) -> 1
+S     (24, .L(_)) -> 1
+S     (25, .L(_)) -> 1
+S     (26, .L(_)) -> 1
+S     (27, .L(_)) -> 1
+S     (28, .L(_)) -> 1
+S     (29, .L(_)) -> 1
+S     (30, .L(_)) -> 1
+S     (31, .L(_)) -> 1
+S     (32, .L(_)) -> 1
+S     (33, .L(_)) -> 1
+S     (34, .L(_)) -> 1
+S     (35, .L(_)) -> 1
+S     (36, .L(_)) -> 1
+S     (37, .L(_)) -> 1
+S     (38, .L(_)) -> 1
+S     (39, .L(_)) -> 1
+S     (40, .L(_)) -> 1
+S     (41, .L(_)) -> 1
+S     (42, .L(_)) -> 1
+S     (43, .L(_)) -> 1
+S     (44, .L(_)) -> 1
+S     (45, .L(_)) -> 1
+S     (46, .L(_)) -> 1
+S     (47, .L(_)) -> 1
+S     (48, .L(_)) -> 1
+S     (49, .L(_)) -> 1
+S     (50, .L(_)) -> 1
+S     (51, .L(_)) -> 1
+S     (52, .L(_)) -> 1
+S     (53, .L(_)) -> 1
+S     (54, .L(_)) -> 1
+S     (55, .L(_)) -> 1
+S     (56, .L(_)) -> 1
+S     (57, .L(_)) -> 1
+S     (58, .L(_)) -> 1
+S     (59, .L(_)) -> 1
+S     (60, .L(_)) -> 1
+S     (61, .L(_)) -> 1
+S     (62, .L(_)) -> 1
+S     (63, .L(_)) -> 1
+S     (64, .L(_)) -> 1
+S     (65, .L(_)) -> 1
+S     (66, .L(_)) -> 1
+S     (67, .L(_)) -> 1
+S     (68, .L(_)) -> 1
+S     (69, .L(_)) -> 1
+S     (70, .L(_)) -> 1
+S     (71, .L(_)) -> 1
+S     (72, .L(_)) -> 1
+S     (73, .L(_)) -> 1
+S     (74, .L(_)) -> 1
+S     (75, .L(_)) -> 1
+S     (76, .L(_)) -> 1
+S     (77, .L(_)) -> 1
+S     (78, .L(_)) -> 1
+S     (79, .L(_)) -> 1
+S     (80, .L(_)) -> 1
+S     (81, .L(_)) -> 1
+S     (82, .L(_)) -> 1
+S     (83, .L(_)) -> 1
+S     (84, .L(_)) -> 1
+S     (85, .L(_)) -> 1
+S     (86, .L(_)) -> 1
+S     (87, .L(_)) -> 1
+S     (88, .L(_)) -> 1
+S     (89, .L(_)) -> 1
+S     (90, .L(_)) -> 1
+S     (91, .L(_)) -> 1
+S     (92, .L(_)) -> 1
+S     (93, .L(_)) -> 1
+S     (94, .L(_)) -> 1
+S     (95, .L(_)) -> 1
+S     (96, .L(_)) -> 1
+S     (97, .L(_)) -> 1
+S     (98, .L(_)) -> 1
+S     (99, .L(_)) -> 1
+S     (100, .L(_)) -> 1
+S     (101, .L(_)) -> 1
+S     (102, .L(_)) -> 1
+S     (103, .L(_)) -> 1
+S     (104, .L(_)) -> 1
+S     (105, .L(_)) -> 1
+S     (106, .L(_)) -> 1
+S     (107, .L(_)) -> 1
+S     (108, .L(_)) -> 1
+S     (109, .L(_)) -> 1
+S     (110, .L(_)) -> 1
+S     (111, .L(_)) -> 1
+S     (112, .L(_)) -> 1
+S     (113, .L(_)) -> 1
+S     (114, .L(_)) -> 1
+S     (115, .L(_)) -> 1
+S     (116, .L(_)) -> 1
+S     (117, .L(_)) -> 1
+S     (118, .L(_)) -> 1
+S     (119, .L(_)) -> 1
+S     (120, .L(_)) -> 1
+S     (121, .L(_)) -> 1
+S     (122, .L(_)) -> 1
+S     (123, .L(_)) -> 1
+S     (124, .L(_)) -> 1
+S     (125, .L(_)) -> 1
+S     (126, .L(_)) -> 1
+S     (127, .L(_)) -> 1
+S     (128, .L(_)) -> 1
+S     (129, .L(_)) -> 1
+S     (130, .L(_)) -> 1
+S     (131, .L(_)) -> 1
+S     (132, .L(_)) -> 1
+S     (133, .L(_)) -> 1
+S     (134, .L(_)) -> 1
+S     (135, .L(_)) -> 1
+S     (136, .L(_)) -> 1
+S     (137, .L(_)) -> 1
+S     (138, .L(_)) -> 1
+S     (139, .L(_)) -> 1
+S     (140, .L(_)) -> 1
+S     (141, .L(_)) -> 1
+S     (142, .L(_)) -> 1
+S     (143, .L(_)) -> 1
+S     (144, .L(_)) -> 1
+S     (145, .L(_)) -> 1
+S     (146, .L(_)) -> 1
+S     (147, .L(_)) -> 1
+S     (148, .L(_)) -> 1
+S     (149, .L(_)) -> 1
+S     (150, .L(_)) -> 1
+S     (151, .L(_)) -> 1
+S     (152, .L(_)) -> 1
+S     (153, .L(_)) -> 1
+S     (154, .L(_)) -> 1
+S     (155, .L(_)) -> 1
+S     (156, .L(_)) -> 1
+S     (157, .L(_)) -> 1
+S     (158, .L(_)) -> 1
+S     (159, .L(_)) -> 1
+S     (160, .L(_)) -> 1
+S     (161, .L(_)) -> 1
+S     (162, .L(_)) -> 1
+S     (163, .L(_)) -> 1
+S     (164, .L(_)) -> 1
+S     (165, .L(_)) -> 1
+S     (166, .L(_)) -> 1
+S     (167, .L(_)) -> 1
+S     (168, .L(_)) -> 1
+S     (169, .L(_)) -> 1
+S     (170, .L(_)) -> 1
+S     (171, .L(_)) -> 1
+S     (172, .L(_)) -> 1
+S     (173, .L(_)) -> 1
+S     (174, .L(_)) -> 1
+S     (175, .L(_)) -> 1
+S     (176, .L(_)) -> 1
+S     (177, .L(_)) -> 1
+S     (178, .L(_)) -> 1
+S     (179, .L(_)) -> 1
+S     (180, .L(_)) -> 1
+S     (181, .L(_)) -> 1
+S     (182, .L(_)) -> 1
+S     (183, .L(_)) -> 1
+S     (184, .L(_)) -> 1
+S     (185, .L(_)) -> 1
+S     (186, .L(_)) -> 1
+S     (187, .L(_)) -> 1
+S     (188, .L(_)) -> 1
+S     (189, .L(_)) -> 1
+S     (190, .L(_)) -> 1
+S     (191, .L(_)) -> 1
+S     (192, .L(_)) -> 1
+S     (193, .L(_)) -> 1
+S     (194, .L(_)) -> 1
+S     (195, .L(_)) -> 1
+S     (196, .L(_)) -> 1
+S     (197, .L(_)) -> 1
+S     (198, .L(_)) -> 1
+S     (199, .L(_)) -> 1
+S     (200, .L(_)) -> 1
+S     (201, .L(_)) -> 1
+S     (202, .L(_)) -> 1
+S     (203, .L(_)) -> 1
+S     (204, .L(_)) -> 1
+S     (205, .L(_)) -> 1
+S     (206, .L(_)) -> 1
+S     (207, .L(_)) -> 1
+S     (208, .L(_)) -> 1
+S     (209, .L(_)) -> 1
+S     (210, .L(_)) -> 1
+S     (211, .L(_)) -> 1
+S     (212, .L(_)) -> 1
+S     (213, .L(_)) -> 1
+S     (214, .L(_)) -> 1
+S     (215, .L(_)) -> 1
+S     (216, .L(_)) -> 1
+S     (217, .L(_)) -> 1
+S     (218, .L(_)) -> 1
+S     (219, .L(_)) -> 1
+S     (220, .L(_)) -> 1
+S     (221, .L(_)) -> 1
+S     (222, .L(_)) -> 1
+S     (223, .L(_)) -> 1
+S     (224, .L(_)) -> 1
+S     (225, .L(_)) -> 1
+S     (226, .L(_)) -> 1
+S     (227, .L(_)) -> 1
+S     (228, .L(_)) -> 1
+S     (229, .L(_)) -> 1
+S     (230, .L(_)) -> 1
+S     (231, .L(_)) -> 1
+S     (232, .L(_)) -> 1
+S     (233, .L(_)) -> 1
+S     (234, .L(_)) -> 1
+S     (235, .L(_)) -> 1
+S     (236, .L(_)) -> 1
+S     (237, .L(_)) -> 1
+S     (238, .L(_)) -> 1
+S     (239, .L(_)) -> 1
+S     (240, .L(_)) -> 1
+S     (241, .L(_)) -> 1
+S     (242, .L(_)) -> 1
+S     (243, .L(_)) -> 1
+S     (244, .L(_)) -> 1
+S     (245, .L(_)) -> 1
+S     (246, .L(_)) -> 1
+S     (247, .L(_)) -> 1
+S     (248, .L(_)) -> 1
+S     (249, .L(_)) -> 1
+S     (250, .L(_)) -> 1
+S     (251, .L(_)) -> 1
+S     (252, .L(_)) -> 1
+S     (253, .L(_)) -> 1
+S     (254, .L(_)) -> 1
+S     (255, .L(_)) -> 1
+S     (256, .L(_)) -> 1
+S     (257, .L(_)) -> 1
+S     (258, .L(_)) -> 1
+S     (259, .L(_)) -> 1
+S     (260, .L(_)) -> 1
+S     (261, .L(_)) -> 1
+S     (262, .L(_)) -> 1
+S     (263, .L(_)) -> 1
+S     (264, .L(_)) -> 1
+S     (265, .L(_)) -> 1
+S     (266, .L(_)) -> 1
+S     (267, .L(_)) -> 1
+S     (268, .L(_)) -> 1
+S     (269, .L(_)) -> 1
+S     (270, .L(_)) -> 1
+S     (271, .L(_)) -> 1
+S     (272, .L(_)) -> 1
+S     (273, .L(_)) -> 1
+S     (274, .L(_)) -> 1
+S     (275, .L(_)) -> 1
+S     (276, .L(_)) -> 1
+S     (277, .L(_)) -> 1
+S     (278, .L(_)) -> 1
+S     (279, .L(_)) -> 1
+S     (280, .L(_)) -> 1
+S     (281, .L(_)) -> 1
+S     (282, .L(_)) -> 1
+S     (283, .L(_)) -> 1
+S     (284, .L(_)) -> 1
+S     (285, .L(_)) -> 1
+S     (286, .L(_)) -> 1
+S     (287, .L(_)) -> 1
+S     (288, .L(_)) -> 1
+S     (289, .L(_)) -> 1
+S     (290, .L(_)) -> 1
+S     (291, .L(_)) -> 1
+S     (292, .L(_)) -> 1
+S     (293, .L(_)) -> 1
+S     (294, .L(_)) -> 1
+S     (295, .L(_)) -> 1
+S     (296, .L(_)) -> 1
+S     (297, .L(_)) -> 1
+S     (298, .L(_)) -> 1
+S     (299, .L(_)) -> 1
+S     (300, .L(_)) -> 1
+S     (301, .L(_)) -> 1
+S     (302, .L(_)) -> 1
+S     (303, .L(_)) -> 1
+S     (304, .L(_)) -> 1
+S     (305, .L(_)) -> 1
+S     (306, .L(_)) -> 1
+S     (307, .L(_)) -> 1
+S     (308, .L(_)) -> 1
+S     (309, .L(_)) -> 1
+S     (310, .L(_)) -> 1
+S     (311, .L(_)) -> 1
+S     (312, .L(_)) -> 1
+S     (313, .L(_)) -> 1
+S     (314, .L(_)) -> 1
+S     (315, .L(_)) -> 1
+S     (316, .L(_)) -> 1
+S     (317, .L(_)) -> 1
+S     (318, .L(_)) -> 1
+S     (319, .L(_)) -> 1
+S     (320, .L(_)) -> 1
+S     (321, .L(_)) -> 1
+S     (322, .L(_)) -> 1
+S     (323, .L(_)) -> 1
+S     (324, .L(_)) -> 1
+S     (325, .L(_)) -> 1
+S     (326, .L(_)) -> 1
+S     (327, .L(_)) -> 1
+S     (328, .L(_)) -> 1
+S     (329, .L(_)) -> 1
+S     (330, .L(_)) -> 1
+S     (331, .L(_)) -> 1
+S     (332, .L(_)) -> 1
+S     (333, .L(_)) -> 1
+S     (334, .L(_)) -> 1
+S     (335, .L(_)) -> 1
+S     (336, .L(_)) -> 1
+S     (337, .L(_)) -> 1
+S     (338, .L(_)) -> 1
+S     (339, .L(_)) -> 1
+S     (340, .L(_)) -> 1
+S     (341, .L(_)) -> 1
+S     (342, .L(_)) -> 1
+S     (343, .L(_)) -> 1
+S     (344, .L(_)) -> 1
+S     (345, .L(_)) -> 1
+S     (346, .L(_)) -> 1
+S     (347, .L(_)) -> 1
+S     (348, .L(_)) -> 1
+S     (349, .L(_)) -> 1
+S     (350, .L(_)) -> 1
+S     (351, .L(_)) -> 1
+S     (352, .L(_)) -> 1
+S     (353, .L(_)) -> 1
+S     (354, .L(_)) -> 1
+S     (355, .L(_)) -> 1
+S     (356, .L(_)) -> 1
+S     (357, .L(_)) -> 1
+S     (358, .L(_)) -> 1
+S     (359, .L(_)) -> 1
+S     (360, .L(_)) -> 1
+S     (361, .L(_)) -> 1
+S     (362, .L(_)) -> 1
+S     (363, .L(_)) -> 1
+S     (364, .L(_)) -> 1
+S     (365, .L(_)) -> 1
+S     (366, .L(_)) -> 1
+S     (367, .L(_)) -> 1
+S     (368, .L(_)) -> 1
+S     (369, .L(_)) -> 1
+S     (370, .L(_)) -> 1
+S     (371, .L(_)) -> 1
+S     (372, .L(_)) -> 1
+S     (373, .L(_)) -> 1
+S     (374, .L(_)) -> 1
+S     (375, .L(_)) -> 1
+S     (376, .L(_)) -> 1
+S     (377, .L(_)) -> 1
+S     (378, .L(_)) -> 1
+S     (379, .L(_)) -> 1
+S     (380, .L(_)) -> 1
+S     (381, .L(_)) -> 1
+S     (382, .L(_)) -> 1
+S     (383, .L(_)) -> 1
+S     (384, .L(_)) -> 1
+S     (385, .L(_)) -> 1
+S     (386, .L(_)) -> 1
+S     (387, .L(_)) -> 1
+S     (388, .L(_)) -> 1
+S     (389, .L(_)) -> 1
+S     (390, .L(_)) -> 1
+S     (391, .L(_)) -> 1
+S     (392, .L(_)) -> 1
+S     (393, .L(_)) -> 1
+S     (394, .L(_)) -> 1
+S     (395, .L(_)) -> 1
+S     (396, .L(_)) -> 1
+S     (397, .L(_)) -> 1
+S     (398, .L(_)) -> 1
+S     (399, .L(_)) -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T

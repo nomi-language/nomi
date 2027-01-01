@@ -1,0 +1,82 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C sortdirection_001@78b87f79
+A run main.nomi
+E 1
+N 0
+H 94f75f5d6583e7012196c2c756a97fb16e11b8e52048010511ae4eb2740c5d36
+S -- main.nomi 153 --
+S import
+S   std::io
+S end
+S
+S enum Direction
+S   Ascending
+S   Descending
+S end
+S
+S fn main()
+S   xs = [3, 1, 2] |> Iter.sort(Direction.Descending)
+S   io.print("${xs}")
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected std/comparable.Direction, got main.Direction
+T   --> main.nomi:11:31
+T    |
+T 11 |   xs = [3, 1, 2] |> Iter.sort(Direction.Descending)
+T    |                               ^^^^^^^^^^^^^^^^^^^^
+T
+C sortdirection_002@bd67f6e7
+A run main.nomi
+E 1
+N 0
+H f4cc305afacfe4d77904e3de5f33487370efa4b7e62c384c914bf38cb61a703d
+S -- main.nomi 101 --
+S import
+S   std::io
+S end
+S
+S fn main()
+S   xs = [3, 1, 2] |> Iter.sort(Ordering.Less)
+S   io.print("${xs}")
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Direction, got Ordering
+T  --> main.nomi:6:31
+T   |
+T 6 |   xs = [3, 1, 2] |> Iter.sort(Ordering.Less)
+T   |                               ^^^^^^^^^^^^^
+T
+C sortdirection_003@c7eeb8aa
+A run main.nomi
+E 1
+N 0
+H ef94c9791c821bc9860de2b816892f35bfebbd9d80c83c90d1472de8bfdaccbd
+S -- main.nomi 89 --
+S import
+S   std::io
+S end
+S
+S fn main()
+S   xs = [3, 1, 2] |> Iter.sort(7)
+S   io.print("${xs}")
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Direction, got Int
+T  --> main.nomi:6:31
+T   |
+T 6 |   xs = [3, 1, 2] |> Iter.sort(7)
+T   |                               ^
+T

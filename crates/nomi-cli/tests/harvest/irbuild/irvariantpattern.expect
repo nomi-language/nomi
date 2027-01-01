@@ -1,0 +1,148 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C irvariantpattern_001@00ee4ebc
+A run main.nomi
+E 0
+N 0
+H 54906b1139af2ff71f34ae45f71e7ec34788265b2e1846afb6232ea0098d19e2
+S -- main.nomi 219 --
+S import std::io
+S enum Signal
+S   Idle
+S   Value Int
+S end
+S fn number(s: Signal) -> Int
+S   case s
+S     Signal.Value(n) -> n + 1
+S     _ -> 0
+S   end
+S end
+S fn main()
+S   io.print(number(Signal.Value(41)))
+S   io.print(number(Signal.Idle))
+S end
+S
+T 42
+T 0
+T
+C irvariantpattern_002@0977e1ab
+A run main.nomi
+E 0
+N 0
+H 702779d445cedf4e49e388384bb621712eac282d25622a06b09389af2ea2aa2f
+S -- main.nomi 359 --
+S import std::io
+S enum Signal
+S   Idle
+S   Value Int
+S end
+S fn label(s: Signal) -> String
+S   case s
+S     Signal.Value(0) -> "zero"
+S     Signal.Value(n) -> if n > 0 then "positive" else "negative"
+S     _ -> "idle"
+S   end
+S end
+S fn main()
+S   io.print(label(Signal.Value(0)))
+S   io.print(label(Signal.Value(2)))
+S   io.print(label(Signal.Value(-2)))
+S   io.print(label(Signal.Idle))
+S end
+S
+T zero
+T positive
+T negative
+T idle
+T
+C irvariantpattern_003@6e9e3e27
+A run main.nomi
+E 0
+N 0
+H 5e4bdfd01904ac8d2bf0fa0cc4d69cc1d28b2698e7cfefb16398774a6ef14317
+S -- main.nomi 319 --
+S import std::io
+S enum Message
+S   Empty
+S   Text String
+S end
+S fn label(m: Message) -> String
+S   case m
+S     Message.Text("hello") -> "greeting"
+S     Message.Text(_) -> "text"
+S     _ -> "empty"
+S   end
+S end
+S fn main()
+S   io.print(label(Message.Text("hello")))
+S   io.print(label(Message.Text("other")))
+S   io.print(label(Message.Empty))
+S end
+S
+T greeting
+T text
+T empty
+T
+C irvariantpattern_004@a1b1d70b
+A run main.nomi
+E 0
+N 0
+H 4fc2733741e33a55ace5630de48b3bf5bb385f85670ffd0b7b2f10a1b5837d83
+S -- main.nomi 247 --
+S import std::io
+S enum Signal
+S   Idle
+S   Value Int
+S end
+S fn subject() -> Signal
+S     io.print("subject")
+S     Signal.Value(3)
+S end
+S fn main()
+S   n = case subject()
+S     Signal.Idle -> 0
+S     Signal.Value(0) -> 10
+S     Signal.Value(n) -> n
+S   end
+S   io.print(n)
+S end
+S
+T subject
+T 3
+T
+C irvariantpattern_005@aca91dad
+A run main.nomi
+E 0
+N 0
+H 93b553333b86787a156193ffb3b69c7759acb31ba36e7f7e15fe15d37999a34f
+S -- main.nomi 325 --
+S import std::io
+S enum Signal
+S   Idle
+S   Value Int
+S end
+S fn main()
+S   n = 100
+S   choose = fn s: Signal ->
+S     case s
+S       Signal.Value(n) -> fn x: Int -> n + x
+S       _ -> fn x: Int -> n - x
+S     end
+S   end
+S   first = choose(Signal.Value(3))
+S   other = choose(Signal.Idle)
+S   io.print(first(10))
+S     io.print(other(10))
+S     io.print(n)
+S end
+S
+T 13
+T 90
+T 100
+T

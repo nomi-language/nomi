@@ -1,0 +1,228 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C optionfrom_resolved_001@b78343e7
+A run main.nomi
+E 0
+N 0
+H 2c3176fa28af7983460db12b4bd3c8e2055d3e733323ce3716a4b80e37e127a4
+S -- main.nomi 201 --
+S import std::io
+S import shapes.{Pts}
+S import shapes
+S
+S struct Point
+S     name: String
+S end
+S
+S fn main()
+S     ps: Pts<String> = {"a" => shapes.Point{x: 1}}
+S     io.inspect(ps)
+S     io.inspect(Point{name: "b"})
+S end
+S
+S -- shapes.nomi 68 --
+S pub struct Point
+S     x: Int
+S end
+S
+S pub typealias Pts<T> Map<T, Point>
+S
+S
+T {"a" => Point{x: 1}}
+T Point{name: "b"}
+T
+C optionfrom_resolved_002@2b5113d1
+A run main.nomi
+E 1
+N 0
+H 74c94c7e64a31540a9b3a6bd5c868eca1b11b9d8eacb77dc98552c45cb96d78b
+S -- main.nomi 205 --
+S import std::io
+S
+S type Loud<T> List<T>
+S     when fn xs ->
+S         io.print("checking")
+S         not Iter.empty?(xs)
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Loud.option_from([1]))
+S     io.inspect(Loud(["a"]))
+S end
+S
+S
+T --- stderr ---
+T error: the rule of Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks
+T  --> main.nomi:4:5
+T   |
+T 4 |     when fn xs ->
+T   |     ^^^^
+T   = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
+T
+C optionfrom_resolved_003@6c705ae0
+A run main.nomi
+E 0
+N 0
+H 5292712f17ed60e82f3719cc3fcc243e7fe137bcd336419732be47c8fdec8bc0
+S -- main.nomi 174 --
+S import std::io
+S
+S once value = 5
+S
+S type Under Int
+S     when fn n -> n < value
+S end
+S
+S fn main()
+S     io.inspect(Under.option_from(4))
+S     io.inspect(Under.option_from(value: 9))
+S end
+S
+S
+T Some(Under(4))
+T None
+T
+C optionfrom_resolved_004@8dfc9ba6
+A run main.nomi
+E 0
+N 0
+H 5f85ce27d320f3209a0dad48a16b61ae7e08e09dbc70d00e968f97118a1a99fe
+S -- kinds.nomi 178 --
+S import std::duration.{PositiveDuration}
+S
+S pub subtype Small Int
+S     when fn n -> n < 10
+S end
+S
+S pub typealias Tiny Small
+S
+S pub typealias Wait PositiveDuration
+S
+S pub type Plain Int end
+S
+S -- main.nomi 424 --
+S import std::io
+S import std::duration.{Duration}
+S import kinds.{Tiny, Wait}
+S
+S type Bit Tiny end
+S
+S subtype Mid Tiny
+S     when fn n -> n > 2
+S end
+S
+S type Delay Wait end
+S
+S fn main()
+S     io.inspect(Bit.option_from(3))
+S     io.inspect(Bit.option_from(30))
+S     io.inspect(Mid.option_from(1))
+S     io.inspect(Mid.option_from(5))
+S     io.inspect(Delay.option_from(Duration.seconds(2)))
+S     io.inspect(Delay.option_from(Duration.seconds(0)))
+S end
+S
+S
+T Some(Bit(3))
+T None
+T None
+T Some(5)
+T Some(Delay(2s))
+T None
+T
+C optionfrom_resolved_005@067b2894
+A run main.nomi
+E 0
+N 0
+H 8e77839027a36e6290dccd9a31f7dba9d2dd6e298627464501982bade657929a
+S -- kinds.nomi 178 --
+S import std::duration.{PositiveDuration}
+S
+S pub subtype Small Int
+S     when fn n -> n < 10
+S end
+S
+S pub typealias Tiny Small
+S
+S pub typealias Wait PositiveDuration
+S
+S pub type Plain Int end
+S
+S -- main.nomi 517 --
+S import std::io
+S import kinds.{Small, Tiny, Plain}
+S
+S type Code Small end
+S
+S type Bit Tiny end
+S
+S type Wrapper Plain end
+S
+S impl OptionFrom<Plain> for Wrapper
+S     fn option_from(value: Plain) -> Option<Wrapper>
+S         Some(Wrapper(value))
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn main()
+S     c: Option<Code> = load(4)
+S     io.inspect(c)
+S     b: Option<Bit> = load(40)
+S     io.inspect(b)
+S     io.inspect(Bit.option_from(3))
+S     io.inspect(Wrapper.option_from(Plain(1)))
+S end
+S
+S
+T Some(Code(4))
+T None
+T Some(Bit(3))
+T Some(Wrapper(Plain(1)))
+T
+C optionfrom_resolved_006@ada3c631
+A run main.nomi
+E 0
+N 0
+H 2b56491660b47d4ac91591476fabb75974072bb8482d4a9aef970d07bae17326
+S -- main.nomi 474 --
+S import std::io
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Some2<T> NonEmptyList<T> end
+S
+S fn load<T>(xs: List<Int>) -> Option<T> where T: OptionFrom<List<Int>>
+S     T.option_from(xs)
+S end
+S
+S fn main()
+S     io.inspect(Short.option_from([1, 2]))
+S     io.inspect(Short.option_from([1, 2, 3]))
+S     s: Option<Short<Int>> = load([4])
+S     io.inspect(s)
+S     io.inspect(Some2.option_from([1]))
+S     io.inspect(Some2.option_from([]))
+S     io.inspect(Short([5]))
+S end
+S
+S
+T Some(Short([1, 2]))
+T None
+T Some(Short([4]))
+T Some(Some2([1]))
+T None
+T Short([5])
+T

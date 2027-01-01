@@ -1,5 +1,5 @@
 // What the site's worker (../run-worker.js) and its build (prehighlight.mjs)
-// call, over the module of rust/nomi-web.
+// call, over the module of crates/nomi-web.
 
 import { draw, soundOf, start } from "./display.mjs";
 import { frameOf, goalOf, judge } from "./frame.mjs";

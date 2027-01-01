@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+# Packages of their own: nothing of the workspace needs one.
+exclude = ["benchmarks/runner", "editors/zed", "tree-sitter-nomi"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# The engine's loop and the values it works on are in two crates.
+[profile.release]
+lto = "fat"
+codegen-units = 1

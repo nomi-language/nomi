@@ -1,0 +1,238 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C tap_stage_001@1e2dc0b0
+A check main.nomi
+E 1
+N 0
+H 1db6c88419e631d1086f35561459cf4485d6f89d07df48302291c1513ab3881b
+S -- main.nomi 120 --
+S fn main()
+S   x = case 5
+S     n -> n |> tap 1
+S   end
+S   y = [1] |> Iter.map(fn v ->
+S     v |> then 2
+S   end)
+S   io.print(x)
+S end
+S
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:3:15
+T   |
+T 3 |     n -> n |> tap 1
+T   |               ^^^
+T
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:6:10
+T   |
+T 6 |     v |> then 2
+T   |          ^^^^
+T
+C tap_stage_002@1f9f8251
+A check main.nomi
+E 1
+N 0
+H 5616b22f629148c3e44803c7d9887fab70f40c7eb67d791b12cd6bc7ece876da
+S -- main.nomi 24 --
+S x = 5 |> tap io.print(1)
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap io.print(1)
+T   |          ^^^
+T   = help: write `tap io.print` to call it with the piped value, or a lambda such as `tap fn v -> io.print(v, ...)` to pass more arguments
+T
+C tap_stage_003@0e32001c
+A check main.nomi
+E 1
+N 0
+H 06a5b6e9bad97366d0ea94e09755ab3776c56697a7889dca8237d9e3fcaf5e43
+S -- main.nomi 17 --
+S x = tap fn v -> v
+S
+T --- stderr ---
+T error: `tap` is a pipe stage: write `value |> tap fn v -> ...`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = tap fn v -> v
+T   |     ^^^
+T
+C tap_stage_004@17986af8
+A check main.nomi
+E 1
+N 0
+H 468fcd74826ae7ddae6154052d2b8849f9b089989587c4c093f8c711e3405f05
+S -- main.nomi 15 --
+S x = 5 |> tap 42
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap 42
+T   |          ^^^
+T
+C tap_stage_005@4b61c141
+A check main.nomi
+E 1
+N 0
+H 7af1b9b94a62a30f362faed0013dd8e61607c4c90b175d4411186205067d79e0
+S -- main.nomi 28 --
+S x = 5 |> if tap fn v -> v {}
+S
+T --- stderr ---
+T error: `tap` is a pipe stage: write `value |> tap fn v -> ...`
+T  --> main.nomi:1:13
+T   |
+T 1 | x = 5 |> if tap fn v -> v {}
+T   |             ^^^
+T
+C tap_stage_006@4d657279
+A check main.nomi
+E 1
+N 0
+H dcb9ecad68c4c7522a049cc37e2c15c9b8f4c00a8ed41619a7b3c7faca47ccdf
+S -- main.nomi 7 --
+S tap = 1
+S
+T --- stderr ---
+T error: `tap` is a keyword (a pipe stage run for its effect), so it can't name a binding; name it something else, such as `peek`
+T  --> main.nomi:1:1
+T   |
+T 1 | tap = 1
+T   | ^^^
+T
+C tap_stage_007@4d69654b
+A check main.nomi
+E 1
+N 0
+H 2d8178e3878c4252be5979f311faa69e1dcb11db0d7c158ecda254cbb6f1b26c
+S -- main.nomi 26 --
+S x = 5 |> dbg tap fn v -> v
+S
+T --- stderr ---
+T error: a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> dbg tap fn v -> v
+T   |          ^^^
+T
+C tap_stage_008@83472206
+A check main.nomi
+E 1
+N 0
+H 38c0619fc35e07b8e1758f9a1d0632b025d67d5d205f7f6ef7c3a64ad0d13d48
+S -- main.nomi 27 --
+S x = 5 |> must tap fn v -> v
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so there is no result for `must` to unwrap
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> must tap fn v -> v
+T   |          ^^^^
+T   = help: handle the failure inside the lambda, or use `|> must then fn v -> ...` to replace the value
+T
+C tap_stage_009@88c70612
+A check main.nomi
+E 1
+N 0
+H b410e4d83d5924d4bd26e9110dab2c7d0079595ed71eba0e7168b14ccf955c4f
+S -- main.nomi 18 --
+S x = 5 |> try tap f
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so there is no result for `try` to propagate
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> try tap f
+T   |          ^^^
+T   = help: handle the failure inside the lambda, or use `|> try then fn v -> ...` to replace the value
+T
+C tap_stage_010@a62a9a3a
+A check main.nomi
+E 1
+N 0
+H 053edadbf2ae5fa296a04da221b3af603b167e57b1f9a5d5a6b358dfa60b971e
+S -- main.nomi 12 --
+S x = 5 |> tap
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap
+T   |          ^^^
+T
+C tap_stage_011@715526be
+A check main.nomi
+E 1
+N 0
+H c50c8c6028d30362d75f412cef062c189530b95e73f11a1e9bd343ca001dffe8
+S -- main.nomi 24 --
+S x = 5 |> tap concurrent
+S
+S
+T --- stderr ---
+T error: expected `end` to close a `concurrent` block
+T  --> main.nomi:1:14
+T   |
+T 1 | x = 5 |> tap concurrent
+T   |              ^^^^^^^^^^
+T
+C tap_stage_012@b2744ac8
+A check main.nomi
+E 1
+N 0
+H b345c280c7eef340223f0d580a19d681b4dabc7e07cddf771e9b4ec59a4d29f2
+S -- main.nomi 19 --
+S x = 5 |> tap (f)(1)
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap (f)(1)
+T   |          ^^^
+T   = help: write `tap f` to call it with the piped value, or a lambda such as `tap fn v -> f(v, ...)` to pass more arguments
+T
+C tap_stage_013@df68d239
+A check main.nomi
+E 1
+N 0
+H 3ea6f46e33ef581f4d91c18d474e6593797e9b8649f00c653390ad18d37d3aad
+S -- main.nomi 16 --
+S x = 5 |> tap (1)
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap (1)
+T   |          ^^^
+T
+C tap_stage_014@f514fc60
+A check main.nomi
+E 1
+N 0
+H 6c36bd1382332ec0f4bf22845bdaca4a355814d4762433a7a627f9bbd9ba96ab
+S -- main.nomi 24 --
+S x = 5 |> tap (fn v -> v)
+S
+T --- stderr ---
+T error: `tap` takes a function: write `tap f` or `tap fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> tap (fn v -> v)
+T   |          ^^^
+T

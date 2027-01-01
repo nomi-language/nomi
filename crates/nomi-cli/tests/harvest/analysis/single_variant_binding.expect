@@ -1,0 +1,145 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C single_variant_binding_001@c034fdd3
+A check main.nomi
+E 1
+N 0
+H 3ac89d69376695db3d7d60ff7af02579370eef230d42abb9b37c5af57f9370bf
+S -- main.nomi 225 --
+S enum Only
+S     One Int
+S end
+S
+S enum Rec
+S     Fields {a: Int, b: String}
+S end
+S
+S enum Wrap<T>
+S     Hold T
+S end
+S
+S fn f(o: Only, r: Rec, w: Wrap<String>) -> Int
+S     Only.One(p) = o
+S     Rec.Fields(fields) = r
+S     Wrap.Hold(s) = w
+S     p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'fields' is never read
+T   --> main.nomi:15:16
+T    |
+T 15 |     Rec.Fields(fields) = r
+T    |                ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 's' is never read
+T   --> main.nomi:16:15
+T    |
+T 16 |     Wrap.Hold(s) = w
+T    |               ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C single_variant_binding_002@046d7a6f
+A check main.nomi
+E 1
+N 0
+H c23113c5ea3ec22b8a4265f3cb4e56befd6a00162289cf20e2eed980be910828
+S -- main.nomi 78 --
+S enum Only
+S     One Int
+S end
+S
+S fn f(o: Only) -> Int
+S     Only.Two(p) = o
+S     p
+S end
+S
+S
+T --- stderr ---
+T error: variant Two not found in enum Only
+T  --> main.nomi:6:5
+T   |
+T 6 |     Only.Two(p) = o
+T   |     ^^^^
+T
+C single_variant_binding_003@2b268766
+A check main.nomi
+E 1
+N 0
+H 6363c6935b832bf5b371180b1510edc723708ed81634ea0634700a5af163ab17
+S -- main.nomi 39 --
+S fn f() -> Int
+S     Id(x) = 42
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: enum pattern requires an enum type, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     Id(x) = 42
+T   |     ^^
+T
+C single_variant_binding_004@31b10a46
+A check main.nomi
+E 1
+N 0
+H ba073e505c515379040b2555dd1305345940f7951ef7f852226bc0d163e5f5ac
+S -- main.nomi 81 --
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S fn f(t: Two) -> Int
+S     Two.A(p) = t
+S     p
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Two; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:7:5
+T   |
+T 7 |     Two.A(p) = t
+T   |     ^^^
+T
+C single_variant_binding_005@c6e5ad77
+A check main.nomi
+E 1
+N 0
+H fa8676dfc52f208a49b55a56d1c0e2f435734bad7ff2dfe240acb321d96575c4
+S -- main.nomi 74 --
+S enum Only
+S     One
+S end
+S
+S fn f(o: Only) -> Int
+S     Only.One(p) = o
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:6:14
+T   |
+T 6 |     Only.One(p) = o
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant One carries no data; use the bare pattern One
+T  --> main.nomi:6:5
+T   |
+T 6 |     Only.One(p) = o
+T   |     ^^^^
+T

@@ -1,0 +1,241 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C struct_sigil_001@0b5476ba
+A check main.nomi
+E 1
+N 0
+H df07bb9219f259736ebddf05f17a48d83ca46b5cf120a3bcd539531442616ced
+S -- main.nomi 35 --
+S fn main()
+S     x = a
+S     {y: 1}
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = a
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'a'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = a
+T   |         ^
+T
+T error: return type mismatch: expected Unit, got {y: Int}
+T  --> main.nomi:3:5
+T   |
+T 3 |     {y: 1}
+T   |     ^^^^^^
+T
+C struct_sigil_002@1a67090c
+A check main.nomi
+E 1
+N 0
+H c237da031f7bc8f53a8428a23d0dd55d7951efac5bb9193b62a4cecd917d3871
+S -- main.nomi 49 --
+S fn main()
+S     r = 1..begin
+S         3
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     r = 1..begin
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C struct_sigil_003@4093b45f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S test "rows"
+S     [{n: 1}] |> subtests {n:}
+S         assert n == 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C struct_sigil_004@88a2b91f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 120 --
+S fn main()
+S     r: Option<{id: Int}> = Some({id: 1})
+S     _ = case r
+S         Some({id: 1}) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C struct_sigil_005@ad1df2c3
+A check main.nomi
+E 1
+N 0
+H 03ffb3e698365fe9168f66fbcef936a8350600b819838f7691c3f42985241a23
+S -- main.nomi 29 --
+S import std::io.{self, print}
+S
+S
+T --- stderr ---
+T error: imported name 'print' is unused — remove it from the import
+T  --> main.nomi:1:23
+T   |
+T 1 | import std::io.{self, print}
+T   |                       ^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:1:17
+T   |
+T 1 | import std::io.{self, print}
+T   |                 ^^^^
+T
+C struct_sigil_006@f061d7b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S fn f({w:, h:}: {w: Int, h: Int}) -> Int
+S     w * h
+S end
+S
+S
+T ok main.nomi
+T
+C struct_sigil_007@fd145e1c
+A check main.nomi
+E 1
+N 0
+H a8ceb749ff85fe73f430ff14929c468fed193c3269329f14356540e4a6ab33d5
+S -- main.nomi 62 --
+S fn main()
+S     p = {x: 1}
+S     q = {..p, x: 2}
+S     {x:} = q
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 |     {x:} = q
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C struct_sigil_008@27ff016d
+A check main.nomi
+E 1
+N 0
+H 06b59d245d7d573aff7d8d258a852b5fd8b45cd08f5f00ef6a61adf2dfb942be
+S -- main.nomi 31 --
+S fn main()
+S     p = . {x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: expected a variant name after '.'
+T  --> main.nomi:2:9
+T   |
+T 2 |     p = . {x: 1}
+T   |         ^
+T
+C struct_sigil_009@67af0e76
+A check main.nomi
+E 1
+N 0
+H 7efec6a0d0ee157b89283b326cfcbacd38d0453f14f621125b534228071fc5ad
+S -- main.nomi 38 --
+S fn f(p: #{x: Int}) -> Int
+S     p.x
+S end
+S
+S
+T --- stderr ---
+T error: an anonymous struct type is written without `#`: `{name: Type}`
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(p: #{x: Int}) -> Int
+T   |         ^
+T
+C struct_sigil_010@8d75170a
+A check main.nomi
+E 1
+N 0
+H 2e9d91f4dccf0c1e6a6d392830f52563f28769fd2215d06fb55b634f4ab1601e
+S -- main.nomi 28 --
+S fn main()
+S     b = a.{x}
+S end
+S
+S
+T --- stderr ---
+T error: a field name follows `.` after a value; `{` starts a struct literal of its own, written where a value starts
+T  --> main.nomi:2:10
+T   |
+T 2 |     b = a.{x}
+T   |          ^
+T
+C struct_sigil_011@932f0547
+A check main.nomi
+E 1
+N 0
+H ceb54114d98443e6a66852446af039f63078a5491782ae10f3f3fa9488736187
+S -- main.nomi 30 --
+S fn main()
+S     p = #{x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: a struct is written without `#`: `{name: value}`
+T  --> main.nomi:2:9
+T   |
+T 2 |     p = #{x: 1}
+T   |         ^
+T
+C struct_sigil_012@d77d913c
+A check main.nomi
+E 1
+N 0
+H ec8aede84aebab433844663c8ee48d9c3e97cd409f2c1093500d4eb2d5c31477
+S -- main.nomi 55 --
+S fn main()
+S     _ = case p
+S         #{x} -> x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a struct is written without `#`: `{name: value}`
+T  --> main.nomi:3:9
+T   |
+T 3 |         #{x} -> x
+T   |         ^
+T

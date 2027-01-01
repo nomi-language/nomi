@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C subtype_literal_coverage_001@e9473852
+A check main.nomi
+E 1
+N 0
+H ab67f5f352bb312fbc4f20b58fbf56be8a3b346a0b06a9c6eb0de64a7996a924
+S -- main.nomi 118 --
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S fn eighty(p: Port) -> Int
+S     80 = p
+S     80
+S end
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Port; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:7:5
+T   |
+T 7 |     80 = p
+T   |     ^^
+T
+C subtype_literal_coverage_002@274cb9d7
+A check main.nomi
+E 1
+N 0
+H a6b7adf345b11d8507a1e165db9ea904b0a8a7f19d2de48dc36689cc90991fb2
+S -- main.nomi 164 --
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S fn name(p: Port) -> String
+S     case p
+S         80 -> "http"
+S         443 -> "https"
+S     end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:7:5
+T   |
+T 7 |     case p
+T   |     ^^^^^^
+T
+C subtype_literal_coverage_003@aab0b312
+A check main.nomi
+E 1
+N 0
+H eec4a21299689bafbb4fa56139dc5d85f2ca24ba11107b40736042bce1126375
+S -- main.nomi 122 --
+S
+S fn guarded(x: Int) -> Int
+S     if x > 0 then
+S         case x
+S             7 -> 70
+S         end
+S     else
+S         0
+S     end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:4:9
+T   |
+T 4 |         case x
+T   |         ^^^^^^
+T
+C subtype_literal_coverage_004@8b5c8b43
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 267 --
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S fn http?(p: Port) -> Bool
+S     if 80 = p then
+S         True
+S     else
+S         False
+S     end
+S end
+S
+S fn named(p: Port) -> String
+S     case p
+S         80 -> "http"
+S         Port(n) -> "port ${n}"
+S     end
+S end
+S
+T ok main.nomi
+T

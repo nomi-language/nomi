@@ -1,0 +1,125 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C range_user_elements_001@cd9307fc
+A run main.nomi
+E 0
+N 0
+H 05b0aea73762b7aa9ad820417403dae6e7b3cb7306083b5891861ecc074ba302
+S -- main.nomi 2093 --
+S // Range literals over user element types: a struct, an enum, and another
+S // file's distinct type. Each is ordered by its own Comparable impl and stepped
+S // by its own Steppable impl.
+S import
+S     std::io
+S     units
+S end
+S
+S struct Meters
+S     n: Int
+S end
+S
+S derive Comparable for Meters
+S
+S impl Steppable<Int> for Meters
+S     fn step_by(value: Meters, by: Int) -> Option<Meters>
+S         if value.n + by > 9 then
+S             None
+S         else
+S             Some(Meters{n: value.n + by})
+S         end
+S     end
+S end
+S
+S enum Level
+S     Low
+S     Mid
+S     High
+S end
+S
+S derive Comparable for Level
+S
+S impl Steppable<Int> for Level
+S     fn step_by(value: Level, by: Int) -> Option<Level>
+S         case (value, by)
+S             (_, 0)          -> Some(value)
+S             (Level.Low, _)  -> Some(Level.Mid)
+S             (Level.Mid, _)  -> Some(Level.High)
+S             (Level.High, _) -> None
+S         end
+S     end
+S end
+S
+S fn main()
+S     r = Meters{n: 1}..=Meters{n: 7}
+S     io.print(Debug.inspect(r))
+S     io.print(Bool.to_string(Range.contains?(r, Meters{n: 7})))
+S     io.print(Bool.to_string(Range.contains?(r, Meters{n: 8})))
+S     open = Meters{n: 1}..Meters{n: 7}
+S     io.print(Bool.to_string(Range.contains?(open, Meters{n: 7})))
+S     by_two = r |> Range.step_by(2) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(by_two))
+S     // The step leaves the type's domain past 9: the last element is the one
+S     // with no further step.
+S     wide = Meters{n: 5}..=Meters{n: 20}
+S     by_three = wide |> Range.step_by(3) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(by_three))
+S     io.print(Debug.inspect(Steppable.step_by(Meters{n: 1}, 4)))
+S     io.print(Debug.inspect(Meters.step_by(Meters{n: 8}, 4)))
+S     levels = Level.Low..=Level.High |> Range.step_by(1) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(levels))
+S     io.print(Bool.to_string(Range.contains?(Level.Mid..Level.High, Level.High)))
+S     g = units.grams(1)..units.grams(4)
+S     grams = g |> Range.step_by(1) |> Iter.to_list()
+S
+S     io.print(Debug.inspect(grams))
+S     io.print(Bool.to_string(Range.contains?(g, units.grams(3))))
+S     io.print(Bool.to_string(Range.contains?(g, units.grams(4))))
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "range_user_elements"
+S entry_points = ["main"]
+S
+S -- units.nomi 365 --
+S // A distinct element type declared in another file, which main.nomi names
+S // only through the `units` qualifier.
+S pub type Grams Int end
+S
+S derive Comparable for Grams
+S
+S impl Steppable<Int> for Grams
+S     fn step_by(value: Grams, by: Int) -> Option<Grams>
+S         Grams(g) = value
+S         Some(Grams(g + by))
+S     end
+S end
+S
+S pub fn grams(n: Int) -> Grams
+S     Grams(n)
+S end
+S
+S
+T Meters{n: 1}..=Meters{n: 7}
+T True
+T False
+T False
+T [Meters{n: 1}, Meters{n: 3}, Meters{n: 5}, Meters{n: 7}]
+T [Meters{n: 5}, Meters{n: 8}]
+T Some(Meters{n: 5})
+T None
+T [Low, Mid, High]
+T False
+T [Grams(1), Grams(2), Grams(3)]
+T True
+T False
+T

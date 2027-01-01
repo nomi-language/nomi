@@ -1,0 +1,1267 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 28
+declared-cases 0
+failing 0
+C partial_struct_pattern_001@1b9c3866
+A check main.nomi
+E 1
+N 0
+H e61e95c300ae03bcc2eedf5064309410cae6f6f79cfd01538170237fba271c1d
+S -- main.nomi 381 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = pay is .Paid{at: 4}
+S end
+S
+S
+T --- stderr ---
+T error: this .Paid pattern leaves out the field 'total'
+T   --> main.nomi:27:16
+T    |
+T 27 |     _ = pay is .Paid{at: 4}
+T    |                ^^^^^^^^^^^^
+T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_002@5bc2f2e5
+A check main.nomi
+E 1
+N 0
+H 6d273411e6b676a9d78ce678fb99be876ad87010aef1018cf2207c9f870fe258
+S -- main.nomi 402 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     f = fn (User{name:}) -> name
+S     _ = f(user)
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'age' and 'email'
+T   --> main.nomi:27:13
+T    |
+T 27 |     f = fn (User{name:}) -> name
+T    |             ^^^^^^^^^^^^
+T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_003@60dc5d5b
+A check main.nomi
+E 1
+N 0
+H 9cac5e77b985b75a9cee21689bac1ae66bd23e8a36fd9168c4e301f30f91833c
+S -- main.nomi 398 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     {name:, age:} = user
+S     _ = (name, age)
+S end
+S
+S
+T --- stderr ---
+T error: this struct pattern leaves out the field 'email'
+T   --> main.nomi:27:5
+T    |
+T 27 |     {name:, age:} = user
+T    |     ^^^^^^^^^^^^^
+T    = help: name each field it leaves out (`email: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_004@7d9f24ba
+A check main.nomi
+E 1
+N 0
+H 74663e200f808baaec146a5a23f6ea8329104e919d9699715800b088e133f155
+S -- main.nomi 425 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     Wide{a:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: this Wide pattern leaves out the fields 'b', 'c', 'd', 'e', 'f' and 1 more
+T   --> main.nomi:27:5
+T    |
+T 27 |     Wide{a:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
+T    |     ^^^^^^^^
+T    = help: name each field it leaves out (`b: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_005@7e8387af
+A check main.nomi
+E 1
+N 0
+H 1e4724e5f7c5f5643354cb3ee3a6d1fdbbba874ef1cbaa6e236c7ab6af48ddf4
+S -- main.nomi 422 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn age_of(User{age:}: User) -> Int
+S     age
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = age_of(user)
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'name' and 'email'
+T   --> main.nomi:23:11
+T    |
+T 23 | fn age_of(User{age:}: User) -> Int
+T    |           ^^^^^^^^^^
+T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_006@81073370
+A check main.nomi
+E 1
+N 0
+H f2675a0482c5b1e050be0ca6b4196b25db871671e7bd3f8f65fe8375454fd1ee
+S -- main.nomi 449 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case Some(user)
+S         Some(User{age: 3}) -> 1
+S         _                  -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'name' and 'email'
+T   --> main.nomi:28:14
+T    |
+T 28 |         Some(User{age: 3}) -> 1
+T    |              ^^^^^^^^^^^^
+T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_007@8f61def9
+A check main.nomi
+E 1
+N 0
+H 47b1b8fd3d7287b5e7489da724eb09c70f850d5fed7df53d17238f517e96454d
+S -- main.nomi 411 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     if .Paid{total:} = pay then
+S         _ = total
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Paid pattern leaves out the field 'at'
+T   --> main.nomi:27:8
+T    |
+T 27 |     if .Paid{total:} = pay then
+T    |        ^^^^^^^^^^^^^
+T    = help: name each field it leaves out (`at: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_008@927fc1f1
+A check main.nomi
+E 1
+N 0
+H 8e5745a052d58a22430e42cc32c17fc80fc8c89f39dca9880f74a8c6361ed898
+S -- main.nomi 399 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case user
+S         User{} -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'name', 'age' and 'email'
+T   --> main.nomi:28:9
+T    |
+T 28 |         User{} -> 1
+T    |         ^^^^^^
+T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_009@a4eaf7c7
+A check main.nomi
+E 1
+N 0
+H 1ec589242cc6a1499c4bcdb2592851afe4b2c5cbaffb5e18761786583abf60d1
+S -- main.nomi 436 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case pay
+S         .Paid{total:} -> total
+S         _             -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this .Paid pattern leaves out the field 'at'
+T   --> main.nomi:28:9
+T    |
+T 28 |         .Paid{total:} -> total
+T    |         ^^^^^^^^^^^^^
+T    = help: name each field it leaves out (`at: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_010@bebadae8
+A check main.nomi
+E 1
+N 0
+H 46d15e8dea722b5ac402bde59e223816c5b78c3343ae867f0326896e59c93172
+S -- main.nomi 389 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{name:} = user
+S     _ = name
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'age' and 'email'
+T   --> main.nomi:27:5
+T    |
+T 27 |     User{name:} = user
+T    |     ^^^^^^^^^^^
+T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_011@d1aba335
+A check main.nomi
+E 1
+N 0
+H 09c7e7801818fab71f7a70a7289670e1ee3cc69ef26e59f35001b41c155b46f5
+S -- main.nomi 405 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case user
+S         User{age:} -> age
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'name' and 'email'
+T   --> main.nomi:28:9
+T    |
+T 28 |         User{age:} -> age
+T    |         ^^^^^^^^^^
+T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_012@f7cf0a27
+A check main.nomi
+E 1
+N 0
+H 505b04efe72081dece2b4a4270fcdf191b2ef94242471e1c1e9c97c49280f6aa
+S -- main.nomi 433 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case pay
+S         Pay.Paid{at:} -> at
+S         _             -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this Pay.Paid pattern leaves out the field 'total'
+T   --> main.nomi:28:9
+T    |
+T 28 |         Pay.Paid{at:} -> at
+T    |         ^^^^^^^^^^^^^
+T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_013@42c37cce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 321 --
+S pub opaque type Meters Int end
+S
+S pub opaque struct Box
+S     w: Int
+S     h: Int
+S end
+S
+S pub opaque type Pair (Int, Int) end
+S
+S pub opaque type Ids List<Int> end
+S
+S pub opaque type Path Vector<Int> end
+S
+S pub opaque type Tags Set<String> end
+S
+S pub opaque type Kvs Map<String, Int> end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S -- main.nomi 340 --
+S import lib.{Box, Ids, Kvs, Meters, Pair, Path, Tags}
+S
+S enum Len
+S     embeds Meters
+S     embeds Box
+S     embeds Pair
+S     embeds Ids
+S     embeds Path
+S     embeds Tags
+S     embeds Kvs
+S     Zero
+S end
+S
+S fn kind(l: Len) -> String
+S     case l
+S         .Box{}   -> "box"
+S         _        -> "other"
+S     end
+S end
+S
+S fn boxed?(l: Len) -> Bool
+S     l is .Box{..}
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_014@141ea078
+A check main.nomi
+E 1
+N 0
+H 16495a580e06b19e2da0cc6df37ac732551ae4230d82b0a7a90dc7a893e34fb0
+S -- main.nomi 345 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     User{nmae:, age:, email:} = User{name: "a", age: 3, email: "e"}
+S     _ = (nmae, age, email)
+S end
+S
+S
+T --- stderr ---
+T error: field nmae not found in type User
+T   --> main.nomi:24:5
+T    |
+T 24 |     User{nmae:, age:, email:} = User{name: "a", age: 3, email: "e"}
+T    |     ^^^^
+T    = help: did you mean 'name'?
+T
+C partial_struct_pattern_015@d6f89986
+A check main.nomi
+E 1
+N 0
+H c9f7a6c6891b2b72e3d60ae892c6cb3d7a36e6e95ad749301b4519c9a3382029
+S -- main.nomi 322 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     Wide{c:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
+S     _ = c
+S end
+S
+S
+T --- stderr ---
+T error: this Wide pattern leaves out the fields 'a', 'b', 'd', 'e', 'f' and 1 more
+T   --> main.nomi:24:5
+T    |
+T 24 |     Wide{c:} = Wide{a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7}
+T    |     ^^^^^^^^
+T    = help: name each field it leaves out (`a: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_016@f3c20057
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1184 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn age_of(User{age:, ..}: User) -> Int
+S     age
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     User{name:, age:, email:} = user
+S     User{name: n2, ..} = user
+S     User{name: n3, age: _, email: _} = user
+S     {email: e2, ..} = user
+S     pay = Pay.Paid{total: 3, at: 4}
+S     t = case pay
+S         .Paid{total:, ..} -> total
+S         .Owed{amount:}    -> amount
+S         .Free             -> 0
+S     end
+S     bare = case pay
+S         .Paid{..} -> 1
+S         Pay.Owed{..} -> 2
+S         .Free -> 3
+S     end
+S     is_paid = pay is .Paid{at: 4, ..}
+S     if .Paid{total: t2, ..} = pay then
+S         _ = t2
+S     end
+S     nested = case Some(user)
+S         Some(User{age: 3, ..}) -> 1
+S         _                      -> 0
+S     end
+S     any = case user
+S         User{..} -> 1
+S     end
+S     f = fn (User{name: n4, ..}) -> n4
+S     {name: n5, age: _, email: _, ..} = user
+S     _ = (name, age, email, n2, n3, e2, t, bare, is_paid, nested, any, f(user), age_of(user), n5)
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_017@016aabe6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 378 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = pay is .Owed{..}
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_018@37461ad4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 381 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = pay is Pay.Paid{..}
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_019@4116d967
+A check main.nomi
+E 1
+N 0
+H cf9f97614a07af4615230ab43034cc7f333febf16bc8a245b42deef40eabd952
+S -- main.nomi 376 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = pay is .Owed{}
+S end
+S
+S
+T --- stderr ---
+T error: this .Owed pattern leaves out the field 'amount'
+T   --> main.nomi:27:16
+T    |
+T 27 |     _ = pay is .Owed{}
+T    |                ^^^^^^^
+T    = help: write `.Owed{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`amount: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_020@467eaf4a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 401 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = case user
+S         User{..} -> 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_021@478099bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 386 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = user is User{age: 3, ..}
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_022@58f5024e
+A check main.nomi
+E 1
+N 0
+H 94541c1ede66973c59d7a8d38782e64f014b6e4c081da71cede6bbd3d1a465c5
+S -- main.nomi 382 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = user is User{age: 3}
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'name' and 'email'
+T   --> main.nomi:27:17
+T    |
+T 27 |     _ = user is User{age: 3}
+T    |                 ^^^^^^^^^^^^
+T    = help: name each field it leaves out (`name: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_023@7a3fc445
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 429 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{
+S         name:,
+S         age:, ..,
+S     } = user
+S     _ = (name, age)
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_024@85536374
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 396 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{name: who, ..} = user
+S     _ = who
+S end
+S
+S
+T ok main.nomi
+T
+C partial_struct_pattern_025@85d91c85
+A check main.nomi
+E 1
+N 0
+H f181d5883ab3d781c8f4814daf86d809f1bff5db75b341f59a468e32d52ddcf7
+S -- main.nomi 392 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{name: who} = user
+S     _ = who
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the fields 'age' and 'email'
+T   --> main.nomi:27:5
+T    |
+T 27 |     User{name: who} = user
+T    |     ^^^^^^^^^^^^^^^
+T    = help: name each field it leaves out (`age: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_026@89e8b5b8
+A check main.nomi
+E 1
+N 0
+H 583f9e90af9d560b59cb262cf11765e10c48c33ebc1a5d987a9b6fdc2eb730d4
+S -- main.nomi 379 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     _ = pay is Pay.Paid{}
+S end
+S
+S
+T --- stderr ---
+T error: this Pay.Paid pattern leaves out the fields 'total' and 'at'
+T   --> main.nomi:27:16
+T    |
+T 27 |     _ = pay is Pay.Paid{}
+T    |                ^^^^^^^^^^
+T    = help: write `Pay.Paid{..}` to match the variant whatever its fields hold
+T    = help: name each field it leaves out (`total: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_027@b2bf5be4
+A check main.nomi
+E 1
+N 0
+H 106a21c4a0109dbd52919f623218610be25809993793d9c5c500a8abf0b9088d
+S -- main.nomi 425 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{
+S         name:,
+S         age:,
+S     } = user
+S     _ = (name, age)
+S end
+S
+S
+T --- stderr ---
+T error: this User pattern leaves out the field 'email'
+T   --> main.nomi:27:5
+T    |
+T 27 |     User{
+T    |     ^^^^^ (through line 30)
+T    = help: name each field it leaves out (`email: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched
+T
+C partial_struct_pattern_028@b538de74
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 393 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     user = User{name: "a", age: 3, email: "e"}
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = (user, pay)
+S     User{name:, ..} = user
+S     _ = name
+S end
+S
+S
+T ok main.nomi
+T

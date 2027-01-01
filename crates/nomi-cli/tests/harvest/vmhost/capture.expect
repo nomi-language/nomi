@@ -1,0 +1,180 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C capture_001@b9b53f05
+A run main.nomi
+E 0
+N 0
+H 5603606120a953631bbf88e8edc871d2b739a0debddf09837c888a27c3492bad
+S -- main.nomi 453 --
+S import std::io
+S import std::io.Captured
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn show(c: Captured<Point>) -> String
+S     "${c.value.x}|${c.output}"
+S end
+S
+S fn main()
+S     run = io.capture("", fn ->
+S         io.write("hi")
+S         42
+S     end)
+S     io.inspect(run)
+S     _ = dbg run
+S     io.print(Debug.inspect([run]))
+S     p = io.capture("", fn -> Point{x: 3})
+S     io.inspect(p)
+S     io.print(show(p))
+S     u = io.capture("", fn -> io.write("u"))
+S     io.inspect((u, run))
+S end
+S
+S
+T Captured{value: 42, output: "hi", errors: "", transcript: "hi"}
+T dbg line 18: run = Captured{value: 42, output: "hi", errors: "", transcript: "hi"}
+T [Captured{value: 42, output: "hi", errors: "", transcript: "hi"}]
+T Captured{value: Point{x: 3}, output: "", errors: "", transcript: ""}
+T 3|
+T (Captured{value: Unit, output: "u", errors: "", transcript: "u"}, Captured{value: 42, output: "hi", errors: "", transcript: "hi"})
+T
+C capture_002@a1ba7a0f
+A run main.nomi
+E 0
+N 0
+H 08c2fd55340b16eb761aab54171cabc5a2cc8d4ce6ded42d704cbabed7836086
+S -- <stdin> 6 --
+S outer
+S
+S -- main.nomi 400 --
+S import std::io
+S
+S fn echo() -> Int
+S     case io.read_line()
+S         Ok(Some(line)) -> io.print("got " + line)
+S         _ -> io.print("err eof")
+S     end
+S     _ = dbg 5
+S     7
+S end
+S
+S fn main()
+S     io.print("before")
+S     run = io.capture("inner\n", fn ->
+S         a = echo()
+S         b = echo()
+S         a + b
+S     end)
+S     io.print("value ${run.value}")
+S     io.write("output [${run.output}]\n")
+S     _ = echo()
+S end
+S
+S
+T before
+T dbg line 8: 5 = 5
+T dbg line 8: 5 = 5
+T value 14
+T output [got inner
+T err eof
+T ]
+T got outer
+T dbg line 8: 5 = 5
+T
+C capture_003@2873ce64
+A run main.nomi
+E 0
+N 0
+H 681f5d46b2d76d71d2fadd701c48c30fd18aec1ad6c61a2e12f7a6313eecdf1f
+S -- main.nomi 148 --
+S import std::io.{capture, print}
+S
+S fn main()
+S     c = capture("", fn ->
+S         print("in")
+S         42
+S     end)
+S     print(c.output + "${c.value}")
+S end
+S
+S
+T in
+T 42
+T
+C capture_004@075e0255
+A run main.nomi
+E 1
+N 0
+H 1817a50ee290a3ebfe114f62fa25fa330545e29faf115c1feae7452620a7bb1a
+S -- main.nomi 211 --
+S import std::io
+S
+S fn boom() -> Int
+S     io.print("partial")
+S     zero = 0
+S     1 / must NonZeroInt.option_from(zero)
+S end
+S
+S fn main()
+S     io.print("before")
+S     _ = io.capture("", boom)
+S     io.print("unreachable")
+S end
+S
+S
+T before
+T --- stderr ---
+T line 6: `NonZeroInt.option_from(zero)` found nothing
+T
+C capture_005@43cee281
+A run main.nomi
+E 0
+N 0
+H d2525044c91a3c9b8340b6c11f6b852ab42cc93d36e4d91003982ff8f4f68324
+S -- main.nomi 327 --
+S import std::io
+S import std::tasks.Task
+S
+S fn boom() -> Int
+S     io.print("partial")
+S     zero = 0
+S     1 / must NonZeroInt.option_from(zero)
+S end
+S
+S fn main()
+S     outcome = concurrent scope
+S         t = Task.spawn(scope, fn -> io.capture("", boom).value)
+S         Task.outcome(t)
+S     end
+S     io.print("after")
+S     io.inspect(outcome)
+S end
+S
+S
+T after
+T Failed(Trapped("line 7: `NonZeroInt.option_from(zero)` found nothing"))
+T
+C capture_006@738150ae
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S import std::io
+S
+S pub fn shout() -> String
+S     io.print("outside")
+S     io.capture("", fn -> io.print("inside")).output
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,388 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C ifacedefaultparam_001@0b04bd4b
+A run main.nomi
+E 0
+N 0
+H 537acd21aea1fc583dc9da77bb8707eeaf4fcc68d707210ecb0dc7771a86ffd8
+S -- main.nomi 443 --
+S import std::io
+S
+S interface Applier
+S     open fn apply(_value: self, x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
+S         f(x * scale)
+S     end
+S end
+S
+S struct A
+S end
+S
+S impl Applier for A end
+S
+S fn erased(v: Applier) -> Int
+S     Applier.apply(v, 5, fn n -> n + 1)
+S end
+S
+S fn main()
+S     v: Applier = A{}
+S     io.print("${Applier.apply(v, 5, fn n -> n + 1)}")
+S     io.print("${Applier.apply(v, 5, scale: 2, fn n -> n + 1)}")
+S     io.print("${erased(A{})}")
+S end
+S
+S
+T 6
+T 11
+T 6
+T
+C ifacedefaultparam_002@0b899809
+A run main.nomi
+E 0
+N 0
+H 78683e425ba64deffcea03539d68cdad90dd7905b5f413c634de5a2191e6ce24
+S -- main.nomi 946 --
+S import std::io
+S
+S pub interface Shape<T>
+S     fn first(s: self) -> T
+S
+S     fn describe(s: self, x: (List<T>, String) = pick()) -> String
+S         (xs, who) = x
+S         "${who} ${Iter.count([first(s), ..xs])}"
+S     end
+S end
+S
+S fn pick<T>() -> (List<T>, String)
+S     ([], "shape")
+S end
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S pub struct Pair<E>
+S     a: E
+S     b: E
+S end
+S
+S impl Shape for Square
+S     fn first(s: Square) -> Int
+S         s.side
+S     end
+S end
+S
+S impl Shape for Pair<E>
+S     fn first(p: Pair<E>) -> E
+S         p.a
+S     end
+S end
+S
+S fn show<T>(p: Pair<T>) -> String
+S     Pair.describe(p)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Square.describe(sq, ([1, 2], "given")))
+S     io.print(Pair.describe(Pair{a: "x", b: "y"}))
+S     io.print(Pair.describe(Pair{a: 1.5, b: 2.5}))
+S     io.print(show(Pair{a: True, b: False}))
+S     mine: (List<Int>, String) = pick()
+S     (none, who) = mine
+S     io.print("${who} ${Iter.count(none)}")
+S end
+S
+S
+T shape 1
+T given 3
+T shape 1
+T shape 1
+T shape 1
+T shape 0
+T
+C ifacedefaultparam_003@83d2d861
+A run main.nomi
+E 0
+N 0
+H f71641ec53e30105c71bde120fb9efd3d84f4f14d26d2ff9d832664ca6776712
+S -- main.nomi 535 --
+S import std::io
+S import shapes.{Square, Pair}
+S
+S fn pick<T>() -> (List<T>, String)
+S     ([], "main")
+S end
+S
+S fn show<T>(p: Pair<T>) -> String
+S     Pair.describe(p)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Square.describe(sq, ([1, 2], "given")))
+S     io.print(Pair.describe(Pair{a: "x", b: "y"}))
+S     io.print(Pair.describe(Pair{a: 1.5, b: 2.5}))
+S     io.print(show(Pair{a: True, b: False}))
+S     mine: (List<Int>, String) = pick()
+S     (none, who) = mine
+S     io.print("${who} ${Iter.count(none)}")
+S end
+S
+S -- shape.nomi 257 --
+S pub interface Shape<T>
+S     fn first(s: self) -> T
+S
+S     fn describe(s: self, x: (List<T>, String) = pick()) -> String
+S         (xs, who) = x
+S         "${who} ${Iter.count([first(s), ..xs])}"
+S     end
+S end
+S
+S fn pick<T>() -> (List<T>, String)
+S     ([], "shape")
+S end
+S
+S -- shapes.nomi 257 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S pub struct Pair<E>
+S     a: E
+S     b: E
+S end
+S
+S impl Shape for Square
+S     fn first(s: Square) -> Int
+S         s.side
+S     end
+S end
+S
+S impl Shape for Pair<E>
+S     fn first(p: Pair<E>) -> E
+S         p.a
+S     end
+S end
+S
+S
+T shape 1
+T given 3
+T shape 1
+T shape 1
+T shape 1
+T main 0
+T
+C ifacedefaultparam_004@ee4dd1a1
+A run main.nomi
+E 0
+N 0
+H f71641ec53e30105c71bde120fb9efd3d84f4f14d26d2ff9d832664ca6776712
+S -- main.nomi 763 --
+S import std::io
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S pub struct Pair<E>
+S     a: E
+S     b: E
+S end
+S
+S impl Shape for Square
+S     fn first(s: Square) -> Int
+S         s.side
+S     end
+S end
+S
+S impl Shape for Pair<E>
+S     fn first(p: Pair<E>) -> E
+S         p.a
+S     end
+S end
+S
+S fn pick<T>() -> (List<T>, String)
+S     ([], "main")
+S end
+S
+S fn show<T>(p: Pair<T>) -> String
+S     Pair.describe(p)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Square.describe(sq, ([1, 2], "given")))
+S     io.print(Pair.describe(Pair{a: "x", b: "y"}))
+S     io.print(Pair.describe(Pair{a: 1.5, b: 2.5}))
+S     io.print(show(Pair{a: True, b: False}))
+S     mine: (List<Int>, String) = pick()
+S     (none, who) = mine
+S     io.print("${who} ${Iter.count(none)}")
+S end
+S
+S -- shape.nomi 257 --
+S pub interface Shape<T>
+S     fn first(s: self) -> T
+S
+S     fn describe(s: self, x: (List<T>, String) = pick()) -> String
+S         (xs, who) = x
+S         "${who} ${Iter.count([first(s), ..xs])}"
+S     end
+S end
+S
+S fn pick<T>() -> (List<T>, String)
+S     ([], "shape")
+S end
+S
+S
+T shape 1
+T given 3
+T shape 1
+T shape 1
+T shape 1
+T main 0
+T
+C ifacedefaultparam_005@697d6f47
+A run main.nomi
+E 0
+N 0
+H b857ee00b81f9289290cb3baac6d3c16e8fdd80a6b9f73038fa158effcd0a3c8
+S -- main.nomi 402 --
+S import std::io
+S import shape.{Shape, all}
+S import square.Square
+S
+S fn default_prefix() -> String
+S     "main"
+S end
+S
+S fn show(s: Shape) -> String
+S     Shape.describe(s)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Square.describe(sq, "box"))
+S     io.print(Shape.describe(sq))
+S     io.print(Square.describe(sq, times: 2))
+S     io.print(all([sq]))
+S     io.print(show(sq))
+S end
+S
+S -- shape.nomi 380 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self, prefix: String = default_prefix(), times: Int = base_times) -> String
+S         "${prefix} ${area(s)} x${times}"
+S     end
+S end
+S
+S fn default_prefix() -> String
+S     "shape"
+S end
+S
+S once base_times: Int = 1
+S
+S pub fn all(shapes: List<Shape>) -> List<String>
+S     shapes |> Iter.map(Shape.describe) |> Iter.to_list()
+S end
+S
+S -- square.nomi 145 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T shape 9 x1
+T box 9 x1
+T shape 9 x1
+T shape 9 x2
+T [shape 9 x1]
+T shape 9 x1
+T
+C ifacedefaultparam_006@f9ea731c
+A run main.nomi
+E 0
+N 0
+H b857ee00b81f9289290cb3baac6d3c16e8fdd80a6b9f73038fa158effcd0a3c8
+S -- main.nomi 507 --
+S import std::io
+S import shape.{Shape, all}
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S fn default_prefix() -> String
+S     "main"
+S end
+S
+S fn show(s: Shape) -> String
+S     Shape.describe(s)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Square.describe(sq, "box"))
+S     io.print(Shape.describe(sq))
+S     io.print(Square.describe(sq, times: 2))
+S     io.print(all([sq]))
+S     io.print(show(sq))
+S end
+S
+S -- shape.nomi 380 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self, prefix: String = default_prefix(), times: Int = base_times) -> String
+S         "${prefix} ${area(s)} x${times}"
+S     end
+S end
+S
+S fn default_prefix() -> String
+S     "shape"
+S end
+S
+S once base_times: Int = 1
+S
+S pub fn all(shapes: List<Shape>) -> List<String>
+S     shapes |> Iter.map(Shape.describe) |> Iter.to_list()
+S end
+S
+S
+T shape 9 x1
+T box 9 x1
+T shape 9 x1
+T shape 9 x2
+T [shape 9 x1]
+T shape 9 x1
+T

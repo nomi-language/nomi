@@ -1,0 +1,83 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C lambda_param_default_001@e368fd3d
+A run main.nomi
+E 0
+N 0
+H acf9ec6eed2d1cface1496a28282cc18210e9dd0a4753e8c9ebb890e7cdee842
+S -- main.nomi 1652 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S fn main()
+S     f = fn (a, b): (Int, Int) = (1, 2) -> a + b
+S     io.inspect(f())
+S     io.inspect(f((10, 20)))
+S     g = fn Point{x:, y:} = Point{x: 3, y: 4} -> x * y
+S     io.inspect(g())
+S     io.inspect(g(Point{x: 5, y: 6}))
+S     h = fn (a, (b, c)): (Int, (Int, Int)) = (1, (2, 3)) -> a + b * c
+S     io.inspect(h())
+S     io.inspect(h((2, (3, 4))))
+S     n = fn (p, Point{x:, y:}): (String, Point) = ("o", Point{x: 0, y: 0}) -> "${p}${x}${y}"
+S     io.inspect(n())
+S     io.inspect(n(("q", Point{x: 1, y: 2})))
+S     k = fn n: Int, (lo, hi): (Int, Int) = (n, n + 1) -> lo + hi
+S     io.inspect(k(5))
+S     io.inspect(k(5, (0, 1)))
+S     s = fn (a, b): (Int, Int), (c, d): (Int, Int) = (b, a) -> a * 1000 + b * 100 + c * 10 + d
+S     io.inspect(s((1, 2)))
+S     io.inspect(s((1, 2), (3, 4)))
+S     r = [1, 2, 3, 4] |> Iter.reduce((0, 0), fn (sum, count), x -> (sum + x, count + 1))
+S     io.inspect(r)
+S     q = [1, 2, 3] |> Iter.reduce(Point{x: 0, y: 1}, fn Point{x:, y:}, v -> Point{x: x + v, y: y * (v + 1)})
+S     io.inspect(q)
+S     w = [1, 2] |> Iter.reduce((0, (100, 0)), fn (s, (lo, hi)), v -> (s + v, (if v < lo then v else lo, if v > hi then v else hi)))
+S     io.inspect(w)
+S     l = Iter.loop((5, 1), fn (n, acc): (Int, Int) ->
+S         if n == 0 then break (n, acc)
+S         (n - 1, acc * n)
+S     end)
+S     io.inspect(l)
+S     m = Iter.loop(Point{x: 0, y: 0}, fn Point{x:, y:} ->
+S         if x == 3 then break Point{x:, y:}
+S         Point{x: x + 1, y: y + x}
+S     end)
+S     io.inspect(m)
+S     o = Iter.loop((0, (0, 1)), fn (i, (a, b)) ->
+S         if i == 10 then break (i, (a, b))
+S         (i + 1, (b, a + b))
+S     end)
+S     io.inspect(o)
+S end
+S
+S
+T 3
+T 30
+T 12
+T 30
+T 7
+T 14
+T "o00"
+T "q12"
+T 11
+T 1
+T 1221
+T 1234
+T (10, 4)
+T Point{x: 6, y: 24}
+T (3, (1, 2))
+T (0, 120)
+T Point{x: 3, y: 3}
+T (10, (55, 89))
+T

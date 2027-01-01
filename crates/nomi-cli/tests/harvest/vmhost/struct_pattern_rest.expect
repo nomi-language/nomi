@@ -1,0 +1,66 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C struct_pattern_rest_001@1d5b4915
+A run main.nomi
+E 0
+N 0
+H 8157820de294a2d0239cd0f9230b47644467ff7728492eb125594327b73889f7
+S -- main.nomi 943 --
+S import std::io
+S
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S end
+S
+S fn age_of(User{age:, ..}) -> Int
+S     age
+S end
+S
+S fn describe(pay: Pay) -> String
+S     case pay
+S         .Paid{total:, ..} when total > 10 -> "big ${total}"
+S         .Paid{..}                          -> "paid"
+S         .Owed{..}                          -> "owed"
+S     end
+S end
+S
+S fn main()
+S     user = User{name: "Ada", age: 36, email: "ada@example.com"}
+S     User{name:, ..} = user
+S     {email:, ..} = user
+S     first = fn (User{name: n, ..}) -> n
+S     io.print(name)
+S     io.print(email)
+S     io.print("${age_of(user)}")
+S     io.print(first(user))
+S     io.print(describe(.Paid{total: 20, at: 1}))
+S     io.print(describe(.Paid{total: 5, at: 2}))
+S     io.print(describe(.Owed{amount: 3}))
+S     io.print("${Pay.Paid{total: 1, at: 9} is .Paid{at: 9, ..}}")
+S     io.print("${Some(user) is Some(User{age: 36, ..})}")
+S end
+S
+S
+T Ada
+T ada@example.com
+T 36
+T Ada
+T big 20
+T paid
+T owed
+T True
+T True
+T

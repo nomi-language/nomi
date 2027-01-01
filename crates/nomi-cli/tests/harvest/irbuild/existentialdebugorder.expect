@@ -1,0 +1,173 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C existentialdebugorder_001@046a92f0
+A run main.nomi
+E 0
+N 0
+H 2f1e35031f3816bde7e76d1238985d8209f7706a4963801ad45793d8df61325c
+S -- main.nomi 1947 --
+S import std::io
+S
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S struct S0
+S     x: Int
+S end
+S
+S impl Shape for S0
+S     fn area(s: S0) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S0
+S     fn inspect(s: S0) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S1
+S     x: Int
+S end
+S
+S impl Shape for S1
+S     fn area(s: S1) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S1
+S     fn inspect(s: S1) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S2
+S     x: Int
+S end
+S
+S impl Shape for S2
+S     fn area(s: S2) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S2
+S     fn inspect(s: S2) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S3
+S     x: Int
+S end
+S
+S impl Shape for S3
+S     fn area(s: S3) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S3
+S     fn inspect(s: S3) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S4
+S     x: Int
+S end
+S
+S impl Shape for S4
+S     fn area(s: S4) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S4
+S     fn inspect(s: S4) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S5
+S     x: Int
+S end
+S
+S impl Shape for S5
+S     fn area(s: S5) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S5
+S     fn inspect(s: S5) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S6
+S     x: Int
+S end
+S
+S impl Shape for S6
+S     fn area(s: S6) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S6
+S     fn inspect(s: S6) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct S7
+S     x: Int
+S end
+S
+S impl Shape for S7
+S     fn area(s: S7) -> Int
+S         s.x
+S     end
+S end
+S
+S impl Debug for S7
+S     fn inspect(s: S7) -> String
+S         "S${s.x}"
+S     end
+S end
+S
+S struct Holder
+S     shape: Shape
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Holder{shape: S0{x: 0}}))
+S     io.print(Debug.inspect(Holder{shape: S1{x: 1}}))
+S     io.print(Debug.inspect(Holder{shape: S2{x: 2}}))
+S     io.print(Debug.inspect(Holder{shape: S3{x: 3}}))
+S     io.print(Debug.inspect(Holder{shape: S4{x: 4}}))
+S     io.print(Debug.inspect(Holder{shape: S5{x: 5}}))
+S     io.print(Debug.inspect(Holder{shape: S6{x: 6}}))
+S     io.print(Debug.inspect(Holder{shape: S7{x: 7}}))
+S end
+S
+S
+T Holder{shape: S0}
+T Holder{shape: S1}
+T Holder{shape: S2}
+T Holder{shape: S3}
+T Holder{shape: S4}
+T Holder{shape: S5}
+T Holder{shape: S6}
+T Holder{shape: S7}
+T

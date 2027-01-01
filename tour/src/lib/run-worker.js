@@ -77,7 +77,7 @@
 //   out: { type: "ready" }                   // Nomi loaded, queued work flushed
 //        { type: "exited" }                  // the module stopped; replace this worker
 //
-// One module answers every message: rust/nomi-web, the compiler and the
+// One module answers every message: crates/nomi-web, the compiler and the
 // engine, staged as nomi-web.wasm.gz and spoken to through engine/page.mjs.
 // It loads the first time a message needs it (hold), so a page whose blocks
 // show their recorded frames and the tokens the build staged

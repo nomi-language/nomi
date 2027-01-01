@@ -1,0 +1,134 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C onceappfield_001@64763e54
+A run main.nomi
+E 0
+N 0
+H 9735fdceb60c99525b0d389eb121901f830a3749a2c0da3bc84ec07ac9b30a13
+S -- main.nomi 279 --
+S import
+S   std::io
+S end
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S once seen: String = App.label
+S
+S fn force() -> String
+S   with App.label = "helper"
+S   seen
+S end
+S
+S fn main()
+S   io.print(force())
+S   io.print(seen)
+S end
+S
+S
+T booted
+T booted
+T
+C onceappfield_002@8ed5db30
+A run main.nomi
+E 0
+N 0
+H bd0365f9ff33a73c021ad8c16a16e48863d0989106504fa3531511b40bb570bd
+S -- main.nomi 198 --
+S import
+S   std::io
+S end
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S once seen: String = App.label
+S
+S fn main()
+S   io.print(seen)
+S end
+S
+S
+T booted
+T
+C onceappfield_003@b6a163fc
+A run main.nomi
+E 0
+N 0
+H bd0365f9ff33a73c021ad8c16a16e48863d0989106504fa3531511b40bb570bd
+S -- main.nomi 346 --
+S import
+S   std::io
+S   std::tasks.Task
+S end
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S once seen: String = App.label
+S
+S fn main()
+S   got = concurrent scope
+S     t = Task.spawn(scope, fn ->
+S       with App.label = "task"
+S       seen
+S     end)
+S     Task.await(t)
+S   end
+S   io.print(got)
+S end
+S
+S
+T booted
+T
+C onceappfield_004@fe52df85
+A run main.nomi
+E 0
+N 0
+H ed3dd5996784f9a02e3b2efa6cb37291cce0ecc193800655980aaea8658aa898
+S -- main.nomi 258 --
+S import
+S   std::io
+S end
+S
+S struct App
+S   label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S once seen: String = "saw ${App.label}"
+S
+S fn main()
+S   with App.label = "rebound"
+S   io.print(App.label)
+S   io.print(seen)
+S end
+S
+S
+T rebound
+T saw booted
+T

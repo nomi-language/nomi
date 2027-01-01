@@ -1,0 +1,193 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C embedded_tuple_elements_001@94f4f507
+A run main.nomi
+E 1
+N 0
+H edd546b7d8cca574e566eadbd56509732bf5c06d238b1e30b0a695a029af7f14
+S -- main.nomi 669 --
+S type P (Int, Int) end
+S
+S type Named (String, Int, Bool) end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ends Asc end
+S
+S type UserId String end
+S
+S enum E
+S     embeds P
+S     embeds Named
+S     embeds Ordered
+S     embeds Ends
+S     embeds UserId
+S     Nothing
+S end
+S
+S fn show(e: E) -> String
+S     case e
+S         .P(a, b)        -> "P ${a} ${b}"
+S         .Named(s, n, _) -> "Named ${s} ${n}"
+S         .Ordered(p)     -> "Ordered ${p.first}"
+S         .Ends(_)        -> "Ends"
+S         .UserId(s)      -> "UserId ${s}"
+S         .Nothing        -> "Nothing"
+S     end
+S end
+S
+S fn main()
+S     dbg E.Ends(2, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Ends literal breaks the rule of Asc: Ends wraps Asc, and its rule `fn p -> p.first <= p.second` is false
+T   --> main.nomi:38:9
+T    |
+T 38 |     dbg E.Ends(2, 1)
+T    |         ^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ends.option_from(...)`, an `Option<Ends>`
+T
+C embedded_tuple_elements_002@cd15b53c
+A run main.nomi
+E 0
+N 0
+H 6b46f1f58217d793f7ea89573754cabc7351a6d13c16d2865201a662bbcb6b2e
+S -- main.nomi 1092 --
+S import std::io
+S
+S type P (Int, Int) end
+S
+S type Named (String, Int, Bool) end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ends Asc end
+S
+S type UserId String end
+S
+S enum E
+S     embeds P
+S     embeds Named
+S     embeds Ordered
+S     embeds Ends
+S     embeds UserId
+S     Nothing
+S end
+S
+S fn show(e: E) -> String
+S     case e
+S         .P(a, b)        -> "P ${a} ${b}"
+S         .Named(s, n, _) -> "Named ${s} ${n}"
+S         .Ordered(p)     -> "Ordered ${p.first}"
+S         .Ends(_)        -> "Ends"
+S         .UserId(s)      -> "UserId ${s}"
+S         .Nothing        -> "Nothing"
+S     end
+S end
+S
+S fn main()
+S     io.inspect(E.P((1, 2)))
+S     io.inspect(E.P(1, 2))
+S     n = 5
+S     io.inspect(E.P(n, n + 1))
+S     io.inspect(E.Named("a", 1, True))
+S     io.inspect(E.Ordered(1, 2))
+S     io.inspect(E.Ordered((1, 2)))
+S     io.inspect(E.Ends(1, 2))
+S     io.inspect(E.UserId("bob"))
+S     e: E = .P(3, 4)
+S     io.inspect(show(e))
+S     io.inspect(show(E.Named("x", 2, False)))
+S     io.inspect(E.P(1, 2) == E.P((1, 2)))
+S     io.inspect([E.P(1, 2), E.Nothing])
+S end
+S
+S
+T P(1, 2)
+T P(1, 2)
+T P(5, 6)
+T Named("a", 1, True)
+T Ordered(1, 2)
+T Ordered(1, 2)
+T Ends((1, 2))
+T UserId("bob")
+T "P 3 4"
+T "Named x 2"
+T True
+T [P(1, 2), Nothing]
+T
+C embedded_tuple_elements_003@e1e1a323
+A run main.nomi
+E 1
+N 0
+H 3e9d276577ffed7f03972a8e9ce5a22811e3e0eaf166f8f46e68fb26ee35e4ed
+S -- main.nomi 672 --
+S type P (Int, Int) end
+S
+S type Named (String, Int, Bool) end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ends Asc end
+S
+S type UserId String end
+S
+S enum E
+S     embeds P
+S     embeds Named
+S     embeds Ordered
+S     embeds Ends
+S     embeds UserId
+S     Nothing
+S end
+S
+S fn show(e: E) -> String
+S     case e
+S         .P(a, b)        -> "P ${a} ${b}"
+S         .Named(s, n, _) -> "Named ${s} ${n}"
+S         .Ordered(p)     -> "Ordered ${p.first}"
+S         .Ends(_)        -> "Ends"
+S         .UserId(s)      -> "UserId ${s}"
+S         .Nothing        -> "Nothing"
+S     end
+S end
+S
+S fn main()
+S     dbg E.Ordered(2, 1)
+S end
+S
+S
+T --- stderr ---
+T error: this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false
+T   --> main.nomi:38:9
+T    |
+T 38 |     dbg E.Ordered(2, 1)
+T    |         ^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ordered.option_from(...)`, an `Option<Ordered>`
+T

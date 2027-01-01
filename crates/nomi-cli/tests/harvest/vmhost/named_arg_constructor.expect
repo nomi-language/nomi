@@ -1,0 +1,85 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C named_arg_constructor_001@89579a83
+A run main.nomi
+E 0
+N 0
+H 63cffc46826215a7683476acf610a9755176ee6de3060066a329d1a8a3643211
+S -- main.nomi 1016 --
+S import std::io
+S
+S enum Shape
+S     Sq Int
+S     Pair (Int, Int)
+S     embeds Id
+S end
+S
+S derive Debug for Shape
+S
+S type Id Int end
+S
+S derive Debug for Id
+S
+S type Two (Int, String) end
+S
+S derive Debug for Two
+S
+S struct P
+S     x: Int
+S     y: Int
+S end
+S
+S fn say(n: Int) -> Int
+S     io.print("say ${n}")
+S     n
+S end
+S
+S fn mk() -> P
+S     io.print("mk")
+S     P{x: 1, y: 1}
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     T.to_string(value: x)
+S end
+S
+S fn main()
+S     a: Option<Int> = Some(1)
+S     b: Result<Int, String> = Ok(2)
+S     c: Shape = .Sq(3)
+S     d = Shape.Pair(4, 5)
+S     e = Shape.Id(6)
+S     f = fn x: Int -> Some(x)
+S     g: Option<Int> = 7 |> Some()
+S     h = Two(8, "x")
+S     io.print(Debug.inspect((a, b, c, d, e, f(9), g, h)))
+S     p = Struct.update(updates: {x: say(10)}, original: mk())
+S     io.print("${p.x} ${p.y}")
+S     q = Struct.update(updates: {y: say(11)}, mk())
+S     io.print("${q.x} ${q.y}")
+S     r = Struct.update(mk(), updates: {y: say(12)})
+S     io.print("${r.x} ${r.y}")
+S     io.print(Display.to_string(value: 13))
+S     io.print(show(14))
+S end
+S
+S
+T (Some(1), Ok(2), Sq(3), Pair(4, 5), Id(6), Some(9), Some(7), Two(8, "x"))
+T say 10
+T mk
+T 10 1
+T say 11
+T mk
+T 1 11
+T mk
+T say 12
+T 1 12
+T 13
+T 14
+T

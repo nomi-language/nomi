@@ -1,0 +1,136 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C file_import_not_item_001@3f2a466b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- leaf.nomi 87 --
+S pub fn make_box(n: Int) -> Box
+S     Box{value: n}
+S end
+S pub struct Box
+S     value: Int
+S end
+S
+S -- main.nomi 57 --
+S import leaf
+S
+S fn main()
+S   _n = leaf.make_box(7).value
+S end
+S
+S
+T ok main.nomi
+T
+C file_import_not_item_002@25f82a9a
+A check main.nomi
+E 1
+N 0
+H 054284f7343234e3ee413b957727c2fac48d3b2758961c5954bfea40609f1160
+S -- facade.nomi 66 --
+S import leaf
+S
+S pub fn seven() -> Int
+S     leaf.make_box(7).value
+S end
+S
+S -- leaf.nomi 87 --
+S pub fn make_box(n: Int) -> Box
+S     Box{value: n}
+S end
+S pub struct Box
+S     value: Int
+S end
+S
+S -- main.nomi 62 --
+S import facade.{leaf as l}
+S
+S fn main()
+S   _b = l.make_box(7)
+S end
+S
+S
+T --- stderr ---
+T error: `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly
+T  --> main.nomi:1:16
+T   |
+T 1 | import facade.{leaf as l}
+T   |                ^^^^
+T
+C file_import_not_item_003@c227af38
+A check main.nomi
+E 1
+N 0
+H 9fc1acb77d0be839a434487f58e42dcca65772bde7aa5ab4ba1363d716fbd041
+S -- facade.nomi 66 --
+S import leaf
+S
+S pub fn seven() -> Int
+S     leaf.make_box(7).value
+S end
+S
+S -- leaf.nomi 87 --
+S pub fn make_box(n: Int) -> Box
+S     Box{value: n}
+S end
+S pub struct Box
+S     value: Int
+S end
+S
+S -- main.nomi 60 --
+S import facade.{leaf}
+S
+S fn main()
+S   _b = leaf.make_box(7)
+S end
+S
+S
+T --- stderr ---
+T error: `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly
+T  --> main.nomi:1:16
+T   |
+T 1 | import facade.{leaf}
+T   |                ^^^^
+T
+C file_import_not_item_004@f799af4c
+A check main.nomi
+E 1
+N 0
+H 07bcdc26ee7267b4a91eaecc5c02c6da5f4df3678bc0b378d7274f231387aa65
+S -- facade.nomi 66 --
+S import leaf
+S
+S pub fn seven() -> Int
+S     leaf.make_box(7).value
+S end
+S
+S -- leaf.nomi 87 --
+S pub fn make_box(n: Int) -> Box
+S     Box{value: n}
+S end
+S pub struct Box
+S     value: Int
+S end
+S
+S -- main.nomi 58 --
+S import facade.leaf
+S
+S fn main()
+S   _b = leaf.make_box(7)
+S end
+S
+S
+T --- stderr ---
+T error: `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly
+T  --> main.nomi:1:15
+T   |
+T 1 | import facade.leaf
+T   |               ^^^^
+T

@@ -1,0 +1,1698 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 33
+declared-cases 0
+failing 0
+C checked_type_literal_001@2aa29113
+A check main.nomi
+E 1
+N 0
+H d817a87723031f97df75c38c2b437756a71721b1cb02d0bde869f791255feced
+S -- main.nomi 611 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(xs: List<Int>, ys: List<Int>) -> Ids
+S     [..xs, ..ys]
+S end
+S
+S
+T --- stderr ---
+T error: `[..xs, ..ys]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element
+T   --> main.nomi:37:5
+T    |
+T 37 |     [..xs, ..ys]
+T    |     ^
+T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `Ids.option_from(...)`, an `Option<Ids>`
+T
+C checked_type_literal_002@461a7034
+A check main.nomi
+E 1
+N 0
+H b90250c33ae8223d5340a63089e16cd7153f2d74fe554149cfb3005789ceae3a
+S -- main.nomi 593 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(xs: List<Int>) -> Few
+S     [..xs, 1]
+S end
+S
+S
+T --- stderr ---
+T error: Few is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `xs` is not
+T   --> main.nomi:37:8
+T    |
+T 37 |     [..xs, 1]
+T    |        ^^
+T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
+T
+C checked_type_literal_003@77ddf953
+A check main.nomi
+E 1
+N 0
+H 16ead1ae41d7b056fd341dffa38b49cfd37b6aee7be540fae23ad67abb178375
+S -- main.nomi 586 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Two
+S     Two[1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Two is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:12
+T    |
+T 37 |     Two[1, n]
+T    |            ^
+T    = help: build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair
+T
+C checked_type_literal_004@91218b9f
+A check main.nomi
+E 1
+N 0
+H cb973d09d61b62acf566d7d2df99aff7f59750b931efedb544856bb47432265f
+S -- main.nomi 586 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Few
+S     Few[1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Few is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:12
+T    |
+T 37 |     Few[1, n]
+T    |            ^
+T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
+T
+C checked_type_literal_005@92ffbac8
+A check main.nomi
+E 1
+N 0
+H 26cdcf3fe2d6d06f1267936f8e5391d7eae95a275dcfda081cec8ac2937facdb
+S -- main.nomi 590 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Loud<Int>
+S     Loud[n]
+S end
+S
+S
+T --- stderr ---
+T error: Loud is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:10
+T    |
+T 37 |     Loud[n]
+T    |          ^
+T    = help: build a Loud from values known only when the program runs with `Loud.option_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`
+T
+C checked_type_literal_006@94366e2c
+A check main.nomi
+E 1
+N 0
+H bd20187a7db063052f2c00ed2f04c5afbf507bdb2ca5d7c22cd1ed8adc2bf5d0
+S -- main.nomi 583 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Few
+S     [1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Few is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:9
+T    |
+T 37 |     [1, n]
+T    |         ^
+T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
+T
+C checked_type_literal_007@95ba12f3
+A check main.nomi
+E 1
+N 0
+H 600d988cb33423fe94ec046debfbeb975605b029cc99fdad158acdf6c220c395
+S -- main.nomi 590 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Kvs
+S     Kvs{"a" => n}
+S end
+S
+S
+T --- stderr ---
+T error: Kvs is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:16
+T    |
+T 37 |     Kvs{"a" => n}
+T    |                ^
+T    = help: build a Kvs from values known only when the program runs with `Kvs.option_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`
+T
+C checked_type_literal_008@9d905386
+A check main.nomi
+E 1
+N 0
+H db12c759814af10086437ae5fd29f6bc45d4de5e94a19678c35c4ab998a30165
+S -- main.nomi 583 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Two
+S     [1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Two is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:9
+T    |
+T 37 |     [1, n]
+T    |         ^
+T    = help: build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair
+T
+C checked_type_literal_009@cae8d66c
+A check main.nomi
+E 1
+N 0
+H 644f72d714c3d4c2aabbecfe242872d32dad99e6b1b712884910d852be934bab
+S -- main.nomi 585 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Path
+S     Path[n]
+S end
+S
+S
+T --- stderr ---
+T error: Path is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:37:10
+T    |
+T 37 |     Path[n]
+T    |          ^
+T    = help: build a Path from values known only when the program runs with `Path.option_from(...)`, an `Option<Path>`, which checks `fn v -> Vector.length(v) < 3`
+T
+C checked_type_literal_010@3624851a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 619 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(xs: NonEmptyList<Int>, ys: List<Int>) -> Ids
+S     [..xs, ..ys]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_011@4c34571b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 596 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Scores
+S     Scores{"a" => n}
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_012@504239bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 580 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Ids
+S     [n]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_013@7a916ba9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 588 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(s: String) -> Tags
+S     Tags[s]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_014@87171c78
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 590 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Scores
+S     {"a" => n}
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_015@b45a0548
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 586 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Ids
+S     Ids[n, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_016@f501321f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 601 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(xs: List<Int>, n: Int) -> Ids
+S     [..xs, n]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_017@08ae28ca
+A check main.nomi
+E 1
+N 0
+H 5117bdb2ec13239e2794e33d5554d69c48f28e6f00d0e85d63d98ca76c8fec29
+S -- main.nomi 594 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Ids[]
+S     _b: Ids = []
+S end
+S
+S
+T --- stderr ---
+T error: this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false
+T   --> main.nomi:37:10
+T    |
+T 37 |     _a = Ids[]
+T    |          ^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
+T
+T error: this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false
+T   --> main.nomi:38:15
+T    |
+T 38 |     _b: Ids = []
+T    |               ^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
+T
+C checked_type_literal_018@1c221343
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 583 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Ids = [1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_019@21757de6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 610 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Kvs{"a" => 1}
+S     _b: Kvs = {"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_020@3d54c905
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 581 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Ids[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_021@b3235d19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 602 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Two[1, 2]
+S     _b: Two = [1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_022@b5160881
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 601 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Path[1, 2]
+S     _b: Path = [1]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_023@ca3da40b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 602 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Tags["a"]
+S     _b: Tags = ["b"]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_024@ce5ee2fc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 688 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ends Asc end
+S
+S fn main()
+S     _a = Ends(1, 2)
+S     _b = Ends((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_025@d03c76df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 585 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = count([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_026@e796ce24
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 614 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Few[1, 2]
+S     _b: Few = [1]
+S     _c = Few[]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_027@f05a4747
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 616 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Scores{"a" => 1}
+S     _b: Scores = {"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_028@f8e23a27
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 594 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Kvs{}
+S     _b: Kvs = {}
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_029@ff66c0c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 611 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Loud[1, 2]
+S     _b: Loud<String> = ["x"]
+S end
+S
+S
+T ok main.nomi
+T
+C checked_type_literal_030@2e98cbf1
+A check main.nomi
+E 1
+N 0
+H a161b76895daebea7c70e93042c7a78d604860001fd06347f38aed1d705a9cb5
+S -- main.nomi 592 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     xs = [1]
+S     _a: Ids = xs
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Ids, got List<Int>
+T   --> main.nomi:38:15
+T    |
+T 38 |     _a: Ids = xs
+T    |               ^^
+T    = help: Ids is a new type, which nothing converts to; build one with `Ids(...)` from a literal, or check a value with `Ids.option_from(...)`
+T
+C checked_type_literal_031@86a930d0
+A check main.nomi
+E 1
+N 0
+H ce76b2c706fd3300f2e2e6b97746028e97b2280d19214c9900626f452ab023da
+S -- main.nomi 585 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Ids{"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: Ids wraps NonEmptyList<Int>, not a map; type-prefixed map literal requires `type Ids Map<K, V>`
+T   --> main.nomi:37:10
+T    |
+T 37 |     _a = Ids{"a" => 1}
+T    |          ^^^
+T
+C checked_type_literal_032@b315ab3b
+A check main.nomi
+E 1
+N 0
+H 6c633375ec7a576adb9323ca7a9881958d8cd6bd038979fdd1864302b787cb0d
+S -- main.nomi 581 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = UserId[1]
+S end
+S
+S
+T --- stderr ---
+T error: UserId wraps PositiveInt, not a list; type-prefixed list literal requires `type UserId List<T>`
+T   --> main.nomi:37:10
+T    |
+T 37 |     _a = UserId[1]
+T    |          ^^^^^^
+T
+C checked_type_literal_033@f128ac79
+A check main.nomi
+E 1
+N 0
+H 1cc326f8c949abdb9e7934c240ab74aae46b6530f2902309754af8149f9cb206
+S -- main.nomi 583 --
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Two Pair end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Path Vector<Int>
+S     when fn v -> Vector.length(v) < 3
+S end
+S
+S type Tags NonEmptySet<String> end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Scores NonEmptyMap<String, Int> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type UserId PositiveInt end
+S
+S fn count(ids: Ids) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Scores = [1]
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Scores, got List<Int>
+T   --> main.nomi:37:18
+T    |
+T 37 |     _a: Scores = [1]
+T    |                  ^^^
+T

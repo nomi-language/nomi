@@ -1,0 +1,101 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C attachedgenericvariant_001@5eae3f22
+A run main.nomi
+E 0
+N 0
+H 47555e5b1dfd0a3ad9f60e99f2c385ff2e8b087f151e698aa482d5d9098bec0a
+S -- main.nomi 1066 --
+S import std::io
+S import shapes
+S import shapes.Bag.{Items, Named}
+S import shapes.Bag.{Items as I, Named as N}
+S
+S fn first(b: shapes.Bag<Int>) -> String
+S     case b
+S         Items[x, y] -> "items ${x} ${y}"
+S         Named{"k" => v} -> "named ${v}"
+S         I[x] -> "one ${x}"
+S         _ -> "other"
+S     end
+S end
+S
+S fn label(b: shapes.Bag<String>) -> String
+S     case b
+S         shapes.Bag.Items[s, ..] -> s
+S         N{"k" => v} -> v
+S         _ -> "-"
+S     end
+S end
+S
+S fn main()
+S     io.print(first(shapes.Bag.Items[1, 2]))
+S     io.print(first(shapes.Bag.Named{"k" => 4}))
+S     io.print(first(Items[3, 4]))
+S     io.print(first(Named{"k" => 5}))
+S     io.print(first(I[6]))
+S     io.print(first(N{"k" => 7}))
+S     g: shapes.Bag<Int> = Items[]
+S     io.print(first(g))
+S     io.print(Int.to_string(shapes.count(Items[])))
+S     io.print(Int.to_string(shapes.count(Items[1, 2, 3])))
+S     io.print(label(Items["s", "u"]))
+S     io.print(label(N{"k" => "t"}))
+S     nested = Items[[1], [2, 3]]
+S     io.print(Debug.inspect(nested))
+S     io.print(Debug.inspect(Named{"a" => Items["x"]}))
+S     io.print(shapes.local())
+S end
+S
+S -- shapes.nomi 524 --
+S pub enum Bag<T>
+S     Items List<T>
+S     Named Map<String, T>
+S     Nothing
+S end
+S
+S pub fn count(b: Bag<Int>) -> Int
+S     case b
+S         .Items(xs) -> Iter.count(xs)
+S         .Named(m) -> Iter.count(m)
+S         .Nothing -> 0
+S     end
+S end
+S
+S pub fn local() -> String
+S     a = Bag.Items[1, 2]
+S     b: Bag<String> = Bag.Named{"k" => "v"}
+S     e: Bag<Int> = Bag.Items[]
+S     x = case a
+S         Bag.Items[p, q] -> p + q
+S         _ -> 0
+S     end
+S     y = case b
+S         Bag.Named{"k" => v} -> v
+S         _ -> ""
+S     end
+S     "${x} ${y} ${count(e)}"
+S end
+S
+S
+T items 1 2
+T named 4
+T items 3 4
+T named 5
+T one 6
+T named 7
+T other
+T 0
+T 3
+T s
+T t
+T Items([[1], [2, 3]])
+T Named({"a" => Items(["x"])})
+T 3 v 0
+T

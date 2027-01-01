@@ -1,0 +1,54 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C errordecls_001@839e53a0
+A run entry.nomi
+E 1
+N 0
+H abb96b6e8bc707ba403a2c59efb2332657d5565bbab693810d1d9e74168cbdda
+S -- entry.nomi 66 --
+S fn broken() -> Int
+S     "text"
+S end
+S
+S fn main()
+S     _ = broken()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> entry.nomi:2:5
+T   |
+T 2 |     "text"
+T   |     ^^^^^^
+T   = note: the return type is declared here: entry.nomi:1:16
+T
+C errordecls_002@af644c33
+A run main.nomi
+E 1
+N 0
+H 02f382b444958ddea92f773d00be56041ca94b5ea531fe987ca3e2225eb37bad
+S -- main.nomi 66 --
+S fn broken() -> Int
+S     "text"
+S end
+S
+S fn main()
+S     _ = broken()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:2:5
+T   |
+T 2 |     "text"
+T   |     ^^^^^^
+T   = note: the return type is declared here: main.nomi:1:16
+T

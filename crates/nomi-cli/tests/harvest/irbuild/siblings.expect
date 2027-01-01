@@ -1,0 +1,41 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C siblings_001@0933612d
+A run main.nomi
+E 1
+N 0
+H 5bc03e34a20c369440ad3e08b464ce46c116b0826a4bb6a1438fc0e79a715ff9
+S -- helpers.nomi 93 --
+S pub fn public_one(x: Int) -> Int
+S   x + 1
+S end
+S
+S private fn secret(x: Int) -> Int
+S   x * 100
+S end
+S
+S -- main.nomi 81 --
+S import
+S   std::io
+S   helpers
+S end
+S
+S fn main()
+S   io.print("${helpers.secret(2)}")
+S end
+S
+S
+T --- stderr ---
+T error: `secret` is private to `helpers.nomi`
+T  --> main.nomi:7:23
+T   |
+T 7 |   io.print("${helpers.secret(2)}")
+T   |                       ^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T

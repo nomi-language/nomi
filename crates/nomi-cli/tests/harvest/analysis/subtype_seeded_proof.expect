@@ -1,0 +1,814 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C subtype_seeded_proof_001@3c5c1ec6
+A check main.nomi
+E 1
+N 0
+H 007cda5f58afc4a096188ddb0833da18a8dbd7b2d49e82dfc0f2a56cdd1d989d
+S -- main.nomi 341 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Result<Port, String>
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Result<Port, String>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Result<Port, String>, got Result<Int, _>
+T   --> main.nomi:22:5
+T    |
+T 22 |     Ok(n)
+T    |     ^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_002@7459ea9c
+A check main.nomi
+E 1
+N 0
+H bf4f6c6a217b117a74cceb2a0093d512141f773e99aa9b308d3a054ea92d6633
+S -- main.nomi 365 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Port>
+S     if n < 1 then return None
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Option<Port>, got Option<PositiveInt>
+T   --> main.nomi:23:5
+T    |
+T 23 |     Some(n)
+T    |     ^^^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_003@8fefedd2
+A check main.nomi
+E 1
+N 0
+H 03dff91be89a33295257a8f20782e1cab2868486f4f5f77eea6cff1f56d4fde2
+S -- main.nomi 335 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Port>
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Option<Port>, got Option<Int>
+T   --> main.nomi:22:5
+T    |
+T 22 |     Some(n)
+T    |     ^^^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_004@988e56f4
+A check main.nomi
+E 1
+N 0
+H d2e7ced80148bc8d37d45c4c171f47256a88e02c2d6a180d240746a0db066a1b
+S -- main.nomi 335 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Even>
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Even>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Option<Even>, got Option<Int>
+T   --> main.nomi:22:5
+T    |
+T 22 |     Some(n)
+T    |     ^^^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_005@e5afd5a0
+A check main.nomi
+E 1
+N 0
+H 0c4b8518ff175f6c3ed6e5ff03fbb6bf758bbc69ddd1986d4a8a43874510dafa
+S -- main.nomi 347 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Even and Port>
+S     Some(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:21:6
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Even and Port>
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Option<Even and Port>, got Option<Even>
+T   --> main.nomi:22:5
+T    |
+T 22 |     Some(even)
+T    |     ^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_006@ea09c080
+A check main.nomi
+E 1
+N 0
+H 820d52baf7d0fefe9e7b4b3435335a3bad444a288e4841e5f5965ea6b32ffad2
+S -- main.nomi 392 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Option<Port>>
+S     if n < 1 or n > 65535 then return None
+S     Some(Some(n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Option<Port>>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Option<Option<Port>>, got Option<Option<PositiveInt>>
+T   --> main.nomi:23:5
+T    |
+T 23 |     Some(Some(n))
+T    |     ^^^^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:21:29
+T
+C subtype_seeded_proof_007@300a4a12
+A check main.nomi
+E 1
+N 0
+H 875383d4276a74658cfd72a042b2a903c0cb957ff6e0a426a87181ff8066afa1
+S -- main.nomi 389 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Result<Port, String>
+S     if n < 1 or n > 65535 then return Err("no")
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Result<Port, String>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_008@38744e55
+A check main.nomi
+E 1
+N 0
+H b924f083cbb13fcc5b29ab6a7e5db03d8447ea4d0f3026651c86624c70029ca0
+S -- main.nomi 381 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> List<Port>
+S     if n < 1 or n > 65535 then return []
+S     wrap(value: n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> List<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_009@7d72f314
+A check main.nomi
+E 1
+N 0
+H 8e8595dfa24bef48280ad4dda6f49126045ce7b1466ecfb7b80df2302e603a3d
+S -- main.nomi 396 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Even and Port>
+S     if even < 1 or even > 65535 then return None
+S     Some(even)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:21:6
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Even and Port>
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_010@87f052ad
+A check main.nomi
+E 1
+N 0
+H 40d660a577ab4c128b8d395d17301519f932103841cfacd28ddead5f45368c68
+S -- main.nomi 389 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Result<String, Port>
+S     if n < 1 or n > 65535 then return Ok("no")
+S     Err(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Result<String, Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_011@89ae0e88
+A check main.nomi
+E 1
+N 0
+H b924f083cbb13fcc5b29ab6a7e5db03d8447ea4d0f3026651c86624c70029ca0
+S -- main.nomi 374 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> List<Port>
+S     if n < 1 or n > 65535 then return []
+S     wrap(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> List<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_012@96a6e932
+A check main.nomi
+E 1
+N 0
+H c45d286e2245d2edfffdf6511c001ae779824eac8583a1fdca5fb5d228ad1bc3
+S -- main.nomi 372 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<PositiveInt>
+S     if n < 1 then return None
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<PositiveInt>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_013@9b01e86f
+A check main.nomi
+E 1
+N 0
+H b1d3a73ac12fb5802f3ad11203d1572f7caf93f69fbbf70831a640c234a6f894
+S -- main.nomi 392 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Server
+S     if n < 1 or n > 65535 then return Server{port: 80}
+S     Server{port: n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Server
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_014@a7e18099
+A check main.nomi
+E 1
+N 0
+H b6cdaf1af169f6ccffd9e9899007308b077102cf3ea57837f69ce292c2f108f0
+S -- main.nomi 415 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Int
+S     if n < 1 or n > 65535 then return 0
+S     m: Option<Port> = Some(n)
+S     Option.with_default(m, 80)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Int
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_015@c392dd98
+A check main.nomi
+E 1
+N 0
+H b4c62c150243cea76d1f0bc914abce2048a4914ce0e051a827348b3452ef2fb1
+S -- main.nomi 378 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Port>
+S     if n < 1 or n > 65535 then return None
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_016@d08c205d
+A check main.nomi
+E 1
+N 0
+H fc068720b0c592c3b99587889719c3897fdcfe54666e46b30a9d17ca0b125376
+S -- main.nomi 362 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<NonEmptyList<Int>>
+S     xs = [n]
+S     Some(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<NonEmptyList<Int>>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_017@e22bdeed
+A check main.nomi
+E 1
+N 0
+H 102799dff68706b199b9d6207ad4fea45ebf246fed5f9d5f4d565b56917d978f
+S -- main.nomi 389 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> (Port, String)
+S     if n < 1 or n > 65535 then return (80, "")
+S     pair(n, "a")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> (Port, String)
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_018@e33b1119
+A check main.nomi
+E 1
+N 0
+H b4c62c150243cea76d1f0bc914abce2048a4914ce0e051a827348b3452ef2fb1
+S -- main.nomi 393 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Port>
+S     if n < 1 or n > 65535 then return None
+S     Some(Int.min(n, 8080))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_seeded_proof_019@f1af469f
+A check main.nomi
+E 1
+N 0
+H f2bfdbe05c53cfdf844b0c72bf27c7d9319a4fa1553d0780ba152355b69360d5
+S -- main.nomi 346 --
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S struct Server
+S     port: Port
+S end
+S
+S fn wrap<T>(value: T) -> List<T>
+S     [value]
+S end
+S
+S fn pair<A, B>(first: A, second: B) -> (A, B)
+S     (first, second)
+S end
+S
+S fn f(n: Int, even: Even) -> Option<Port>
+S     k = 80
+S     Some(k)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:21:6
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'even' is never read
+T   --> main.nomi:21:14
+T    |
+T 21 | fn f(n: Int, even: Even) -> Option<Port>
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

@@ -1,0 +1,52 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C debughosthandle_001@2872f5e1
+A run debug_host_handle.nomi
+E 0
+N 0
+H addca2b903c0886f8a884119d23da6ad295fe1bae25338cc4377a8ee14aca504
+S -- debug_host_handle.nomi 589 --
+S import
+S     std::io
+S     std::regex.Regex
+S end
+S
+S struct Holder
+S     name: String
+S     re:   Regex<List<Option<String>>>
+S end
+S
+S fn main()
+S     case Regex.compile("\\d+")
+S         .Ok(re) ->
+S             dbg re
+S             io.print(Debug.inspect(re))
+S             io.print(Debug.inspect(Holder{name: "digits", re:}))
+S             dbg (Holder{name: "digits", re:})
+S             io.print(Debug.inspect(Some(re)))
+S             io.print(Debug.inspect([re]))
+S             io.print(Debug.inspect((re, 1)))
+S
+S         .Err(e) ->
+S             io.print(e)
+S     end
+S
+S     io.print(Debug.inspect(Regex.compile("a`b")))
+S end
+S
+S
+T dbg line 14: re = Regex`\d+`
+T Regex`\d+`
+T Holder{name: "digits", re: Regex`\d+`}
+T dbg line 17: (Holder{name: "digits", re:}) = Holder{name: "digits", re: Regex`\d+`}
+T Some(Regex`\d+`)
+T [Regex`\d+`]
+T (Regex`\d+`, 1)
+T Ok(Regex"a`b")
+T

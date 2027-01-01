@@ -1,0 +1,226 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C impl_import_001@d69bdbdf
+A run main.nomi
+E 1
+N 0
+H 59edfc693ad9515fbbe4487a015a1bcdcf92453185055c9b472438f9e8950058
+S -- impls.nomi 212 --
+S import types.{Alpha, Thing}
+S
+S impl Alpha for Thing
+S     fn go(x: Thing) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Thing
+S     fn to_string(x: Thing) -> String
+S         "thing ${Int.to_string(x.n)}"
+S     end
+S end
+S
+S -- main.nomi 104 --
+S import
+S     std::io
+S     impls
+S     types
+S end
+S
+S fn main()
+S     io.print(Int.to_string(types.thing(1).n))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- types.nomi 132 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S pub interface Alpha
+S     fn go(x: self) -> Int
+S end
+S
+S pub fn thing(n: Int) -> Thing
+S     Thing{n:}
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'impls' is unused — remove the import
+T  --> main.nomi:3:5
+T   |
+T 3 |     impls
+T   |     ^^^^^
+T
+C impl_import_002@55dac740
+A run main.nomi
+E 0
+N 0
+H cc7c4af5dbfa7d1be89907014e56bf5f1aabb71f773e2ae764945fcff253f7e6
+S -- impls.nomi 212 --
+S import types.{Alpha, Thing}
+S
+S impl Alpha for Thing
+S     fn go(x: Thing) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Thing
+S     fn to_string(x: Thing) -> String
+S         "thing ${Int.to_string(x.n)}"
+S     end
+S end
+S
+S -- main.nomi 102 --
+S import
+S     std::io
+S     impls
+S     types
+S end
+S
+S fn main()
+S     t = types.thing(5)
+S     io.print("${t}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- types.nomi 132 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S pub interface Alpha
+S     fn go(x: self) -> Int
+S end
+S
+S pub fn thing(n: Int) -> Thing
+S     Thing{n:}
+S end
+S
+S
+T thing 5
+T
+C impl_import_003@8022d944
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- impls.nomi 212 --
+S import types.{Alpha, Thing}
+S
+S impl Alpha for Thing
+S     fn go(x: Thing) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Thing
+S     fn to_string(x: Thing) -> String
+S         "thing ${Int.to_string(x.n)}"
+S     end
+S end
+S
+S -- main.nomi 126 --
+S import
+S     std::io
+S     impls
+S     types.{self, Thing}
+S end
+S
+S fn main()
+S     io.print(Int.to_string(Thing.go(types.thing(3))))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- types.nomi 132 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S pub interface Alpha
+S     fn go(x: self) -> Int
+S end
+S
+S pub fn thing(n: Int) -> Thing
+S     Thing{n:}
+S end
+S
+S
+T 3
+T
+C impl_import_004@d28b4c5c
+A run main.nomi
+E 0
+N 0
+H 7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d
+S -- impls.nomi 212 --
+S import types.{Alpha, Thing}
+S
+S impl Alpha for Thing
+S     fn go(x: Thing) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Thing
+S     fn to_string(x: Thing) -> String
+S         "thing ${Int.to_string(x.n)}"
+S     end
+S end
+S
+S -- main.nomi 176 --
+S import
+S     std::io
+S     impls
+S     types.{self, Alpha}
+S end
+S
+S fn run<T>(x: T) -> Int where T: Alpha
+S     T.go(x)
+S end
+S
+S fn main()
+S     io.print(Int.to_string(run(types.thing(4))))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- types.nomi 132 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S pub interface Alpha
+S     fn go(x: self) -> Int
+S end
+S
+S pub fn thing(n: Int) -> Thing
+S     Thing{n:}
+S end
+S
+S
+T 4
+T

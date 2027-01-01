@@ -1,0 +1,146 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C dispatch_loop_001@cab1b189
+A run main.nomi
+E 0
+N 0
+H 1fac6528e1ad23e7dbb731c66e061e38ed92d4ece3589413d1dbadff34c150e3
+S -- main.nomi 269 --
+S import std::io
+S
+S fn complement(base: String) -> String
+S     case base
+S         "A" or "a" -> "T"
+S         "C" or "c" -> "G"
+S         "G" or "g" -> "C"
+S         "T" or "t" -> "A"
+S         _ -> "N"
+S     end
+S end
+S
+S fn main()
+S     io.print("${complement("A")}${complement("x")}")
+S end
+S
+S
+T TN
+T
+C dispatch_loop_002@c689a77d
+A run main.nomi
+E 0
+N 0
+H 2aa318c3e5fde6957eded8cc1ad8120dcd8eccff0960bc0ba18679234ee24636
+S -- main.nomi 227 --
+S import std::io
+S
+S fn loop(n: Int, acc: Int, s: String, xs: List<Int>) -> Int
+S     if n < 1 then acc + String.length(s) + List.length(xs) else loop(n - 1, acc + n, s, xs)
+S end
+S
+S fn main()
+S     loop(50, 0, "ab", [1]) |> io.print()
+S end
+S
+S
+T 1278
+T
+C dispatch_loop_003@d4b8f872
+A run main.nomi
+E 0
+N 0
+H 0e88d77352b5f2dd256f009a84caffd8f533a232b980b0abb4f9f7f11d304e95
+S -- main.nomi 228 --
+S import std::io
+S
+S fn loop(n: Int, acc: Int, s: String, xs: List<Int>) -> Int
+S     if n < 1 then acc + String.length(s) + List.length(xs) else loop(n - 1, acc + n, s, xs)
+S end
+S
+S fn main()
+S     loop(200, 0, "ab", [1]) |> io.print()
+S end
+S
+S
+T 20103
+T
+C dispatch_loop_004@3867705a
+A run main.nomi
+E 0
+N 0
+H 19446dabece9bf6d09a2196893ce42ed5d0d1fce95d3aa4b01522ba7453ca97a
+S -- main.nomi 401 --
+S import std::io
+S
+S fn bounded?(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
+S     tr = zr * zr
+S     ti = zi * zi
+S
+S     if tr + ti > 4.0 then
+S         False
+S     else if left == 0 then
+S         True
+S     else
+S         bounded?(tr - ti + cr, 2.0 * zr * zi + ci, cr, ci, left - 1)
+S     end
+S end
+S
+S fn main()
+S     io.print("${bounded?(0.0, 0.0, -0.5, 0.25, 50)} ${bounded?(0.0, 0.0, 1.0, 1.0, 50)}")
+S end
+S
+S
+T True False
+T
+C dispatch_loop_005@8ff9825f
+A run main.nomi
+E 0
+N 0
+H 345b45f34d193c22792dca4ff03bc590a3c1351ff52823064a61b234480510be
+S -- main.nomi 869 --
+S import std::io
+S
+S fn grow(n: Int, x: Int) -> Int
+S     if n == 0 then x else grow(n - 1, x * 1000000007)
+S end
+S
+S fn swap(n: Int, a: String, b: String, xs: List<String>) -> String
+S     if n == 0 then "${a}${b}${xs}" else swap(n - 1, b, a, [a, ..xs])
+S end
+S
+S fn rotate(n: Int, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int, i: Int) -> Int
+S     if n == 0 then a * 1 + b * 10 + c * 100 + d * 1000 else rotate(n - 1, i, a, b, c, d, e, f, g, h)
+S end
+S
+S fn floats(n: Int, x: Float, y: Float) -> Float
+S     if n == 0 then x - y else floats(n - 1, y, x + 1.5)
+S end
+S
+S fn deferred(n: Int) -> Int
+S     defer io.print("left ${n}")
+S     if n == 0 then 0 else deferred(n - 1)
+S end
+S
+S fn main()
+S     io.print("${grow(5, 3)}")
+S     io.print(swap(3, "a", "b", []))
+S     io.print("${rotate(3, 1, 2, 3, 4, 5, 6, 7, 8, 9)}")
+S     io.print("${floats(5, 0.0, 0.0)}")
+S     io.print("${deferred(2)}")
+S end
+S
+S
+T 3000000105000001470000010290000036015000050421
+T ba[a, b, a]
+T 1987
+T -1.5
+T left 0
+T left 1
+T left 2
+T 0
+T

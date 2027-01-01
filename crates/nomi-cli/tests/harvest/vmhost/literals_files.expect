@@ -1,0 +1,74 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C literals_files_001@51e06663
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 330 --
+S import
+S     std::path
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Where
+S     p: String
+S end
+S
+S impl Literal for Where
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Where, String>
+S         n = Iter.count(fragments)
+S         Ok(Where{p: path.clean("a/./b/../c${n}")})
+S     end
+S end
+S
+S fn main()
+S     _ = Where`x`
+S end
+S
+S
+T
+C literals_files_002@fea23d25
+A run main.nomi
+E 1
+N 0
+H 63ea5528e4f88ab343342bb7bb176659e268ca78718bba8009ea6a1a85dc9a91
+S -- main.nomi 401 --
+S import
+S     std::fs
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Where
+S     p: String
+S end
+S
+S impl Literal for Where
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Where, String>
+S         n = Iter.count(fragments)
+S         case fs.read_text("x${n}")
+S             Ok(text) -> Ok(Where{p: text})
+S             Err(e) -> Err("${e}")
+S         end
+S     end
+S end
+S
+S fn main()
+S     _ = Where`x`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Where`x` cannot be checked at compile time: its handler has effects (Dir.read_text calls fs/host.read_text; read_text calls fs/host.here)
+T   --> main.nomi:21:9
+T    |
+T 21 |     _ = Where`x`
+T    |         ^^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Where`'s functions instead, such as its `parse`, and handle its result
+T

@@ -1,0 +1,86 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C empty_collection_hint_001@8bec3f5d
+A check main.nomi
+E 1
+N 0
+H 6b822b7f3516ea3fbe956096a3305a28a5b3362382df5b5d796233d61fbc9bcb
+S -- main.nomi 57 --
+S struct Bag
+S   n: Int
+S end
+S fn main()
+S   _b = Bag.empty()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Bag' has no member 'empty'
+T  --> main.nomi:5:12
+T   |
+T 5 |   _b = Bag.empty()
+T   |            ^^^^^
+T
+C empty_collection_hint_002@1c8b1db7
+A check main.nomi
+E 1
+N 0
+H c5488931b736d5ae262f360292a6ad91ba753dac8262a2924429d89dc0a3eab3
+S -- main.nomi 49 --
+S fn main()
+S   _v: Vector<Int> = Vector.empty()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Vector' has no member 'empty'
+T  --> main.nomi:2:28
+T   |
+T 2 |   _v: Vector<Int> = Vector.empty()
+T   |                            ^^^^^
+T   = help: write the empty vector as Vector[]
+T
+C empty_collection_hint_003@50dad648
+A check main.nomi
+E 1
+N 0
+H f3ef8b162fa2f1a5b6adc7d9e5fd40a80847a33622c32dcfacd9d3eff57f8cf3
+S -- main.nomi 51 --
+S fn main()
+S   _m: Map<String, Int> = Map.empty()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'empty'
+T  --> main.nomi:2:30
+T   |
+T 2 |   _m: Map<String, Int> = Map.empty()
+T   |                              ^^^^^
+T   = help: write the empty map as {}
+T
+C empty_collection_hint_004@d6f1395b
+A check main.nomi
+E 1
+N 0
+H 70c7ae09ca1ce2065fc370c6b7a923bd5aa38c36977609bb4b84dcce7fcd11e5
+S -- main.nomi 41 --
+S fn main()
+S   _s: Set<Int> = Set.new()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Set' has no member 'new'
+T  --> main.nomi:2:22
+T   |
+T 2 |   _s: Set<Int> = Set.new()
+T   |                      ^^^
+T   = help: write the empty set as Set[]
+T

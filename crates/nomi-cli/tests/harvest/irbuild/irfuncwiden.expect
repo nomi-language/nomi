@@ -1,0 +1,276 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C irfuncwiden_001@b3b805e6
+A run entry.nomi
+E 0
+N 0
+H 51fcc2bd181161b263a8f66ed7fb26d108c46bedc82a59789fc9da7ed112ccad
+S -- entry.nomi 2042 --
+S import std::io
+S
+S struct Holder
+S     f: (List<Int>) -> Int
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S     "<" + Display.to_string(x) + ">"
+S end
+S
+S fn area(s: Shape) -> Int
+S     case s
+S         .Circle{r:} -> r * r
+S         .Dot -> 0
+S     end
+S end
+S
+S fn pair(n: Int) -> List<Int>
+S     [n, n * 2]
+S end
+S
+S fn use(f: (List<Int>) -> Int) -> Int
+S     f([1, 2, 3])
+S end
+S
+S fn use_named(xs: List<Int>, f: (List<Int>) -> Int) -> Int
+S     f(xs)
+S end
+S
+S fn use_show(f: (Int) -> String) -> String
+S     f(7)
+S end
+S
+S fn use_circle(f: (Circle) -> Int) -> Int
+S     f(Circle{r: 3})
+S end
+S
+S fn use_iter(f: (Int) -> Iter<Int>) -> List<Int>
+S     f(4) |> Iter.to_list()
+S end
+S
+S fn higher(g: ((Iter<Int>) -> Int) -> Int) -> Int
+S     g(cnt)
+S end
+S
+S fn give_list(f: (List<Int>) -> Int) -> Int
+S     f([5, 6])
+S end
+S
+S fn apply<T>(x: T, f: (T) -> String) -> String
+S     f(x)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn returns_fn() -> (List<Int>) -> Int
+S     cnt
+S end
+S
+S fn returns_early(b: Bool) -> (List<Int>) -> Int
+S     if b then
+S         return cnt
+S     end
+S     fn xs -> Iter.count(xs) + 100
+S end
+S
+S fn main()
+S     io.print(use(cnt))
+S     io.print(use_named(f: cnt, xs: [1]))
+S     io.print(use_show(shown))
+S     io.print(use_circle(area))
+S     io.print(use_iter(pair))
+S     io.print(higher(give_list))
+S     io.print(apply(3, shown))
+S     io.print(5 |> apply(shown))
+S     f: (List<Int>) -> Int = cnt
+S     io.print(f([1, 2]))
+S     fs: List<(List<Int>) -> Int> = [cnt, fn xs -> Iter.count(xs) + 100]
+S     io.print(Iter.map(fs, fn g -> g([1, 2, 3])) |> Iter.to_list())
+S     h = Holder{f: cnt}
+S     io.print(h.f([1]))
+S     b: Box<(List<Int>) -> Int> = Box{v: f}
+S     io.print(b.v([9]))
+S     io.print(returns_fn()([1, 2, 3, 4]))
+S     io.print(returns_early(True)([1]))
+S     io.print(returns_early(False)([1, 2]))
+S     c = pick(True, fn x: Float -> Float.to_string(x), fn x -> shown(x))
+S     io.print(c(1.5))
+S     d: (Circle) -> Int = area
+S     io.print(d(Circle{r: 4}))
+S end
+S
+S
+T 3
+T 1
+T <7>
+T 9
+T [4, 8]
+T 2
+T <3>
+T <5>
+T 2
+T [3, 103]
+T 1
+T 1
+T 4
+T 1
+T 102
+T 1.5
+T 16
+T
+C irfuncwiden_002@afd13f2d
+A run main.nomi
+E 0
+N 0
+H d204f0e789324908471cdd0acdbba751135f4b005037a07fbeb586a19a6ead77
+S -- main.nomi 640 --
+S import std::io
+S fn shown(xss: Iter<Iter<Display>>) -> String
+S   xss |> Iter.map(fn xs -> xs |> Iter.map(Display.to_string) |> String.join(",")) |> String.join(";")
+S end
+S fn apply(f: (List<List<Int>>) -> String, xss: List<List<Int>>) -> String
+S   f(xss)
+S end
+S fn main()
+S   found: Result<List<List<String>>, String> = Ok([["a", "b"], ["c"]])
+S   io.inspect(Result.map(found, Iter.flatten) |> Result.map(Iter.to_list))
+S   g: (List<Vector<Int>>) -> Iter<Int> = Iter.flatten
+S   io.inspect(g([Vector[1, 2], Vector[3]]) |> Iter.to_list())
+S   io.inspect(Iter.map([[[1, 2], [3, 4]]], Iter.transpose) |> Iter.to_list())
+S   io.print(apply(shown, [[1, 2], [3]]))
+S end
+S
+T Ok(["a", "b", "c"])
+T [1, 2, 3]
+T [[[1, 3], [2, 4]]]
+T 1,2;3
+T
+C irfuncwiden_003@72b5512c
+A run entry.nomi
+E 0
+N 0
+H cddb97a9b8b661e9d5cde1b64ddfeae042f589cde146896e9f628cf5b7f00926
+S -- entry.nomi 2040 --
+S import std::io
+S
+S struct Box
+S     n: Int
+S
+S     fn over<T>(xs: List<List<T>>, f: (List<T>) -> Int) -> List<Int>
+S         Iter.map(xs, f) |> Iter.to_list()
+S     end
+S end
+S
+S fn cnt<T>(xs: Iter<T>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn cnt_int(xs: Iter<Int>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn cnt_list<T>(xs: List<T>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn show(x: Display) -> String
+S     "<" + Display.to_string(x) + ">"
+S end
+S
+S fn apply<T>(xs: List<T>, f: (List<T>) -> Int) -> Int
+S     f(xs)
+S end
+S
+S fn call_all(xs: Iter<(Int) -> Int>) -> List<Int>
+S     Iter.map(xs, fn f -> f(2)) |> Iter.to_list()
+S end
+S
+S fn pair(n: Int) -> List<Int>
+S     [n, n * 2]
+S end
+S
+S fn main()
+S     io.print(Map.map_values({"a" => 1, "b" => 22}, Int.to_string))
+S     io.print(Map.map_values({"a" => "x", "b" => "yz"}, String.length))
+S     m = {"a" => [1, 2], "b" => [3]}
+S     io.print(Map.map_values(m, cnt_list))
+S     io.print(Map.map_values(m, cnt))
+S     io.print(Map.map_values(m, cnt_int))
+S     io.print(Map.map_values(m, Iter.count))
+S     io.print(Map.map_values(m, Iter.first))
+S     io.print([[1, 2], [3]] |> Iter.map(Iter.count) |> Iter.to_list())
+S     io.print([[1, 2], [3]] |> Iter.map(cnt) |> Iter.to_list())
+S     io.print([1..4, 1..2] |> Iter.map(Iter.count) |> Iter.to_list())
+S     io.print([Iter.to_set([1, 2, 2])] |> Iter.map(cnt) |> Iter.to_list())
+S     io.print([1, 2] |> Iter.map(show) |> Iter.to_list())
+S     io.print(apply([1, 2, 3], cnt))
+S     io.print([1, 2] |> apply(Iter.count))
+S     io.print(Box.over([[1], [2, 3]], cnt))
+S     io.print(Box.over([[1], [2, 3]], Iter.count))
+S     c = cnt_int
+S     io.print(Map.map_values(m, c))
+S     fs = [cnt_int]
+S     Iter.each(fs, fn f -> io.print(Map.map_values(m, f)))
+S     held = {count: cnt_int}
+S     io.print(Map.map_values(m, held.count))
+S     f: (List<Int>) -> Int = cnt_int
+S     io.print(f([1]))
+S     g: (List<Int>) -> Int = Iter.count
+S     io.print(g([1, 2]))
+S     p: (Int) -> Iter<Int> = pair
+S     io.print(p(3) |> Iter.to_list())
+S     adders = [fn n: Int -> n + 1, fn n: Int -> n * 10]
+S     io.print(call_all(adders))
+S     io.print(apply(adders, Iter.count))
+S end
+S
+S
+T {a => 1, b => 22}
+T {a => 1, b => 2}
+T {a => 2, b => 1}
+T {a => 2, b => 1}
+T {a => 2, b => 1}
+T {a => 2, b => 1}
+T {a => Some(1), b => Some(3)}
+T [2, 1]
+T [2, 1]
+T [3, 1]
+T [2]
+T [<1>, <2>]
+T 3
+T 2
+T [1, 2]
+T [1, 2]
+T {a => 2, b => 1}
+T {a => 2, b => 1}
+T {a => 2, b => 1}
+T 1
+T 2
+T [3, 6]
+T [3, 20]
+T 2
+T

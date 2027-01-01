@@ -1,0 +1,1028 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 39
+declared-cases 0
+failing 0
+C question_001@0b2f0daf
+A check main.nomi
+E 1
+N 0
+H 4b0dd531833a93448374d7279c685aaedcc70625812dfed06ae7ba4a57c9a606
+S -- main.nomi 46 --
+S fn f() -> Option<Int>
+S     x = try (found)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try (found)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'found'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = try (found)
+T   |              ^^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try (found)
+T   |     ^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_002@12379faf
+A check main.nomi
+E 1
+N 0
+H ae2ca590a616b5629d687668f0c4493c2f352dbad6096a7259cada1fd1de1202
+S -- main.nomi 63 --
+S fn f() -> Option<Int>
+S     x = s |> then ? fn v -> parse(v)
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = s |> then ? fn v -> parse(v)
+T   |                   ^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C question_003@12955626
+A check main.nomi
+E 1
+N 0
+H 60077b5f8021e0b97d0094efd881298113caff2affe25ee423c382397b49f437
+S -- main.nomi 46 --
+S fn f() -> Option<Int>
+S     x = must y == z
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must y == z
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'y'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = must y == z
+T   |              ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'z'
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = must y == z
+T   |                   ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must y == z
+T   |     ^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_004@1ef5b545
+A check main.nomi
+E 1
+N 0
+H 3beb3ee9ef867c65d98188ef200cc7a90015ee15befd54ad6abfbc00ef7a7116
+S -- main.nomi 51 --
+S fn f() -> Option<Int>
+S     x = s |> try parse()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> try parse()
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = s |> try parse()
+T   |                  ^^^^^
+T   = help: import `std::parse`
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = s |> try parse()
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> try parse()
+T   |     ^^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_005@1fac9303
+A check main.nomi
+E 1
+N 0
+H 4a492180209299de92a30ad4eafacfad4ea46342e9cbb25edbff1d205700f719
+S -- main.nomi 53 --
+S fn f() -> Option<Int>
+S     x = (try (handler))(1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = (try (handler))(1)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'handler'
+T  --> main.nomi:2:15
+T   |
+T 2 |     x = (try (handler))(1)
+T   |               ^^^^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = (try (handler))(1)
+T   |     ^^^^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_006@272e89a6
+A check main.nomi
+E 1
+N 0
+H 8d9c3406bbc29d7425ade691b47f9723e8f999e13ac6bf1ce0431be4adad2199
+S -- main.nomi 55 --
+S fn f() -> Option<Int>
+S     x = s |> parse()! |> g()
+S end
+S
+S
+T --- stderr ---
+T error: a `!` after an expression is not an operator: write `must` in front of it, as in `must parse(text)`
+T  --> main.nomi:2:21
+T   |
+T 2 |     x = s |> parse()! |> g()
+T   |                     ^
+T
+C question_007@2e5e59ef
+A check main.nomi
+E 1
+N 0
+H 137537403a60437cd652ba692741b0517f6a78cf063b6556297dc0541295854b
+S -- main.nomi 52 --
+S fn f() -> Option<Int>
+S     x = (try load()).name
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = (try load()).name
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'load'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = (try load()).name
+T   |              ^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = (try load()).name
+T   |     ^^^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_008@2e5ef1ec
+A check main.nomi
+E 1
+N 0
+H 1651af49d7aca056147a477f3b4f29288cc101c72fc30c376d64e624045a5b71
+S -- main.nomi 46 --
+S fn f() -> Option<Int>
+S     x = resp.body !
+S end
+S
+S
+T --- stderr ---
+T error: a `!` after an expression is not an operator: write `must` in front of it, as in `must parse(text)`
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = resp.body !
+T   |                   ^
+T
+C question_009@3d4fac2c
+A check main.nomi
+E 1
+N 0
+H d82e4598d76240878d1c5876e3499a8bf9780e070c6b535657439a969365842e
+S -- main.nomi 48 --
+S fn f() -> Option<Int>
+S     x = must parse(s)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must parse(s)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = must parse(s)
+T   |              ^^^^^
+T   = help: import `std::parse`
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:20
+T   |
+T 2 |     x = must parse(s)
+T   |                    ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must parse(s)
+T   |     ^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_010@41054577
+A check main.nomi
+E 1
+N 0
+H 39a7c27180534a53d6d00b5868081677ecf6e8c74654db464a52554a7b613f26
+S -- main.nomi 46 --
+S fn f() -> Option<Int>
+S     x = try Some(1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try Some(1)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try Some(1)
+T   |     ^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_011@4713de1d
+A check main.nomi
+E 1
+N 0
+H 9d03715f0425bf008c32d6b2455fa455b3c93338925155ebf86f8fd4c2f9ed75
+S -- main.nomi 47 --
+S fn f() -> Option<Int>
+S     x = try parse(s)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try parse(s)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:2:13
+T   |
+T 2 |     x = try parse(s)
+T   |             ^^^^^
+T   = help: import `std::parse`
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = try parse(s)
+T   |                   ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try parse(s)
+T   |     ^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_012@47d8b470
+A check main.nomi
+E 1
+N 0
+H a09413cbb4f0122e1ee9077fab8f244f066a59073a94cfef9b9bf0cfd6c6e414
+S -- main.nomi 65 --
+S fn f() -> Option<Int>
+S     x = s |> try then fn v -> parse(v)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> try then fn v -> parse(v)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = s |> try then fn v -> parse(v)
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:2:31
+T   |
+T 2 |     x = s |> try then fn v -> parse(v)
+T   |                               ^^^^^
+T   = help: import `std::parse`
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> try then fn v -> parse(v)
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_013@4b7ced41
+A check main.nomi
+E 1
+N 0
+H 3b5b231b0b32187309bfee95f4f0b38cc634fd165cdfa95ca5190a0e042c8a6b
+S -- main.nomi 62 --
+S fn f() -> Option<Int>
+S     x = s |> then? fn v -> parse(v)
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = s |> then? fn v -> parse(v)
+T   |                  ^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C question_014@4e7551d1
+A check main.nomi
+E 1
+N 0
+H e1590dff90e1f98a642721bcf4e6fc2cd6b13088856078e5080d20c46a88b26c
+S -- main.nomi 42 --
+S fn f() -> Option<Int>
+S     x = found ?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:15
+T   |
+T 2 |     x = found ?
+T   |               ^
+T
+C question_015@5ac25404
+A check main.nomi
+E 1
+N 0
+H a2169dabf78db78b64f7d72b0535ef34084ebb97769ac6b9a72effb2a1bb3610
+S -- main.nomi 65 --
+S fn f() -> Option<Int>
+S     x = must """
+S         a
+S         """
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must """
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `must` unwraps a Result or an Option, and `""" a """` is String
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = must """
+T   |         ^^^^
+T   = help: remove the `must`: the value is not wrapped
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f() -> Option<Int>
+T   |    ^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_016@68416fc4
+A check main.nomi
+E 1
+N 0
+H 18431d108e561cffb5edde2e1c0e00aa7353a232caab358a7dc624fea138700b
+S -- main.nomi 48 --
+S fn f() -> Option<Int>
+S     x = (handler)?(1)
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = (handler)?(1)
+T   |                  ^
+T
+C question_017@68d65c09
+A check main.nomi
+E 1
+N 0
+H 8a4a35d308205f6832012c3ad4b2dbb4e966c6ff57aac9fbcd38a87836c90c7a
+S -- main.nomi 50 --
+S fn f() -> Option<Int>
+S     x = not try ready()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = not try ready()
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'ready'
+T  --> main.nomi:2:17
+T   |
+T 2 |     x = not try ready()
+T   |                 ^^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = not try ready()
+T   |     ^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_018@6ee9573c
+A check main.nomi
+E 1
+N 0
+H ee5bbf6919556506df723e7f1e42fb165a65b62820ab220c8c9357694e112edb
+S -- main.nomi 43 --
+S fn f() -> Option<Int>
+S     x = Some(1)?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:16
+T   |
+T 2 |     x = Some(1)?
+T   |                ^
+T
+C question_019@810213fa
+A check main.nomi
+E 1
+N 0
+H b42964bcd05bb896c10617a7423358b7cd740e2b511498148f71c9faa9437d8f
+S -- main.nomi 44 --
+S fn f() -> Option<Int>
+S     x = parse(s)!
+S end
+S
+S
+T --- stderr ---
+T error: a `!` after an expression is not an operator: write `must` in front of it, as in `must parse(text)`
+T  --> main.nomi:2:17
+T   |
+T 2 |     x = parse(s)!
+T   |                 ^
+T
+C question_020@84ab88a1
+A check main.nomi
+E 1
+N 0
+H 4ec49e3b0504ebc45ae634d66c303c7738173193967e3ef0adeddf8d17f87c68
+S -- main.nomi 72 --
+S fn f() -> Option<Int>
+S     x = case s
+S         _ -> parse(s)
+S     end?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:4:8
+T   |
+T 4 |     end?
+T   |        ^
+T
+C question_021@8e0b4dca
+A check main.nomi
+E 1
+N 0
+H 67350ee7830f9671b5afb760ea68bc2f701d03fe4e5a2b7f1ed1df2cce214dc2
+S -- main.nomi 49 --
+S fn f() -> Option<Int>
+S     x = must resp.body
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must resp.body
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'resp'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = must resp.body
+T   |              ^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = must resp.body
+T   |     ^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_022@95fb5fd3
+A check main.nomi
+E 1
+N 0
+H 3e561045247b013b127e52894b21aece4e4e641ce63c9ee67092aec54ccbebc2
+S -- main.nomi 45 --
+S fn f() -> Option<Int>
+S     x = parse(s) ?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = parse(s) ?
+T   |                  ^
+T
+C question_023@a66b9d24
+A check main.nomi
+E 1
+N 0
+H c9a62a124c667915b919858a8773e83b053ef9ca50b9a687753b5924e69b7df9
+S -- main.nomi 61 --
+S fn f() -> Option<Int>
+S     x = """
+S         a
+S         """!
+S end
+S
+S
+T --- stderr ---
+T error: a `!` after an expression is not an operator: write `must` in front of it, as in `must parse(text)`
+T  --> main.nomi:4:12
+T   |
+T 4 |         """!
+T   |            ^
+T
+C question_024@a76a0da9
+A check main.nomi
+E 1
+N 0
+H 0728d27f047759bbd07f2172ac80631ae0891dc08eb90daf3b46f09181d03d2d
+S -- main.nomi 44 --
+S fn f() -> Option<Int>
+S     x = try found
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try found
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'found'
+T  --> main.nomi:2:13
+T   |
+T 2 |     x = try found
+T   |             ^^^^^
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try found
+T   |     ^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_025@ba600db3
+A check main.nomi
+E 1
+N 0
+H ac0e05f756a1c7ff0b6c670222aa026125717b5656c3483df8f34d71d6e8f6a7
+S -- main.nomi 47 --
+S fn f() -> Option<Int>
+S     x = load()?.name
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:15
+T   |
+T 2 |     x = load()?.name
+T   |               ^
+T
+C question_026@c44db619
+A check main.nomi
+E 1
+N 0
+H 6fb34b7252ade67935a60603258bfb02a687a78a36bc50fc2692d889331e62bc
+S -- main.nomi 59 --
+S fn f() -> Option<Int>
+S     x = s |> must parse() |> g()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> must parse() |> g()
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'g'
+T  --> main.nomi:2:30
+T   |
+T 2 |     x = s |> must parse() |> g()
+T   |                              ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = s |> must parse() |> g()
+T   |                   ^^^^^
+T   = help: import `std::parse`
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = s |> must parse() |> g()
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = s |> must parse() |> g()
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_027@d1b5ed56
+A check main.nomi
+E 1
+N 0
+H c9b047d0dcdffa0138466343f0cac8b9fface43efbb2a36e2f7ef9ed6b26c89f
+S -- main.nomi 45 --
+S fn f() -> Option<Int>
+S     x = a()? + b()
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:12
+T   |
+T 2 |     x = a()? + b()
+T   |            ^
+T
+C question_028@d5a0f50a
+A check main.nomi
+E 1
+N 0
+H d1c97dded7bdfe45ab54ae23b0bbe2c88edef15b93ca1e794e2ec8ba6c2cec0d
+S -- main.nomi 75 --
+S fn f() -> Option<Int>
+S     x = try case s
+S         _ -> parse(s)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try case s
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 's'
+T  --> main.nomi:2:18
+T   |
+T 2 |     x = try case s
+T   |                  ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'parse'
+T  --> main.nomi:3:14
+T   |
+T 3 |         _ -> parse(s)
+T   |              ^^^^^
+T   = help: import `std::parse`
+T
+T error: undefined variable 's'
+T  --> main.nomi:3:20
+T   |
+T 3 |         _ -> parse(s)
+T   |                    ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f() -> Option<Int>
+T   |    ^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_029@e1389e31
+A check main.nomi
+E 1
+N 0
+H 1ce02229348fe0abd656c0969aa42582092a285feb3531ef6fbc15fae8f9896e
+S -- main.nomi 42 --
+S fn f() -> Option<Int>
+S     x = y! == z
+S end
+S
+S
+T --- stderr ---
+T error: a `!` after an expression is not an operator: write `must` in front of it, as in `must parse(text)`
+T  --> main.nomi:2:10
+T   |
+T 2 |     x = y! == z
+T   |          ^
+T
+C question_030@e55b7af2
+A check main.nomi
+E 1
+N 0
+H 68ca8a941d111f2d6a71f2e3f2d8547b95049c0808eda538badac5204bade99e
+S -- main.nomi 47 --
+S fn f() -> Option<Int>
+S     x = not ready()?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:20
+T   |
+T 2 |     x = not ready()?
+T   |                    ^
+T
+C question_031@f2aa0a35
+A check main.nomi
+E 1
+N 0
+H 81bf08bc22b6ad38f3c81ef256ebeb129df8d14617d9bf7e07476e80f9256b3a
+S -- main.nomi 48 --
+S fn f() -> Option<Int>
+S     x = s |> parse()?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:21
+T   |
+T 2 |     x = s |> parse()?
+T   |                     ^
+T
+C question_032@f559024d
+A check main.nomi
+E 1
+N 0
+H a8b0a7eb6059712a9f92e7a250c117072489bbcd1a4fb78fb21dd134db9174c4
+S -- main.nomi 48 --
+S fn f() -> Option<Int>
+S     x = try a() + b()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try a() + b()
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'a'
+T  --> main.nomi:2:13
+T   |
+T 2 |     x = try a() + b()
+T   |             ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'b'
+T  --> main.nomi:2:19
+T   |
+T 2 |     x = try a() + b()
+T   |                   ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Option<Int>, got Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = try a() + b()
+T   |     ^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C question_033@fa8a4e35
+A check main.nomi
+E 1
+N 0
+H 84b59d5a0165a191288061fe27c2028a8e57084c564630c345d5fff08539cd9b
+S -- main.nomi 44 --
+S fn f() -> Option<Int>
+S     x = parse(s)?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:17
+T   |
+T 2 |     x = parse(s)?
+T   |                 ^
+T
+C question_034@fe49d1ef
+A check main.nomi
+E 1
+N 0
+H ee669805208cf3021755692e057e3a9d2c02ab6e06bd63ca11c65c71533ef7f3
+S -- main.nomi 43 --
+S fn f() -> Option<Int>
+S     x = (found)?
+S end
+S
+S
+T --- stderr ---
+T error: a `?` after an expression is not an operator: write `try` in front of it, as in `try parse(text)`
+T  --> main.nomi:2:16
+T   |
+T 2 |     x = (found)?
+T   |                ^
+T
+C question_035@05077257
+A check main.nomi
+E 1
+N 0
+H f21150a43f4b85c32829634b5e5396e98f0187cf79ff90cbb285d70fd8ccfc7a
+S -- main.nomi 42 --
+S fn f() -> Option<Int>
+S     x = !!ready
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical not `not`: write `not x`, not `!x`
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = !!ready
+T   |         ^
+T
+C question_036@20d9d1ae
+A check main.nomi
+E 1
+N 0
+H 050f52450460c4fe624bdd0b9bade55539a921e811291d5f02d810dc61376c86
+S -- main.nomi 41 --
+S fn f() -> Option<Int>
+S     x = !ready
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical not `not`: write `not x`, not `!x`
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = !ready
+T   |         ^
+T
+C question_037@2c28722a
+A check main.nomi
+E 1
+N 0
+H 7ae3801b29edc11b58970f00288323929db5ede8d0ba509098d4f226a6539b0f
+S -- main.nomi 36 --
+S fn f() -> Option<Int>
+S     x = ?
+S end
+S
+S
+T --- stderr ---
+T error: `?` is not an operator: pass a failure up with `try` in front of the expression, as in `try parse(text)`
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = ?
+T   |         ^
+T
+C question_038@7526d010
+A check main.nomi
+E 1
+N 0
+H 6701e5391ea08e3db629b6139c2bc579ac9977a4354acc28c1f77530b119ed60
+S -- main.nomi 44 --
+S fn f() -> Option<Int>
+S     x = g()
+S     ?
+S end
+S
+S
+T --- stderr ---
+T error: `?` is not an operator: pass a failure up with `try` in front of the expression, as in `try parse(text)`
+T  --> main.nomi:3:5
+T   |
+T 3 |     ?
+T   |     ^
+T
+C question_039@a6c34e9a
+A check main.nomi
+E 1
+N 0
+H ffeee02fc8df90a8c43070dff996726776eaaf641fea3847d5155b823d870f0d
+S -- main.nomi 39 --
+S fn f() -> Option<Int>
+S     x = f(!)
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical not `not`: write `not x`, not `!x`
+T  --> main.nomi:2:11
+T   |
+T 2 |     x = f(!)
+T   |           ^
+T

@@ -1,0 +1,91 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C unread_batch_001@182ff180
+A check main.nomi
+E 1
+N 0
+H ede4260de99d5057a61f20cf17b7971e6142637e563bc3fdc5b016d20d9bc616
+S -- main.nomi 128 --
+S import std::tasks.Task
+S
+S fn main()
+S     _ = [1] |> Task.map(fn n -> n, max_running: 1) |> Task.map(fn n -> n, max_running: 1)
+S end
+S
+S
+T --- stderr ---
+T error: `Task.map` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.run()`
+T  --> main.nomi:4:55
+T   |
+T 4 |     _ = [1] |> Task.map(fn n -> n, max_running: 1) |> Task.map(fn n -> n, max_running: 1)
+T   |                                                       ^^^^^^^^
+T
+C unread_batch_002@4b4220b2
+A check main.nomi
+E 1
+N 0
+H abae0c3b44502becaa08da9025d2f97cad2a10e1ec7be15b37d4de02102a1cb0
+S -- main.nomi 94 --
+S import std::tasks.Task
+S
+S fn main()
+S     _ = Task.map([1, 2], fn n -> n * 2, max_running: 2)
+S end
+S
+S
+T --- stderr ---
+T error: `Task.map` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.run()`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Task.map([1, 2], fn n -> n * 2, max_running: 2)
+T   |         ^^^^^^^^
+T
+C unread_batch_003@e90da3e1
+A check main.nomi
+E 1
+N 0
+H 82e990f646d8f875442720e5bce9374693e1835484f6d18af8041bb952c8abc2
+S -- main.nomi 96 --
+S import std::tasks.Task
+S
+S fn main()
+S     _ = [1, 2] |> Task.map(fn n -> n * 2, max_running: 2)
+S end
+S
+S
+T --- stderr ---
+T error: `Task.map` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.run()`
+T  --> main.nomi:4:19
+T   |
+T 4 |     _ = [1, 2] |> Task.map(fn n -> n * 2, max_running: 2)
+T   |                   ^^^^^^^^
+T
+C unread_batch_004@62e951ef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 503 --
+S import std::tasks.Task
+S
+S fn doubled(xs: List<Int>) -> Iter<Int>
+S     xs |> Task.map(fn n -> n * 2, max_running: 2)
+S end
+S
+S fn main()
+S     [1, 2] |> Task.map(fn n -> n * 2, max_running: 2) |> Iter.run()
+S     _ = doubled([3]) |> Iter.to_list()
+S     _ = Iter.map([1], fn n -> [n] |> Task.map(fn x -> x, max_running: 1)) |> Iter.to_list()
+S     Iter.each([[1]], fn xs -> xs |> Task.map(fn x -> x, max_running: 1) |> Iter.run())
+S     _ = Task.map_ok([1], fn n -> if n > 0 then Ok(n) else Err("no"), max_running: 1)
+S end
+S
+S
+T ok main.nomi
+T

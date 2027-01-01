@@ -1,0 +1,177 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C qualifier_identity_001@91d4cf3b
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 267 --
+S import
+S     std::io
+S     std::duration.{Duration as Dur, PositiveDuration}
+S end
+S
+S fn share(d: PositiveDuration) -> Int
+S     n = Dur.as_nanos(Dur.abs(d))
+S     Int.remainder(10, n)
+S end
+S
+S fn main()
+S     io.print(share(must PositiveDuration.option_from(Dur.nanoseconds(3))))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 1
+T
+C qualifier_identity_002@d5582be8
+A run main.nomi
+E 1
+N 0
+H 1b98124738312e72d90a1ad2c786b6ac4e6a707c66959c8b8f95887d489d7221
+S -- main.nomi 255 --
+S import
+S     std::io
+S     std::duration.{PositiveDuration}
+S     tally.{self, Tally as Duration}
+S end
+S
+S fn share(d: PositiveDuration) -> Int
+S     n = Duration.as_nanos(Duration.abs(d))
+S     Int.remainder(10, n)
+S end
+S
+S fn main()
+S     io.print(share(tally.five()))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- tally.nomi 337 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S pub struct Tally
+S     n: Int
+S
+S     pub fn abs(_d: Duration) -> Duration
+S         Duration.seconds(0)
+S     end
+S
+S     pub fn as_nanos(d: Duration) -> Int
+S         Duration.as_nanos(d)
+S     end
+S end
+S
+S pub fn five() -> PositiveDuration
+S     must PositiveDuration.option_from(Duration.seconds(5))
+S end
+S
+S
+T --- stderr ---
+T error: `Int.remainder` divides by a NonZeroInt; `n` is an Int
+T  --> main.nomi:9:23
+T   |
+T 9 |     Int.remainder(10, n)
+T   |                       ^
+T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
+T
+C qualifier_identity_003@1bdc3382
+A run main.nomi
+E 1
+N 0
+H a73eeaa73c8b3322e7c44f34c78b10cedf5029768d44433aa8c453bb68650498
+S -- main.nomi 199 --
+S import
+S     std::io
+S     shapes.{Inner, Outer, Patcher as Struct}
+S end
+S
+S fn main()
+S     o = Outer{inner: Inner{a: 1, b: 2}, n: 3}
+S     p = Struct.update(o, {inner: {.., a: 9}})
+S     io.print(p.inner.a)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 223 --
+S pub struct Inner
+S     a: Int
+S     b: Int
+S end
+S
+S pub struct Outer
+S     inner: Inner
+S     n: Int
+S end
+S
+S pub struct Patcher
+S     n: Int
+S
+S     pub fn update(o: Outer, p: {inner: Inner}) -> Outer
+S         {..o, inner: p.inner}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T  --> main.nomi:8:35
+T   |
+T 8 |     p = Struct.update(o, {inner: {.., a: 9}})
+T   |                                   ^^
+T   = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C qualifier_identity_004@8c0240a3
+A run main.nomi
+E 0
+N 0
+H 2530267646e48e1f1d86b2a1102bbe62498c3dbb22675f2e9b51d110ce3bc991
+S -- main.nomi 235 --
+S import
+S     std::io
+S     std::structs.{Struct as Rec}
+S     shapes.{Inner, Outer}
+S end
+S
+S fn main()
+S     o = Outer{inner: Inner{a: 1, b: 2}, n: 3}
+S     p = Rec.update(o, {inner: {.., a: 9}})
+S     io.print("${p.inner.a} ${p.inner.b} ${p.n}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 93 --
+S pub struct Inner
+S     a: Int
+S     b: Int
+S end
+S
+S pub struct Outer
+S     inner: Inner
+S     n: Int
+S end
+S
+S
+T 9 2 3
+T

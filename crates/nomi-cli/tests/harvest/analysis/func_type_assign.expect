@@ -1,0 +1,2303 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C func_type_assign_001@2aa5b85c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 838 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   m: (Int) -> Iter<Int> = fn n: Int -> [n]
+S   _ = m(1)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_002@2c8bba47
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 804 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_iter(cnt)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_003@42dffd67
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 894 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   s: (Circle) -> Int = fn sh: Shape -> case sh
+S     .Circle{r:} -> r
+S     .Dot -> 0
+S   end
+S   _ = s(Circle{r: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_004@62300389
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 843 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   b: Box<(Float) -> String> = Box{v: shown}
+S   _ = b.v(1.5)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_005@6aa027d7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 824 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = Map.map_values({"a" => [1]}, cnt)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_006@806bab1c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 809 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_display(shown)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_007@93fbc45a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 832 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = Iter.map([1, 2], shown) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_008@99229f34
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 843 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   c = pick(True, float_str, fn x -> shown(x))
+S   _ = c(1.5)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_009@ab2fae64
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 813 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = higher(fn g -> g([1]))
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_010@b55d4f52
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 854 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   fs: List<(List<Int>) -> Int> = [cnt, sum_list]
+S   _ = Iter.count(fs)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_011@c76e24d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 827 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   f: (List<Int>) -> Int = cnt
+S   _ = f([1])
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_012@e90f89d2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 826 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   c = pick(True, shown, shown)
+S   _ = c(1)
+S end
+S
+S
+T ok main.nomi
+T
+C func_type_assign_013@10ac198c
+A check main.nomi
+E 1
+N 0
+H dce2a2834382dbf5d9c1aad353506cea7f8c4b9b3d6a815385293b7122a05444
+S -- main.nomi 849 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   fs: List<(Iter<Int>) -> Int> = [sum_list]
+S   _ = Iter.count(fs)
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:35
+T    |
+T 63 |   fs: List<(Iter<Int>) -> Int> = [sum_list]
+T    |                                   ^^^^^^^^
+T
+C func_type_assign_014@32c3627f
+A check main.nomi
+E 1
+N 0
+H 057f4499b6b8d9d0a7fd1d003f96957ac9e23b88effbfaf3750b2de8d316b2ba
+S -- main.nomi 809 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_iter(sum_list)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:16
+T    |
+T 63 |   _ = use_iter(sum_list)
+T    |                ^^^^^^^^
+T
+C func_type_assign_015@38bb0fda
+A check main.nomi
+E 1
+N 0
+H dc3c1488f2c187921afc841975a09a370262384c121de38124981e689bac0571
+S -- main.nomi 808 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = higher(give_iter)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected ((List<Int>) -> Int) -> Int, got ((Iter<Int>) -> Int) -> Int
+T   --> main.nomi:63:14
+T    |
+T 63 |   _ = higher(give_iter)
+T    |              ^^^^^^^^^
+T
+C func_type_assign_016@6fc27f63
+A check main.nomi
+E 1
+N 0
+H bf6b5ca8158a453175ae2e069370e8f1774d26dbefe2d2b9918f14c40723f4cd
+S -- main.nomi 825 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   h = Holder{f: sum_list}
+S   _ = h.f([1])
+S end
+S
+S
+T --- stderr ---
+T error: field 'f' of Holder: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:17
+T    |
+T 63 |   h = Holder{f: sum_list}
+T    |                 ^^^^^^^^
+T
+C func_type_assign_017@890e14bd
+A check main.nomi
+E 1
+N 0
+H d8c24a6e0b5a1fd3070fc46d1c081bbce766c68b370cd720f4c4d517b968daf9
+S -- main.nomi 832 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   f: (Iter<Int>) -> Int = sum_list
+S   _ = f([1])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:27
+T    |
+T 63 |   f: (Iter<Int>) -> Int = sum_list
+T    |                           ^^^^^^^^
+T
+C func_type_assign_018@9412e5d7
+A check main.nomi
+E 1
+N 0
+H 1ff187323dee7ebb8c012b8345db585fa95f979197c98fc9d8a4124510baa11c
+S -- main.nomi 829 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   l = [shown, float_str]
+S   _ = Iter.count(l)
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected (Display) -> String, got (Float) -> String
+T   --> main.nomi:63:15
+T    |
+T 63 |   l = [shown, float_str]
+T    |               ^^^^^^^^^
+T    = help: annotate the binding: `l: List<(Float) -> String> = ...`
+T
+C func_type_assign_019@94adb3e6
+A check main.nomi
+E 1
+N 0
+H 2e5b391d599227a2a1c6aea9aad75885e43fa73e1736c707100a9486b24e029f
+S -- main.nomi 813 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_display(float_str)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (Display) -> String, got (Float) -> String
+T   --> main.nomi:63:19
+T    |
+T 63 |   _ = use_display(float_str)
+T    |                   ^^^^^^^^^
+T
+C func_type_assign_020@b3497441
+A check main.nomi
+E 1
+N 0
+H ef4cd6cfbfdd62ab6b59e56056d166923260124b03a54ced2df768968b47e054
+S -- main.nomi 849 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   b: Box<(Display) -> String> = Box{v: float_str}
+S   _ = b.v(1.5)
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected (Display) -> String, got (Float) -> String
+T   --> main.nomi:63:40
+T    |
+T 63 |   b: Box<(Display) -> String> = Box{v: float_str}
+T    |                                        ^^^^^^^^^
+T
+C func_type_assign_021@b8cd0e2e
+A check main.nomi
+E 1
+N 0
+H 8cc9f747b674db7ce1c01546e8c5d49ce027a495f1da3344542d2caae46635c9
+S -- main.nomi 833 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   c = pick(True, shown, float_str)
+S   _ = c("hi")
+S end
+S
+S
+T --- stderr ---
+T error: argument 3: expected (Display) -> String, got (Float) -> String
+T   --> main.nomi:63:25
+T    |
+T 63 |   c = pick(True, shown, float_str)
+T    |                         ^^^^^^^^^
+T
+C func_type_assign_022@bd1e6577
+A check main.nomi
+E 1
+N 0
+H c8ba95a03c50664d9d98e276c86315d4450aae876cc2bf67df69ae3f20eaf3a9
+S -- main.nomi 832 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   c = pick(True, float_str, shown)
+S   _ = c(1.5)
+S end
+S
+S
+T --- stderr ---
+T error: argument 3: expected (Float) -> String, got (Display) -> String
+T   --> main.nomi:63:29
+T    |
+T 63 |   c = pick(True, float_str, shown)
+T    |                             ^^^^^
+T    = help: a type parameter takes a function of exactly its type; pass a lambda of that type instead
+T
+C func_type_assign_023@bf41bc76
+A check main.nomi
+E 1
+N 0
+H f596d3945c240b87e1f70c6a2cab9dbcb19daca2792c6a3fcec4c34468500458
+S -- main.nomi 806 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_shape(r_of)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (Shape) -> Int, got (Circle) -> Int
+T   --> main.nomi:63:17
+T    |
+T 63 |   _ = use_shape(r_of)
+T    |                 ^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C func_type_assign_024@bfe663c9
+A check main.nomi
+E 1
+N 0
+H 67fd4bb8fac2d7bdaa81f2628f2e620585fe32d6eb54b744db87dabf96e81fb9
+S -- main.nomi 958 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn ret_bad() -> (Iter<Int>) -> Int
+S   sum_list
+S end
+S
+S fn ret_bad_early(b: Bool) -> (Iter<Int>) -> Int
+S   if b then
+S     return sum_list
+S   end
+S   cnt
+S end
+S
+S fn main()
+S   _ = ret_bad_early(True)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:3
+T    |
+T 63 |   sum_list
+T    |   ^^^^^^^^
+T    = note: the return type is declared here: main.nomi:62:17
+T
+T error: return type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:68:12
+T    |
+T 68 |     return sum_list
+T    |            ^^^^^^^^
+T
+C func_type_assign_025@cd60f81d
+A check main.nomi
+E 1
+N 0
+H d607aa097c9da2e9040fb0c8b326932a226a8a099449ed0e94411d5ac25680bd
+S -- main.nomi 837 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   g = if True then shown else float_str
+S   _ = g(1.5)
+S end
+S
+S
+T --- stderr ---
+T error: if/else branch type mismatch: then is (Display) -> String, else is (Float) -> String
+T   --> main.nomi:63:31
+T    |
+T 63 |   g = if True then shown else float_str
+T    |                               ^^^^^^^^^
+T    = help: annotate the binding: `g: (Float) -> String = ...`
+T
+C func_type_assign_026@f02857d8
+A check main.nomi
+E 1
+N 0
+H 67fd4bb8fac2d7bdaa81f2628f2e620585fe32d6eb54b744db87dabf96e81fb9
+S -- main.nomi 948 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn ret_bad() -> (Iter<Int>) -> Int
+S   sum_list
+S end
+S
+S fn ret_bad_early(b: Bool) -> (Iter<Int>) -> Int
+S   if b then
+S     return sum_list
+S   end
+S   cnt
+S end
+S
+S fn main()
+S   _ = ret_bad()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:3
+T    |
+T 63 |   sum_list
+T    |   ^^^^^^^^
+T    = note: the return type is declared here: main.nomi:62:17
+T
+T error: return type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:68:12
+T    |
+T 68 |     return sum_list
+T    |            ^^^^^^^^
+T
+C func_type_assign_027@f0a09db4
+A check main.nomi
+E 1
+N 0
+H 38c284b34218af878e5515d2fb38b3b2fb2e4495a883dc9a8e160d8faba289b6
+S -- main.nomi 812 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   _ = use_iter(f: sum_list)
+S end
+S
+S
+T --- stderr ---
+T error: argument 'f': expected (Iter<Int>) -> Int, got (List<Int>) -> Int
+T   --> main.nomi:63:19
+T    |
+T 63 |   _ = use_iter(f: sum_list)
+T    |                   ^^^^^^^^
+T
+C func_type_assign_028@f25599cb
+A check main.nomi
+E 1
+N 0
+H a72059c094058c96fc6382beeea6dde1aa9aa9878d032c3c231899055d71417f
+S -- main.nomi 839 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   n: (Int) -> List<Int> = fn x: Int -> 0..x
+S   _ = n(2)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected (Int) -> List<Int>, got (Int) -> Range<Int>
+T   --> main.nomi:63:27
+T    |
+T 63 |   n: (Int) -> List<Int> = fn x: Int -> 0..x
+T    |                           ^^^^^^^^^^^^^^^^^
+T
+C func_type_assign_029@f4f21001
+A check main.nomi
+E 1
+N 0
+H 1778f9bf99b83e91ad554fd94782b37f6fde1cec2b8024414e792bb8a85217d9
+S -- main.nomi 850 --
+S struct Holder
+S   f: (Iter<Int>) -> Int
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn sum_list(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn cnt(xs: Iter<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn shown(x: Display) -> String
+S   Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S   Float.to_string(f)
+S end
+S
+S fn r_of(c: Circle) -> Int
+S   c.r
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn use_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([1, 2])
+S end
+S
+S fn use_display(f: (Display) -> String) -> String
+S   f("hi")
+S end
+S
+S fn use_shape(f: (Shape) -> Int) -> Int
+S   f(Shape.Dot)
+S end
+S
+S fn give_iter(f: (Iter<Int>) -> Int) -> Int
+S   f([5, 6])
+S end
+S
+S fn higher(g: ((List<Int>) -> Int) -> Int) -> Int
+S   g(sum_list)
+S end
+S
+S fn main()
+S   k = case 1
+S     1 -> shown
+S     _ -> float_str
+S   end
+S   _ = k(1.5)
+S end
+S
+S
+T --- stderr ---
+T error: case branch type mismatch: expected (Display) -> String, got (Float) -> String
+T   --> main.nomi:65:10
+T    |
+T 65 |     _ -> float_str
+T    |          ^^^^^^^^^
+T    = help: annotate the binding: `k: (Float) -> String = ...`
+T

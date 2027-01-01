@@ -1,0 +1,97 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C irloopbare_001@8518c6d6
+A run main.nomi
+E 1
+N 0
+H 40f94475d98e91a6bf4fc6c1da7b2dcb57d9ddc06cd7d3844cc9e29573d32aa8
+S -- main.nomi 416 --
+S import
+S     std::io
+S     std::iter.Iter.{loop, loop as forever}
+S end
+S
+S fn spin() -> Int
+S     forever(0, fn n ->
+S         io.print("spin ${n}")
+S         n + 1
+S     end)
+S end
+S
+S fn bound()
+S     _x = loop(0, fn n ->
+S         if n == 2 then return 10
+S         if n == 11 then io.print(1 / must NonZeroInt.option_from(n - 11))
+S         io.print("bound ${n}")
+S         n + 1
+S     end)
+S end
+S
+S fn main()
+S     bound()
+S     io.inspect(spin())
+S end
+S
+S
+T bound 0
+T bound 1
+T bound 10
+T --- stderr ---
+T line 16: `NonZeroInt.option_from(n - 11)` found nothing
+T
+C irloopbare_002@e6cf7682
+A run main.nomi
+E 1
+N 0
+H 85371463e96abec36c6fc37ede3818ac0791097f93e252c6126d16daf260b344
+S -- main.nomi 207 --
+S import
+S     std::io
+S     std::iter.Iter.{loop as forever}
+S end
+S
+S fn main()
+S     io.print("start")
+S     forever(fn ->
+S         io.print("again")
+S         io.print(1 / must NonZeroInt.option_from(1 - 1))
+S     end)
+S end
+S
+S
+T start
+T again
+T --- stderr ---
+T line 10: `NonZeroInt.option_from(1 - 1)` found nothing
+T
+C irloopbare_003@18969095
+A run main.nomi
+E 0
+N 0
+H 8f38b540f9822c4ab558f403e016580ae15872b872dc864b3e1db59ca2956112
+S -- main.nomi 147 --
+S import std::io
+S
+S fn loop(f: () -> Unit)
+S     f()
+S     f()
+S end
+S
+S fn main()
+S     loop(fn ->
+S         io.print("called")
+S     end)
+S     io.print("after")
+S end
+S
+S
+T called
+T called
+T after
+T

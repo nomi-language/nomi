@@ -1,0 +1,275 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C effects_handles_001@3b21544a
+A run app/main.nomi
+E 1
+N 0
+H efa994ef9e0a94c977247d9ebb60a5a2db97c5afbc72f4417b9fedbf05982bc0
+S -- app/main.nomi 112 --
+S import
+S     std::io
+S     std::storage
+S     keep
+S end
+S
+S fn main()
+S     io.print(keep.save(storage.local("files")))
+S end
+S
+S -- app/nomi.toml 142 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S keep = { dir = "../keep", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- keep/keep.nomi 197 --
+S import std::storage.Store
+S
+S pub fn save(store: Store) -> String
+S     case Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain")
+S         Ok(_) -> "saved"
+S         Err(e) -> "${e}"
+S     end
+S end
+S
+S -- keep/nomi.toml 24 --
+S [package]
+S name = "keep"
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::storage, and [effects.self] allows it only std::io
+T  --> app/main.nomi:8:24
+T   |
+T 8 |     io.print(keep.save(storage.local("files")))
+T   |                        ^^^^^^^
+T   = help: reached from `main`
+T   = help: add "std::storage" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C effects_handles_002@bca6a03b
+A run app/main.nomi
+E 0
+N 0
+H 2f0bc36d997d0234300e13257d8aaa4444ff4b6b24b4b56293da3bcdd5d9eb63
+S -- app/main.nomi 112 --
+S import
+S     std::io
+S     std::storage
+S     keep
+S end
+S
+S fn main()
+S     io.print(keep.save(storage.local("files")))
+S end
+S
+S -- app/nomi.toml 158 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S keep = { dir = "../keep", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io", "std::storage"]
+S
+S -- keep/keep.nomi 197 --
+S import std::storage.Store
+S
+S pub fn save(store: Store) -> String
+S     case Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain")
+S         Ok(_) -> "saved"
+S         Err(e) -> "${e}"
+S     end
+S end
+S
+S -- keep/nomi.toml 24 --
+S [package]
+S name = "keep"
+S
+S
+T saved
+T
+C effects_handles_003@715f01be
+A check app/main.nomi
+E 1
+N 0
+H 7e65873c55d28bcac31e95f842d47691d3ac6ceeff9b5304fdb0753bb421f5d9
+S -- app/main.nomi 152 --
+S import
+S     std::http.Client
+S     std::io
+S     std::url.Url
+S     keep
+S end
+S
+S fn main()
+S     io.print(keep.status(Client.new(), Url"https://example.com/"))
+S end
+S
+S -- app/nomi.toml 155 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S keep = { dir = "../keep", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S -- keep/keep.nomi 211 --
+S import
+S     std::http.Client
+S     std::url.Url
+S end
+S
+S pub fn status(_client: Client, url: Url) -> String
+S     case Client.get(Client.new(), url)
+S         Ok(r) -> "${r.status}"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- keep/nomi.toml 24 --
+S [package]
+S name = "keep"
+S
+S
+T --- stderr ---
+T error: keep has the effect std::http, and its entry under [dependencies] allows it no effects
+T  --> keep/keep.nomi:7:21
+T   |
+T 7 |     case Client.get(Client.new(), url)
+T   |                     ^^^^^^
+T   = help: reached from `main`; `main` calls `status`
+T   = help: add "std::http" to effects of keep under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::http in keep here: `main` calls `status`: app/main.nomi:9:14
+T
+C effects_handles_004@75c214b0
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/main.nomi 152 --
+S import
+S     std::http.Client
+S     std::io
+S     std::url.Url
+S     keep
+S end
+S
+S fn main()
+S     io.print(keep.status(Client.new(), Url"https://example.com/"))
+S end
+S
+S -- app/nomi.toml 155 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S keep = { dir = "../keep", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S -- keep/keep.nomi 204 --
+S import
+S     std::http.Client
+S     std::url.Url
+S end
+S
+S pub fn status(client: Client, url: Url) -> String
+S     case Client.get(client, url)
+S         Ok(r) -> "${r.status}"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- keep/nomi.toml 24 --
+S [package]
+S name = "keep"
+S
+S
+T ok app/main.nomi
+T
+C effects_handles_005@0c3935f9
+A run app/main.nomi
+E 1
+N 0
+H f944cf9a921cc3c960153c0151feacb86aefacb257d0a88929fd77572a67cbf3
+S -- app/main.nomi 84 --
+S import
+S     std::io
+S     keep
+S end
+S
+S fn main()
+S     io.print(keep.save(keep.disk()))
+S end
+S
+S -- app/nomi.toml 142 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S keep = { dir = "../keep", effects = [] }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S -- keep/keep.nomi 396 --
+S import std::fs
+S
+S pub interface Sink
+S     fn put(sink: self, key: String) -> String
+S end
+S
+S pub fn save(sink: Sink) -> String
+S     Sink.put(sink, "a.txt")
+S end
+S
+S pub fn disk() -> Sink
+S     Disk{}
+S end
+S
+S struct Disk
+S end
+S
+S impl Sink for Disk
+S     fn put(_sink: Disk, key: String) -> String
+S         case fs.write_text(key, "hi")
+S             Ok(_) -> "saved"
+S             Err(_) -> "failed"
+S         end
+S     end
+S end
+S
+S -- keep/nomi.toml 24 --
+S [package]
+S name = "keep"
+S
+S
+T --- stderr ---
+T error: keep has the effect std::fs, and its entry under [dependencies] allows it no effects
+T   --> keep/keep.nomi:20:14
+T    |
+T 20 |         case fs.write_text(key, "hi")
+T    |              ^^
+T    = help: reached from `main`; `main` calls `save`; `save` calls `put` through an interface, and any implementation of it counts, including `Sink.put for Disk`
+T    = help: add "std::fs" to effects of keep under [dependencies] in nomi.toml, or remove the call
+T    = note: your code has the effect std::fs in keep here: `main` calls `save`: app/main.nomi:7:14
+T

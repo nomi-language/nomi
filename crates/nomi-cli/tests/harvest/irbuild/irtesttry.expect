@@ -1,0 +1,100 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 6
+failing 2
+C irtesttry_001@5604c819
+A test --all --timeout 0 control_test.nomi
+E 1
+N 5
+H 09315f8bcfb89cc86863c34ec830fddebe872a96874dccae1448dd3c2c77b141
+S -- control_test.nomi 597 --
+S fn parse(n: Int) -> Result<Int, String>
+S   if n < 0 then
+S     Err("negative")
+S   else
+S     Ok(n)
+S   end
+S end
+S
+S fn half(n: Int) -> Option<Int>
+S   if Int.remainder(n, 2) == 0 then
+S     Some(n / 2)
+S   else
+S     None
+S   end
+S end
+S
+S test "an Ok passes through"
+S   v = try parse(3)
+S   assert v == 3
+S end
+S
+S test "an Err ends the case"
+S   v = try parse(-1)
+S   assert v == 1
+S end
+S
+S test "a None ends the case"
+S   h = try half(3)
+S   assert h == 1
+S end
+S
+S test "a piped try"
+S   v = -1 |> try parse()
+S   assert v == 0
+S end
+S
+S test "a try after an assertion that passed"
+S   assert 1 == 1
+S   _ = try half(4)
+S   _ = try half(5)
+S   assert 2 == 3
+S end
+S
+S
+T ok control_test.nomi :: an Ok passes through
+T FAIL control_test.nomi :: an Err ends the case
+T   line 23: test returned early
+T     try parse(-1)
+T     returned:
+T       Err("negative")
+T FAIL control_test.nomi :: a None ends the case
+T   line 28: test returned early
+T     try half(3)
+T     returned:
+T       None
+T FAIL control_test.nomi :: a piped try
+T   line 33: test returned early
+T     -1 |> try parse()
+T     returned:
+T       Err("negative")
+T FAIL control_test.nomi :: a try after an assertion that passed
+T   line 40: test returned early
+T     try half(5)
+T     returned:
+T       None
+T test result: FAILED. 1 passed, 4 failed
+T
+C irtesttry_002@63ee4daa
+A test --all --timeout 0 control_test.nomi
+E 1
+N 1
+H 2aa4714dfeb189ac989e4449ec527789d12bd5d01583b15851f1e91416ea1a9e
+S -- control_test.nomi 104 --
+S import std::testing
+S
+S test "a try over a check"
+S   passed = try testing.check(1 == 2)
+S   assert passed
+S end
+S
+S
+T FAIL control_test.nomi :: a try over a check
+T   line 4: check failed
+T     check 1 == 2
+T test result: FAILED. 0 passed, 1 failed
+T

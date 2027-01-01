@@ -1,0 +1,143 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C decl_nested_fn_001@058bd79c
+A check main.nomi
+E 1
+N 0
+H 6d89adf5cbbb7a5e16d1406df0b493472e4fc79578c48dc2ab8d53cd8bed4a73
+S -- main.nomi 153 --
+S interface Make
+S     fn make(_x: self) -> Int
+S         base = 0
+S         fn inner() -> Int
+S             "nope"
+S         end
+S         base + inner()
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:5:13
+T   |
+T 5 |             "nope"
+T   |             ^^^^^^
+T   = note: the return type is declared here: main.nomi:4:23
+T
+C decl_nested_fn_002@a9a52844
+A check main.nomi
+E 1
+N 0
+H 54aaa6926403879a9530b5865eee5480d96bd12f278938da902fb771ea02f676
+S -- main.nomi 101 --
+S fn far(a: Int = begin
+S     fn inner() -> Int
+S         "nope"
+S     end
+S     inner()
+S end) -> Int
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:3:9
+T   |
+T 3 |         "nope"
+T   |         ^^^^^^
+T   = note: the return type is declared here: main.nomi:2:19
+T
+C decl_nested_fn_003@b3484ceb
+A check main.nomi
+E 1
+N 0
+H 8736640816901c6e1b704567c2784837b504db7698ee99073ddb3f0e0939f75c
+S -- main.nomi 134 --
+S struct Mk
+S     v: Int
+S
+S     fn make(_o: Mk) -> Int
+S         fn inner() -> Int
+S             "nope"
+S         end
+S         inner()
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:6:13
+T   |
+T 6 |             "nope"
+T   |             ^^^^^^
+T   = note: the return type is declared here: main.nomi:5:23
+T
+C decl_nested_fn_004@44aa1e0e
+A check main.nomi
+E 1
+N 0
+H 9ca0ba9fc1322423cc35fa09543d9daa6d42fbb844109b81b44a3a521263c3ec
+S -- main.nomi 624 --
+S fn far(k: Int, a: Int = begin
+S     fn inner() -> Int
+S         j = 1
+S         j + 1
+S     end
+S     inner()
+S end) -> Int
+S     _ = k
+S     a
+S end
+S
+S struct Mk
+S     v: Int
+S
+S     fn make(_o: Mk) -> Int
+S         fn inner() -> Int
+S             j = 1
+S             j + 1
+S         end
+S         inner()
+S     end
+S end
+S
+S interface Make
+S     fn tag(x: self) -> Int
+S
+S     fn make(_x: self) -> Int
+S         base = 0
+S         fn inner() -> Int
+S             j = 1
+S             j + 1
+S         end
+S         base + inner()
+S     end
+S end
+S
+S impl Make for Mk
+S     fn tag(m: Mk) -> Int
+S         m.v
+S     end
+S end
+S
+S fn run() -> Int
+S     far(0) + Mk.make(Mk{v: 0}) + Make.make(Mk{v: 0})
+S end
+S
+S
+T --- stderr ---
+T error: `Mk.make` shadows the default `make` that `Make` gives `Mk`, and Nomi does not overload, so a call `Mk.make(...)` would name both; `Make`'s `make` is final and cannot be overridden, so give this function another name
+T   --> main.nomi:15:8
+T    |
+T 15 |     fn make(_o: Mk) -> Int
+T    |        ^^^^
+T

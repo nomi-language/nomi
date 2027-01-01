@@ -1,0 +1,177 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C impl_alias_001@d1270202
+A run main.nomi
+E 0
+N 0
+H 354e81430907539070d2ab61a50897427c1a4484c11f1335506cd73de7f600a2
+S -- a.nomi 237 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S
+S     fn twice(value: self) -> Int
+S         Shape.area(value) * 2
+S     end
+S end
+S
+S pub fn total<T>(xs: List<T>) -> Int where T: Shape
+S     Iter.reduce(xs, 0, fn acc, x -> acc + T.area(x))
+S end
+S
+S -- main.nomi 364 --
+S import
+S     std::io
+S     a.{Shape as Figure, total}
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl Figure for Sq
+S     fn area(s: Sq) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S fn main()
+S     f: Figure = Sq{side: 4}
+S     io.print(Figure.area(Sq{side: 2}))
+S     io.print(Figure.twice(Sq{side: 2}))
+S     io.print(total([Sq{side: 1}, Sq{side: 2}]))
+S     io.print(Figure.area(f))
+S end
+S
+S
+T 4
+T 8
+T 5
+T 16
+T
+C impl_alias_002@e0d36872
+A run main.nomi
+E 0
+N 0
+H 354e81430907539070d2ab61a50897427c1a4484c11f1335506cd73de7f600a2
+S -- main.nomi 364 --
+S import
+S     std::io
+S     z.{Shape as Figure, total}
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl Figure for Sq
+S     fn area(s: Sq) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S fn main()
+S     f: Figure = Sq{side: 4}
+S     io.print(Figure.area(Sq{side: 2}))
+S     io.print(Figure.twice(Sq{side: 2}))
+S     io.print(total([Sq{side: 1}, Sq{side: 2}]))
+S     io.print(Figure.area(f))
+S end
+S
+S -- z.nomi 237 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S
+S     fn twice(value: self) -> Int
+S         Shape.area(value) * 2
+S     end
+S end
+S
+S pub fn total<T>(xs: List<T>) -> Int where T: Shape
+S     Iter.reduce(xs, 0, fn acc, x -> acc + T.area(x))
+S end
+S
+S
+T 4
+T 8
+T 5
+T 16
+T
+C impl_alias_003@ad0f1c92
+A run main.nomi
+E 0
+N 0
+H 9f5d3b9c5651671d17824ac5a6a407df709a6cfa797fa949c09f8cfd738202f2
+S -- main.nomi 1110 --
+S import
+S     std::io
+S     std::comparable.{Comparable as Ord}
+S     std::debug.{Debug as Dbg}
+S     std::display.{Display as Show}
+S     std::equatable.{Equatable as Eq}
+S     std::resources.{Release as Freeable}
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Eq for P
+S     fn equal?(a: P, b: P) -> Bool
+S         Int.remainder(a.x, 10) == Int.remainder(b.x, 10)
+S     end
+S end
+S
+S impl Ord for P
+S     fn compare(a: P, b: P) -> Ordering
+S         Int.compare(Int.remainder(a.x, 10), Int.remainder(b.x, 10))
+S     end
+S end
+S
+S impl Show for P
+S     fn to_string(p: P) -> String
+S         "P${p.x}"
+S     end
+S end
+S
+S impl Dbg for P
+S     fn inspect(p: P) -> String
+S         "<P ${p.x}>"
+S     end
+S end
+S
+S impl Freeable for P
+S     fn release(p: P)
+S         io.print("released ${p.x}")
+S     end
+S end
+S
+S fn free<T>(x: T) where T: Freeable
+S     Freeable.release(x)
+S end
+S
+S fn main()
+S     io.print(P{x: 1} == P{x: 11})
+S     io.print(P{x: 2} < P{x: 11})
+S     io.print("${P{x: 5}}")
+S     io.print(Debug.inspect([P{x: 7}]))
+S     io.print([P{x: 3}, P{x: 12}] |> Iter.sort() |> Iter.map(Show.to_string) |> String.join(","))
+S     free(P{x: 4})
+S     r: Freeable = P{x: 6}
+S     Release.release(r)
+S end
+S
+S
+T True
+T False
+T P5
+T [<P 7>]
+T P12,P3
+T released 4
+T released 6
+T

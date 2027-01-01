@@ -1,0 +1,26 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C stdlib_writethrough_001@6ed38f0d
+A check main.nomi
+E 1
+N 0
+H d43bc3fa1dbb1ba833e678167e6b5a05aeea76b31b4a803391dd34c6a35212d1
+S -- main.nomi 27 --
+S fn main()
+S     x = 1 + 2
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = 1 + 2
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

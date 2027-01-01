@@ -1,0 +1,340 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C irsignalterminal_001@1a2ca652
+A run main.nomi
+E 0
+N 0
+H 5d7461c169ab6cf509a407f787afa74a9eee5f9dfa64dd0a35c4bfc8d3c4aa99
+S -- main.nomi 1347 --
+S import std::io
+S
+S fn passes_but_three?(x: Int) -> Bool
+S   if x == 3 then
+S     continue
+S   end
+S   x != 3
+S end
+S
+S fn main()
+S   xs = [1, 2, 3, 4, 5]
+S   io.print("any continue: ${Iter.any_match?(xs, fn x ->
+S     if x == 3 then continue
+S     x == 3
+S   end)}")
+S   io.print("any break: ${Iter.any_match?(xs, fn x ->
+S     io.print("any visits ${x}")
+S     if x == 2 then break
+S     x == 4
+S   end)}")
+S   io.print("any break True: ${Iter.any_match?(xs, fn x ->
+S     if x == 2 then break True
+S     False
+S   end)}")
+S   io.print("any break False: ${Iter.any_match?(xs, fn x ->
+S     if x == 2 then break False
+S     x == 4
+S   end)}")
+S   io.print("any over a map: ${Iter.any_match?({"a" => 1, "b" => 2}, fn (k, v) ->
+S     if k == "b" then continue
+S     v == 2
+S   end)}")
+S   io.print("any named: ${Iter.any_match?([3, 3], passes_but_three?)}")
+S   io.print("all named: ${Iter.all_match?(xs, passes_but_three?)}")
+S   io.print("all break: ${Iter.all_match?(xs, fn x ->
+S     io.print("all visits ${x}")
+S     if x == 3 then break
+S     x < 3
+S   end)}")
+S   io.print("all break True: ${Iter.all_match?(xs, fn x ->
+S     if x == 2 then break True
+S     x < 2
+S   end)}")
+S   io.print("all break False: ${Iter.all_match?(xs, fn x ->
+S     if x == 1 then break False
+S     True
+S   end)}")
+S   io.print("all over a map: ${{"a" => 1, "b" => 20} |> Iter.all_match?(fn (k, v) ->
+S     if k == "b" then continue
+S     v < 10
+S   end)}")
+S end
+S
+S
+T any continue: False
+T any visits 1
+T any visits 2
+T any break: False
+T any break True: True
+T any break False: False
+T any over a map: False
+T any named: False
+T all named: True
+T all visits 1
+T all visits 2
+T all visits 3
+T all break: True
+T all break True: True
+T all break False: False
+T all over a map: True
+T
+C irsignalterminal_002@83c40d70
+A run main.nomi
+E 0
+N 0
+H bc0e5999c09da1f53e42e9b81df93b388fd8b4417271ebd49dbe07a7a331d894
+S -- main.nomi 883 --
+S import std::io
+S
+S fn main()
+S   stopped = [1, 2, 3, 4, 5, 6] |> Iter.filter(fn x ->
+S     if x == 4 then break
+S     Int.remainder(x, 2) == 0
+S   end) |> Iter.find(fn x -> x > 3)
+S   io.print("filter break reaches find: ${stopped}")
+S   io.print("find break in a chain: ${[1, 2, 3, 4, 5] |> Iter.map(fn x -> x * 10) |> Iter.find(fn x ->
+S     if x == 30 then break
+S     x > 40
+S   end)}")
+S   io.print("flat_map break reaches any: ${[1, 2, 3] |> Iter.flat_map(fn x ->
+S     if x == 2 then break [x]
+S     [x]
+S   end) |> Iter.any_match?(fn x -> x == 3)}")
+S   io.print("drop_while break reaches any: ${[1, 2, 3, 4] |> Iter.drop_while(fn x ->
+S     if x == 1 then break False
+S     True
+S   end) |> Iter.any_match?(fn x -> x == 4)}")
+S   io.print("map continue then all: ${[1, 2, 3] |> Iter.map(fn x ->
+S     if x == 2 then continue
+S     x
+S   end) |> Iter.all_match?(fn x ->
+S     if x == 3 then break
+S     x == 1
+S   end)}")
+S end
+S
+S
+T filter break reaches find: None
+T find break in a chain: None
+T flat_map break reaches any: False
+T drop_while break reaches any: False
+T map continue then all: True
+T
+C irsignalterminal_003@d0dee7c0
+A run main.nomi
+E 0
+N 0
+H b872602b27370416cc9a74732c1d5508b2734f1d5a78d3c2e91c64c943d62b30
+S -- main.nomi 2151 --
+S import std::io
+S
+S fn drop_small?(x: Int) -> Bool
+S   if x == 5 then
+S     continue
+S   end
+S   x < 3
+S end
+S
+S fn pair_until_three(x: Int) -> List<Int>
+S   if x == 3 then
+S     break [x]
+S   end
+S   [x, x * 10]
+S end
+S
+S fn main()
+S   continued = [5, 1, 2, 6, 1] |> Iter.drop_while(fn x ->
+S     if x == 5 then continue
+S     x < 3
+S   end) |> Iter.to_list()
+S   io.print("drop_while continue: ${continued}")
+S   broken = [1, 2, 3, 4] |> Iter.drop_while(fn x ->
+S     if x == 2 then break
+S     x < 3
+S   end) |> Iter.to_list()
+S   io.print("drop_while break: ${broken}")
+S   kept = [1, 2, 3, 4] |> Iter.drop_while(fn x ->
+S     if x == 2 then break False
+S     x < 3
+S   end) |> Iter.to_list()
+S   io.print("drop_while break False: ${kept}")
+S   dropped = [1, 2, 3, 4] |> Iter.drop_while(fn x ->
+S     if x == 2 then break True
+S     x < 3
+S   end) |> Iter.to_list()
+S   io.print("drop_while break True: ${dropped}")
+S   io.print("drop_while named: ${Iter.drop_while([5, 1, 2, 6, 1], drop_small?) |> Iter.to_list()}")
+S   io.print("drop_while over a map: ${Iter.drop_while({"a" => 1, "b" => 2, "c" => 3}, fn (k, v) ->
+S     if k == "b" then break False
+S     v < 5
+S   end) |> Iter.to_list()}")
+S   io.print("drop_while bounds an unbounded source: ${Iter.from(1) |> Iter.drop_while(fn x ->
+S     if x == 3 then break False
+S     True
+S   end) |> Iter.to_list()}")
+S   io.print("flat_map continue: ${[1, 2, 3] |> Iter.flat_map(fn x ->
+S     if x == 2 then continue
+S     [x, x * 10]
+S   end) |> Iter.to_list()}")
+S   io.print("flat_map break: ${[1, 2, 3] |> Iter.flat_map(fn x ->
+S     if x == 2 then break
+S     [x, x * 10]
+S   end) |> Iter.to_list()}")
+S   io.print("flat_map named: ${Iter.flat_map([1, 2, 3, 4], pair_until_three) |> Iter.to_list()}")
+S   io.print("flat_map lazy inner: ${[1, 2, 3] |> Iter.flat_map(fn x ->
+S     if x == 2 then break Iter.take(Iter.repeat(x), 3)
+S     Iter.take(Iter.repeat(x), 1)
+S   end) |> Iter.to_list()}")
+S   io.print("flat_map over a map: ${{"a" => 1, "b" => 2} |> Iter.flat_map(fn (k, v) ->
+S     if k == "a" then continue
+S     [k, "${v}"]
+S   end) |> Iter.to_list()}")
+S   io.print("flat_map bounds an unbounded source: ${Iter.from(1) |> Iter.flat_map(fn x ->
+S     if x > 2 then break
+S     [x, x]
+S   end) |> Iter.to_list()}")
+S end
+S
+S
+T drop_while continue: [6, 1]
+T drop_while break: []
+T drop_while break False: [2]
+T drop_while break True: []
+T drop_while named: [6, 1]
+T drop_while over a map: [(b, 2)]
+T drop_while bounds an unbounded source: [3]
+T flat_map continue: [1, 10, 3, 30]
+T flat_map break: [1, 10]
+T flat_map named: [1, 10, 2, 20, 3]
+T flat_map lazy inner: [1, 2, 2, 2]
+T flat_map over a map: [b, 2]
+T flat_map bounds an unbounded source: [1, 1, 2, 2]
+T
+C irsignalterminal_004@17cb7339
+A run main.nomi
+E 0
+N 0
+H ba8c72ec991ae5b56b5a147f51be1ba546e6e58820e5ae2977cb0e9156249afd
+S -- main.nomi 1107 --
+S import std::io
+S
+S fn odd_but_one?(x: Int) -> Bool
+S   if x == 1 then
+S     continue
+S   end
+S   Int.remainder(x, 2) == 1
+S end
+S
+S fn upto_three?(x: Int) -> Bool
+S   if x > 3 then
+S     break
+S   end
+S   x > 10
+S end
+S
+S fn main()
+S   xs = [1, 2, 3, 4, 5]
+S   skipped = Iter.find(xs, fn x ->
+S     if x == 1 then continue
+S     Int.remainder(x, 2) == 1
+S   end)
+S   io.print("find continue: ${skipped}")
+S   stopped = Iter.find(xs, fn x ->
+S     if x == 2 then break
+S     x > 4
+S   end)
+S   io.print("find break: ${stopped}")
+S   taken = Iter.find(xs, fn x ->
+S     if x == 2 then break True
+S     x > 4
+S   end)
+S   io.print("find break True: ${taken}")
+S   refused = Iter.find(xs, fn x ->
+S     if x == 2 then break False
+S     x > 4
+S   end)
+S   io.print("find break False: ${refused}")
+S   entry = Iter.find({"a" => 1, "b" => 2, "c" => 3}, fn (k, v) ->
+S     if k == "a" then continue
+S     Int.remainder(v, 2) == 1
+S   end)
+S   io.print("find over a map: ${entry}")
+S   io.print("find named: ${Iter.find(xs, odd_but_one?)}")
+S   io.print("find named piped: ${xs |> Iter.find(odd_but_one?)}")
+S   io.print("find bounds an unbounded source: ${Iter.from(1) |> Iter.find(upto_three?)}")
+S end
+S
+S
+T find continue: Some(3)
+T find break: None
+T find break True: Some(2)
+T find break False: None
+T find over a map: Some((c, 3))
+T find named: Some(3)
+T find named piped: Some(3)
+T find bounds an unbounded source: None
+T
+C irsignalterminal_005@aa073e2d
+A run main.nomi
+E 0
+N 0
+H 021dda500eaee1bd51038cc04af397546363f210cdfad929a70553aec2501c6c
+S -- main.nomi 984 --
+S import std::io
+S
+S fn tens_but_two(v: Int) -> Int
+S   if v == 2 then
+S     continue
+S   end
+S   v * 10
+S end
+S
+S fn shout_until_b(k: String) -> String
+S   if k == "b" then
+S     break "B"
+S   end
+S   k + "!"
+S end
+S
+S fn main()
+S   m = {"a" => 1, "b" => 2, "c" => 3}
+S   io.print("map_values continue: ${Map.map_values(m, fn v ->
+S     if v == 2 then continue
+S     v * 10
+S   end)}")
+S   io.print("map_values break: ${Map.map_values(m, fn v ->
+S     if v == 2 then break
+S     v * 10
+S   end)}")
+S   io.print("map_values break value: ${Map.map_values(m, fn v ->
+S     if v == 2 then break 0
+S     v * 10
+S   end)}")
+S   io.print("map_values named: ${Map.map_values(m, tens_but_two)}")
+S   io.print("map_values named piped: ${m |> Map.map_values(tens_but_two)}")
+S   io.print("map_keys continue: ${Map.map_keys(m, fn k ->
+S     if k == "a" then continue
+S     k + "!"
+S   end)}")
+S   io.print("map_keys break: ${Map.map_keys(m, fn k ->
+S     if k == "b" then break
+S     k + "!"
+S   end)}")
+S   io.print("map_keys named: ${Map.map_keys(m, shout_until_b)}")
+S end
+S
+S
+T map_values continue: {a => 10, c => 30}
+T map_values break: {a => 10}
+T map_values break value: {a => 10, b => 0}
+T map_values named: {a => 10, c => 30}
+T map_values named piped: {a => 10, c => 30}
+T map_keys continue: {b! => 2, c! => 3}
+T map_keys break: {a! => 1}
+T map_keys named: {a! => 1, B => 2}
+T

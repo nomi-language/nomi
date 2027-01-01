@@ -1,0 +1,222 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C namedarg_001@1460147f
+A run main.nomi
+E 0
+N 0
+H 52cfda4fa52b62b0d2f1d1d48fc17039c9bfaed25def2bfb29b0244f678417bd
+S -- main.nomi 198 --
+S import std::io
+S
+S fn main()
+S     fn fact(n: Int, acc: Int = 1) -> Int
+S         if n <= 1 then acc else fact(acc: acc * n, n: n - 1)
+S     end
+S     io.print(fact(n: 5))
+S     io.print(fact(acc: 2, n: 3))
+S end
+S
+S
+T 120
+T 12
+T
+C namedarg_002@d91b28cb
+A run main.nomi
+E 0
+N 0
+H 0cda6ad33788a637f6b96796b196b9a01430a4d0779fcf1c80e2d81011f45304
+S -- main.nomi 576 --
+S import std::io
+S
+S fn p(tag: String) -> String
+S     io.print("eval ${tag}")
+S     tag
+S end
+S
+S fn f(a: String, b: String, c: String = p("default")) -> String
+S     "${a}/${b}/${c}"
+S end
+S
+S fn pick(tag: String) -> (String, String) -> String
+S     io.print("callee ${tag}")
+S     fn a, b -> "${a}+${b}"
+S end
+S
+S fn main()
+S     io.print(f(b: p("B"), p("A")))
+S     io.print(f(c: p("C"), b: p("B"), a: p("A")))
+S     io.print(p("head") |> f(b: p("B")))
+S     io.print(pick("K")(p("A"), p("B")))
+S     io.print(p("head") |> pick("K")(p("B")))
+S     g = fn x: String -> f(b: p("PB"), x)
+S     io.print(g(p("PA")))
+S end
+S
+S
+T eval B
+T eval A
+T eval default
+T A/B/default
+T eval C
+T eval B
+T eval A
+T A/B/C
+T eval head
+T eval B
+T eval default
+T head/B/default
+T callee K
+T eval A
+T eval B
+T A+B
+T callee K
+T eval head
+T eval B
+T head+B
+T eval PA
+T eval PB
+T eval default
+T PA/PB/default
+T
+C namedarg_003@8904172e
+A run main.nomi
+E 0
+N 0
+H 9e931548dfc5f2a53e35a85f05b48afba8a0cc9519ba8ff0458f6105ea0ea486
+S -- main.nomi 968 --
+S import std::io
+S
+S interface Sum
+S     fn base(value: self) -> Int
+S
+S     open fn f(value: self, a: Int, b: Int = 2, c: Int = 3) -> Int
+S         Sum.base(value) * 1000 + a * 100 + b * 10 + c
+S     end
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Sum for Box
+S     fn base(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S struct Own
+S     n: Int
+S end
+S
+S impl Sum for Own
+S     fn base(value: Own) -> Int
+S         value.n
+S     end
+S
+S     fn f(value: Own, a: Int, b: Int = 5, c: Int = 3) -> Int
+S         -(value.n * 1000 + a * 100 + b * 10 + c)
+S     end
+S end
+S
+S fn bounded<T>(x: T) -> Int where T: Sum
+S     T.f(x, 1, c: 9)
+S end
+S
+S fn erased(s: Sum) -> Int
+S     Sum.f(s, 1, c: 9)
+S end
+S
+S fn main()
+S     x = Box{n: 4}
+S     o = Own{n: 5}
+S     io.inspect(Sum.f(x, 1, c: 9))
+S     io.inspect(Box.f(x, 1, c: 9))
+S     io.inspect(Sum.f(o, 1, c: 9))
+S     io.inspect(Own.f(o, 1, c: 9))
+S     io.inspect(Sum.f(o, a: 1, c: 9))
+S     io.inspect(bounded(x))
+S     io.inspect(bounded(o))
+S     io.inspect(erased(x))
+S     io.inspect(erased(o))
+S end
+S
+S
+T 4129
+T 4129
+T -5159
+T -5159
+T -5159
+T 4129
+T -5159
+T 4129
+T -5159
+T
+C namedarg_004@2c4ac6db
+A run main.nomi
+E 0
+N 0
+H 18530c679c3ac41823624a94dc02758c66196fb9643c076d4ba12acdac9f3759
+S -- main.nomi 363 --
+S import std::io
+S
+S interface Describe
+S     fn describe(value: self) -> String
+S end
+S
+S impl Describe for Range<Int>
+S     fn describe(r: Range<Int>) -> String
+S         "range from ${Range.start(r)}"
+S     end
+S end
+S
+S fn main()
+S     io.print(Range.describe(1..3))
+S     io.print(Describe.describe(1..3))
+S     io.print(1..3 |> Range.describe())
+S     io.print(Range.to_string(1..3))
+S end
+S
+S
+T range from 1
+T range from 1
+T range from 1
+T 1..3
+T
+C namedarg_005@b2d1cb6f
+A run main.nomi
+E 0
+N 0
+H 00d97d95cb3eb7bea08812bd17a2275354961fec1576f5da021ac7c7b2cfb9a5
+S -- main.nomi 325 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S fn main()
+S     p = Point{x: 1, y: 2}
+S     q = Struct.update(p, {..p, x: 3})
+S     io.print(q.x)
+S     io.print(q.y)
+S     r = Struct.update(p, Point{x: 3, y: 9})
+S     io.print(r.y)
+S     s = Struct.update(updates: {..p, y: 7}, original: p)
+S     io.print(s.x)
+S     io.print(s.y)
+S end
+S
+S
+T 3
+T 2
+T 9
+T 1
+T 7
+T

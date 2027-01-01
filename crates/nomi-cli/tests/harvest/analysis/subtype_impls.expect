@@ -1,0 +1,1830 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 32
+declared-cases 0
+failing 0
+C subtype_impls_001@5d30a41b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 187 --
+S import std::json.{FromJson, Json}
+S
+S subtype Port Int
+S     when fn p -> p >= 1
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S derive FromJson for Box
+S
+S fn main()
+S     dbg Json.decode_as<Box<Int>>("{}")
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_impls_002@6bfbe580
+A check main.nomi
+E 1
+N 0
+H 78e1758f8b52bb6434b7b907620fa14c9016811560d2510ba9b4aab5f89f82be
+S -- main.nomi 188 --
+S import std::json.{FromJson, Json}
+S
+S subtype Port Int
+S     when fn p -> p >= 1
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S derive FromJson for Box
+S
+S fn main()
+S     dbg Json.decode_as<Box<Port>>("{}")
+S end
+S
+S
+T --- stderr ---
+T error: Box<Port> does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:14:9
+T    |
+T 14 |     dbg Json.decode_as<Box<Port>>("{}")
+T    |         ^^^^
+T    = help: Box<Port> is read through an impl of FromJson that one generic type's instances share, which would read Port as its base; read Box<Int> and check the value with `Port.option_from(...)`
+T
+C subtype_impls_003@52cd866a
+A check main.nomi
+E 1
+N 0
+H 5752dbae10636a8e308144f055f3cc9b2e34a4c14bbe5b9bdc21b18d86255204
+S -- main.nomi 561 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     total: Port = Iter.sum(ports)
+S     dbg total
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Port, got Int
+T   --> main.nomi:25:19
+T    |
+T 25 |     total: Port = Iter.sum(ports)
+T    |                   ^^^^^^^^^^^^^^^
+T    = help: Port is a subtype of Int; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_004@eabbfb72
+A check main.nomi
+E 1
+N 0
+H 95a3eb46ad0d257e70a9ec82510390ab765cc66c0f6594f5a92e768f8599a88d
+S -- main.nomi 568 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     next: Option<Port> = Discrete.next(p)
+S     dbg next
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Option<Port>, got Option<Int>
+T   --> main.nomi:25:26
+T    |
+T 25 |     next: Option<Port> = Discrete.next(p)
+T    |                          ^^^^^^^^^^^^^^^^
+T
+C subtype_impls_005@03d6297d
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 530 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg {p => 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_006@0cde7d90
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 567 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     next: Option<Int> = Discrete.next(p)
+S     dbg next
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_007@0fdf4bf5
+A check main.nomi
+E 1
+N 0
+H e673d8b6f0e110b1955380cc78e9b5a25a828c39ef55d1f94033543f008d8f0e
+S -- main.nomi 531 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Set[p, q]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_008@31ddf530
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 539 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg ToJson.to_json(p)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_009@43d1ac77
+A check main.nomi
+E 1
+N 0
+H c832232d963734adc3236915cc83ff383062e83cafa77a0460acfb954265ad6e
+S -- main.nomi 560 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     total: Int = Iter.sum(ports)
+S     dbg total
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_010@46295354
+A check main.nomi
+E 1
+N 0
+H c832232d963734adc3236915cc83ff383062e83cafa77a0460acfb954265ad6e
+S -- main.nomi 568 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     product: Int = Iter.product(ports)
+S     dbg product
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_011@5077f753
+A check main.nomi
+E 1
+N 0
+H e673d8b6f0e110b1955380cc78e9b5a25a828c39ef55d1f94033543f008d8f0e
+S -- main.nomi 568 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     higher: Port = Comparable.max(p, q)
+S     dbg higher
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_012@6cfb6d5d
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 542 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Display.to_string(p)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_013@856250be
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 580 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     stepped: Option<Int> = Steppable.step_by(p, 2)
+S     dbg stepped
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_014@a1a6061c
+A check main.nomi
+E 1
+N 0
+H c832232d963734adc3236915cc83ff383062e83cafa77a0460acfb954265ad6e
+S -- main.nomi 567 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     best: Option<Port> = Iter.max(ports)
+S     dbg best
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_015@a4824fdc
+A check main.nomi
+E 1
+N 0
+H c832232d963734adc3236915cc83ff383062e83cafa77a0460acfb954265ad6e
+S -- main.nomi 564 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     total: Int = ports |> Iter.sum()
+S     dbg total
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_016@a857d12f
+A check main.nomi
+E 1
+N 0
+H e673d8b6f0e110b1955380cc78e9b5a25a828c39ef55d1f94033543f008d8f0e
+S -- main.nomi 528 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg p == q
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_017@f3573e3f
+A check main.nomi
+E 1
+N 0
+H c832232d963734adc3236915cc83ff383062e83cafa77a0460acfb954265ad6e
+S -- main.nomi 570 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     sorted: List<Port> = Iter.sort(ports)
+S     dbg sorted
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_018@042b284a
+A check main.nomi
+E 1
+N 0
+H 0f07ec156a204ece71badcf43abe700b4ba9de2456bc9192db46a278b50ab795
+S -- main.nomi 541 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Iter.to_list(sizes)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: NonNegativeInt has no impl of Discrete: NonNegativeInt is a subtype of Int, and Int's `Discrete.next` makes an Int that NonNegativeInt's rule has not checked
+T   --> main.nomi:25:22
+T    |
+T 25 |     dbg Iter.to_list(sizes)
+T    |                      ^^^^^
+T    = help: make an Int and check it with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C subtype_impls_019@1cafa51b
+A check main.nomi
+E 1
+N 0
+H 59a5a2a9b76f0ea8e04f6ecec7cf50b2c7bc43133d21fd4df0aedb92abd327d5
+S -- main.nomi 537 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg read<Port>("0")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Port has no impl of Parse<String> (required by `where T: Parse<String>`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked
+T   --> main.nomi:25:9
+T    |
+T 25 |     dbg read<Port>("0")
+T    |         ^^^^
+T    = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_020@662dabcc
+A check main.nomi
+E 1
+N 0
+H 3181bd158e4ad207c4cbbff345b24827205f920ea34183238a2f8aef214ddad6
+S -- main.nomi 548 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Summable.empty_sum<Port>()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Port has no impl of Summable (required by `Summable.empty_sum`): Port is a subtype of Int, and Int's `Summable.empty_sum` makes an Int that Port's rule has not checked
+T   --> main.nomi:25:33
+T    |
+T 25 |     dbg Summable.empty_sum<Port>()
+T    |                                 ^
+T    = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_021@7893b466
+A check main.nomi
+E 1
+N 0
+H 9aac46663915937434a4cbc49b7ea8922263e46fd9a878e9fce5940cfb6bf89f
+S -- main.nomi 555 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Productable.empty_product<Port>()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Port has no impl of Productable (required by `Productable.empty_product`): Port is a subtype of Int, and Int's `Productable.empty_product` makes an Int that Port's rule has not checked
+T   --> main.nomi:25:40
+T    |
+T 25 |     dbg Productable.empty_product<Port>()
+T    |                                        ^
+T    = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_022@a3d5fb5d
+A check main.nomi
+E 1
+N 0
+H 21eb79d929d7594ec9e3d4d9064c257c6039c3c1a5255dc81e4bf79a2868b1ff
+S -- main.nomi 544 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Parse.parse<Port>("0")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked
+T   --> main.nomi:25:26
+T    |
+T 25 |     dbg Parse.parse<Port>("0")
+T    |                          ^
+T    = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_023@ca23edde
+A check main.nomi
+E 1
+N 0
+H 9b10cbff173b2a49cb6c2c2a6d9362fcc9b241bbe3590b20a280383389cf7cf4
+S -- main.nomi 558 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     z: Port = Summable.empty_sum()
+S     dbg z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Port has no impl of Summable (required by `Summable.empty_sum`): Port is a subtype of Int, and Int's `Summable.empty_sum` makes an Int that Port's rule has not checked
+T   --> main.nomi:25:33
+T    |
+T 25 |     z: Port = Summable.empty_sum()
+T    |                                 ^
+T    = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn p -> p >= 1 and p <= 65535` and `None` when not
+T
+C subtype_impls_024@b605df01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 24 --
+S fn main()
+S     dbg 1
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_impls_025@20890688
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 564 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg parse.read_fields<{v: Port}>({"v" => "0"})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_026@713a2a22
+A check main.nomi
+E 1
+N 0
+H bbe18e4ae0ea3cadc4e3688679e41bdbdcc8edd65e39fd268c716a81700aba35
+S -- main.nomi 548 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg parse.write_fields({v: p})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_027@a9fb88ce
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 578 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<{n: NonNegativeInt and NonZeroInt}>("{}")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_028@ac0b93ed
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 547 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<Port>("0")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_029@ba1c82c8
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 569 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<Map<String, Option<Port>>>("{}")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_030@baff8eb5
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 556 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<{port: Port}>("{}")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_031@edc3cd4a
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 561 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<NonEmptyList<Int>>("[]")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C subtype_impls_032@f8a48d09
+A check main.nomi
+E 1
+N 0
+H cca17e484cb8f883f580910f4ebccb4b9b2f90a92c131efd788b7477de445800
+S -- main.nomi 555 --
+S import
+S     std::json.Json
+S     std::json.ToJson
+S     std::parse
+S     std::parse.Parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S fn read<T>(s: String) -> Option<T> where T: Parse<String>
+S     case T.parse(s)
+S         Ok(v)  -> Some(v)
+S         Err(_) -> None
+S     end
+S end
+S
+S fn uses(x: Int) -> Option<Json>
+S     fields = parse.read_fields<{v: Int}>({"v" => "1"})
+S     Option.map(fields, fn r -> ToJson.to_json(r.v + x))
+S end
+S
+S fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+S     dbg Json.decode_as<List<Port>>("[0]")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'q' is never read
+T   --> main.nomi:24:15
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ports' is never read
+T   --> main.nomi:24:24
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                        ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sizes' is never read
+T   --> main.nomi:24:43
+T    |
+T 24 | fn f(p: Port, q: Port, ports: List<Port>, sizes: Range<NonNegativeInt>)
+T    |                                           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

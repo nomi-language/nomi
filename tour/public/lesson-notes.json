@@ -1,5 +1,5 @@
 {
-  "about": "Plain notes the First Steps runner shows under a compile error after Check: the first note whose match finds the run's first error. A note's $1, $2 are the match's groups; `code` in a note is shown as code. A run's first error is its first line and the help and note lines under it. A note with \"page\": true answers a message the page writes itself (tour-client.mjs), such as a run that times out, and has no example. Each example's first error must be matched by its own note before any other (rust/nomi-cli/tests/expect/pages/notes.rs). match is a regular expression that nomi-regex and JavaScript read alike.",
+  "about": "Plain notes the First Steps runner shows under a compile error after Check: the first note whose match finds the run's first error. A note's $1, $2 are the match's groups; `code` in a note is shown as code. A run's first error is its first line and the help and note lines under it. A note with \"page\": true answers a message the page writes itself (tour-client.mjs), such as a run that times out, and has no example. Each example's first error must be matched by its own note before any other (crates/nomi-cli/tests/expect/pages/notes.rs). match is a regular expression that nomi-regex and JavaScript read alike.",
   "notes": [
     {
       "match": "division by zero: the divisor is the literal 0",

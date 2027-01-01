@@ -1,0 +1,82 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 4
+failing 0
+C the_written_out_spelling_answers_as_the_operator@81175dec
+A test --all --timeout 0 scalar_operator_impls.nomi
+E 0
+N 4
+H d4b13c4882220f3703811cf1c73d71811f1f7ead843a84c86af0bac035d55e7e
+S -- scalar_operator_impls.nomi 2574 --
+S // THE SCALAR OPERATOR IMPLS written out by name: `Divide.divide(20, 5)` is
+S // the operation `20 / 5` is, lowered to the same rt
+S // call, so each spelling answers what the operator answers.
+S //
+S // A zero divisor is no case here: `/` and `Int.remainder` take a NonZeroInt, so
+S // `Divide.divide(20, zero)` with `zero` an Int is refused before the program
+S // runs, and the VM's division-by-zero
+S // fault is a backstop no checked program reaches.
+S test "the written-out impls agree on every non-trapping answer"
+S     assert Add.add(9, 4) == 13
+S     assert Subtract.subtract(9, 4) == 5
+S     assert Multiply.multiply(3, 7) == 21
+S     assert Divide.divide(20, 5) == 4
+S     assert Int.add(9, 4) == 13
+S     assert Int.subtract(9, 4) == 5
+S     assert Int.multiply(3, 7) == 21
+S     assert Int.divide(20, 5) == 4
+S     assert Int.remainder(20, 6) == 2
+S
+S     assert Add.add(9.5, 4.0) == 13.5
+S     assert Subtract.subtract(9.5, 4.0) == 5.5
+S     assert Multiply.multiply(1.5, 2.0) == 3.0
+S     assert Divide.divide(9.0, 2.0) == 4.5
+S     assert Float.add(9.5, 4.0) == 13.5
+S
+S     assert Add.add("ab", "cd") == "abcd"
+S     assert String.add("ab", "cd") == "abcd"
+S end
+S
+S test "the written-out impls are exact past 64 bits, as the operators are"
+S     big = 9223372036854775807
+S     assert Add.add(big, 1) == big + 1
+S     assert Add.add(big, 1) == 9_223_372_036_854_775_808
+S     assert Subtract.subtract(-big, 2) == -9_223_372_036_854_775_809
+S     assert Multiply.multiply(big, 2) == 18_446_744_073_709_551_614
+S     assert Divide.divide(Multiply.multiply(big, 2), 2) == big
+S end
+S
+S test "a Float divide by zero is IEEE and does not trap"
+S     // Not an oversight and not symmetric with Int: a Float `/` is IEEE
+S     // division, so a zero divisor is +/-Infinity and 0.0/0.0 is NaN. The
+S     // builder must therefore NOT reach for a trapping helper here.
+S     //
+S     // Every Float division goes through rt.DivFloat, so both spellings agree on
+S     // these answers by construction. The operands are bound to names first, so each divide runs
+S     // on runtime values.
+S     zero = 0.0
+S     one = 1.0
+S     assert Divide.divide(one, zero) > 0.0
+S     // Nomi's Float equality is REFLEXIVE on NaN, so this is the spelling that
+S     // observes 0.0/0.0 without depending on IEEE's answer to `nan == nan`.
+S     nan = Divide.divide(zero, zero)
+S     assert nan == nan
+S end
+S
+S test "a divisor checked while the program runs divides in both spellings"
+S     divisor = must NonZeroInt.option_from(Iter.count([1, 2, 3, 4]))
+S     assert Divide.divide(20, divisor) == 20 / divisor
+S     assert Remainder.remainder(22, divisor) == Int.remainder(22, divisor)
+S end
+S
+S
+T ok scalar_operator_impls.nomi :: the written-out impls agree on every non-trapping answer
+T ok scalar_operator_impls.nomi :: the written-out impls are exact past 64 bits, as the operators are
+T ok scalar_operator_impls.nomi :: a Float divide by zero is IEEE and does not trap
+T ok scalar_operator_impls.nomi :: a divisor checked while the program runs divides in both spellings
+T test result: ok. 4 passed, 0 failed
+T

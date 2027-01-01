@@ -1,11 +1,12 @@
 # Nomi: guide for contributors and coding agents
 
 Nomi is a fully immutable, functional-first, statically typed language. Its
-compiler, engine, language server and tools are the Rust workspace under
-`rust/`. This file is the working guide to the repository: how to build and
-test, and the conventions changes are held to. The detail for particular kinds
-of work is in the guides under `docs/contributing/` (see "Read before you work
-on"). Human contributors should also read [`CONTRIBUTING.md`](CONTRIBUTING.md).
+compiler, engine, language server and tools are a Rust workspace, whose crates
+are under `crates/`. This file is the working guide to the repository: how to
+build and test, and the conventions changes are held to. The detail for
+particular kinds of work is in the guides under `docs/contributing/` (see "Read
+before you work on"). Human contributors should also read
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 The canonical references:
 
@@ -49,7 +50,8 @@ History belongs in git.
 
 | Path | What it is |
 |---|---|
-| `rust/` | The Cargo workspace of the crates below. |
+| `Cargo.toml`, `Cargo.lock` | The Cargo workspace. Its build output is `target/`, which git ignores. |
+| `crates/` | The crates of the workspace, a directory each, listed below. |
 | `std/` | The standard library's `.nomi` sources, which the binaries carry. |
 | `lib/` | First-party Nomi packages outside std, one workspace. |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, status, roadmap, install guide, contributor guides. |
@@ -62,7 +64,7 @@ History belongs in git.
 | `editors/` | Zed, Helix, Neovim, VS Code and bat support. |
 | `scripts/` | Builds, release, install scripts, full check, publish, hooks. |
 
-The crates of `rust/`:
+The crates under `crates/`:
 
 | Crate | What it is |
 |---|---|
@@ -127,9 +129,9 @@ Read a crate's doc before working in it. Each subsystem is in
 From the repository root:
 
 ```sh
-make build-cli                                                       # nomi and its engines, as ./nomi and on PATH
-make build                                                           # build-cli, the site's module, the grammar and the editors' files
-cargo build --release --manifest-path rust/Cargo.toml -p nomi-cli    # the command alone, as rust/target/release/nomi-rs
+make build-cli                        # nomi and its engines, as ./nomi and on PATH
+make build                            # build-cli, the site's module, the grammar and the editors' files
+cargo build --release -p nomi-cli    # the command alone, as target/release/nomi-rs
 ```
 
 `make build-cli` installs in `~/.cargo/bin`, or in the directory that `BIN_DIR`
@@ -140,7 +142,7 @@ later.
 
 `nomi` on PATH is what editors launch as `nomi lsp` and `nomi dap`.
 
-The binaries carry std (`rust/nomi-compile/build.rs`), so after editing `std/`
+The binaries carry std (`crates/nomi-compile/build.rs`), so after editing `std/`
 rebuild `nomi`, and restart the running language server (reinstalling the Zed
 dev extension restarts it). [stdlib](docs/contributing/stdlib.md) has the rest.
 
@@ -163,7 +165,7 @@ of the `subtests` tables a test runs, so a test of nine rows counts nine.
 What holds the implementation, each in
 [harnesses](docs/contributing/harnesses.md):
 
-- **Recorded programs.** `rust/nomi-cli/tests/expect` compiles and runs each
+- **Recorded programs.** `crates/nomi-cli/tests/expect` compiles and runs each
   program that has a record and compares every byte. `NOMI_EXPECT` says which:
   `all`, or parts such as `corpus:02-testing/ stdlib:lists tour:40`. Its sources
   are `corpus` (`tests/`), `stdlib`, `failure` (programs that fail on purpose),
@@ -177,8 +179,8 @@ What holds the implementation, each in
   blocks of the spec and the tour by their digests, and fail after one is edited
   until they are written again.
 - **Fuzz targets.** Each is a rule, the inputs that once broke it, and new ones.
-- **The packages below `lib`**, in `rust/nomi-cli/tests/lib_packages.rs`.
-- **The repository itself**, in `rust/nomi-repo`.
+- **The packages below `lib`**, in `crates/nomi-cli/tests/lib_packages.rs`.
+- **The repository itself**, in `crates/nomi-repo`.
 
 **Verification cadence.** Full runs happen once, right before a batch is
 squashed to `main`, not per change:
@@ -191,9 +193,9 @@ squashed to `main`, not per change:
 
   ```sh
   export CARGO_PROFILE_RELEASE_LTO=off
-  cargo clippy --manifest-path rust/Cargo.toml -p nomi-check --all-targets -- -D warnings
-  cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std errors::
-  NOMI_EXPECT='corpus:02-testing/ stdlib:lists' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture
+  cargo clippy -p nomi-check --all-targets -- -D warnings
+  cargo test --release -p nomi-check --test std errors::
+  NOMI_EXPECT='corpus:02-testing/ stdlib:lists' cargo test --release -p nomi-cli --test expect -- --nocapture
   ```
 
   Never run the workspace's tests, `NOMI_EXPECT=all`, a fuzz target with more
@@ -215,7 +217,7 @@ squashed to `main`, not per change:
   (`FUZZ=1 make check-full` runs them with the rest). A fuzz target finds inputs
   no program the batch changed relies on, so it does not hold a push; what it
   finds is fixed on `next`, with the failing input kept under
-  `rust/nomi-syntax/tests/fuzz/saved`, for the following batch.
+  `crates/nomi-syntax/tests/fuzz/saved`, for the following batch.
 - Keep the whole output of a test run in a file, and read that. A run cut by
   `tail` or `grep` loses the line that says why.
 - When running several suites, capture each exit status separately; a chain
@@ -229,13 +231,13 @@ squashed to `main`, not per change:
   `fuzz`.
 
 **Golden files.** `testdata/expectations/*.expect` and
-`rust/nomi-cli/tests/harvest` hold what a program must print, byte for byte;
+`crates/nomi-cli/tests/harvest` hold what a program must print, byte for byte;
 what each holds is in
 [harnesses](docs/contributing/harnesses.md#golden-files). Write the records
 that a change moves with:
 
 ```sh
-NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='corpus:02-testing/' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
+NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='corpus:02-testing/' cargo test --release -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
 ```
 
 `scripts/refresh-records.sh` does so for the parts in `NOMI_EXPECT`, or for every
@@ -258,21 +260,20 @@ log and prints the failing tests and the log's path.
   and it checks the message. The mirror holds for a test that the checker
   accepts what the builder has a gap for: it fails if the checker starts
   rejecting the source.
-- Assert costs by counting, not timing (`rust/nomi-compile/tests/kept.rs`
+- Assert costs by counting, not timing (`crates/nomi-compile/tests/kept.rs`
   counts the programs that a command checks), and give a count a bound, so that
   work that grows without limit fails the test at once and never hangs.
 
 ## Format
 
-`nomi fmt -w <paths>` after editing any `.nomi` file (`make fmt` formats
-`std` and `tests`), and `cargo fmt --manifest-path rust/Cargo.toml` after
-editing Rust. The formatter owns layout; the style guide owns idiom. Unused
-imports are errors of the checker, and so is re-importing a prelude name; `fmt`
-does not remove either (it runs without the checker), but the LSP's
-`source.fixAll` does. `a_tracked_file_is_formatted`
-(`rust/nomi-format/tests/differential.rs`) fails for every tracked `.nomi` file
-that `nomi fmt` would change, except the few in its `UNFORMATTED` list, whose
-layout a test depends on.
+`nomi fmt -w <paths>` after editing any `.nomi` file (`make fmt` formats `std`
+and `tests`), and `cargo fmt` after editing Rust. The formatter owns layout;
+the style guide owns idiom. Unused imports are errors of the checker, and so is
+re-importing a prelude name; `fmt` does not remove either (it runs without the
+checker), but the LSP's `source.fixAll` does. `a_tracked_file_is_formatted`
+(`crates/nomi-format/tests/differential.rs`) fails for every tracked `.nomi`
+file that `nomi fmt` would change, except the few in its `UNFORMATTED` list,
+whose layout a test depends on.
 
 ## Language conventions
 
@@ -286,7 +287,7 @@ since tour.expect records its blocks. After editing `docs/cheatsheet.md`, write
 it again, or `the_cheat_sheet_is_the_one_in_the_repository` fails:
 
 ```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-docgen -- -llms . tour
+cargo run --release -p nomi-docgen -- -llms . tour
 ```
 
 ## Compiler conventions
@@ -294,25 +295,25 @@ cargo run --release --manifest-path rust/Cargo.toml -p nomi-docgen -- -llms . to
 - Type references in the tree are nodes, never a string plus position.
 - Syntax gets a node of the tree. Do not make up in the checker what the parser
   should produce.
-- The declarations of `rust/nomi-syntax/src/ast.rs` are the one list of nodes and
-  their fields, and the walk over a node's children is made from them
+- The declarations of `crates/nomi-syntax/src/ast.rs` are the one list of nodes
+  and their fields, and the walk over a node's children is made from them
   (`nomi_syntax::shape`). A new node or field is in every walk at once.
 - The reserved and contextual words are the lists of
-  `rust/nomi-syntax/src/keyword.rs`, and the code reads them. After adding or
-  removing a word, update the lists that `rust/nomi-syntax/tests/outside.rs`
+  `crates/nomi-syntax/src/keyword.rs`, and the code reads them. After adding or
+  removing a word, update the lists that `crates/nomi-syntax/tests/outside.rs`
   names: the spec, `grammar.js`, the highlight query and the bat and VS Code
   grammars.
 - Operator precedence and associativity are one table,
-  `rust/nomi-syntax/src/precedence.rs`. The parser parses with it and the
+  `crates/nomi-syntax/src/precedence.rs`. The parser parses with it and the
   formatter decides parentheses with it. After changing a level, update
   `grammar.js` and the spec's table, which
-  `rust/nomi-syntax/tests/outside.rs` holds to it.
+  `crates/nomi-syntax/tests/outside.rs` holds to it.
 - No fake symbols: a new concept gets its own representation at every layer.
 - Nothing recognizes a diagnostic by its message. Code that acts on one kind of
   error reads its code, its arguments or its fix (nomi-check crate doc,
   "Diagnostic codes"). A new kind is a variant of
   `nomi_check::diagnostic::Problem`, and its code gets an explanation in
-  `rust/nomi-mcp/src/explanations.txt`, or `every_code_is_explained` fails.
+  `crates/nomi-mcp/src/explanations.txt`, or `every_code_is_explained` fails.
 - No workarounds for type information the checker should provide; fix the
   checker.
 - Nominal type identity is (declaring file, name). Two files may each declare
@@ -384,15 +385,15 @@ cargo run --release --manifest-path rust/Cargo.toml -p nomi-docgen -- -llms . to
   commit (`docs/releasing.md`); `RELEASE=none` publishes without a tag. The
   site is built from `release`, so it changes only at a release and
   documents what that release installs.
-- Code examples in the spec are parsed by `rust/nomi-repo`, and every complete
+- Code examples in the spec are parsed by `crates/nomi-repo`, and every complete
   program (a `fn main` at column 0, no `...`) is run by
-  `the_programs_of_the_specification_run` (`rust/nomi-cli/tests/expect`).
+  `the_programs_of_the_specification_run` (`crates/nomi-cli/tests/expect`).
 - When a change affects a workflow described here, update this file in the
   same change.
 
 ## Tooling notes
 
-Rules that the tests of `rust/nomi-repo` enforce
+Rules that the tests of `crates/nomi-repo` enforce
 ([harnesses](docs/contributing/harnesses.md#the-repositorys-own-checks)):
 
 - No tracked text has the marks of an unfinished merge.

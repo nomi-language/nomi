@@ -1,0 +1,460 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C pipe_tap_name_001@09d03c31
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 282 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> String
+S     "a" |> tap show
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_002@48bc5c68
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 281 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> Int
+S     1 |> tap io.print
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_003@6052dd78
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 280 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> Int
+S     1 |> tap labeled
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_004@73abef58
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 317 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> Int
+S     "ab" |> tap io.print |> String.length() |> tap log_it
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_005@bbdac840
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 279 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> Int
+S     1 |> tap log_it
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_006@dc996349
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 289 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> List<Int>
+S     [1, 2] |> tap total
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_007@df93fb98
+A check main.nomi
+E 0
+N 0
+H ee5d9c905c0bb67e1fcb6ce842b9912dde55e26ad88f2c7a8483bf3cf0d88d83
+S -- main.nomi 307 --
+S import std::io
+S
+S fn log_it(n: Int)
+S     io.print(n)
+S end
+S
+S fn labeled(n: Int, label: String = "n")
+S     io.print("${label} ${n}")
+S end
+S
+S fn show<T>(v: T) where T: Display
+S     io.print(v)
+S end
+S
+S fn total(xs: Iter<Int>)
+S     io.print(Iter.sum(xs))
+S end
+S
+S fn f() -> Int
+S     g = fn n: Int -> io.print(n)
+S     1 |> tap g
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Display`
+T   --> main.nomi:11:9
+T    |
+T 11 | fn show<T>(v: T) where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C pipe_tap_name_008@104590bb
+A check main.nomi
+E 1
+N 0
+H 27b745a836a39151cfec255bc4a3b48e3d8334e3269713c72966cc4550a20e4c
+S -- main.nomi 216 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pair(a: Int, b: Int)
+S     io.print(a + b)
+S end
+S
+S fn says(s: String)
+S     io.print(s)
+S end
+S
+S fn same<T>(v: T) -> T
+S     v
+S end
+S
+S fn f() -> Int
+S     1 |> tap double
+S end
+S
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so its function must return Unit; `double` returns Int
+T   --> main.nomi:20:14
+T    |
+T 20 |     1 |> tap double
+T    |              ^^^^^^
+T    = help: use `|> double()` to replace the value with the function's result
+T
+C pipe_tap_name_009@3e64dcee
+A check main.nomi
+E 1
+N 0
+H 34cf58e9bc8436ff60375c894fd8b37989e57e31769f3260bab69f4ed45d4477
+S -- main.nomi 214 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pair(a: Int, b: Int)
+S     io.print(a + b)
+S end
+S
+S fn says(s: String)
+S     io.print(s)
+S end
+S
+S fn same<T>(v: T) -> T
+S     v
+S end
+S
+S fn f() -> Int
+S     1 |> tap says
+S end
+S
+S
+T --- stderr ---
+T error: `says` takes a String, but the pipe passes an Int
+T   --> main.nomi:20:14
+T    |
+T 20 |     1 |> tap says
+T    |              ^^^^
+T    = help: Int implements Display; add `|> Display.to_string()` before this stage
+T    = note: the piped value is an Int: main.nomi:20:5
+T
+C pipe_tap_name_010@6cfaaa49
+A check main.nomi
+E 1
+N 0
+H edb32cdedd3b0a5124b802570be111cae73a467c2625936da9a13a3afc239612
+S -- main.nomi 214 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pair(a: Int, b: Int)
+S     io.print(a + b)
+S end
+S
+S fn says(s: String)
+S     io.print(s)
+S end
+S
+S fn same<T>(v: T) -> T
+S     v
+S end
+S
+S fn f() -> Int
+S     1 |> tap same
+S end
+S
+S
+T --- stderr ---
+T error: `tap` passes its input on unchanged, so its function must return Unit; `same` returns Int
+T   --> main.nomi:20:14
+T    |
+T 20 |     1 |> tap same
+T    |              ^^^^
+T    = help: use `|> same()` to replace the value with the function's result
+T
+C pipe_tap_name_011@7d26ae57
+A check main.nomi
+E 1
+N 0
+H 8fb96b91085e19075739dd697579d15c5ffa6557ab052de82a648fc7edae252d
+S -- main.nomi 214 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pair(a: Int, b: Int)
+S     io.print(a + b)
+S end
+S
+S fn says(s: String)
+S     io.print(s)
+S end
+S
+S fn same<T>(v: T) -> T
+S     v
+S end
+S
+S fn f() -> Int
+S     1 |> tap pair
+S end
+S
+S
+T --- stderr ---
+T error: a `tap` function takes one parameter, the piped value; `pair` takes 2
+T   --> main.nomi:20:14
+T    |
+T 20 |     1 |> tap pair
+T    |              ^^^^
+T
+C pipe_tap_name_012@da22b0f6
+A check main.nomi
+E 1
+N 0
+H fc180ff07b0217acc86ffafdd796061309c467642f7f81b34fdc80049924fb96
+S -- main.nomi 225 --
+S import std::io
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pair(a: Int, b: Int)
+S     io.print(a + b)
+S end
+S
+S fn says(s: String)
+S     io.print(s)
+S end
+S
+S fn same<T>(v: T) -> T
+S     v
+S end
+S
+S fn f(count: Int) -> Int
+S     1 |> tap count
+S end
+S
+S
+T --- stderr ---
+T error: `tap` takes a function, but `count` is an Int
+T   --> main.nomi:20:14
+T    |
+T 20 |     1 |> tap count
+T    |              ^^^^^
+T    = help: write `tap fn v -> ...` to run an expression on the piped value
+T

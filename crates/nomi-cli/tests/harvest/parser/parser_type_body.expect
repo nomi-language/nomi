@@ -1,0 +1,1245 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 63
+declared-cases 0
+failing 0
+C parser_type_body_001@fcfe0cd2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn f(field: Int, variant: Int) -> Int
+S   field = field + 1
+S   variant = variant * 2
+S   field + variant
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_002@890daa3c
+A check main.nomi
+E 1
+N 0
+H a18660799ed396964472879239790500b4dcbc516d6410acf2e58b7bfc8d1747
+S -- main.nomi 26 --
+S struct Dog
+S   impl { }
+S end
+S
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:2:3
+T   |
+T 2 |   impl { }
+T   |   ^^^^
+T
+C parser_type_body_003@7f49d265
+A check main.nomi
+E 1
+N 0
+H 2cbad1ea46161a26eb571f88654c3bf99135cf5df85c7366de4c8dc6be0fe637
+S -- main.nomi 84 --
+S struct Dog
+S   derive Equatable
+S     fn eq?(a: Dog, b: Dog) -> Bool { True }
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: derive declarations are written outside the type body as `derive Iface for Type`
+T  --> main.nomi:2:3
+T   |
+T 2 |   derive Equatable
+T   |   ^^^^^^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:3:36
+T   |
+T 3 |     fn eq?(a: Dog, b: Dog) -> Bool { True }
+T   |                                    ^
+T
+C parser_type_body_004@c3239aa8
+A check main.nomi
+E 1
+N 0
+H 8af2044255a8210426bb093fc727055a88c6dca32b6491b8c3e3fe783b042a69
+S -- main.nomi 37 --
+S struct Dog
+S   impl Speech for Dog
+S end
+S
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:2:3
+T   |
+T 2 |   impl Speech for Dog
+T   |   ^^^^
+T
+C parser_type_body_005@b6dc0b24
+A check main.nomi
+E 1
+N 0
+H 891e8b41e30a0b634bb87d099853a0c6e93bad45f00033b00439a1b1674ff029
+S -- main.nomi 30 --
+S struct Box
+S   impl iter<T>
+S end
+S
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:2:3
+T   |
+T 2 |   impl iter<T>
+T   |   ^^^^
+T
+C parser_type_body_006@0abe4cf1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S enum Status
+S   /// Still waiting.
+S   Pending
+S
+S   Active
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_007@11da3f76
+A check main.nomi
+E 1
+N 0
+H 57340ee7588b238a19e1156a677f3ce17de8b05d8a18dd8d5e78b92000fc3fbe
+S -- main.nomi 40 --
+S enum Status
+S   Active
+S   field x: Int
+S end
+S
+S
+T --- stderr ---
+T error: expected variant name or 'embeds' in enum `Status` body, got `field`
+T  --> main.nomi:3:3
+T   |
+T 3 |   field x: Int
+T   |   ^^^^^
+T
+C parser_type_body_008@6758a23b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S enum Shape
+S     Circle 
+S        Square Int
+S     Dot
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_009@688a313b
+A check main.nomi
+E 1
+N 0
+H 35c627c3f3a6c27a1826abafaba1d8b272a38a357c5978969c79632b1f5335f4
+S -- main.nomi 34 --
+S enum Color { Red | Green | Blue }
+S
+S
+T --- stderr ---
+T error: unexpected `{`: an enum's body starts on the line after its header and ends at `end`
+T  --> main.nomi:1:12
+T   |
+T 1 | enum Color { Red | Green | Blue }
+T   |            ^
+T
+C parser_type_body_010@9e90aaf8
+A check main.nomi
+E 1
+N 0
+H 1427f394cb7b055570dbefbae65bb372c930dc32579b728cf0cd0cb6c0ab2890
+S -- main.nomi 40 --
+S enum Color
+S   Red
+S   | Green
+S   | Blue
+S end
+S
+S
+T --- stderr ---
+T error: expected variant name or 'embeds' in enum `Color` body, got `|`
+T  --> main.nomi:3:3
+T   |
+T 3 |   | Green
+T   |   ^
+T
+C parser_type_body_011@30013761
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S enum Shape
+S   Rectangle {width: Float = 2.1, height: Float}
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_012@37935b11
+A check main.nomi
+E 1
+N 0
+H 2b9f3399a7a62a7e20660995a7c2ae19e0746d21952a387a97da41dfad503e6b
+S -- main.nomi 39 --
+S enum Direction
+S   North = 1
+S   South
+S end
+S
+S
+T --- stderr ---
+T error: enum variant `North` carries no value, so it can't be assigned one
+T  --> main.nomi:2:9
+T   |
+T 2 |   North = 1
+T   |         ^
+T
+C parser_type_body_013@8c7afba5
+A check main.nomi
+E 1
+N 0
+H 3f610e0f5befe97b3ac68fdc7f76c2a8cca6e323e4454de5ca237b4a3de91473
+S -- main.nomi 37 --
+S enum Shape
+S   Circle Float = 3.14
+S end
+S
+S
+T --- stderr ---
+T error: a positional variant payload can't have a default; name the field to give it one: `Circle {<name>: Float = <value>}`
+T  --> main.nomi:2:16
+T   |
+T 2 |   Circle Float = 3.14
+T   |                ^
+T
+C parser_type_body_014@d25e4fd6
+A check main.nomi
+E 1
+N 0
+H ce8cddcd666d39f86c3cd5b6fcd8e124ee0fcaf7506b8b0602617694f5634332
+S -- main.nomi 157 --
+S enum Status
+S   Active
+S   Pending Int
+S   Card {rank: Int}
+S   embeds Click
+S end
+S
+S impl Display for Status
+S   fn to_string(_s: self) -> String
+S     "status"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: unknown type "Click"
+T  --> main.nomi:5:10
+T   |
+T 5 |   embeds Click
+T   |          ^^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:9:20
+T   |
+T 9 |   fn to_string(_s: self) -> String
+T   |                    ^^^^
+T
+C parser_type_body_015@8839c0be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 25 --
+S pub host type Handle end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_016@091d49c3
+A check main.nomi
+E 1
+N 0
+H 9f5ad212ad9c06a3e05c4acd10b5c2b4caf9b63b710c5a795954a9c0dd9d4495
+S -- main.nomi 134 --
+S pub host type Bytes
+S     pub host fn size(b: Bytes) -> Int
+S
+S     pub fn empty?(b: Bytes) -> Bool
+S         Bytes.size(b) == 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: orphan impl: `Debug` (declared in package "std") for `Bytes` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:1:15
+T   |
+T 1 | pub host type Bytes
+T   |               ^^^^^
+T
+C parser_type_body_017@ad33b859
+A check main.nomi
+E 1
+N 0
+H 3052ef180f09fb34c75ee1dbc1a3540d8d45ff2d2c832d76a081572ad95487c2
+S -- main.nomi 43 --
+S pub host type List<T> {
+S   field len: Int
+S }
+S
+S
+T --- stderr ---
+T error: a `host type` declaration has no braces: its functions go on the lines below its header, then `end`
+T  --> main.nomi:1:23
+T   |
+T 1 | pub host type List<T> {
+T   |                       ^
+T
+C parser_type_body_018@e9679c87
+A check main.nomi
+E 1
+N 0
+H 46d21f16e247964928c6c3e87dc2c52ed8626b13cb4b08075474389b8d1aa3c4
+S -- main.nomi 62 --
+S struct Box<T> end
+S
+S impl iter for Box<T> where T: Display end
+S
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'iter'
+T  --> main.nomi:3:1
+T   |
+T 3 | impl iter for Box<T> where T: Display end
+T   | ^^^^
+T
+C parser_type_body_019@987ab682
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 221 --
+S interface Speech
+S   /// The required noise.
+S   fn speak(s: self) -> String
+S
+S   /// Overridable politeness.
+S   open fn greet(_s: self) -> String
+S       "hi"
+S   end
+S
+S   /// Host-backed shout.
+S   host fn shout(s: self) -> String
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_020@03499fc2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S interface Greeter
+S   fn greet(_g: self) -> String
+S       "hi"
+S   end
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_021@28c72016
+A check main.nomi
+E 1
+N 0
+H e941ead1a626399cddababc0e3c102a02e75eb4c1e5126a76659d72132a9e6ec
+S -- main.nomi 44 --
+S @derive Equatable
+S struct Point
+S   x: Int
+S end
+S
+S
+T --- stderr ---
+T error: `@derive` is not supported; declare a derived conformance with `derive Iface for Type`
+T  --> main.nomi:1:2
+T   |
+T 1 | @derive Equatable
+T   |  ^^^^^^
+T
+C parser_type_body_022@37dc05ad
+A check main.nomi
+E 1
+N 0
+H 5dc65e571436950b060e4eb32a32f4d339b31e979ce8499e42b63036a69ce372
+S -- main.nomi 50 --
+S @derive Equatable, Hashable
+S pub host type Tok end
+S
+S
+T --- stderr ---
+T error: `@derive` is not supported; declare a derived conformance with `derive Iface for Type`
+T  --> main.nomi:1:2
+T   |
+T 1 | @derive Equatable, Hashable
+T   |  ^^^^^^
+T
+C parser_type_body_023@a8d1261f
+A check main.nomi
+E 1
+N 0
+H 0a69dc5c495c13ae5cdbeb3510a9b8746e5b186564cd6562eb421ca87df88ace
+S -- main.nomi 35 --
+S @derive Debug
+S enum Color
+S   Red
+S end
+S
+S
+T --- stderr ---
+T error: `@derive` is not supported; declare a derived conformance with `derive Iface for Type`
+T  --> main.nomi:1:2
+T   |
+T 1 | @derive Debug
+T   |  ^^^^^^
+T
+C parser_type_body_024@d542190d
+A check main.nomi
+E 1
+N 0
+H 87151c857c2dbae186a346b0c99f962521d8dcb842b374a7be795bfe7ab38694
+S -- main.nomi 33 --
+S @derive Hashable
+S type Id Int end
+S
+S
+T --- stderr ---
+T error: `@derive` is not supported; declare a derived conformance with `derive Iface for Type`
+T  --> main.nomi:1:2
+T   |
+T 1 | @derive Hashable
+T   |  ^^^^^^
+T
+C parser_type_body_025@6dd20475
+A check main.nomi
+E 1
+N 0
+H 91d06036459de6e40a470604d3686fbdc6d9acf7b67dc6830379b2dbc28f4dde
+S -- main.nomi 37 --
+S struct Point
+S   x: Int,
+S   y: Int,
+S end
+S
+S
+T --- stderr ---
+T error: expected field name in struct `Point` body, got `,`
+T  --> main.nomi:2:9
+T   |
+T 2 |   x: Int,
+T   |         ^
+T
+C parser_type_body_026@b2767a0d
+A check main.nomi
+E 1
+N 0
+H a3168de7ed3941aa184c2c982475ef0dd97efa5ef5a4e0254ea6b31ed12e7771
+S -- main.nomi 30 --
+S struct Point {x: Int, y: Int}
+S
+S
+T --- stderr ---
+T error: unexpected `{`: a struct's body starts on the line after its header and ends at `end`
+T  --> main.nomi:1:14
+T   |
+T 1 | struct Point {x: Int, y: Int}
+T   |              ^
+T
+C parser_type_body_027@83bd98d7
+A check main.nomi
+E 1
+N 0
+H e169cfb97deebee598360e7fc11cb9851ebfd4f5c7e741a212f6a0aa8185e0e1
+S -- main.nomi 176 --
+S struct Dog
+S   name: String
+S end
+S derive Equatable for Dog
+S derive Hashable for Dog
+S
+S impl Named for Dog end
+S
+S impl Speech for Dog
+S   fn speak(_d: self) -> String
+S     "woof"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Named'
+T  --> main.nomi:7:1
+T   |
+T 7 | impl Named for Dog end
+T   | ^^^^
+T
+T error: impl block: undefined interface 'Speech'
+T  --> main.nomi:9:1
+T   |
+T 9 | impl Speech for Dog
+T   | ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T   --> main.nomi:10:16
+T    |
+T 10 |   fn speak(_d: self) -> String
+T    |                ^^^^
+T
+C parser_type_body_028@3d87c661
+A check main.nomi
+E 1
+N 0
+H 00a4b2c2bbf5cedddb3deb9459fe32d67e7621671325ec934d4802176f4efaff
+S -- main.nomi 99 --
+S struct Dog
+S   /// The dog's name.
+S   name: String
+S end
+S
+S
+S /// Speech behavior.
+S impl Speech for Dog end
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Speech'
+T  --> main.nomi:8:1
+T   |
+T 8 | impl Speech for Dog end
+T   | ^^^^
+T
+C parser_type_body_029@78495a0f
+A check main.nomi
+E 1
+N 0
+H 9def993720a767f99d1c073142ce07e1a1ebea5e20f7bbf94d6ad37cdbc9da78
+S -- main.nomi 33 --
+S struct Dog
+S   variant Pending
+S end
+S
+S
+T --- stderr ---
+T error: expected ':' after field name 'variant'
+T  --> main.nomi:2:11
+T   |
+T 2 |   variant Pending
+T   |           ^^^^^^^
+T
+C parser_type_body_030@6de86d96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 28 --
+S struct Box
+S   field: Int
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_031@84390538
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S struct Dog
+S   name: String
+S   breed: String = "lab"
+S end
+S
+T ok main.nomi
+T
+C parser_type_body_032@dc63ae58
+A check main.nomi
+E 1
+N 0
+H ce1c04e8bd6268d9dc29599a87e8724c32161c084a55729af09412cbcbf30eae
+S -- main.nomi 34 --
+S struct Dog
+S   derive Equatable
+S end
+S
+S
+T --- stderr ---
+T error: derive declarations are written outside the type body as `derive Iface for Type`
+T  --> main.nomi:2:3
+T   |
+T 2 |   derive Equatable
+T   |   ^^^^^^
+T
+C parser_type_body_033@03299acf
+A check main.nomi
+E 1
+N 0
+H 05f23fcea3caceaf9bd224f51eb84546bee742e03367feddfd9899f3f823c1a5
+S -- main.nomi 29 --
+S struct Dog
+S   impl Speech
+S end
+S
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:2:3
+T   |
+T 2 |   impl Speech
+T   |   ^^^^
+T
+C parser_type_body_034@f40f526b
+A check main.nomi
+E 1
+N 0
+H c8381784d706da1f17e3997864d90e738364d3626ea0f0c68036d4059b549557
+S -- main.nomi 153 --
+S struct Dog
+S   name: String
+S end
+S derive Equatable for Dog
+S derive Hashable for Dog
+S
+S impl Speech for Dog
+S   fn speak(_d: self) -> String
+S     "woof"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Speech'
+T  --> main.nomi:7:1
+T   |
+T 7 | impl Speech for Dog
+T   | ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:8:16
+T   |
+T 8 |   fn speak(_d: self) -> String
+T   |                ^^^^
+T
+C parser_type_body_035@1e61d99e
+A check main.nomi
+E 1
+N 0
+H 3c304ae3da9211e884fc0d7dc24366574c48d3cc0b488436d45362f483ac9dd2
+S -- main.nomi 35 --
+S struct Dog
+S   derives Equatable
+S end
+S
+S
+T --- stderr ---
+T error: a derived interface conformance is `derive Iface for Type`; `derives` is not a conformance keyword
+T  --> main.nomi:2:3
+T   |
+T 2 |   derives Equatable
+T   |   ^^^^^^^
+T
+C parser_type_body_036@aa7014a6
+A check main.nomi
+E 1
+N 0
+H 06e8887af27d394c6dbad79e2aca89030b98efa26bdf9cffd867537a755268c9
+S -- main.nomi 39 --
+S struct Dog
+S   derive impl Equatable
+S end
+S
+S
+T --- stderr ---
+T error: a derived interface conformance is `derive Iface for Type`; `derive impl` is not a conformance keyword
+T  --> main.nomi:2:3
+T   |
+T 2 |   derive impl Equatable
+T   |   ^^^^^^
+T
+C parser_type_body_037@dcbe96e6
+A check main.nomi
+E 1
+N 0
+H 6dbf127d25f52e9070bee5b5f2eeb7111f44565275b60b37dbfc1cfa06647531
+S -- main.nomi 131 --
+S struct Dog
+S   name: String
+S end
+S
+S
+S impl HasName for Dog end
+S
+S impl Speech for Dog
+S   fn speak(_d: self) -> String
+S     "woof"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'HasName'
+T  --> main.nomi:6:1
+T   |
+T 6 | impl HasName for Dog end
+T   | ^^^^
+T
+T error: impl block: undefined interface 'Speech'
+T  --> main.nomi:8:1
+T   |
+T 8 | impl Speech for Dog
+T   | ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:9:16
+T   |
+T 9 |   fn speak(_d: self) -> String
+T   |                ^^^^
+T
+C parser_type_body_038@4898ddee
+A check main.nomi
+E 1
+N 0
+H c9b8c9f773145a84c85e14b65c448dbceac8aa74ebf0f2e3eb7cd6a035826b19
+S -- main.nomi 76 --
+S impl Speech for Dog
+S   pub fn speak(d: self) -> String
+S       "woof"
+S   end
+S end
+S
+T --- stderr ---
+T error: methods inside an `impl Iface for Type` block do not take `pub` — visibility is defined by the interface
+T  --> main.nomi:2:3
+T   |
+T 2 |   pub fn speak(d: self) -> String
+T   |   ^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | end
+T   | ^^^
+T
+C parser_type_body_039@e1fc1771
+A check main.nomi
+E 1
+N 0
+H f7c8739bbf93808c0905ab3863d5938248ceac4b1cd69f334d3a30d191f30c4c
+S -- main.nomi 62 --
+S impl Speech for Dog
+S   pub host fn speak(d: self) -> String
+S end
+S
+T --- stderr ---
+T error: methods inside an `impl Iface for Type` block do not take `pub` — visibility is defined by the interface
+T  --> main.nomi:2:3
+T   |
+T 2 |   pub host fn speak(d: self) -> String
+T   |   ^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C parser_type_body_040@efe0f812
+A check main.nomi
+E 1
+N 0
+H 8f2caa89b532f3f0c611135000094e84c1a8615db8ee5a2cc574cd75d537541f
+S -- main.nomi 78 --
+S struct Dog
+S   impl Speech
+S     fn speak(d: self) -> String { "woof" }
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:2:3
+T   |
+T 2 |   impl Speech
+T   |   ^^^^
+T
+T error: unexpected `{`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:3:33
+T   |
+T 3 |     fn speak(d: self) -> String { "woof" }
+T   |                                 ^
+T
+C parser_type_body_041@048f10b5
+A check main.nomi
+E 1
+N 0
+H 25a5953b5988767b78d4131d97e15d9f7e0a270c6fb9e1c9ecc1dd9fbd5be3f0
+S -- main.nomi 114 --
+S struct Label
+S   text: String
+S
+S   test "renders"
+S     assert Label.render(Label{text: "ready"}) == "[ready]"
+S   end
+S end
+S
+T --- stderr ---
+T error: tests are declarations outside type bodies
+T  --> main.nomi:4:3
+T   |
+T 4 |   test "renders"
+T   |   ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:7:1
+T   |
+T 7 | end
+T   | ^^^
+T
+C parser_type_body_042@35981e41
+A check main.nomi
+E 1
+N 0
+H add2c91cf9833101514fa88419bfd3ec40c73fc45b342f533cd4eaf0faff6b69
+S -- main.nomi 39 --
+S struct Point
+S     x: Int = 1 y: Int
+S end
+S
+S
+T --- stderr ---
+T error: struct fields are newline-separated
+T  --> main.nomi:2:16
+T   |
+T 2 |     x: Int = 1 y: Int
+T   |                ^
+T
+C parser_type_body_043@a4390b6b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 39 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_044@b7b12406
+A check main.nomi
+E 1
+N 0
+H 30283a0ee8a6ff05f3bfa81753a5bc331c9cf4ed5e9096df3a5077232764eba3
+S -- main.nomi 90 --
+S interface Named
+S     fn name(value: self) -> String    fn other(value: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: interface functions are newline-separated
+T  --> main.nomi:2:39
+T   |
+T 2 |     fn name(value: self) -> String    fn other(value: self) -> String
+T   |                                       ^^
+T
+C parser_type_body_045@bee6b03c
+A check main.nomi
+E 1
+N 0
+H 832f377134f4b1b06367e4611f5c80b5cb7061e22608014115feb378ed2c457c
+S -- main.nomi 38 --
+S struct Point
+S     x: Int    y: Int
+S end
+S
+S
+T --- stderr ---
+T error: struct fields are newline-separated
+T  --> main.nomi:2:15
+T   |
+T 2 |     x: Int    y: Int
+T   |               ^
+T
+C parser_type_body_046@c11790fc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S struct Point
+S     x: Int // across
+S     y: Int
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_047@c2f1bd5a
+A check main.nomi
+E 1
+N 0
+H 26920f7cdae121eb8d19aa9267d635721f3205bc80a85d424222d578b340c547
+S -- main.nomi 38 --
+S struct Point
+S     x: Int    x: Int
+S end
+S
+S
+T --- stderr ---
+T error: struct fields are newline-separated
+T  --> main.nomi:2:15
+T   |
+T 2 |     x: Int    x: Int
+T   |               ^
+T
+C parser_type_body_048@ce866d8d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S interface Named
+S     fn name(value: self) -> String
+S     fn other(value: self) -> String
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_049@35534cbc
+A check main.nomi
+E 1
+N 0
+H 5205639ab5988b124d3b7a50278be346d728f997f182f79742621540bb653f61
+S -- main.nomi 27 --
+S type Id Int
+S     n: Int
+S end
+S
+S
+T --- stderr ---
+T error: a type has no fields: a type with fields is a `struct`
+T  --> main.nomi:2:5
+T   |
+T 2 |     n: Int
+T   |     ^
+T
+C parser_type_body_050@3cdb7338
+A check main.nomi
+E 1
+N 0
+H b8624e83f52313d021d47e8b4f621f087900750681af7614783d266348889e19
+S -- main.nomi 76 --
+S type Id Int
+S     fn f() -> Int
+S         1
+S     end
+S
+S     when fn n -> n > 0
+S end
+S
+S
+T --- stderr ---
+T error: a type's `when` rule comes before its functions
+T  --> main.nomi:6:5
+T   |
+T 6 |     when fn n -> n > 0
+T   |     ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:7:1
+T   |
+T 7 | end
+T   | ^^^
+T
+C parser_type_body_051@47b30454
+A check main.nomi
+E 1
+N 0
+H 0ac46f97547111dd4a40d922fe6d8416c6a830ac3b82318bfac2bfa9f3af727d
+S -- main.nomi 15 --
+S host type Conn
+S
+S
+T --- stderr ---
+T error: expected `end` to close host type `Conn`: a type declaration ends with `end`, on its header's line when its body is empty (`host type Conn end`)
+T  --> main.nomi:1:1
+T   |
+T 1 | host type Conn
+T   | ^^^^
+T
+C parser_type_body_052@53bca484
+A check main.nomi
+E 1
+N 0
+H 96e5015afbc6f769e2f02392b9ece063249821a8c1a30a7aa98b3abd8ff4dda0
+S -- main.nomi 41 --
+S host type Conn
+S     when fn c -> True
+S end
+S
+S
+T --- stderr ---
+T error: a host type takes no `when` rule
+T  --> main.nomi:2:5
+T   |
+T 2 |     when fn c -> True
+T   |     ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C parser_type_body_053@93a3dcc4
+A check main.nomi
+E 1
+N 0
+H cefaa937970021ce44d417938bbac057a26766ff515110c48762edfe3e6856b6
+S -- main.nomi 41 --
+S type Meters Int
+S
+S fn f() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: expected `end` to close type `Meters`: a type declaration ends with `end`, on its header's line when its body is empty (`type Meters Int end`)
+T  --> main.nomi:1:1
+T   |
+T 1 | type Meters Int
+T   | ^^^^
+T
+C parser_type_body_054@a4f677df
+A check main.nomi
+E 1
+N 0
+H 1ad7dcd43955f800b139c249342ebc431361c4c6104b23a4310e11955de62db2
+S -- main.nomi 65 --
+S subtype Sorted<T> List<T> where T: Comparable when fn xs -> True
+S
+S
+T --- stderr ---
+T error: a `when` rule is the first line of its type's body: write `subtype Sorted<T> List<T> where T: Comparable` on its own line, the rule on the line below it and `end` after the body
+T  --> main.nomi:1:47
+T   |
+T 1 | subtype Sorted<T> List<T> where T: Comparable when fn xs -> True
+T   |                                               ^^^^
+T
+C parser_type_body_055@c86ae25f
+A check main.nomi
+E 1
+N 0
+H 1d28ed2a3ec7a0d85b0018429fe0406707f70fd945b078b0fe133f122c223438
+S -- main.nomi 36 --
+S subtype Port Int when fn p -> p > 0
+S
+S
+T --- stderr ---
+T error: a `when` rule is the first line of its type's body: write `subtype Port Int` on its own line, the rule on the line below it and `end` after the body
+T  --> main.nomi:1:18
+T   |
+T 1 | subtype Port Int when fn p -> p > 0
+T   |                  ^^^^
+T
+C parser_type_body_056@eb2a4da6
+A check main.nomi
+E 1
+N 0
+H 7cf68cad0340d5a6fe3c7a21f941a84ba3ee21bc998f61d348119dab5aa9e2dd
+S -- main.nomi 62 --
+S type Id Int
+S     when fn n -> n > 0
+S     when fn n -> n < 9
+S end
+S
+S
+T --- stderr ---
+T error: a type has one `when` rule
+T  --> main.nomi:3:5
+T   |
+T 3 |     when fn n -> n < 9
+T   |     ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:4:1
+T   |
+T 4 | end
+T   | ^^^
+T
+C parser_type_body_057@f6e14060
+A check main.nomi
+E 1
+N 0
+H 1437f9047fab2a08eef3622af2ba29fda3f5f3808c1e96ce8fad6e75c7d8e61d
+S -- main.nomi 35 --
+S type Id Int end when fn n -> n > 0
+S
+S
+T --- stderr ---
+T error: a type's `when` rule goes inside its body, on the line below its header
+T  --> main.nomi:1:17
+T   |
+T 1 | type Id Int end when fn n -> n > 0
+T   |                 ^^^^
+T
+C parser_type_body_058@f3f0de24
+A check main.nomi
+E 1
+N 0
+H e6d4c67f0f6d6f658892ea153b0c137ecfc14c4ea5a62ee604dd4b883c8fb62c
+S -- main.nomi 23 --
+S type MyStruct {x: Int}
+S
+S
+T --- stderr ---
+T error: a type over an anonymous struct is a struct: write `struct MyStruct` with one field per line and `end`
+T  --> main.nomi:1:15
+T   |
+T 1 | type MyStruct {x: Int}
+T   |               ^
+T
+C parser_type_body_059@dd88fb4f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 17 --
+S type Expired end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_060@b7f245f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S pub subtype Port Int
+S     when fn p -> p >= 1 // a port
+S
+S     pub once http: Port = 80
+S
+S     pub fn next(p: Port) -> Option<Port>
+S         Port.option_from(p + 1)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C parser_type_body_061@1520330f
+A check main.nomi
+E 1
+N 0
+H d40d8784f170709d28c6142cba29fa6691f7cecd172d4d03b37daaacf33f6c4a
+S -- main.nomi 22 --
+S type Id Int {
+S   Foo
+S }
+S
+S
+T --- stderr ---
+T error: a `type` declaration has no braces: its `when` rule and its functions go on the lines below its header, then `end`
+T  --> main.nomi:1:13
+T   |
+T 1 | type Id Int {
+T   |             ^
+T
+C parser_type_body_062@300f43ab
+A check main.nomi
+E 1
+N 0
+H a58d7f392abe14bf7bc4cb931948583a7a64e34ecf94e7fc77511cda48c1cb41
+S -- main.nomi 118 --
+S pub opaque type NonZeroInt Int end
+S
+S impl Display for NonZeroInt
+S   fn to_string(_n: self) -> String
+S     "n"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: type name 'NonZeroInt' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyNonZeroInt ...`)
+T  --> main.nomi:1:17
+T   |
+T 1 | pub opaque type NonZeroInt Int end
+T   |                 ^^^^^^^^^^
+T
+C parser_type_body_063@e0f1068d
+A check main.nomi
+E 1
+N 0
+H 0e01e8053835c3d631a1c38f97fe430a0f6f01a0aff0c83671a78e5731f5b744
+S -- main.nomi 120 --
+S type Sql end
+S
+S impl Literal for Sql
+S   fn from_fragments(_fragments: List<Fragment<String>>) -> String
+S     "q"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Literal'
+T  --> main.nomi:3:1
+T   |
+T 3 | impl Literal for Sql
+T   | ^^^^
+T
+T error: unknown type "Fragment"
+T  --> main.nomi:4:38
+T   |
+T 4 |   fn from_fragments(_fragments: List<Fragment<String>>) -> String
+T   |                                      ^^^^^^^^
+T   = help: import `std::literals.Fragment`
+T

@@ -1,0 +1,186 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C embed_subtype_001@e12f11e3
+A check main.nomi
+E 1
+N 0
+H 37c08e969765dc7efc020f0cca9e9e414438513a2d06a33d5661718cef9bdad9
+S -- main.nomi 110 --
+S interface Renderable
+S     fn render(value: self) -> String
+S end
+S enum Wrapper
+S     embeds Renderable
+S     Empty
+S end
+S
+T --- stderr ---
+T error: embeds requires a struct or distinct type, got interface Renderable; for an interface-typed payload use a single-payload variant: `Name Renderable`
+T  --> main.nomi:5:12
+T   |
+T 5 |     embeds Renderable
+T   |            ^^^^^^^^^^
+T
+C embed_subtype_002@1af57651
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn demo() -> Identifier
+S   uid: UserId = UserId("alice")
+S   uid
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_003@f8032cb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 193 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn render(_id: Identifier) -> String
+S     "x"
+S end
+S fn demo() -> String
+S   uid: UserId = UserId("alice")
+S   render(uid)
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_004@6d7e5d2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 185 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn demo() -> List<Identifier>
+S   uid: UserId = UserId("alice")
+S   [uid, UserId("bob"), Identifier.Anonymous]
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_005@8c60c115
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 139 --
+S struct Circle
+S     radius: Float
+S end
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S fn demo() -> Shape
+S   c: Circle = Circle{radius: 5.0}
+S   c
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_006@c9d7d606
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 273 --
+S struct Circle
+S     radius: Float
+S end
+S struct Rectangle
+S     width: Float
+S     height: Float
+S end
+S enum Shape
+S     embeds Circle
+S     embeds Rectangle
+S     Point
+S end
+S fn demo() -> List<Shape>
+S   c: Circle = Circle{radius: 5.0}
+S   [c, Rectangle{width: 3.0, height: 4.0}, Shape.Point]
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_007@9e02315b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 205 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn label(id: Identifier) -> String
+S   case id
+S     Identifier.UserId(name) -> name
+S     Identifier.Anonymous -> "anonymous"
+S   end
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_008@3918fbf5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn make() -> Identifier
+S   Identifier.UserId("alice")
+S end
+S
+T ok main.nomi
+T
+C embed_subtype_009@59d212e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S type UserId String end
+S enum Identifier
+S     embeds UserId
+S     Anonymous
+S end
+S fn make() -> Identifier
+S   uid: UserId = UserId("alice")
+S   uid
+S end
+S
+T ok main.nomi
+T

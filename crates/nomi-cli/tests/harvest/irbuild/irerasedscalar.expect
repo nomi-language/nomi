@@ -1,0 +1,103 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irerasedscalar_001@7eeca1a9
+A run entry.nomi
+E 0
+N 0
+H 75ef1b10ada74eb03e639bc338cb53471e111bd09d06d3e89e789ca4937242dd
+S -- entry.nomi 1403 --
+S import std::io
+S
+S type Meters Int end
+S
+S impl Display for Meters
+S     fn to_string(Meters(n)) -> String
+S         "${Int.to_string(n)} m"
+S     end
+S end
+S
+S fn show(n: Int) -> Display
+S     n
+S end
+S
+S fn text(s: String) -> Display
+S     s
+S end
+S
+S fn meters(n: Int) -> Display
+S     Meters(n)
+S end
+S
+S fn pick(c: Bool) -> Display
+S     if c then 1.5 else 2.5
+S end
+S
+S fn arm(n: Int) -> Display
+S     case n
+S         0 -> True
+S         _ -> False
+S     end
+S end
+S
+S fn early(n: Int) -> Display
+S     if n > 0 then
+S         return n
+S     end
+S     "negative"
+S end
+S
+S fn both(d: Display, n: Int) -> String
+S     "${Display.to_string(d)}/${Int.to_string(n)}"
+S end
+S
+S fn flag?() -> Bool
+S     True
+S end
+S
+S fn main()
+S     io.print(Display.to_string(show(5)))
+S     io.print(Display.to_string(text("hi")))
+S     io.print(Display.to_string(meters(3)))
+S     io.print(Display.to_string(pick(True)))
+S     io.print(Display.to_string(pick(False)))
+S     io.print(Display.to_string(arm(0)))
+S     io.print(Display.to_string(arm(1)))
+S     io.print(Display.to_string(early(8)))
+S     io.print(Display.to_string(early(-1)))
+S     d: Display = if flag?() then 5 else 6
+S     io.print(Display.to_string(d))
+S     e: Display = case 2
+S         1 -> "one"
+S         _ -> "other"
+S     end
+S     io.print(Display.to_string(e))
+S     f = fn x: Int -> both(5, x)
+S     io.print(f(3))
+S     g = fn x: Int -> both(Meters(7), x)
+S     io.print(g(4))
+S     h: (Int) -> Display = fn n -> n + 1
+S     io.print(Display.to_string(h(9)))
+S end
+S
+S
+T 5
+T hi
+T 3 m
+T 1.5
+T 2.5
+T True
+T False
+T 8
+T negative
+T 5
+T other
+T 5/3
+T 7 m/4
+T 10
+T

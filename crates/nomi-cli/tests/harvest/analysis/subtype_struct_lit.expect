@@ -1,0 +1,9383 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 73
+declared-cases 0
+failing 0
+C subtype_struct_lit_001@068dfd9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1427 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Round = .Dot
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_002@1f2b0b67
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1435 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Round = .Circle(1.0)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_003@222c2db3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1449 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Option<Round> = Some(.Circle(2.0))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_004@2b875046
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1440 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Round(Shape.Circle(1.0))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_005@3771324a
+A check main.nomi
+E 1
+N 0
+H f48848172aadd8fe11461e940af2c247b48e14ea42923f38b87b647f7288b596
+S -- main.nomi 1446 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Round(Shape.Square{side: 1.0})
+S end
+S
+S
+T --- stderr ---
+T error: this Round literal breaks its rule: `fn s -> not (s is .Square{..})` is false
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Round(Shape.Square{side: 1.0})
+T     |                ^^^^^^^^^^^^^^^^^^^^^^^
+T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
+T
+C subtype_struct_lit_006@8ce195d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1432 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Round = Shape.Dot
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_007@92771c09
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1440 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Round = Shape.Circle(1.0)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_008@96e258b9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1454 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: List<Round> = [.Dot, Shape.Circle(2.0)]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_009@aff31915
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1427 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Round(.Dot)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_010@b0f3d234
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1435 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Round(.Circle(1.0))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_011@d8a280f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1434 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Present(Some("x"))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_012@e364be2a
+A check main.nomi
+E 1
+N 0
+H 0bf5b8b0e7e43782153cd5fd0c0cfc574490af7ded83f438e29842551211d92e
+S -- main.nomi 1441 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Round = .Square{side: 1.0}
+S end
+S
+S
+T --- stderr ---
+T error: this Round literal breaks its rule: `fn s -> not (s is .Square{..})` is false
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Round = .Square{side: 1.0}
+T     |                 ^^^^^^^^^^^^^^^^^^
+T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Round.option_from(...)`, an `Option<Round>`
+T
+C subtype_struct_lit_013@f974d957
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1437 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Present<Int> = Some(3)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_014@03d40ffa
+A check main.nomi
+E 1
+N 0
+H 3d66f57dcdf151abae9682e19cffd235189a8d6fe195ced2807f1e382686fee5
+S -- main.nomi 1460 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a = Tight{low: n, high: 2}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not
+T    --> main.nomi:107:21
+T     |
+T 107 |     _a = Tight{low: n, high: 2}
+T     |                     ^
+T     = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`
+T
+C subtype_struct_lit_015@08d084a6
+A check main.nomi
+E 1
+N 0
+H 359e723fcc5e1ac9d2a74fde268a24661dcfff7b01558875d687c2bc58172198
+S -- main.nomi 1456 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a: Right = Point{x: n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not
+T    --> main.nomi:107:26
+T     |
+T 107 |     _a: Right = Point{x: n}
+T     |                          ^
+T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
+T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_016@0b2a890e
+A check main.nomi
+E 1
+N 0
+H 1f2a674b29636d6e35bdae6e88947811ea52a4653bc3a965d4b017d41afbc681
+S -- main.nomi 1462 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a: Round = .Square{side: fl}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Round is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `side` is not
+T    --> main.nomi:107:31
+T     |
+T 107 |     _a: Round = .Square{side: fl}
+T     |                               ^^
+T     = help: build a Round from values known only when the program runs with `Round.option_from(...)`, an `Option<Round>`, which checks `fn s -> not (s is .Square{..})`
+T     = help: or test a value with the pattern `Round(name)`: in a `case` arm, as `if Round(name) = value`, or as `value is Round(_)`
+T
+C subtype_struct_lit_017@51074435
+A check main.nomi
+E 1
+N 0
+H 64d526e680ea7371df2a1288faca3b3fec032d0a9813e8ce655196bf843099b1
+S -- main.nomi 1457 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a: Line = [Point{x: n}]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Line is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T    --> main.nomi:107:26
+T     |
+T 107 |     _a: Line = [Point{x: n}]
+T     |                          ^
+T     = help: build a Line from values known only when the program runs with `Line.option_from(...)`, an `Option<Line>`, which checks `fn ps -> List.length(ps) < 3`
+T     = help: or test a value with the pattern `Line(name)`: in a `case` arm, as `if Line(name) = value`, or as `value is Line(_)`
+T
+C subtype_struct_lit_018@5b38cf8a
+A check main.nomi
+E 1
+N 0
+H 8f9109b275855be09a6486051c7776c8dc3950dc08e8b4fc5f9f672fed19a47c
+S -- main.nomi 1457 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a: Right = {x: 1, y: n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `y` is not
+T    --> main.nomi:107:27
+T     |
+T 107 |     _a: Right = {x: 1, y: n}
+T     |                           ^
+T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
+T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_019@74053ed8
+A check main.nomi
+E 1
+N 0
+H a0ceaa9c311685f390b8271b6f9a067fde6f8ff43c17f1ad44922d3f678844f2
+S -- main.nomi 1449 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a = Right{x: n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not
+T    --> main.nomi:107:19
+T     |
+T 107 |     _a = Right{x: n}
+T     |                   ^
+T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
+T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_020@9c44c9e6
+A check main.nomi
+E 1
+N 0
+H 772949a9a3ba5329bcee8625c1e821eceef021e1f47f4ec70d1ff25315b740a2
+S -- main.nomi 1447 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a = Right{x:}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Right{x:}
+T     |                ^
+T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
+T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_021@abcad9fe
+A check main.nomi
+E 1
+N 0
+H e6bd720f8d681d10318286a2a69b854fdf08a30a07329567cd4a0d9fe3e22659
+S -- main.nomi 1464 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a = Checked(Point{x: n, y: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Checked(...) takes a literal: Checked is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.y > 0`
+T    --> main.nomi:107:27
+T     |
+T 107 |     _a = Checked(Point{x: n, y: 1})
+T     |                           ^
+T     = help: check the value with `Checked.option_from(Point{x: n, y: 1})`, an `Option<Checked>`
+T
+C subtype_struct_lit_022@d499ccad
+A check main.nomi
+E 1
+N 0
+H 5a0d7b25ca04d9e053aeda60e0d4ae0280c899e6b9a2dfa9c357170f3c049e4d
+S -- main.nomi 1456 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, x: Int, fl: Float)
+S     _a = Right(Point{x: n})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:22
+T     |
+T 106 | fn f(n: Int, x: Int, fl: Float)
+T     |                      ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not
+T    --> main.nomi:107:25
+T     |
+T 107 |     _a = Right(Point{x: n})
+T     |                         ^
+T     = help: build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`
+T     = help: or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_023@02bc35fb
+A check main.nomi
+E 1
+N 0
+H 62c4aeeadc69a7df31d5b24a971e225d6c465f4b29c2ae5e631258a6bff4f42e
+S -- main.nomi 1480 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Shapes = [.Dot, .Circle(1.0), Shape.Square{side: 2.0}, Shape.Dot]
+S end
+S
+S
+T --- stderr ---
+T error: this Shapes literal breaks its rule: `fn ss -> List.length(ss) < 4` is false
+T    --> main.nomi:107:18
+T     |
+T 107 |     _a: Shapes = [.Dot, .Circle(1.0), Shape.Square{side: 2.0}, Shape.Dot]
+T     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T     = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Shapes.option_from(...)`, an `Option<Shapes>`
+T
+C subtype_struct_lit_024@1709552d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1442 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Shapes[.Square{side: 1.0}]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_025@4ff5f109
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1454 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Segment{from: Point{x: 1}, to: {x: 2}}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_026@58bca090
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1433 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Line[Point{x: 1}]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_027@ae1ddec8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1449 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Line = [Point{x: 1, y: 2}, {x: 3}]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_028@bd6e9b46
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1443 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Named = {"a" => Point{x: 1}}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_029@be0b0deb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1454 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Twin = (Point{x: 1}, Point{x: 1, y: 9})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_030@0070dcea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1433 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = take(Point{x: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_031@06886107
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1440 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Right(Point{x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_032@08009e95
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1463 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: List<Right> = [Point{x: 1}, {x: 2}, Right{x: 3}]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_033@0b6ad081
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1442 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = held(Box{item: "a", n: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_034@0cc1832e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1437 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Full{item: "a", n: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_035@21ae7837
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1435 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Right({x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_036@27dca2d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1432 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Good{x: 1, y: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_037@374af412
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1427 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Far{x: 101}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_038@3fc99f3f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1438 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Tight{low: 1, high: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_039@43780c15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1433 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Right{x: 1, y: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_040@43cb9116
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1433 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Kept(Point{x: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_041@4c0110b7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1448 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Good = Wrapped(Point{x: 1, y: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_042@56f1d2c4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1440 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Right = Point{x: 1, y: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_043@5c1eba5c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1448 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Good(Wrapped(Point{x: 1, y: 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_044@5ca40610
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1444 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Tight(Span{low: 1, high: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_045@7946453f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1435 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Checked{x: 1, y: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_046@7a8360cd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1442 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Full(Box{item: 1.5, n: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_047@7bdb604c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1426 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Kept{x: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_048@832268c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1428 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = take({x: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_049@b00879dc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1452 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Local{port: 8080, name: "localhost"}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_050@bd6ffe3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1442 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Checked(Point{x: 1, y: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_051@be72772b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1434 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Far = Point{x: 101}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_052@df5cb67f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1445 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Full<Int> = Box{item: 1, n: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_053@e369fa8b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1444 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Tight = Span{low: 1, high: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_054@e425e588
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1427 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Right{x: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_055@f0d781d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1437 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Checked({x: 1, y: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_056@f9120051
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1448 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Option<Right> = Some(Point{x: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_057@f99e7041
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1435 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a: Right = {x: 1, y: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_058@f9a1f444
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1440 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn main()
+S     _a = Right(Right{x: 1, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_struct_lit_059@1d4f0d3b
+A check main.nomi
+E 1
+N 0
+H 0f0407cb9457f73db9820daff89aa27f0dce3a5a59d2e8d8fa7bed58f99642ac
+S -- main.nomi 1468 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right(p)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right(...) takes a literal: Right is a subtype, and a Point computed when the program runs may not satisfy its rule
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Right(p)
+T     |                ^
+T     = help: check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T     = help: or test it with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_060@2057145b
+A check main.nomi
+E 1
+N 0
+H fec7b809f063e6a1e109d9aa40d2e1637aa7a7e055f60fb95461929d00151dae
+S -- main.nomi 1470 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Port{x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Port` is a subtype of Int, not a struct, so a struct literal cannot build it
+T    --> main.nomi:107:10
+T     |
+T 107 |     _a = Port{x: 1}
+T     |          ^^^^
+T     = help: its literal is an Int's: write `Port(...)` on one, or check a value with `Port.option_from(...)`
+T
+C subtype_struct_lit_061@2d62eaa2
+A check main.nomi
+E 1
+N 0
+H fb1aa07d4c7a55917402bd4db1b106d9b4c55c33d00422fa15b367c44f3aeb42
+S -- main.nomi 1468 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Right = p
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Right, got Point
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Right = p
+T     |                 ^
+T     = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T
+C subtype_struct_lit_062@3b99ae59
+A check main.nomi
+E 1
+N 0
+H 11036a37e4c7167e877e0979728201c3618fdcd07a9d216783d66ab1cf9587bf
+S -- main.nomi 1491 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Full<Int> = Box{item: "a", n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'item' of Box: expected Int, got String
+T    --> main.nomi:107:31
+T     |
+T 107 |     _a: Full<Int> = Box{item: "a", n: 1}
+T     |                               ^^^
+T
+C subtype_struct_lit_063@4864e0b6
+A check main.nomi
+E 1
+N 0
+H 7b027b3e0157e7de23b18fd90ec8755f1e356d26412997c4ae0039911e9e5f29
+S -- main.nomi 1477 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right{x: 1, z: 2}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Point has no field 'z'
+T    --> main.nomi:107:22
+T     |
+T 107 |     _a = Right{x: 1, z: 2}
+T     |                      ^
+T
+C subtype_struct_lit_064@5ba8b172
+A check main.nomi
+E 1
+N 0
+H 3859036aa0ee1a1b69630f51822ac7c92644e5654e78ac1018c2ba9bba3c8940
+S -- main.nomi 1471 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right{y: 2}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: missing field 'x' of Point
+T    --> main.nomi:107:10
+T     |
+T 107 |     _a = Right{y: 2}
+T     |          ^^^^^
+T
+C subtype_struct_lit_065@73fbdc5c
+A check main.nomi
+E 1
+N 0
+H 0e44dd2e9475225676c4c3439b111db03664dd7471e430c390dc27d5b3eb424f
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Round(.Circle(fl))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Round(...) takes a literal: Round is a subtype, and a Shape computed when the program runs may not satisfy its rule
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Round(.Circle(fl))
+T     |                ^^^^^^^^^^^
+T     = help: check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
+T     = help: or test it with the pattern `Round(name)`: in a `case` arm, as `if Round(name) = value`, or as `value is Round(_)`
+T
+C subtype_struct_lit_066@783591d3
+A check main.nomi
+E 1
+N 0
+H 7b59c4bb2f3dc7d61ad0e0285902861060d43b4f927a69626f7f00cadb4d6e58
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Right = Other{x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Right, got Other
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Right = Other{x: 1}
+T     |                 ^^^^^^^^^^^
+T
+C subtype_struct_lit_067@82251441
+A check main.nomi
+E 1
+N 0
+H 7a17c265acabb05a0eb2038f0d374e4ea274a189466140f2498d44ba72ff9e4c
+S -- main.nomi 1483 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Round = Shape.Circle(fl)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Round, got Shape
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Round = Shape.Circle(fl)
+T     |                 ^^^^^^^^^^^^^^^^
+T     = help: Round is a subtype of Shape; check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
+T
+C subtype_struct_lit_068@acc0d6b0
+A check main.nomi
+E 1
+N 0
+H 59c78ea915e272bfb16d679662a6c8750f3b57c3d30427f1256c3fcde209bcbd
+S -- main.nomi 1473 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right{x: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: field 'x' of Point: expected Int, got String
+T    --> main.nomi:107:19
+T     |
+T 107 |     _a = Right{x: "s"}
+T     |                   ^^^
+T
+C subtype_struct_lit_069@aee7e94a
+A check main.nomi
+E 1
+N 0
+H 2b9b7416318bd0800b8012d1df9f64fb4e89d114739aa54852557a7285c52a96
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Round = .Circle(fl)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Round, got Shape
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Round = .Circle(fl)
+T     |                 ^^^^^^^^^^^
+T     = help: Round is a subtype of Shape; check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
+T
+C subtype_struct_lit_070@c62730ab
+A check main.nomi
+E 1
+N 0
+H 6f64f8094964cfae7da0eeef205bcadb018fd16da9ea72ffd275010ebf1285b3
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right(Other{x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Right, got Other
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Right(Other{x: 1})
+T     |                ^^^^^^^^^^^
+T
+C subtype_struct_lit_071@d0fe4721
+A check main.nomi
+E 1
+N 0
+H 5dd007ae3828fac0367a8c834703e93d6ed233da4be7627fa7a0b0e0adef8917
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Right = {..r, x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Right, got Point
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Right = {..r, x: 1}
+T     |                 ^^^^^^^^^^^
+T     = help: Right is a subtype of Point; check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T
+C subtype_struct_lit_072@de8cc98b
+A check main.nomi
+E 1
+N 0
+H 167cd0eb25961fce97f28e431221de9fde818b5461a5c943380eecc086b80865
+S -- main.nomi 1478 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a = Right({..r, x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T    --> main.nomi:106:45
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                             ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Right(...) takes a literal: Right is a subtype, and a Point computed when the program runs may not satisfy its rule
+T    --> main.nomi:107:16
+T     |
+T 107 |     _a = Right({..r, x: 1})
+T     |                ^^^^^^^^^^^
+T     = help: check the value with `Right.option_from(...)`, which is `Some` when it satisfies `fn p -> p.x >= 0` and `None` when not
+T     = help: or test it with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`
+T
+C subtype_struct_lit_073@edde9cfc
+A check main.nomi
+E 1
+N 0
+H 7a448d13baed82c929af26601371f5484ea7ba826693944c776e7ba58ca33189
+S -- main.nomi 1468 --
+S struct Point
+S     x: Int
+S     y: Int = 7
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x > 100
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S struct Server
+S     port: Port
+S     name: String
+S end
+S
+S subtype Local Server
+S     when fn s -> s.name == "localhost"
+S end
+S
+S type Wrapped Point end
+S
+S subtype Good Wrapped
+S     when fn Wrapped(p) -> p.x == p.y
+S end
+S
+S type Checked Point
+S     when fn p -> p.y > 0
+S end
+S
+S type Kept Right end
+S
+S subtype Line List<Point>
+S     when fn ps -> List.length(ps) < 3
+S end
+S
+S subtype Named Map<String, Point>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Twin (Point, Point)
+S     when fn t -> t.first.x == t.second.x
+S end
+S
+S struct Segment
+S     from: Point
+S     to:   Point
+S     when fn s -> s.from != s.to
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square {side: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Square{..})
+S end
+S
+S subtype Shapes List<Shape>
+S     when fn ss -> List.length(ss) < 4
+S end
+S
+S subtype Present<T> Option<T>
+S     when fn o -> Option.some?(o)
+S end
+S
+S struct Other
+S     x: Int
+S end
+S
+S fn take(r: Right) -> Int
+S     r.x
+S end
+S
+S fn held<T>(b: Full<T>) -> T
+S     b.item
+S end
+S
+S fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+S     _a: Round = s
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T    --> main.nomi:106:6
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |      ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T    --> main.nomi:106:14
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |              ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T    --> main.nomi:106:24
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                        ^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'fl' is never read
+T    --> main.nomi:106:34
+T     |
+T 106 | fn f(n: Int, p: Point, r: Right, fl: Float, s: Shape)
+T     |                                  ^^
+T     = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Round, got Shape
+T    --> main.nomi:107:17
+T     |
+T 107 |     _a: Round = s
+T     |                 ^
+T     = help: Round is a subtype of Shape; check the value with `Round.option_from(...)`, which is `Some` when it satisfies `fn s -> not (s is .Square{..})` and `None` when not
+T

@@ -1,0 +1,122 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C inherent_identity_e2e_001@4da62799
+A check main.nomi
+E 1
+N 0
+H 26d8eb964028b15eb7fa4dda4cdf31f56fbb0aebc674561c1f76367e92cd4c49
+S -- main.nomi 115 --
+S import shapes: Date
+S
+S impl Date
+S   pub fn new(a: String) -> Date
+S     Date{flavor: a}
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- shapes.nomi 96 --
+S pub struct Date
+S   flavor: String
+S
+S   pub fn new(a: String) -> Date
+S     Date{flavor: a}
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
+T  --> shapes.nomi:4:10
+T   |
+T 4 |   pub fn new(a: String) -> Date
+T   |          ^^^
+T
+T error: orphan impl: `impl Date` in file "<project entry>" names `Date`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
+T  --> main.nomi:3:1
+T   |
+T 3 | impl Date
+T   | ^^^^
+T
+C inherent_identity_e2e_002@3083ec98
+A check main.nomi
+E 1
+N 0
+H a0ee55df1aa73b1d786c2e586cffdc5a670a847b69d16506fa63a848723483c1
+S -- main.nomi 165 --
+S import std::calendar
+S
+S struct Date
+S   flavor: String
+S
+S   fn new(a: String, b: String) -> Date
+S     Date{flavor: a + b}
+S   end
+S end
+S
+S fn main()
+S   c = Date.new("a", "b")
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'calendar' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::calendar
+T   |             ^^^^^^^^
+T
+T error: binding 'c' is never read
+T   --> main.nomi:12:3
+T    |
+T 12 |   c = Date.new("a", "b")
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C inherent_identity_e2e_003@d712728c
+A check main.nomi
+E 1
+N 0
+H 12d75cca0fd3d0b8979b20b559f0f122f160bb484a3c5c4bb974a50562df6458
+S -- main.nomi 202 --
+S import std::calendar
+S
+S struct Date
+S   flavor: String
+S
+S   fn new(a: String, b: String) -> Date
+S     Date{flavor: a + b}
+S   end
+S
+S   fn new(a: String) -> Date
+S     Date{flavor: a}
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'calendar' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::calendar
+T   |             ^^^^^^^^
+T
+T error: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
+T  --> main.nomi:6:6
+T   |
+T 6 |   fn new(a: String, b: String) -> Date
+T   |      ^^^
+T

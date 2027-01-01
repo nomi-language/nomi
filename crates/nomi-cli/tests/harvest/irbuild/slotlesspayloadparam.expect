@@ -1,0 +1,64 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C slotlesspayloadparam_001@c91e7b47
+A run main.nomi
+E 0
+N 0
+H afbfe5f9e39a1ca3288e5b16de4415d46374b0b0a93c912aca04b4328d8d7626
+S -- main.nomi 609 --
+S import std::io
+S
+S type Mark end
+S
+S enum Only
+S     One Unit
+S end
+S
+S enum OnlyMark
+S     One Mark
+S end
+S
+S enum Embeds
+S     embeds Mark
+S end
+S
+S fn open(Only.One(p)) -> Unit
+S     p
+S end
+S
+S fn open_mark(OnlyMark.One(p)) -> Mark
+S     p
+S end
+S
+S fn open_embedded(Embeds.Mark(p)) -> Mark
+S     p
+S end
+S
+S struct Opener
+S     fn open(Only.One(p)) -> String
+S         Debug.inspect(p)
+S     end
+S end
+S
+S fn main()
+S     io.inspect(open(Only.One(Unit)))
+S     io.inspect(open_mark(OnlyMark.One(Mark)))
+S     io.inspect(open_embedded(Embeds.Mark))
+S     io.print(Opener.open(Only.One(Unit)))
+S     f = fn Only.One(p) -> Debug.inspect(p)
+S     io.print(f(Only.One(Unit)))
+S end
+S
+S
+T Unit
+T Mark
+T Mark
+T Unit
+T Unit
+T

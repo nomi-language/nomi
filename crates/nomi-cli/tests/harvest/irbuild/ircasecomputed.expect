@@ -1,0 +1,119 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C ircasecomputed_001@51a52624
+A run main.nomi
+E 0
+N 0
+H 541cf64f4f8bccb6a8a326bfaad60f3a56e37581d894f8e88adaab34c43afb59
+S -- main.nomi 334 --
+S import std::io
+S fn source(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn classify(n: Int) -> String
+S  case source(n)
+S      0 -> "zero"
+S      1 -> "one"
+S      _ -> "other"
+S  end
+S end
+S fn main()
+S  io.print(classify(0))
+S  io.print(classify(1))
+S  io.print(classify(3))
+S  label = case source(2)
+S      2 -> "two"
+S      _ -> "other"
+S  end
+S  io.print(label)
+S end
+S
+T 0
+T zero
+T 1
+T one
+T 3
+T other
+T 2
+T two
+T
+C ircasecomputed_002@8285790f
+A run main.nomi
+E 0
+N 0
+H faf453904654b2e5ee192bae7cd4b9bc0e9136d3137951c63a96665dac641bf6
+S -- main.nomi 300 --
+S import std::io
+S fn source(n: Int = 4) -> Int
+S     io.print(n)
+S     n
+S end
+S fn main()
+S  base = 1
+S  choose = fn n: Int -> case source(n + base)
+S      5 -> "five"
+S      _ -> "other"
+S  end
+S  io.print(choose(4))
+S  io.print(choose(1))
+S  label = case source()
+S      4 -> "four"
+S      _ -> "other"
+S  end
+S  io.print(label)
+S end
+S
+T 5
+T five
+T 2
+T other
+T 4
+T four
+T
+C ircasecomputed_003@b6f5ca6c
+A run main.nomi
+E 0
+N 0
+H 2e6d02fbfe27ea9385074b67099c2c033e98558ccbbd3f595df97a2b914ace2e
+S -- main.nomi 385 --
+S import std::io
+S fn number(n: Int) -> String
+S  case (
+S   n +
+S   1
+S  )
+S      0 -> "zero"
+S      2 -> "two"
+S      _ -> "other"
+S  end
+S end
+S fn text(s: String) -> Int
+S     case "p" + s
+S         "prefix" -> 1
+S         "post" -> 2
+S         _ -> 3
+S     end
+S end
+S fn main()
+S  io.print(number(-1))
+S  io.print(number(1))
+S  io.print(number(3))
+S  io.print(text("refix"))
+S  io.print(text("ost"))
+S  io.print(text("lain"))
+S end
+S
+T zero
+T two
+T other
+T 1
+T 2
+T 3
+T

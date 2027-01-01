@@ -1,0 +1,298 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C structlitchecked_001@2cf955d7
+A check main.nomi
+E 1
+N 0
+H 32fdcfad0445f0fa05eb4cffd445176406e9d1836140c2777f001b76e63aaaaa
+S -- main.nomi 53 --
+S struct P
+S   n: Int
+S end
+S
+S fn get(p: P) -> Int
+S   p.m
+S end
+S
+S
+T --- stderr ---
+T error: struct 'P' has no field 'm'
+T  --> main.nomi:6:5
+T   |
+T 6 |   p.m
+T   |     ^
+T   = help: did you mean 'n'?
+T
+C structlitchecked_002@34607013
+A check main.nomi
+E 1
+N 0
+H bdf4d7c2a2155aa5f40665207eb0a1ac2f48b33b800eb1b506e6070e91d5acc7
+S -- main.nomi 54 --
+S struct P
+S   n: Int
+S end
+S
+S fn make() -> P
+S   P{n: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: field 'n' of P: expected Int, got String
+T  --> main.nomi:6:8
+T   |
+T 6 |   P{n: "s"}
+T   |        ^^^
+T
+C structlitchecked_003@38d51f0d
+A check main.nomi
+E 1
+N 0
+H 0de6ff3af3daf0791ccbcdb2dda9df5b267c51e052be2f1941a6822c0fc9356b
+S -- main.nomi 54 --
+S enum E
+S   V { n: Int }
+S end
+S
+S fn make() -> E
+S   E.V{}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'n' of E.V
+T  --> main.nomi:6:5
+T   |
+T 6 |   E.V{}
+T   |     ^
+T
+C structlitchecked_004@64069e85
+A check main.nomi
+E 1
+N 0
+H 1b49bf0f0f1c638547931eed8ed3c99147200e97daf5780597ac93667ee103b8
+S -- main.nomi 57 --
+S struct P
+S   n: Int
+S end
+S
+S fn f() -> P
+S   P({n: 1, z: 2})
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'z'
+T  --> main.nomi:6:12
+T   |
+T 6 |   P({n: 1, z: 2})
+T   |            ^
+T
+C structlitchecked_005@6a6ead6f
+A check main.nomi
+E 1
+N 0
+H aaa8a5c6b3986fef6669c1211d7c480a70fc90fd89e12d65d8cc15135659fd40
+S -- main.nomi 83 --
+S enum E
+S   V { n: Int }
+S end
+S
+S fn get(e: E) -> Int
+S   case e
+S     E.V{m:} -> m
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: field m not found in type V
+T  --> main.nomi:7:5
+T   |
+T 7 |     E.V{m:} -> m
+T   |     ^
+T   = help: did you mean 'n'?
+T
+C structlitchecked_006@6d35781b
+A check main.nomi
+E 1
+N 0
+H 1a1bb1a345af3b58fd1640c56ae316c4e3843bfcfabf54b9a771890616dee42f
+S -- main.nomi 60 --
+S struct P
+S   n: Int
+S   m: Int
+S end
+S
+S fn f() -> P
+S   P({n: 1})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'm' of P
+T  --> main.nomi:7:5
+T   |
+T 7 |   P({n: 1})
+T   |     ^
+T
+C structlitchecked_007@93d2919b
+A check main.nomi
+E 1
+N 0
+H a47c92cfbb701a27b9c43e7e503ec2c320a778f782d36935d0f5253037634824
+S -- main.nomi 39 --
+S fn get() -> Int
+S   r = {a: 1}
+S   r.b
+S end
+S
+S
+T --- stderr ---
+T error: {a: Int} has no field 'b'
+T  --> main.nomi:3:5
+T   |
+T 3 |   r.b
+T   |     ^
+T
+C structlitchecked_008@b7f4a224
+A check main.nomi
+E 1
+N 0
+H 9baba524afb15d11c4bd111c5401817d88fff4143ec4e3b818fd7e20c70e44e6
+S -- main.nomi 77 --
+S struct P
+S   n: Int
+S end
+S
+S fn get(p: P) -> Int
+S   case p
+S     P{m:} -> m
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: field m not found in type P
+T  --> main.nomi:7:5
+T   |
+T 7 |     P{m:} -> m
+T   |     ^
+T   = help: did you mean 'n'?
+T
+C structlitchecked_009@bf35cc38
+A check main.nomi
+E 1
+N 0
+H d90ffa7aa0413d6a91a8915644ad7e7e36e6887336f581bbd930c176d84a1786
+S -- main.nomi 48 --
+S fn get() -> Int
+S   r = {a: 1}
+S   {b:} = r
+S   b
+S end
+S
+S
+T --- stderr ---
+T error: field b not found in type {a: Int}
+T  --> main.nomi:3:3
+T   |
+T 3 |   {b:} = r
+T   |   ^
+T   = help: did you mean 'a'?
+T
+C structlitchecked_010@bf9b400e
+A check main.nomi
+E 1
+N 0
+H 7d10d1af162cee11b6be4e96bf4f56e1980c597b6243391190a7b5d7052c938d
+S -- main.nomi 48 --
+S struct P
+S   n: Int
+S end
+S
+S fn make() -> P
+S   P{}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'n' of P
+T  --> main.nomi:6:3
+T   |
+T 6 |   P{}
+T   |   ^
+T
+C structlitchecked_011@dec632c1
+A check main.nomi
+E 1
+N 0
+H 7d10d1af162cee11b6be4e96bf4f56e1980c597b6243391190a7b5d7052c938d
+S -- main.nomi 45 --
+S struct P
+S   n: Int
+S end
+S
+S fn f() -> P
+S   P{}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'n' of P
+T  --> main.nomi:6:3
+T   |
+T 6 |   P{}
+T   |   ^
+T
+C structlitchecked_012@f9e25f54
+A check main.nomi
+E 1
+N 0
+H 4c3570ced14fdfdabc01c7e5fa7a8fc9caee372ded249607b8b846362d7bb7e1
+S -- main.nomi 58 --
+S struct P
+S   n: Int
+S end
+S
+S fn make() -> P
+S   P{n: 1, m: 2}
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'm'
+T  --> main.nomi:6:11
+T   |
+T 6 |   P{n: 1, m: 2}
+T   |           ^
+T
+C structlitchecked_013@fc2caa57
+A check main.nomi
+E 1
+N 0
+H 2d97e3f5c76b94d854a22a31c70462d1ce8b62db9c9188c41792d3cdfaff8b6c
+S -- main.nomi 64 --
+S enum E
+S   V { n: Int }
+S end
+S
+S fn make() -> E
+S   E.V{n: 1, m: 2}
+S end
+S
+S
+T --- stderr ---
+T error: no field 'm' on variant V of enum E
+T  --> main.nomi:6:13
+T   |
+T 6 |   E.V{n: 1, m: 2}
+T   |             ^
+T

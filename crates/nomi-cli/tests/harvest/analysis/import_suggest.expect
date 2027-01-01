@@ -1,0 +1,308 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C import_suggest_001@abef2495
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S import std::io
+S
+S fn main()
+S   io.inspect(42)
+S end
+S
+S
+T ok main.nomi
+T
+C import_suggest_002@98822f7d
+A check main.nomi
+E 1
+N 0
+H 2be93d8ef8d525e82342daa0cb640acdf6e592dca949695088c1e4da1f28c889
+S -- main.nomi 53 --
+S fn main()
+S   case 1
+S     _ -> io.inspect(42)
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:3:10
+T   |
+T 3 |     _ -> io.inspect(42)
+T   |          ^^
+T   = help: import `std::io`
+T
+C import_suggest_003@d34fa272
+A check main.nomi
+E 1
+N 0
+H 9373223d76b88dd6b27d32c99cbbfc26472c765ffbd803afa9728e352a3a9736
+S -- main.nomi 46 --
+S fn main()
+S   m = {1 => io.inspect(42)}
+S   m
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:2:13
+T   |
+T 2 |   m = {1 => io.inspect(42)}
+T   |             ^^
+T   = help: import `std::io`
+T
+T error: return type mismatch: expected Unit, got Map<Int, _>
+T  --> main.nomi:3:3
+T   |
+T 3 |   m
+T   |   ^
+T
+C import_suggest_004@6813f2bb
+A check main.nomi
+E 1
+N 0
+H 26cefe11436d2623c8d453624bef7ca9670c10f763491b9b4fb6e858905be46f
+S -- main.nomi 44 --
+S fn main()
+S   x = {a: io.inspect(42)}
+S   x
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:2:11
+T   |
+T 2 |   x = {a: io.inspect(42)}
+T   |           ^^
+T   = help: import `std::io`
+T
+C import_suggest_005@c72d97be
+A check main.nomi
+E 1
+N 0
+H f20894c690dbf2b45ea1cefd317aed412f81d313ce779f7387c8b790e278e833
+S -- main.nomi 51 --
+S struct Set
+S   n: Int
+S end
+S
+S fn main()
+S   Set{n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Set' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MySet`)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Set
+T   |        ^^^
+T
+C import_suggest_006@385c1c8a
+A check main.nomi
+E 1
+N 0
+H a22f5b9218c90dcaba66817822955a759bebec0f07f6cb6840d240aa8e4cc258
+S -- main.nomi 34 --
+S fn main()
+S   Json.decode("{}")
+S end
+S
+S
+T --- stderr ---
+T error: undefined type or variant 'Json'
+T  --> main.nomi:2:3
+T   |
+T 2 |   Json.decode("{}")
+T   |   ^^^^
+T   = help: import `std::json.Json`
+T
+C import_suggest_007@2b276480
+A check main.nomi
+E 1
+N 0
+H 4979a0ba3b421c35b410891a51dd6fe46c6b556e2b722a0362b806abbe72a2f7
+S -- main.nomi 67 --
+S import std::duration.Duration
+S
+S fn main()
+S   Duration.seconds(1)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Unit, got PositiveDuration
+T  --> main.nomi:4:3
+T   |
+T 4 |   Duration.seconds(1)
+T   |   ^^^^^^^^^^^^^^^^^^^
+T
+C import_suggest_008@6814088c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f() -> Result<Int, String>
+S   Ok(1)
+S end
+S
+S
+T ok main.nomi
+T
+C import_suggest_009@cd6247f2
+A check main.nomi
+E 1
+N 0
+H 14a632d1dff2158ac8816580ff6053340a4721c3edc081f9c693530d569e1c36
+S -- main.nomi 55 --
+S fn io() -> Int
+S   5
+S end
+S
+S fn main()
+S   io.inspect(42)
+S end
+S
+S
+T --- stderr ---
+T error: () -> Int has no field 'inspect'
+T  --> main.nomi:6:6
+T   |
+T 6 |   io.inspect(42)
+T   |      ^^^^^^^
+T
+C import_suggest_010@ff6cf6da
+A check main.nomi
+E 1
+N 0
+H d7af159b858f8eaf807258f5fdda66053a760a41687fb4a64ea24491c3227b1b
+S -- main.nomi 71 --
+S import std::calendar.Date
+S
+S fn f(_t: Time, _d: Date) -> Bool
+S   True
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Time"
+T  --> main.nomi:3:10
+T   |
+T 3 | fn f(_t: Time, _d: Date) -> Bool
+T   |          ^^^^
+T   = help: import `std::calendar.Time`
+T
+T error: a function that returns Bool is named with a `?`: `f` is `f?`
+T  --> main.nomi:3:4
+T   |
+T 3 | fn f(_t: Time, _d: Date) -> Bool
+T   |    ^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+C import_suggest_011@d77d8ebe
+A check main.nomi
+E 1
+N 0
+H 73c63bdb52ac013de5638aa97fee839bcc65c2704bad19c492611115d8b4e4c7
+S -- main.nomi 36 --
+S fn main()
+S   Duration.seconds(3)
+S end
+S
+S
+T --- stderr ---
+T error: undefined type or variant 'Duration'
+T  --> main.nomi:2:3
+T   |
+T 2 |   Duration.seconds(3)
+T   |   ^^^^^^^^
+T   = help: import `std::duration.Duration`
+T
+C import_suggest_012@4bec8775
+A check main.nomi
+E 1
+N 0
+H bd75dc7026515eb73f83ceff05a5df61bf9509cb2ddc99d5eb93fad39a13a46f
+S -- main.nomi 31 --
+S fn main()
+S   io.inspect(42)
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'io'
+T  --> main.nomi:2:3
+T   |
+T 2 |   io.inspect(42)
+T   |   ^^
+T   = help: import `std::io`
+T
+C import_suggest_013@262a5180
+A check main.nomi
+E 1
+N 0
+H d02cc0ce51579235609efc1fd8a546c4a9f006f866516ce6551ac8099d9da5d5
+S -- main.nomi 39 --
+S fn f?(_d: Duration) -> Bool
+S   True
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Duration"
+T  --> main.nomi:1:11
+T   |
+T 1 | fn f?(_d: Duration) -> Bool
+T   |           ^^^^^^^^
+T   = help: import `std::duration.Duration`
+T
+C import_suggest_014@1264e364
+A check main.nomi
+E 1
+N 0
+H 0458472c4138e2d4189bd069e3f98052042d8c1b582d95e27bbb269e15db7eb0
+S -- main.nomi 30 --
+S fn main()
+S   dbg Regex"a+"
+S end
+S
+S
+T --- stderr ---
+T error: tag 'Regex' is not in scope — a typed literal `Regex"..."` requires `Regex` to be a type with an `impl Literal for Regex` block
+T  --> main.nomi:2:7
+T   |
+T 2 |   dbg Regex"a+"
+T   |       ^
+T   = help: import `std::regex.Regex`
+T
+C import_suggest_015@598ac046
+A check main.nomi
+E 1
+N 0
+H 4e2fabf86814bc4027125d4d611695619dd57c3f5db25cd78acd422c3728572a
+S -- main.nomi 32 --
+S fn main()
+S   ioo.inspect(42)
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'ioo'
+T  --> main.nomi:2:3
+T   |
+T 2 |   ioo.inspect(42)
+T   |   ^^^
+T

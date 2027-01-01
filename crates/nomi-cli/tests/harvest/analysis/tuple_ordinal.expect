@@ -1,0 +1,143 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C tuple_ordinal_001@ff25d2f2
+A check main.nomi
+E 1
+N 0
+H 2331b7c78b2f29ff4a7c6e50119cd73e3567139e154904df5305310e56df95b8
+S -- main.nomi 53 --
+S import pairs
+S
+S fn main()
+S   _ = pairs.make().first
+S end
+S
+S -- pairs.nomi 81 --
+S pub opaque type Pair (Int, String) end
+S
+S pub fn make() -> Pair
+S   Pair(1, "x")
+S end
+S
+S
+T --- stderr ---
+T error: cannot read item 'first' of opaque type 'Pair' outside `pairs.nomi` — use an exported accessor
+T  --> main.nomi:4:20
+T   |
+T 4 |   _ = pairs.make().first
+T   |                    ^^^^^
+T
+C tuple_ordinal_002@8ea4183e
+A check main.nomi
+E 1
+N 0
+H 5becea589a338b08e15527010dc30ab81aeeaa507ec8ff68e80bc63d1b56ce89
+S -- main.nomi 113 --
+S type Pair (Int, String) end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   _ = (1, 2).third
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Int) has 2 items, so it has no `third`; its last is `second`
+T  --> main.nomi:8:14
+T   |
+T 8 |   _ = (1, 2).third
+T   |              ^^^^^
+T
+C tuple_ordinal_003@c71b2c32
+A check main.nomi
+E 1
+N 0
+H 800c0d407dcf89f3cf7266d417451994288c38e4e6dce59cec351e1e497625f4
+S -- main.nomi 119 --
+S type Pair (Int, String) end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   _ = Pair(1, "x").fifth
+S end
+S
+S
+T --- stderr ---
+T error: (Int, String) has 2 items, so it has no `fifth`; its last is `second`
+T  --> main.nomi:8:20
+T   |
+T 8 |   _ = Pair(1, "x").fifth
+T   |                    ^^^^^
+T
+C tuple_ordinal_004@da427456
+A check main.nomi
+E 1
+N 0
+H 7d7a6e2de6c38f04479eac34bc0087ddbca6765d7fbf62e66d62d7d8776d98c4
+S -- main.nomi 114 --
+S type Pair (Int, String) end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   _ = (1, 2).zeroth
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Int) has no field 'zeroth'
+T  --> main.nomi:8:14
+T   |
+T 8 |   _ = (1, 2).zeroth
+T   |              ^^^^^^
+T
+C tuple_ordinal_005@1b56c32f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 450 --
+S type Pair (Int, String) end
+S
+S struct Holder
+S   first: String
+S end
+S
+S fn apply<A, B>(x: A, f: (A) -> B) -> B
+S   f(x)
+S end
+S
+S fn main()
+S   t = (1, "a", 1 > 0)
+S   p = Pair(2, "b")
+S   n: Int = t.first + p.first
+S   s: String = t.second + p.second + Holder{first: "c"}.first
+S   b: Bool = t.third
+S   xs: String = apply(p, fn x -> x.second)
+S   ys: Int = apply(t, fn x -> x.first * 2)
+S   z: Int = ((1, 2), 3).first.second
+S   _ = n
+S   _ = s
+S   _ = b
+S   _ = xs
+S   _ = ys
+S   _ = z
+S end
+S
+S
+T ok main.nomi
+T

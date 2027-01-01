@@ -1,0 +1,922 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 37
+declared-cases 0
+failing 0
+C derive_bounds_001@0841c534
+A check main.nomi
+E 1
+N 0
+H f4882610982548f8849fb3c0d3f5b49b44d3f729bc4475de66b4c89b2b7bda55
+S -- main.nomi 86 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Hashable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Hashable` for `P` (required via `derive Hashable for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: (Int, P)
+T   |     ^
+T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Hashable for P` block that leaves it out
+T
+C derive_bounds_002@1f7cdd6e
+A check main.nomi
+E 1
+N 0
+H f412df40465bbe5b796e3d8ba5766a4ced2d8589084df0c8ef13002fb47681d9
+S -- main.nomi 126 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Comparable for W
+S
+S fn keys(p: P) -> Map<P, Int>
+S     {p => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `P` (required via `derive Comparable for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: (Int, P)
+T   |     ^
+T   = help: add `derive Comparable` to `P` or write an `impl Comparable for P` block
+T
+C derive_bounds_003@2b59a2e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 77 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_004@2d4bfee3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: {a: Int, p: P}
+S end
+S
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_005@47364429
+A check main.nomi
+E 1
+N 0
+H 02cb14a6a24b574101a6dfc11847bab609b076099ca2ebf5f2e83dfde6ac4749
+S -- main.nomi 87 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required via `derive Equatable for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: (Int, P)
+T   |     ^
+T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C derive_bounds_006@5c3546bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: {a: Int, b: (String, Int)}
+S end
+S
+S derive Equatable for W
+S
+S fn keys(p: P) -> Map<P, Int>
+S     {p => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C derive_bounds_007@77f4e49d
+A check main.nomi
+E 1
+N 0
+H b5c2a265884fc27830d035038eaa68e355f79830af16a4076af9789eb2e29e81
+S -- main.nomi 123 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Display for W
+S
+S fn keys(p: P) -> Map<P, Int>
+S     {p => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `P` (required via `derive Display for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: (Int, P)
+T   |     ^
+T   = help: add `derive Display` to `P` or write an `impl Display for P` block
+T
+C derive_bounds_008@b7a47774
+A check main.nomi
+E 1
+N 0
+H 944687929e6dc1094d92fb283f0f6b7b4ab57665639d7adb2e240561b68ee823
+S -- main.nomi 92 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S struct W
+S     f: {a: Int, p: P}
+S end
+S
+S derive Hashable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Hashable` for `P` (required via `derive Hashable for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: {a: Int, p: P}
+T   |     ^
+T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Hashable for P` block that leaves it out
+T
+C derive_bounds_009@cc22b915
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: {a: Int, p: (P, Int)}
+S end
+S
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_010@d2aed766
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: (Int, String)
+S end
+S
+S derive Hashable for W
+S
+S fn keys(p: P) -> Map<P, Int>
+S     {p => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C derive_bounds_011@e0e0d07b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S struct P
+S     x: Int
+S end
+S
+S struct W
+S     f: (Int, P)
+S end
+S
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_012@f61ed8e4
+A check main.nomi
+E 1
+N 0
+H 450155a2d414e46d23525b9dbd6449be8485902085aef3019947a541dc6dc63e
+S -- main.nomi 100 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S struct W
+S     f: {a: Int, p: (P, Int)}
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required via `derive Equatable for W`, field `f`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     f: {a: Int, p: (P, Int)}
+T   |     ^
+T   = help: `P` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C derive_bounds_013@2df63e10
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S pub interface Speech
+S   fn say(value: self) -> String
+S end
+S
+S struct Holder
+S   what: Speech
+S end
+S derive Debug for Holder
+S
+T ok main.nomi
+T
+C derive_bounds_014@b9015348
+A check main.nomi
+E 1
+N 0
+H 59bbd0342d86b059e16209aa253bbf1a4c185fbf1f24bdd2225f2f3b64cfda42
+S -- main.nomi 103 --
+S struct User
+S   id: Int
+S   f: (Int) -> Int
+S end
+S
+S struct Wrapper
+S   id: User
+S end
+S derive Equatable for Wrapper
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `User` (required via `derive Equatable for Wrapper`, field `id`)
+T  --> main.nomi:7:3
+T   |
+T 7 |   id: User
+T   |   ^^
+T   = help: `User` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for User` block that leaves it out
+T
+C derive_bounds_015@8b82a2c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S pub host type Tok end
+S derive Equatable for Tok
+S derive Comparable for Tok
+S derive Hashable for Tok
+S
+T ok main.nomi
+T
+C derive_bounds_016@a6fc16be
+A check main.nomi
+E 1
+N 0
+H 644e78555d072820890ed13ad183e1857e5cebb2db39cc1e6215a96548410928
+S -- main.nomi 65 --
+S struct C
+S     n: Int
+S end
+S
+S struct B
+S   c: C
+S end
+S derive Display for B
+S
+T --- stderr ---
+T error: no impl of `Display` for `C` (required via `derive Display for B`, field `c`)
+T  --> main.nomi:6:3
+T   |
+T 6 |   c: C
+T   |   ^
+T   = help: add `derive Display` to `C` or write an `impl Display for C` block
+T
+C derive_bounds_017@e06b4944
+A check main.nomi
+E 1
+N 0
+H 4da1eb0107d9fe417630dc9a26a5f8fd21b72e4368cb2a614b54812c8579d753
+S -- main.nomi 230 --
+S struct HalfImpl
+S     x: Int
+S end
+S
+S impl Equatable for HalfImpl
+S   fn equal?(a: HalfImpl, b: HalfImpl) -> Bool
+S     Equatable.equal?(a.x, b.x)
+S   end
+S end
+S
+S struct Wrap
+S   h: HalfImpl
+S end
+S derive Equatable for Wrap
+S derive Comparable for Wrap
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `HalfImpl` (required via `derive Comparable for Wrap`, field `h`)
+T   --> main.nomi:12:3
+T    |
+T 12 |   h: HalfImpl
+T    |   ^
+T    = help: add `derive Comparable` to `HalfImpl` or write an `impl Comparable for HalfImpl` block
+T
+C derive_bounds_018@b9fa5689
+A check main.nomi
+E 1
+N 0
+H 4b0fc0dee851411ea9c14029546559b0e19bf69ccc27b5c6c1fed3bc07c2201a
+S -- main.nomi 86 --
+S struct A
+S   b: B
+S end
+S derive Equatable for A
+S
+S struct B
+S   a: A
+S end
+S derive Equatable for B
+S
+T --- stderr ---
+T error: struct 'B' is defined in terms of itself (B.a → A.b → B)
+T  --> main.nomi:6:8
+T   |
+T 6 | struct B
+T   |        ^
+T   = help: no value of 'B' can be built without one already; wrap field 'a' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
+T
+C derive_bounds_019@1b58a1a4
+A check main.nomi
+E 1
+N 0
+H 2f8d64d983d65ee436e3481a819c20229d34b32a83ad9a183f5eed234618ecc7
+S -- main.nomi 86 --
+S struct NoImpl
+S   x: Int
+S   f: (Int) -> Int
+S end
+S
+S type W NoImpl end
+S derive Equatable for W
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `NoImpl` (required via `derive Equatable for W`, field `inner`)
+T  --> main.nomi:6:6
+T   |
+T 6 | type W NoImpl end
+T   |      ^
+T   = help: `NoImpl` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for NoImpl` block that leaves it out
+T
+C derive_bounds_020@47db897b
+A check main.nomi
+E 1
+N 0
+H 7e7db2212ff496bfd338db694a674b09bc0230c60a92838d200cc651ea5da251
+S -- main.nomi 98 --
+S struct NoImpl
+S   x: Int
+S   f: (Int) -> Int
+S end
+S
+S enum E
+S   V NoImpl
+S   Empty
+S end
+S derive Equatable for E
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `NoImpl` (required via `derive Equatable for E`, field `V`)
+T  --> main.nomi:7:3
+T   |
+T 7 |   V NoImpl
+T   |   ^
+T   = help: `NoImpl` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for NoImpl` block that leaves it out
+T
+C derive_bounds_021@7b6e2afd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S struct Box<T>
+S   value: T
+S end
+S derive Equatable for Box
+S
+T ok main.nomi
+T
+C derive_bounds_022@5e34301f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S derive Equatable for Point
+S derive Hashable for Point
+S derive Comparable for Point
+S derive Debug for Point
+S
+T ok main.nomi
+T
+C derive_bounds_023@01c78439
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 156 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Option<Kind>
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_024@029a129a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 154 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Box<User>
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_025@04d81282
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: User
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_026@08e9bed2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 157 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Option<Kind>
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_027@0977e0c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 146 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Id
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_028@0f95f291
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 155 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: List<User>
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_029@36e70c7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 156 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: (Int, User)
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_030@3d665b55
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Kind
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_031@6143baa2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 155 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: (Int, User)
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_032@a6ee0166
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: User
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_033@b955ce27
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 154 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: List<User>
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_034@bc0f416d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Id
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_035@d07b30d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Kind
+S end
+S derive Equatable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_036@e8c9d7a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 153 --
+S struct User
+S     id: Int
+S end
+S
+S enum Kind
+S   A User
+S   B
+S end
+S
+S type Id User end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct W
+S   f: Box<User>
+S end
+S derive Hashable for W
+S
+S
+T ok main.nomi
+T
+C derive_bounds_037@52622943
+A check main.nomi
+E 1
+N 0
+H ed3fdbbb40bdc14f91dfc79b1e9255a1fd61728a4038893d886faa9eca1c5f16
+S -- main.nomi 67 --
+S struct Cell
+S   value: Int
+S   next: Cell
+S end
+S derive Equatable for Cell
+S
+T --- stderr ---
+T error: struct 'Cell' is defined in terms of itself (Cell.next → Cell)
+T  --> main.nomi:1:8
+T   |
+T 1 | struct Cell
+T   |        ^^^^
+T   = help: no value of 'Cell' can be built without one already; wrap field 'next' in `Option`, or hold it in a `List` or in an enum with a variant that does not need one
+T

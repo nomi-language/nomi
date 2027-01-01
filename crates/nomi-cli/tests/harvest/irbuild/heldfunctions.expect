@@ -1,0 +1,77 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C heldfunctions_001@3a485e4a
+A run entry.nomi
+E 0
+N 0
+H 49153952671f07f761b115d75a81366a3e7249484040f3ef0f3181aaaf0a7d94
+S -- entry.nomi 1649 --
+S import std::io
+S
+S fn size(xs: List<(Int) -> Int>) -> Int
+S     case xs
+S         [] -> 0
+S         [_, ..rest] -> 1 + size(rest)
+S     end
+S end
+S
+S fn main()
+S     fs = [fn x: Int -> x + 1, fn x: Int -> x * 2]
+S     io.inspect(fs)
+S     io.inspect(size([fn x: Int -> x, ..fs]))
+S     io.inspect(Iter.concat(fs, fs) |> Iter.map(fn f -> f(1)) |> Iter.to_list())
+S     io.inspect(Iter.zip([1, 2], fs) |> Iter.map(fn (n, f) -> f(n)) |> Iter.to_list())
+S     io.inspect(Iter.chunks(fs, 1) |> Iter.map(fn c -> Iter.count(c)) |> Iter.to_list())
+S     io.inspect(Iter.flatten([fs, fs]) |> Iter.map(fn f -> f(3)) |> Iter.to_list())
+S     io.inspect([1, 2] |> Iter.flat_map(fn n -> [fn y: Int -> y + n]) |> Iter.map(fn f -> f(10)) |> Iter.to_list())
+S     v = Iter.to_vector(fs)
+S     io.inspect(v)
+S     io.inspect(Vector.length(v))
+S     case Vector.get(v, 1)
+S         Some(f) -> io.inspect(f(7))
+S         None -> io.inspect(0)
+S     end
+S     m = Iter.to_map([(1, fn x: Int -> x), (2, fn x: Int -> x * 3)])
+S     io.inspect(m)
+S     case Map.get(m, 2)
+S         Some(f) -> io.inspect(f(7))
+S         None -> io.inspect(0)
+S     end
+S     ops = {"inc" => fn x: Int -> x + 1}
+S     case Map.get(ops, "inc")
+S         Some(f) -> io.inspect(f(1))
+S         None -> io.inspect(0)
+S     end
+S     g = Iter.group_by(fs, fn f -> f(2))
+S     io.inspect(Map.keys(g))
+S     io.inspect(Iter.repeat(fn x: Int -> x + 1) |> Iter.take(3) |> Iter.map(fn f -> f(1)) |> Iter.to_list())
+S     io.inspect(Iter.iterate(fn x: Int -> x, fn f -> fn x: Int -> f(x) + 1) |> Iter.take(3) |> Iter.map(fn f -> f(0)) |> Iter.to_list())
+S     vv = Vector[fn x: Int -> x + 1, fn x: Int -> x * 2]
+S     io.inspect(vv |> Iter.map(fn f -> f(4)) |> Iter.to_list())
+S end
+S
+S
+T [<function>, <function>]
+T 3
+T [2, 2, 2, 2]
+T [2, 4]
+T [1, 1]
+T [4, 6, 4, 6]
+T [11, 12]
+T Vector[<function>, <function>]
+T 2
+T 14
+T {1 => <function>, 2 => <function>}
+T 21
+T 2
+T [3, 4]
+T [2, 2, 2]
+T [0, 1, 2]
+T [5, 8]
+T

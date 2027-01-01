@@ -1,0 +1,913 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C structural_json_001@0112f615
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 410 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = FromJson.from_json<{a: Int}>(Json.Null)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_002@0344b185
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 391 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({"k" => {x: 1}})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_003@053e99d9
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 384 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc([{x: 1}])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_004@19800073
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 428 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = Json.decode_as<{title: String, order: Option<Int>}>("{}")
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_005@22a8722b
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 455 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   r: Result<{title: String, order: Option<Int>}, Json.ShapeError> = dec(Json.Null)
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_006@45650816
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 389 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = put({error: "no"})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_007@4c383df5
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 390 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({a: 1, b: "x"})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_008@7001e3af
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 412 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = Json.encode_as({error: "no", n: Some(1)})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_009@742c2d32
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 418 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = Json.decode_as<List<{p: {x: Int}, u: U}>>("[]")
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_010@7b8e29cf
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 419 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({u: U{name: "a"}, tags: ["t"], at: Some(2)})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_011@e34736ff
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 393 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({p: {x: 1, y: 2}})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_012@18cf4e05
+A check main.nomi
+E 1
+N 0
+H 7df48ebb8e1b6090fb5915ae188f67ae1fc384adab553ef24877c191c89b104a
+S -- main.nomi 390 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   at: {x: X}
+S end
+S
+S derive ToJson for W
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `X` (required via `derive ToJson for W`, field `at`)
+T   --> main.nomi:27:3
+T    |
+T 27 |   at: {x: X}
+T    |   ^^
+T    = help: add `derive ToJson` to `X` or write an `impl ToJson for X` block
+T
+C structural_json_013@f755f756
+A check main.nomi
+E 0
+N 0
+H 8a2697f1dcdfca1c33ac0fa6868e68bdb7947d5c149652eec9ea40242dedfdad
+S -- main.nomi 552 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S struct W
+S   at: {x: Int, y: Int}
+S   items: List<{id: Int}>
+S end
+S
+S derive ToJson for W
+S derive FromJson for W
+S
+S fn run() -> Unit
+S   _ = Json.encode_as(W{at: {x: 1, y: 2}, items: []})
+S   _ = Json.decode_as<W>("{}")
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: ToJson`
+T   --> main.nomi:14:8
+T    |
+T 14 | fn enc<T>(v: T) -> Json where T: ToJson
+T    |        ^
+T    = help: a parameter of type ToJson takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C structural_json_014@1f6c2095
+A check main.nomi
+E 1
+N 0
+H ce478ce53b0e2e45f98627cbb7b0ab32998e506deef0b56ff6ace496a045080c
+S -- main.nomi 382 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = put((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected ToJson, got (Int, Int)
+T   --> main.nomi:27:11
+T    |
+T 27 |   _ = put((1, 2))
+T    |           ^^^^^^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
+T
+C structural_json_015@5cb1331f
+A check main.nomi
+E 1
+N 0
+H 69d4d29421b3daa3af094f7810907114779bbfd055aae0fc7139f4525ae79545
+S -- main.nomi 427 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   r: Result<{at: X}, Json.ShapeError> = dec(Json.Null)
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: {at: X} does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:27:41
+T    |
+T 27 |   r: Result<{at: X}, Json.ShapeError> = dec(Json.Null)
+T    |                                         ^^^
+T    = help: `{at: X}` is FromJson when each field is, and `X` is not: add `derive FromJson` to `X` or write an `impl FromJson for X` block with `fn from_json(json: Json) -> Result<X, Json.ShapeError>`
+T
+C structural_json_016@6910d9cc
+A check main.nomi
+E 1
+N 0
+H a6b709dddb0a9bf1640ca2500e8c9626b49af54c77d976d811407601d64a028c
+S -- main.nomi 394 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({p: {at: X{n: 1}}})
+S end
+S
+S
+T --- stderr ---
+T error: {p: {at: X}} does not implement ToJson (required by `where T: ToJson`)
+T   --> main.nomi:27:7
+T    |
+T 27 |   _ = enc({p: {at: X{n: 1}}})
+T    |       ^^^
+T    = help: `{p: {at: X}}` is ToJson when each field is, and `{at: X}` is not: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
+T
+C structural_json_017@737eebb4
+A check main.nomi
+E 1
+N 0
+H af5205d14ffa837987bd6d027bca2066489f3047d73fbd38e6cda98056365160
+S -- main.nomi 400 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = Json.decode_as<{at: X}>("{}")
+S end
+S
+S
+T --- stderr ---
+T error: {at: X} does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:27:7
+T    |
+T 27 |   _ = Json.decode_as<{at: X}>("{}")
+T    |       ^^^^
+T    = help: `{at: X}` is FromJson when each field is, and `X` is not: add `derive FromJson` to `X` or write an `impl FromJson for X` block with `fn from_json(json: Json) -> Result<X, Json.ShapeError>`
+T
+C structural_json_018@92ca354e
+A check main.nomi
+E 1
+N 0
+H a1678d5c57301816559027bd7868e8812645f33560a43c17ad40c93df078d4c2
+S -- main.nomi 389 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = put({at: X{n: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected ToJson, got {at: X}
+T   --> main.nomi:27:11
+T    |
+T 27 |   _ = put({at: X{n: 1}})
+T    |           ^^^^^^^^^^^^^
+T    = help: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
+T
+C structural_json_019@d92a3c87
+A check main.nomi
+E 1
+N 0
+H 49f84a3723c85705ade8058dd86025d94a3df5197fe8f22db33e62342339ec2f
+S -- main.nomi 389 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = enc({at: X{n: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: {at: X} does not implement ToJson (required by `where T: ToJson`)
+T   --> main.nomi:27:7
+T    |
+T 27 |   _ = enc({at: X{n: 1}})
+T    |       ^^^
+T    = help: `{at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
+T
+C structural_json_020@f8ed2d6e
+A check main.nomi
+E 1
+N 0
+H 771ded5899d8c9ec355900239691de093fd45f002195e6628a6b9ec7f6ad9134
+S -- main.nomi 406 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct X
+S   n: Int
+S end
+S
+S struct U
+S   name: String
+S end
+S
+S derive ToJson for U
+S derive FromJson for U
+S
+S fn enc<T>(v: T) -> Json where T: ToJson
+S   ToJson.to_json(v)
+S end
+S
+S fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
+S   T.from_json(j)
+S end
+S
+S fn put(v: ToJson) -> Json
+S   ToJson.to_json(v)
+S end
+S
+S fn run() -> Unit
+S   _ = Json.encode_as({a: 1, at: X{n: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected ToJson, got {a: Int, at: X}
+T   --> main.nomi:27:22
+T    |
+T 27 |   _ = Json.encode_as({a: 1, at: X{n: 1}})
+T    |                      ^^^^^^^^^^^^^^^^^^^
+T    = help: `{a: Int, at: X}` is ToJson when each field is, and `X` is not: add `derive ToJson` to `X` or write an `impl ToJson for X` block with `fn to_json(value: X) -> Json`
+T

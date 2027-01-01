@@ -13,7 +13,7 @@
 // interpolation suffers from LR error recovery that treats a bare
 // `{` mid-string as a missing-`$` interpolation start, even when the
 // grammar rule is `seq('${', expr, '}')`. The Nomi lexer
-// (rust/nomi-syntax/src/lexer.rs) treats bare `{` as plain string text,
+// (crates/nomi-syntax/src/lexer.rs) treats bare `{` as plain string text,
 // so the grammar must match. Producing `string_content` tokens from
 // C side-steps the LR recovery: when we emit a content token that
 // consumes the bare `{`, the parser never sees `{` as a valid
@@ -152,7 +152,7 @@ static inline bool is_ident_char(int32_t c) {
 // or the start of an interpolation (`${`). Emits STRING_CONTENT.
 // Returns true if at least one character was consumed.
 //
-// `$` handling matches the lexer (rust/nomi-syntax/src/lexer.rs):
+// `$` handling matches the lexer (crates/nomi-syntax/src/lexer.rs):
 //   - `${` — boundary; do not consume the `$`.
 //   - any other `$` — literal content (`$$` is two literal `$`s).
 // `#` is ordinary text. `\${` is an escape and is emitted by the
@@ -200,7 +200,7 @@ static bool scan_string_content(TSLexer *lexer) {
 // or at the start of an interpolation (`${`). A single `"` or `""`
 // followed by non-`"` is part of the content.
 //
-// Matches the Nomi lexer's triple-string scan (rust/nomi-syntax/src/lexer.rs):
+// Matches the Nomi lexer's triple-string scan (crates/nomi-syntax/src/lexer.rs):
 //   - `${` — boundary; do not consume the `$`.
 //   - `\${` — the one escape (a literal `${`); all three characters
 //     are consumed as content, so no interpolation starts.

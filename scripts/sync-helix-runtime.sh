@@ -10,8 +10,8 @@
 #                                          reinstall
 #
 # A snapshot install is `nomi editor install helix`
-# (rust/nomi-cli/src/editor/helix.rs), which `make install-helix` runs from
-# this checkout. rust/nomi-repo/tests/repo/generated.rs runs --check.
+# (crates/nomi-cli/src/editor/helix.rs), which `make install-helix` runs from
+# this checkout. crates/nomi-repo/tests/repo/generated.rs runs --check.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -85,7 +85,7 @@ esac
 # --dev: install as a user would, from this checkout, then replace the
 # copied queries with links to it. nomi-catalog is the language of a
 # package's phrase catalogs, whose queries inherit Helix's TOML ones.
-cargo run --release --manifest-path "$ROOT/rust/Cargo.toml" -p nomi-cli -- editor install helix
+cargo run --release --manifest-path "$ROOT/Cargo.toml" -p nomi-cli -- editor install helix
 for lang in nomi nomi-catalog; do
   user_dir="$USER_HELIX/runtime/queries/$lang"
   rm -rf "$user_dir"

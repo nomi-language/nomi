@@ -1,0 +1,449 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C irtaskscope_001@1e900485
+A run main.nomi
+E 0
+N 0
+H 282c5e6ff839e398c33077afdb3a5fd8bef3f2982f8bf08a78942b2ce6ac6e05
+S -- main.nomi 197 --
+S import std::actors.Actor
+S
+S fn one?() -> Bool
+S   concurrent scope
+S     a = Actor.new(scope, 1, on_start: fn _ -> Unit)
+S     Actor.get(a, fn n -> n) == Ok(1)
+S   end
+S end
+S
+S fn main()
+S   dbg one?()
+S   Unit
+S end
+S
+S
+T dbg line 11: one?() = True
+T
+C irtaskscope_002@5229aed5
+A run main.nomi
+E 0
+N 0
+H a677fbeb541817a2c4bfc597e6fb96fdca671b1fc457c8b1426f14fd8feaeb5f
+S -- main.nomi 339 --
+S import std::io
+S
+S fn noisy(label: String, n: Int) -> Int
+S   io.print(label)
+S   n
+S end
+S
+S fn spread(a: Int, b: Int = noisy("b", a + 1), c: Int = noisy("c", b + 1), d: Int = noisy("d", c + 1), e: Int) -> Int
+S   a + b + c + d + e
+S end
+S
+S fn main()
+S   io.print(spread(noisy("a", 1), e: noisy("e", 10)))
+S   io.print(spread(1, c: noisy("c!", 7), e: 10))
+S end
+S
+S
+T a
+T e
+T b
+T c
+T d
+T 20
+T c!
+T b
+T d
+T 28
+T
+C irtaskscope_003@33c23363
+A run main.nomi
+E 0
+N 0
+H 296e16d03a76f502afb122a884f5277ad3a047283a424e3a48e418398b679f41
+S -- main.nomi 358 --
+S fn half(n: Int) -> Option<Int>
+S   if Int.remainder(n, 2) == 0 then Some(n / 2) else None
+S end
+S
+S fn parse(n: Int) -> Result<Int, String>
+S   if n > 0 then Ok(n) else Err("negative")
+S end
+S
+S fn main()
+S   dbg Option.with_default(half(8), 0)
+S   dbg Option.with_default(half(7), -1)
+S   dbg Result.with_default(parse(5), 0)
+S   dbg Result.with_default(parse(-5), 0)
+S   Unit
+S end
+S
+S
+T dbg line 10: Option.with_default(half(8), 0) = 4
+T dbg line 11: Option.with_default(half(7), -1) = -1
+T dbg line 12: Result.with_default(parse(5), 0) = 5
+T dbg line 13: Result.with_default(parse(-5), 0) = 0
+T
+C irtaskscope_004@69ec2809
+A run main.nomi
+E 0
+N 0
+H 95f85a3c2e958cd78777fea2374cf388e5414206daae07a4682fcd2a7de4a362
+S -- main.nomi 627 --
+S import
+S   std::duration.Duration
+S   std::tasks.Task
+S   std::timer
+S end
+S
+S struct App
+S   work: ConcurrentScope
+S   label: String
+S end
+S
+S fn labeled(scope: ConcurrentScope, label: String) -> App
+S   App{work: scope, label:}
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(labeled(Startup.scope(startup), "app"))
+S end
+S
+S fn nap() -> Unit
+S   timer.sleep(Duration.milliseconds(5))
+S end
+S
+S fn main()
+S   t = Task.spawn(App.work, fn -> nap())
+S   Task.await(t)
+S   dbg "awaited"
+S   _ = Task.spawn(App.work, fn -> nap())
+S   flushed = Task.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.work))
+S   dbg flushed
+S   dbg App.label
+S   Unit
+S end
+S
+S
+T dbg line 27: "awaited" = "awaited"
+T dbg line 30: flushed = Ok(Unit)
+T dbg line 31: App.label = "app"
+T
+C irtaskscope_005@6e5d96e0
+A run main.nomi
+E 0
+N 0
+H f717affd9fa7dd975ef506c8ab0a36c804a30e7b99f04964c4075ef6d0964f72
+S -- main.nomi 1242 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S struct Config
+S   audit: ConcurrentScope
+S   // The sum of what the audit tasks wrote, so `main` can look.
+S   written: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<Config, String>
+S   Ok(Config{
+S     audit: Startup.scope(startup),
+S     written: Actor.new(Startup.scope(startup), 0),
+S   })
+S end
+S
+S fn record_audit(id: Int) -> Unit
+S   // Stands in for the slow part — a write, an API call.
+S   timer.sleep(Duration.milliseconds(50))
+S   case Actor.update(Config.written, fn total -> total + id)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn handle_order(id: Int) -> String
+S   _ = Task.spawn(Config.audit, fn -> record_audit(id))
+S   "order ${Display.to_string(id)} accepted"
+S end
+S
+S // Both ids are in the actor's sum by the time this runs, in whichever
+S // order the two tasks got there, so it reads the sum rather than each
+S // id and claiming an order.
+S fn audited_total() -> Int
+S   read = fn total: Int -> total
+S   sum = Actor.get(Config.written, read)
+S   Result.with_default(sum, 0)
+S end
+S
+S fn main()
+S   dbg handle_order(1)
+S   dbg handle_order(2)
+S
+S   // Only here, at the end, do we wait for the audit trail.
+S   ConcurrentScope.flush(Config.audit)
+S   dbg audited_total()
+S end
+S
+S
+T dbg line 45: handle_order(1) = "order 1 accepted"
+T dbg line 46: handle_order(2) = "order 2 accepted"
+T dbg line 50: audited_total() = 3
+T
+C irtaskscope_006@9d00f477
+A run main.nomi
+E 0
+N 0
+H e942daf0b1c44ae946be34f74db2dcad0c88ea49bdb7a83d0ffe4a98e31094cd
+S -- main.nomi 1170 --
+S import
+S   std::actors.Actor
+S   std::tasks.{Outcome, Task}
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S struct App
+S   audit: ConcurrentScope
+S   seen: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{audit: Startup.scope(startup), seen: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn record(id: Int) -> Unit
+S   case Actor.update(App.seen, fn sum -> sum + id)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn nap() -> Unit
+S   timer.sleep(Duration.milliseconds(5))
+S end
+S
+S // The actor sums the ids in whichever order the tasks got there.
+S fn total(n: Int) -> Int
+S   if n == 0 then 0 else (Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0))
+S end
+S
+S fn describe(o: Outcome<Unit>) -> String
+S   case o
+S     Outcome.Completed(_) -> "completed"
+S     Outcome.Canceled -> "canceled"
+S     Outcome.Failed(_) -> "failed"
+S   end
+S end
+S
+S fn main()
+S   t = Task.spawn(App.audit, fn -> nap())
+S   dbg describe(Task.outcome(t))
+S   u = Task.spawn(App.audit, fn -> nap())
+S   Task.cancel(u)
+S   dbg describe(Task.outcome(u))
+S   canceled: Outcome<Unit> = .Canceled
+S   done: Outcome<Unit> = Outcome.Completed(Unit)
+S   dbg Task.outcome(u) != done
+S   dbg Task.outcome(u) == canceled
+S   Unit
+S end
+S
+S
+T dbg line 43: describe(Task.outcome(t)) = "completed"
+T dbg line 46: describe(Task.outcome(u)) = "canceled"
+T dbg line 49: Task.outcome(u) != done = True
+T dbg line 50: Task.outcome(u) == canceled = True
+T
+C irtaskscope_007@c4496748
+A run main.nomi
+E 0
+N 0
+H 12c71a64b62cde3e5362f4ee4e8c408d36bbc864b618071eaf3915ea8bda6bd2
+S -- main.nomi 152 --
+S import std::calendar.{Error, Time}
+S
+S fn noon() -> Result<Time, Error>
+S   Time.new(12, 0)
+S end
+S
+S fn main()
+S   dbg noon()
+S   dbg Time.new(9, 30, 15)
+S   Unit
+S end
+S
+S
+T dbg line 8: noon() = Ok(12:00:00)
+T dbg line 9: Time.new(9, 30, 15) = Ok(09:30:15)
+T
+C irtaskscope_008@d5ebd9a5
+A run main.nomi
+E 0
+N 0
+H 4b74775121bbb64a6923edf6fd0446603fac3db2b6a1faf0b8453b1a445e5853
+S -- main.nomi 257 --
+S struct Settings
+S   label: String
+S   n: Int
+S end
+S
+S struct App
+S   settings: Settings
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{settings: Settings{label: "x", n: 2}})
+S end
+S
+S fn main()
+S   dbg App.settings.label
+S   dbg App.settings.n + 1
+S   Unit
+S end
+S
+S
+T dbg line 15: App.settings.label = "x"
+T dbg line 16: App.settings.n + 1 = 3
+T
+C irtaskscope_009@df015549
+A run main.nomi
+E 0
+N 0
+H d815834287156caa00157dd716b5f5fd390504b86e74fe8555c5b5de78b8341b
+S -- main.nomi 843 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S struct App
+S   audit: ConcurrentScope
+S   seen: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{audit: Startup.scope(startup), seen: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn record(id: Int) -> Unit
+S   case Actor.update(App.seen, fn sum -> sum + id)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn nap() -> Unit
+S   timer.sleep(Duration.milliseconds(5))
+S end
+S
+S // The actor sums the ids in whichever order the tasks got there.
+S fn total(n: Int) -> Int
+S   if n == 0 then 0 else (Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0))
+S end
+S
+S fn main()
+S   batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
+S   _ = batch |> Iter.map(Task.await) |> Iter.to_list()
+S   dbg total(2)
+S   Unit
+S end
+S
+S
+T dbg line 36: total(2) = 3
+T
+C irtaskscope_010@e68b507e
+A run main.nomi
+E 0
+N 0
+H d6de298915ccb327207ebc969a1ad048761cc48bd270c60e94f45b66bb8be662
+S -- main.nomi 814 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S struct App
+S   audit: ConcurrentScope
+S   seen: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{audit: Startup.scope(startup), seen: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn record(id: Int) -> Unit
+S   case Actor.update(App.seen, fn sum -> sum + id)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn nap() -> Unit
+S   timer.sleep(Duration.milliseconds(5))
+S end
+S
+S // The actor sums the ids in whichever order the tasks got there.
+S fn total(n: Int) -> Int
+S   if n == 0 then 0 else (Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0))
+S end
+S
+S fn main()
+S   Iter.each([1, 2, 3], fn id ->
+S     _ = Task.spawn(App.audit, fn -> record(id))
+S   end)
+S   ConcurrentScope.flush(App.audit)
+S   dbg total(3)
+S   Unit
+S end
+S
+S
+T dbg line 38: total(3) = 6
+T
+C irtaskscope_011@c143e3d2
+A run main.nomi
+E 0
+N 0
+H ea7c4f6cc45ca906601adcc9bf7f31642b3eec6c6d76acf6fd0c65a8b8e43802
+S -- main.nomi 368 --
+S import std::tasks.Task
+S struct App
+S   s: ConcurrentScope
+S end
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{s: Startup.scope(startup)})
+S end
+S fn ok() -> Result<Unit, String>
+S     Ok(Unit)
+S end
+S fn show() -> Unit
+S   t = Task.spawn(App.s, fn -> Unit)
+S   dbg Task.outcome(t)
+S   dbg ok()
+S   dbg Unit
+S   Unit
+S end
+S fn main()
+S   show()
+S   ConcurrentScope.flush(App.s)
+S   Unit
+S end
+S
+S
+T dbg line 13: Task.outcome(t) = Completed(Unit)
+T dbg line 14: ok() = Ok(Unit)
+T dbg line 15: Unit = Unit
+T

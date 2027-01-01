@@ -1,0 +1,203 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C pure_decoders_001@7571ea68
+A run main.nomi
+E 1
+N 0
+H bcee4134eab72e01364fb6e6757a531698be63f9794457143bee2bc839498813
+S -- main.nomi 239 --
+S import
+S     std::csv
+S     std::xml
+S end
+S
+S subtype CsvText String
+S     when fn text -> csv.decode(text) |> Result.ok?()
+S end
+S
+S subtype XmlText String
+S     when fn text -> xml.decode(text) |> Result.ok?()
+S end
+S
+S fn main()
+S     _: CsvText = "a,\"b"
+S end
+S
+S
+T --- stderr ---
+T error: "a,\"b" is not a CsvText: `fn text -> csv.decode(text) |> Result.ok?()` is false
+T   --> main.nomi:15:18
+T    |
+T 15 |     _: CsvText = "a,\"b"
+T    |                  ^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `CsvText.option_from(...)`, an `Option<CsvText>`
+T
+C pure_decoders_002@9a04354d
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 272 --
+S import
+S     std::csv
+S     std::xml
+S end
+S
+S subtype CsvText String
+S     when fn text -> csv.decode(text) |> Result.ok?()
+S end
+S
+S subtype XmlText String
+S     when fn text -> xml.decode(text) |> Result.ok?()
+S end
+S
+S fn main()
+S     _: CsvText = "a,b\n1,2\n"
+S     _: XmlText = "<a>b</a>"
+S end
+S
+S
+T
+C pure_decoders_003@dcfe9406
+A run main.nomi
+E 1
+N 0
+H dacdfd0079a12c4c450a2a77eb8715b1e7fe2db9409c467239ba7d02962ce728
+S -- main.nomi 237 --
+S import
+S     std::csv
+S     std::xml
+S end
+S
+S subtype CsvText String
+S     when fn text -> csv.decode(text) |> Result.ok?()
+S end
+S
+S subtype XmlText String
+S     when fn text -> xml.decode(text) |> Result.ok?()
+S end
+S
+S fn main()
+S     _: XmlText = "<a>"
+S end
+S
+S
+T --- stderr ---
+T error: "<a>" is not a XmlText: `fn text -> xml.decode(text) |> Result.ok?()` is false
+T   --> main.nomi:15:18
+T    |
+T 15 |     _: XmlText = "<a>"
+T    |                  ^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `XmlText.option_from(...)`, an `Option<XmlText>`
+T
+C pure_decoders_004@77f7ab2f
+A check decoders.nomi
+E 0
+N 0
+H 6ae64a3b3f93f4ea6905b2a126282b1baa1bed2c7221c46788e559c332b60d18
+S -- decoders.nomi 2810 --
+S import
+S     std::csv
+S     std::http.{self, Body, FormPart, Headers, Method, Request, Response}
+S     std::io.Reader
+S     std::url.{Query, Url}
+S     std::xml
+S end
+S
+S pub fn csv_decode() -> Result<List<List<String>>, csv.Error>
+S     csv.decode("a,b\n\"c\nd\",e\n")
+S end
+S
+S pub fn csv_decode_bytes() -> Result<List<List<String>>, csv.Error>
+S     csv.decode_bytes(String.to_bytes("a,\"b"))
+S end
+S
+S pub fn csv_decode_rows() -> Result<List<Int>, csv.Error>
+S     rows = try csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")
+S     Ok(rows |> Iter.map(fn r -> r.line) |> Iter.to_list())
+S end
+S
+S pub fn xml_decode() -> Result<String, xml.Error>
+S     root = try xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")
+S     xml.encode(root)
+S end
+S
+S pub fn xml_decode_bytes() -> Result<xml.Element, xml.Error>
+S     xml.decode_bytes(String.to_bytes("<a>\n<b>é</a>"))
+S end
+S
+S fn posted(content_type: String, body: Body) -> Request
+S     {
+S         method:  Method.Post,
+S         url:     Url"https://example.com/?c=3",
+S         headers: Headers[("Content-Type", content_type)],
+S         body:,
+S     }
+S end
+S
+S fn form() -> Request
+S     posted("application/x-www-form-urlencoded", Body.Text("a=1&b=2"))
+S end
+S
+S fn upload() -> Request
+S     parts = [
+S         FormPart.Field{name: "note", value: "hi"},
+S         FormPart.File{field: "doc", filename: "a.txt", content: String.to_bytes("abc")},
+S     ]
+S
+S     posted(FormPart.encode(parts).content_type, Body.Multipart(parts))
+S end
+S
+S pub fn http_text() -> Result<String, http.Error>
+S     Request.text(posted("text/plain", Body.Text("hello")))
+S end
+S
+S pub fn http_too_long() -> Result<String, http.Error>
+S     Request.text({..posted("text/plain", Body.Text("hello")), body_limit: Some(4)})
+S end
+S
+S pub fn http_form() -> Result<Option<String>, http.Error>
+S     Request.form(form()) |> Result.map(fn q -> Query.get(q, "c"))
+S end
+S
+S pub fn http_form_values() -> (Option<String>, Option<String>)
+S     (Request.form_value(form(), "a"), Request.post_form_value(form(), "b"))
+S end
+S
+S pub fn http_multipart_form() -> Result<Option<String>, http.Error>
+S     Request.multipart_form(upload()) |> Result.map(fn f -> Query.get(f.values, "note"))
+S end
+S
+S pub fn http_form_file() -> Result<String, http.Error>
+S     Request.form_file(upload(), "doc") |> Result.map(fn f -> f.filename)
+S end
+S
+S pub fn http_json_as() -> Result<Map<String, Int>, http.Error>
+S     Request.json_as(posted("application/json", Body.Text(`{"a": 1}`)))
+S end
+S
+S pub fn http_read_multipart_form(r: Reader) -> Result<Option<String>, http.Error>
+S     http.read_multipart_form(r, "b") |> Result.map(fn f -> Query.get(f.values, "note"))
+S end
+S
+S pub fn http_method_override() -> Result<String, http.Error>
+S     app = http.method_override(fn r -> Response{body: Body.Text(Method.text(r.method))})
+S     Response.text(app(posted("application/x-www-form-urlencoded", Body.Text("_method=delete"))))
+S end
+S
+S -- nomi.toml 52 --
+S [package]
+S name = "app"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok decoders.nomi
+T

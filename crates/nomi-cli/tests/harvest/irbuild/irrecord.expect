@@ -1,0 +1,158 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C irrecord_001@0279215f
+A run main.nomi
+E 0
+N 0
+H 084073745122b4c90bea8fb75b1d112992e28fc64c992b0dd9a82bcac16e6e6a
+S -- main.nomi 143 --
+S import std::io
+S fn main()
+S   record = {z: (1, "a\nb"), a: {y: True, x: [1, 2]}}
+S   io.inspect(record)
+S   inner = record.a
+S   io.inspect(inner.x)
+S end
+S
+T {a: {x: [1, 2], y: True}, z: (1, "a\nb")}
+T [1, 2]
+T
+C irrecord_002@2779a89f
+A run main.nomi
+E 0
+N 0
+H 88afcdc6cf48e3c1610c4ab47ccad7dcbf7ad233e304a6dff31cbdcd8cbce05f
+S -- main.nomi 196 --
+S import std::io
+S fn record(n: Int) -> {x: Int, y: Int}
+S     {y: n + 1, x: n}
+S end
+S fn sum(p: {x: Int, y: Int}) -> Int
+S     p.x + p.y
+S end
+S fn main()
+S   p = record(20)
+S   io.inspect(p)
+S   io.print(sum(p))
+S end
+S
+T {x: 20, y: 21}
+T 41
+T
+C irrecord_003@4e943bb7
+A run main.nomi
+E 0
+N 0
+H 2181111a89a7011c81911202d1c2ed31bb5d4e0bf98ce6f5c2fbfa4bbdf0d8bc
+S -- main.nomi 74 --
+S fn main()
+S   point = {x: 10, y: 20}
+S   dbg point
+S   dbg point.x + point.y
+S end
+S
+T dbg line 3: point = {x: 10, y: 20}
+T dbg line 4: point.x + point.y = 30
+T
+C irrecord_004@4fdd22e6
+A run main.nomi
+E 0
+N 0
+H 0111e1d4c9519df6ef8d1d4beb030a9d3a6ea85c2fe8c2c0cb612122ae23da84
+S -- main.nomi 151 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn main()
+S   point = {z: mark(1), a: mark(2), m: mark(3)}
+S   io.inspect(point)
+S end
+S
+T 1
+T 2
+T 3
+T {a: 2, m: 3, z: 1}
+T
+C irrecord_005@97006ca2
+A run main.nomi
+E 0
+N 0
+H b01aa1099f6259f5354034af702d7bc6e42c80acadda23805f120059f5808686
+S -- main.nomi 73 --
+S import std::io
+S fn main()
+S   io.inspect({quote: "a\"b", slash: "a\\b"})
+S end
+S
+T {quote: "a\"b", slash: "a\\b"}
+T
+C irrecord_006@9df69bb6
+A run main.nomi
+E 0
+N 0
+H c5875843b3a19472440bbab8e5aafd9e4c6978e1056b5ba3d75a18ffc1943307
+S -- main.nomi 80 --
+S import std::io
+S fn main()
+S   io.inspect({a0: "zero", a: "first", a_1: "last"})
+S end
+S
+T {a: "first", a0: "zero", a_1: "last"}
+T
+C irrecord_007@748d122a
+A run main.nomi
+E 0
+N 0
+H 8e3956309adaf114758e0636bca4ce8d03a0809ed60da03bb3f03658815a8cfe
+S -- main.nomi 290 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S     ps: List<Point>
+S  n: Int
+S  hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S     o = Outer{ps: [Point{x: 1}], n: 1}
+S     updated = {..o, n: 2}
+S     record = {o:}
+S     io.inspect({..record, o: {.., n: 3}})
+S     io.inspect(updated)
+S end
+S
+S
+T {o: Outer{ps: [Point{x: 1}], n: 3, hooks: {}}}
+T Outer{ps: [Point{x: 1}], n: 2, hooks: {}}
+T
+C irrecord_008@b0489a19
+A run main.nomi
+E 0
+N 0
+H 1aabbfdb3a7e2142c542045d69ac004cd41dd0f163b9017a356cf5f90c5c675d
+S -- main.nomi 201 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S     p: List<Point>
+S  hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S     record = {outer: Outer{p: [Point{x: 1}]}}
+S     io.inspect(record)
+S end
+S
+S
+T {outer: Outer{p: [Point{x: 1}], hooks: {}}}
+T

@@ -1,0 +1,137 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C distinct_at_param_001@3d6f2d63
+A run main.nomi
+E 0
+N 0
+H f90a0755b59f4f3a6828375803102735f2f4d591bf640e4e8600662073eddf2d
+S -- main.nomi 1209 --
+S type Ids<T> List<Option<T>> end
+S
+S type Vs<T> Vector<Option<T>> end
+S
+S type Ss<T> Set<Option<T>> end
+S
+S type Kvs<T> Map<String, Option<T>> end
+S
+S struct Box<T>
+S     items: Ids<T>
+S
+S     fn empty() -> Box<T>
+S         ids: Ids<T> = Ids[None, None]
+S         Box{items: ids}
+S     end
+S end
+S
+S fn result<T>(_x: T) -> Ids<T>
+S     Ids[None, None]
+S end
+S
+S fn bound<T>(_x: T) -> Ids<T>
+S     s: Ids<T> = Ids[None]
+S     s
+S end
+S
+S fn vec<T>(_x: T) -> Vs<T>
+S     v: Vs<T> = Vs[None]
+S     v
+S end
+S
+S fn set<T>(_x: T) -> Ss<T>
+S     v: Ss<T> = Ss[None]
+S     v
+S end
+S
+S fn kvs<T>(_x: T) -> Kvs<T>
+S     v: Kvs<T> = Kvs{"a" => None}
+S     v
+S end
+S
+S fn empty_kvs<T>(_x: T) -> Kvs<T>
+S     v: Kvs<T> = Kvs{}
+S     v
+S end
+S
+S fn field<T>(_x: T) -> Box<T>
+S     Box{items: Ids[None]}
+S end
+S
+S fn take<T>(_x: T, ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn arg<T>(x: T) -> Int
+S     take(x, Ids[None, None, None])
+S end
+S
+S fn lambda<T>(x: T) -> Int
+S     f = fn ->
+S         s: Ids<T> = Ids[None]
+S         s
+S     end
+S     take(x, f())
+S end
+S
+S fn main()
+S     dbg result("a")
+S     dbg result(1.5)
+S     dbg bound("a")
+S     dbg vec("a")
+S     dbg set(2)
+S     dbg kvs("a")
+S     dbg empty_kvs("a")
+S     dbg field("a")
+S     dbg arg("a")
+S     dbg lambda("a")
+S     b: Box<String> = Box.empty()
+S     dbg b
+S end
+S
+S
+T dbg line 69: result("a") = Ids([None, None])
+T dbg line 70: result(1.5) = Ids([None, None])
+T dbg line 71: bound("a") = Ids([None])
+T dbg line 72: vec("a") = Vs(Vector[None])
+T dbg line 73: set(2) = Ss(Set[None])
+T dbg line 74: kvs("a") = Kvs({"a" => None})
+T dbg line 75: empty_kvs("a") = Kvs({})
+T dbg line 76: field("a") = Box{items: Ids([None])}
+T dbg line 77: arg("a") = 3
+T dbg line 78: lambda("a") = 1
+T dbg line 80: b = Box{items: Ids([None, None])}
+T
+C distinct_at_param_002@dbe88cde
+A run main.nomi
+E 1
+N 0
+H 2479bf9ab615b97ee6b69df727c29286ef0640ccebcc9d25282be9eb4219e095
+S -- main.nomi 188 --
+S type Short<T> List<Option<T>>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S fn pair<T>(_x: T) -> Short<T>
+S     s: Short<T> = Short[None, None, None]
+S     s
+S end
+S
+S fn main()
+S     dbg pair("a")
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T  --> main.nomi:6:19
+T   |
+T 6 |     s: Short<T> = Short[None, None, None]
+T   |                   ^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T

@@ -1,0 +1,78 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C cotenant_001@4b3bc2d7
+A run main.nomi
+E 1
+N 0
+H e03d18cd5b66e8b1f423d64c2a469bbeed5a4b989eee0fc7394a576510d9d4af
+S -- core.nomi 396 --
+S import wire
+S
+S interface Logger
+S   fn log(value: self, message: String) -> String
+S end
+S
+S pub struct App
+S   name: String
+S   logger: Logger
+S end
+S
+S pub struct Prod
+S   prefix: String
+S end
+S
+S impl Logger for Prod
+S   fn log(p: Prod, message: String) -> String
+S       _ = message
+S     p.prefix
+S   end
+S end
+S
+S pub fn loud() -> App
+S   App{name: "loud", logger: Prod{prefix: "P"}}
+S end
+S
+S pub fn origin() -> String
+S   wire.tag
+S end
+S
+S -- main.nomi 100 --
+S import
+S   std::io
+S   core.{self}
+S   wire.{self}
+S end
+S
+S fn main()
+S   io.print(wire.relay(core.loud()))
+S end
+S
+S -- wire.nomi 112 --
+S import core.{self, App}
+S
+S pub once tag: String = "wire"
+S
+S pub fn relay(a: App) -> String
+S   "${a.name}/${tag}"
+S end
+S
+S
+T --- stderr ---
+T error: public struct field exposes internal type Logger
+T  --> core.nomi:9:11
+T   |
+T 9 |   logger: Logger
+T   |           ^^^^^^
+T
+T error: imported name 'self' (binding 'core') is unused — remove it from the import
+T  --> wire.nomi:1:14
+T   |
+T 1 | import core.{self, App}
+T   |              ^^^^
+T

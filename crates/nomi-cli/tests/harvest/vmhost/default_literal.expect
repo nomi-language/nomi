@@ -1,0 +1,48 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C default_literal_001@417fc7c4
+A run main.nomi
+E 0
+N 0
+H e018f3b61c66dc644ce09c36c8a9b43a856dc516453498f6b0af7cdff03198f1
+S -- links.nomi 250 --
+S import std::url.Url
+S
+S pub struct Box
+S     base: Url
+S
+S     pub fn new(base: Url = Url"https://a.test/") -> Box
+S         Box{base:}
+S     end
+S end
+S
+S pub fn link(name: String, base: Url = Url"https://b.test/") -> String
+S     "${Url.join_path(base, [name])}"
+S end
+S
+S -- main.nomi 124 --
+S import
+S     std::io
+S     links.{self, Box}
+S end
+S
+S fn main()
+S     io.print("${Box.new().base}")
+S     io.print(links.link("x"))
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "demo"
+S entry_points = ["main"]
+S
+S
+T https://a.test/
+T https://b.test/x
+T

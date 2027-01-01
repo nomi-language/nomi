@@ -1,6 +1,6 @@
 // A ```nomi-run frame block mutes its frame, the lines every program has:
 // its imports, the line that opens `fn main` and main's `end`. The wasm
-// answers the lines with the tokens (rust/nomi-web);
+// answers the lines with the tokens (crates/nomi-web);
 // the page gives each character of them the class nomi-frame.
 //
 // The first tests hold highlight.mjs's render and rehype-shiki.mjs to that.
@@ -58,7 +58,7 @@ test("the build marks a frame block, and the solution of a frame lesson", async 
 // The page: a frame block of one file, a frame block of two (its nomi.toml
 // is no Nomi tab), and a block of one file with no frame word, each with a
 // record, so each asks for its tokens on load. The fake worker answers a
-// source's frame as rust/nomi-web does for these sources (its import
+// source's frame as crates/nomi-web does for these sources (its import
 // lines, `fn main` and the `end` at column 1), and null for one holding
 // `(((`, which does not parse. While window.holdRuns is set it holds each
 // run until window.finishHeld().

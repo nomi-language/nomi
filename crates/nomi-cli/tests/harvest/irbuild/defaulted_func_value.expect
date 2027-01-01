@@ -1,0 +1,68 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C defaulted_func_value_001@cf6e5587
+A run defaulted_func_value.nomi
+E 0
+N 0
+H fe3cc58ef8e68f9cbf86a9e4798085613bd2359ffcaf7852746c84ed953bda0b
+S -- defaulted_func_value.nomi 1115 --
+S import std::io
+S
+S // A function with a defaulted parameter is used as a one-parameter function
+S // through a lambda, or named bare where a one-parameter function is
+S // expected; both leave the default to the call. Named bare anywhere else,
+S // it has both parameters.
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S     if strict and String.starts_with?(s, "+") then
+S         None
+S     else
+S         String.to_int(s)
+S     end
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S     f(s)
+S end
+S
+S fn main()
+S     words = ["1", "+2", "x"]
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map(words, fn w -> parse(w))
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map(words, parse)
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     io.print(
+S         Debug.inspect(
+S             Iter.map(words, fn x -> parse(x, strict: True))
+S             |> Iter.to_list()
+S         )
+S     )
+S
+S     io.print(Debug.inspect(Option.flat_map(Some("3"), fn s -> parse(s))))
+S     lenient: (String) -> Option<Int> = parse
+S     io.print(Debug.inspect(apply(lenient, "+4")))
+S end
+S
+S
+T [Some(1), Some(2), None]
+T [Some(1), Some(2), None]
+T [Some(1), None, None]
+T Some(3)
+T Some(4)
+T

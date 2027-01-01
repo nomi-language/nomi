@@ -1,0 +1,514 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C localqualifier_family_001@e7a099c8
+A run entry.nomi
+E 1
+N 0
+H 0f94272df2059f831a3f9f927b477c539d36f53beca651303c26404e2289a155
+S -- entry.nomi 289 --
+S import std::io
+S
+S struct Runner
+S     run: (Int) -> Int
+S end
+S
+S fn one(n: Int) -> Int
+S     n + 1
+S end
+S
+S once tool = Runner{run: one}
+S
+S fn in_case(m: Option<Runner>) -> Int
+S     case m
+S         Some(tool) -> tool.run(2)
+S         None -> tool.run(2)
+S     end
+S end
+S
+S fn main()
+S     io.print(in_case(None))
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `tool`, which matches every value; `tool` is a `once`
+T   --> entry.nomi:15:14
+T    |
+T 15 |         Some(tool) -> tool.run(2)
+T    |              ^^^^
+T    = help: to compare with it, bind `value` here and add `when value == tool`
+T
+C localqualifier_family_002@8100e7e0
+A run entry.nomi
+E 1
+N 0
+H 58f8654f2b340491c80f9a3942e0fb02196007000cb5d9646d75d0e7a1bca78d
+S -- entry.nomi 190 --
+S import std::io
+S
+S interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S struct Printer
+S     print: (String) -> Unit
+S end
+S
+S fn main()
+S     Shape = Printer{print: io.print}
+S     Shape.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: enum pattern requires an enum type, got Printer
+T   --> entry.nomi:12:5
+T    |
+T 12 |     Shape = Printer{print: io.print}
+T    |     ^^^^^
+T
+T error: type 'Shape' has no member 'print'
+T   --> entry.nomi:13:11
+T    |
+T 13 |     Shape.print("hi")
+T    |           ^^^^^
+T
+C localqualifier_family_003@ecc8b015
+A run entry.nomi
+E 1
+N 0
+H 3328f744ac3e83284bc83fd5b4551e76e206d11c75eb9c06502fd3e5caeb75f0
+S -- entry.nomi 139 --
+S import std::io
+S
+S struct Printer
+S     print: (String) -> Unit
+S end
+S
+S fn main()
+S     String = Printer{print: io.print}
+S     String.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: enum pattern requires an enum type, got Printer
+T  --> entry.nomi:8:5
+T   |
+T 8 |     String = Printer{print: io.print}
+T   |     ^^^^^^
+T
+T error: type 'String' has no member 'print'
+T  --> entry.nomi:9:12
+T   |
+T 9 |     String.print("hi")
+T   |            ^^^^^
+T
+C localqualifier_family_004@bac5e15c
+A run main.nomi
+E 0
+N 0
+H cdb1f1d01dccde791121d23d9e3e5d08bc3defb0cd9a48fb6c9014b33b57a764
+S -- main.nomi 1346 --
+S import std::io
+S
+S struct Runner
+S     run: (Int) -> Int
+S end
+S
+S fn helper() -> Int
+S     1
+S end
+S
+S fn ten(n: Int) -> Int
+S     n * 10
+S end
+S
+S fn take(r: Runner) -> Int
+S     r.run(2)
+S end
+S
+S fn qualifier() -> Int
+S     helper = Runner{run: ten}
+S     helper.run(2)
+S end
+S
+S fn field_read() -> Int
+S     helper = Runner{run: ten}
+S     f = helper.run
+S     f(2)
+S end
+S
+S fn as_value() -> Int
+S     helper = Runner{run: ten}
+S     take(helper)
+S end
+S
+S fn in_lambda() -> Int
+S     helper = Runner{run: ten}
+S     run = fn -> helper.run(2)
+S     run()
+S end
+S
+S fn in_nested() -> Int
+S     helper = Runner{run: ten}
+S     fn inner() -> Int
+S         helper.run(2)
+S     end
+S     inner()
+S end
+S
+S fn in_case(m: Option<Runner>) -> Int
+S     case m
+S         Some(helper) -> helper.run(2)
+S         None -> helper()
+S     end
+S end
+S
+S fn lambda_param() -> Int
+S     run = fn helper: Runner -> helper.run(2)
+S     run(Runner{run: ten})
+S end
+S
+S fn parameter(helper: Runner) -> Int
+S     helper.run(2)
+S end
+S
+S fn scoped() -> Int
+S     inside = begin
+S         helper = Runner{run: ten}
+S         helper.run(2)
+S     end
+S     inside + helper()
+S end
+S
+S fn main()
+S     io.print(qualifier())
+S     io.print(field_read())
+S     io.print(as_value())
+S     io.print(in_lambda())
+S     io.print(in_nested())
+S     io.print(in_case(Some(Runner{run: ten})))
+S     io.print(in_case(None))
+S     io.print(lambda_param())
+S     io.print(parameter(Runner{run: ten}))
+S     io.print(scoped())
+S end
+S
+S
+T 20
+T 20
+T 20
+T 20
+T 20
+T 20
+T 1
+T 20
+T 20
+T 21
+T
+C localqualifier_family_005@2b92ee6f
+A run main.nomi
+E 0
+N 0
+H ed2bad1303e500b5157e0ec71fdec5a7f7a822792c527cc8b3372aa8540f03cf
+S -- main.nomi 1156 --
+S import std::io
+S
+S struct Runner
+S     run: (Int) -> Int
+S end
+S
+S fn one(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn ten(n: Int) -> Int
+S     n * 10
+S end
+S
+S once tool = Runner{run: one}
+S
+S fn take(r: Runner) -> Int
+S     r.run(2)
+S end
+S
+S fn qualifier() -> Int
+S     tool = Runner{run: ten}
+S     tool.run(2)
+S end
+S
+S fn field_read() -> Int
+S     tool = Runner{run: ten}
+S     f = tool.run
+S     f(2)
+S end
+S
+S fn as_value() -> Int
+S     tool = Runner{run: ten}
+S     take(tool)
+S end
+S
+S fn in_lambda() -> Int
+S     tool = Runner{run: ten}
+S     run = fn -> tool.run(2)
+S     run()
+S end
+S
+S fn in_nested() -> Int
+S     tool = Runner{run: ten}
+S     fn inner() -> Int
+S         tool.run(2)
+S     end
+S     inner()
+S end
+S
+S fn lambda_param() -> Int
+S     run = fn tool: Runner -> tool.run(2)
+S     run(Runner{run: ten})
+S end
+S
+S fn parameter(tool: Runner) -> Int
+S     tool.run(2)
+S end
+S
+S fn scoped() -> Int
+S     inside = begin
+S         tool = Runner{run: ten}
+S         tool.run(2)
+S     end
+S     inside + tool.run(2)
+S end
+S
+S fn main()
+S     io.print(qualifier())
+S     io.print(field_read())
+S     io.print(as_value())
+S     io.print(in_lambda())
+S     io.print(in_nested())
+S     io.print(lambda_param())
+S     io.print(parameter(Runner{run: ten}))
+S     io.print(scoped())
+S end
+S
+S
+T 20
+T 20
+T 20
+T 20
+T 20
+T 20
+T 20
+T 23
+T
+C localqualifier_family_006@61964f5b
+A run main.nomi
+E 0
+N 0
+H 385e9462f2f1090ce6fbb1c0a123db04b7ad948c68f127ec1dce69e6fff08f43
+S -- main.nomi 1327 --
+S import std::io
+S import util
+S
+S struct Ops
+S     twice: (Int) -> Int
+S end
+S
+S fn thrice(n: Int) -> Int
+S     n * 3
+S end
+S
+S fn take(o: Ops) -> Int
+S     o.twice(5)
+S end
+S
+S fn qualifier() -> Int
+S     util = Ops{twice: thrice}
+S     util.twice(5)
+S end
+S
+S fn field_read() -> Int
+S     util = Ops{twice: thrice}
+S     f = util.twice
+S     f(5)
+S end
+S
+S fn as_value() -> Int
+S     util = Ops{twice: thrice}
+S     take(util)
+S end
+S
+S fn in_lambda() -> Int
+S     util = Ops{twice: thrice}
+S     run = fn -> util.twice(5)
+S     run()
+S end
+S
+S fn in_nested() -> Int
+S     util = Ops{twice: thrice}
+S     fn inner() -> Int
+S         util.twice(5)
+S     end
+S     inner()
+S end
+S
+S fn in_case(m: Option<Ops>) -> Int
+S     case m
+S         Some(util) -> util.twice(5)
+S         None -> util.twice(5)
+S     end
+S end
+S
+S fn lambda_param() -> Int
+S     run = fn util: Ops -> util.twice(5)
+S     run(Ops{twice: thrice})
+S end
+S
+S fn parameter(util: Ops) -> Int
+S     util.twice(5)
+S end
+S
+S fn scoped() -> Int
+S     inside = begin
+S         util = Ops{twice: thrice}
+S         util.twice(5)
+S     end
+S     inside + util.twice(5)
+S end
+S
+S fn main()
+S     io.print(qualifier())
+S     io.print(field_read())
+S     io.print(as_value())
+S     io.print(in_lambda())
+S     io.print(in_nested())
+S     io.print(in_case(Some(Ops{twice: thrice})))
+S     io.print(in_case(None))
+S     io.print(lambda_param())
+S     io.print(parameter(Ops{twice: thrice}))
+S     io.print(scoped())
+S end
+S
+S -- util.nomi 42 --
+S pub fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S
+T 15
+T 15
+T 15
+T 15
+T 15
+T 15
+T 10
+T 15
+T 15
+T 25
+T
+C localqualifier_family_007@713f5ed3
+A run main.nomi
+E 0
+N 0
+H 82dc75c920b2d5b6815398976f03e167e46287c2ad91bed495f237a424414318
+S -- main.nomi 1321 --
+S import std::io
+S
+S struct Printer
+S     print: (String) -> Unit
+S end
+S
+S fn say(s: String)
+S     io.print("custom: ${s}")
+S end
+S
+S fn take(p: Printer)
+S     p.print("passed as a value")
+S end
+S
+S fn qualifier()
+S     io = Printer{print: say}
+S     io.print("call qualifier")
+S end
+S
+S fn field_read()
+S     io = Printer{print: say}
+S     f = io.print
+S     f("field read")
+S end
+S
+S fn as_value()
+S     io = Printer{print: say}
+S     take(io)
+S end
+S
+S fn in_lambda()
+S     io = Printer{print: say}
+S     run = fn -> io.print("inside a lambda")
+S     run()
+S end
+S
+S fn in_nested()
+S     io = Printer{print: say}
+S     fn inner()
+S         io.print("inside a nested function")
+S     end
+S     inner()
+S end
+S
+S fn in_case(m: Option<Printer>)
+S     case m
+S         Some(io) -> io.print("case arm binding")
+S         None -> io.print("std in the other arm")
+S     end
+S end
+S
+S fn lambda_param()
+S     run = fn io: Printer -> io.print("lambda parameter")
+S     run(Printer{print: say})
+S end
+S
+S fn parameter(io: Printer)
+S     io.print("function parameter")
+S end
+S
+S fn scoped()
+S     begin
+S         io = Printer{print: say}
+S         io.print("inside the block")
+S     end
+S     io.print("std after the block")
+S end
+S
+S fn main()
+S     qualifier()
+S     field_read()
+S     as_value()
+S     in_lambda()
+S     in_nested()
+S     in_case(Some(Printer{print: say}))
+S     in_case(None)
+S     lambda_param()
+S     parameter(Printer{print: say})
+S     scoped()
+S end
+S
+S
+T custom: call qualifier
+T custom: field read
+T custom: passed as a value
+T custom: inside a lambda
+T custom: inside a nested function
+T custom: case arm binding
+T std in the other arm
+T custom: lambda parameter
+T custom: function parameter
+T custom: inside the block
+T std after the block
+T

@@ -1,0 +1,290 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C impl_coherence_identity_001@43fd5aae
+A check main.nomi
+E 1
+N 0
+H 7ac4e9419c217dad04a39bac05168ae18ad9bbcd3f13ffab9a9c8b1e9904ee10
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 384 --
+S import
+S     a
+S     b
+S end
+S
+S enum Failure
+S     A a.Error
+S     B b.Error
+S end
+S
+S impl From<a.Error> for Failure
+S     fn from(e: a.Error) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S impl From<b.Error> for Failure
+S     fn from(e: b.Error) -> Failure
+S         Failure.B(e)
+S     end
+S end
+S
+S impl From<a.Error> for Failure
+S     fn from(e: a.Error) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S fn main()
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `From<a.Error>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:23:1
+T    |
+T 23 | impl From<a.Error> for Failure
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:11:1
+T
+C impl_coherence_identity_002@029cf3d4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 302 --
+S import
+S     a
+S     b
+S end
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S impl Show for a.Error
+S     fn show(e: a.Error) -> String
+S         e.text
+S     end
+S end
+S
+S impl Show for b.Error
+S     fn show(e: b.Error) -> String
+S         "${e.code}"
+S     end
+S end
+S
+S fn main()
+S     dbg Show.show(b.Error{code: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C impl_coherence_identity_003@06180880
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 374 --
+S import
+S     a as first
+S     b as second
+S end
+S
+S enum Failure
+S     A first.Error
+S     B second.Error
+S end
+S
+S impl From<first.Error> for Failure
+S     fn from(e: first.Error) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S impl From<second.Error> for Failure
+S     fn from(e: second.Error) -> Failure
+S         Failure.B(e)
+S     end
+S end
+S
+S fn main()
+S     dbg Failure.from(second.Error{code: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C impl_coherence_identity_004@2d367cd8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 364 --
+S import
+S     a
+S     b
+S end
+S
+S enum Failure
+S     A a.Error
+S     B b.Error
+S end
+S
+S impl From<a.Error> for Failure
+S     fn from(e: a.Error) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S impl From<b.Error> for Failure
+S     fn from(e: b.Error) -> Failure
+S         Failure.B(e)
+S     end
+S end
+S
+S fn main()
+S     dbg Failure.from(a.Error{text: "x"})
+S     dbg Failure.from(b.Error{code: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C impl_coherence_identity_005@34312fa6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 353 --
+S import std::json
+S
+S struct Json
+S     raw: String
+S end
+S
+S enum Failure
+S     Std json.Json
+S     Own Json
+S end
+S
+S impl From<json.Json> for Failure
+S     fn from(e: json.Json) -> Failure
+S         Failure.Std(e)
+S     end
+S end
+S
+S impl From<Json> for Failure
+S     fn from(e: Json) -> Failure
+S         Failure.Own(e)
+S     end
+S end
+S
+S fn main()
+S     dbg Failure.from(Json{raw: "x"})
+S end
+S
+S
+T ok main.nomi
+T
+C impl_coherence_identity_006@47f25856
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 363 --
+S import
+S     a
+S     b
+S end
+S
+S enum Failure
+S     A List<a.Error>
+S     B List<b.Error>
+S end
+S
+S impl From<List<a.Error>> for Failure
+S     fn from(e: List<a.Error>) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S impl From<List<b.Error>> for Failure
+S     fn from(e: List<b.Error>) -> Failure
+S         Failure.B(e)
+S     end
+S end
+S
+S fn main()
+S     dbg Failure.from([a.Error{text: "x"}])
+S end
+S
+S
+T ok main.nomi
+T

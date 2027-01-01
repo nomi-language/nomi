@@ -1,0 +1,229 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irderivedwins_001@c0ec64bc
+A run main.nomi
+E 0
+N 0
+H b74c1d59bc189fa2a1a7ffa326a582f975fb0968208a9bd5572b4eaf59ca9005
+S -- far.nomi 105 --
+S import shapes.{Loose}
+S
+S pub struct Far
+S     a: Loose
+S end
+S
+S derive Equatable for Far
+S derive Hashable for Far
+S
+S -- main.nomi 2713 --
+S import std::io
+S import shapes.{Loose, SPair, EBox, DLoose, TPair, GBox}
+S import far.{Far}
+S
+S fn h<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     Equatable.equal?(a, b)
+S end
+S
+S fn main()
+S     f = Far{a: Loose{n: 1}}
+S     f2 = Far{a: Loose{n: 11}}
+S     io.print("${Hashable.hash(f) == Hashable.hash(f2)} ${h(f) == h(f2)} ${Option.hash(Some(f)) == Option.hash(Some(f2))} ${Result.hash(Err(f)) == Result.hash(Err(f2))} ${Hashable.hash([f]) == Hashable.hash([f2])}")
+S     io.print("${f == f2} ${Equatable.equal?(f, f2)} ${same?(f, f2)} ${Option.equal?(Some(f), Some(f2))} ${List.contains?([f], f2)}")
+S     s = SPair{a: Loose{n: 1}, b: 2}
+S     e = EBox.One(Loose{n: 1})
+S     d = DLoose(Loose{n: 1})
+S     t = TPair(Loose{n: 1}, 2)
+S     g = GBox{v: Loose{n: 1}}
+S     s2 = SPair{a: Loose{n: 11}, b: 2}
+S     e2 = EBox.One(Loose{n: 11})
+S     d2 = DLoose(Loose{n: 11})
+S     t2 = TPair(Loose{n: 11}, 2)
+S     g2 = GBox{v: Loose{n: 11}}
+S     io.print("${Hashable.hash(s) == Hashable.hash(s2)} ${h(s) == h(s2)} ${Option.hash(Some(s)) == Option.hash(Some(s2))} ${Result.hash(Err(s)) == Result.hash(Err(s2))} ${Hashable.hash([s]) == Hashable.hash([s2])}")
+S     io.print("${Hashable.hash(e) == Hashable.hash(e2)} ${h(e) == h(e2)} ${Option.hash(Some(e)) == Option.hash(Some(e2))} ${Result.hash(Err(e)) == Result.hash(Err(e2))} ${Hashable.hash([e]) == Hashable.hash([e2])}")
+S     io.print("${Hashable.hash(d) == Hashable.hash(d2)} ${h(d) == h(d2)} ${Option.hash(Some(d)) == Option.hash(Some(d2))} ${Result.hash(Err(d)) == Result.hash(Err(d2))} ${Hashable.hash([d]) == Hashable.hash([d2])}")
+S     io.print("${Hashable.hash(t) == Hashable.hash(t2)} ${h(t) == h(t2)} ${Option.hash(Some(t)) == Option.hash(Some(t2))} ${Result.hash(Err(t)) == Result.hash(Err(t2))} ${Hashable.hash([t]) == Hashable.hash([t2])}")
+S     io.print("${Hashable.hash(g) == Hashable.hash(g2)} ${h(g) == h(g2)} ${Option.hash(Some(g)) == Option.hash(Some(g2))} ${Result.hash(Err(g)) == Result.hash(Err(g2))} ${Hashable.hash([g]) == Hashable.hash([g2])}")
+S     io.print("${s == s2} ${Equatable.equal?(s, s2)} ${same?(s, s2)} ${Option.equal?(Some(s), Some(s2))} ${List.contains?([s], s2)}")
+S     io.print("${e == e2} ${Equatable.equal?(e, e2)} ${same?(e, e2)} ${Option.equal?(Some(e), Some(e2))} ${List.contains?([e], e2)}")
+S     io.print("${d == d2} ${Equatable.equal?(d, d2)} ${same?(d, d2)} ${Option.equal?(Some(d), Some(d2))} ${List.contains?([d], d2)}")
+S     io.print("${t == t2} ${Equatable.equal?(t, t2)} ${same?(t, t2)} ${Option.equal?(Some(t), Some(t2))} ${List.contains?([t], t2)}")
+S     io.print("${g == g2} ${Equatable.equal?(g, g2)} ${same?(g, g2)} ${Option.equal?(Some(g), Some(g2))} ${List.contains?([g], g2)}")
+S end
+S
+S -- shapes.nomi 717 --
+S pub struct Loose
+S     n: Int
+S end
+S
+S impl Equatable for Loose
+S     fn equal?(a: Loose, b: Loose) -> Bool
+S         Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
+S     end
+S end
+S
+S impl Hashable for Loose
+S     fn hash(v: Loose) -> Int
+S         _ = v
+S         7
+S     end
+S end
+S
+S pub struct SPair
+S     a: Loose
+S     b: Int
+S end
+S
+S derive Equatable for SPair
+S derive Hashable for SPair
+S
+S pub enum EBox
+S     Two Int
+S     One Loose
+S end
+S
+S derive Equatable for EBox
+S derive Hashable for EBox
+S
+S pub type DLoose Loose end
+S
+S derive Equatable for DLoose
+S derive Hashable for DLoose
+S
+S pub type TPair (Loose, Int) end
+S
+S derive Equatable for TPair
+S derive Hashable for TPair
+S
+S pub struct GBox<T>
+S     v: T
+S end
+S
+S derive Equatable for GBox<T>
+S derive Hashable for GBox<T>
+S
+S
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T
+C irderivedwins_002@b5f0a7c5
+A run entry.nomi
+E 0
+N 0
+H 7ee60e9b459198a91ed92b3dc5944c20b19b2b9421b89173a446a0ecefaffcb9
+S -- entry.nomi 2928 --
+S import std::io
+S
+S struct Loose
+S     n: Int
+S end
+S
+S impl Equatable for Loose
+S     fn equal?(a: Loose, b: Loose) -> Bool
+S         Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
+S     end
+S end
+S
+S impl Hashable for Loose
+S     fn hash(v: Loose) -> Int
+S         _ = v
+S         7
+S     end
+S end
+S
+S struct SPair
+S     a: Loose
+S     b: Int
+S end
+S
+S derive Equatable for SPair
+S derive Hashable for SPair
+S
+S enum EBox
+S     Two Int
+S     One Loose
+S end
+S
+S derive Equatable for EBox
+S derive Hashable for EBox
+S
+S type DLoose Loose end
+S
+S derive Equatable for DLoose
+S derive Hashable for DLoose
+S
+S type TPair (Loose, Int) end
+S
+S derive Equatable for TPair
+S derive Hashable for TPair
+S
+S struct GBox<T>
+S     v: T
+S end
+S
+S derive Equatable for GBox<T>
+S derive Hashable for GBox<T>
+S
+S fn h<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     Equatable.equal?(a, b)
+S end
+S
+S fn main()
+S     s = SPair{a: Loose{n: 1}, b: 2}
+S     e = EBox.One(Loose{n: 1})
+S     d = DLoose(Loose{n: 1})
+S     t = TPair(Loose{n: 1}, 2)
+S     g = GBox{v: Loose{n: 1}}
+S     s2 = SPair{a: Loose{n: 11}, b: 2}
+S     e2 = EBox.One(Loose{n: 11})
+S     d2 = DLoose(Loose{n: 11})
+S     t2 = TPair(Loose{n: 11}, 2)
+S     g2 = GBox{v: Loose{n: 11}}
+S     io.print("${Hashable.hash(s) == Hashable.hash(s2)} ${h(s) == h(s2)} ${Option.hash(Some(s)) == Option.hash(Some(s2))} ${Result.hash(Err(s)) == Result.hash(Err(s2))} ${Hashable.hash([s]) == Hashable.hash([s2])}")
+S     io.print("${Hashable.hash(e) == Hashable.hash(e2)} ${h(e) == h(e2)} ${Option.hash(Some(e)) == Option.hash(Some(e2))} ${Result.hash(Err(e)) == Result.hash(Err(e2))} ${Hashable.hash([e]) == Hashable.hash([e2])}")
+S     io.print("${Hashable.hash(d) == Hashable.hash(d2)} ${h(d) == h(d2)} ${Option.hash(Some(d)) == Option.hash(Some(d2))} ${Result.hash(Err(d)) == Result.hash(Err(d2))} ${Hashable.hash([d]) == Hashable.hash([d2])}")
+S     io.print("${Hashable.hash(t) == Hashable.hash(t2)} ${h(t) == h(t2)} ${Option.hash(Some(t)) == Option.hash(Some(t2))} ${Result.hash(Err(t)) == Result.hash(Err(t2))} ${Hashable.hash([t]) == Hashable.hash([t2])}")
+S     io.print("${Hashable.hash(g) == Hashable.hash(g2)} ${h(g) == h(g2)} ${Option.hash(Some(g)) == Option.hash(Some(g2))} ${Result.hash(Err(g)) == Result.hash(Err(g2))} ${Hashable.hash([g]) == Hashable.hash([g2])}")
+S     io.print("${s == s2} ${Equatable.equal?(s, s2)} ${same?(s, s2)} ${Option.equal?(Some(s), Some(s2))} ${List.contains?([s], s2)}")
+S     io.print("${e == e2} ${Equatable.equal?(e, e2)} ${same?(e, e2)} ${Option.equal?(Some(e), Some(e2))} ${List.contains?([e], e2)}")
+S     io.print("${d == d2} ${Equatable.equal?(d, d2)} ${same?(d, d2)} ${Option.equal?(Some(d), Some(d2))} ${List.contains?([d], d2)}")
+S     io.print("${t == t2} ${Equatable.equal?(t, t2)} ${same?(t, t2)} ${Option.equal?(Some(t), Some(t2))} ${List.contains?([t], t2)}")
+S     io.print("${g == g2} ${Equatable.equal?(g, g2)} ${same?(g, g2)} ${Option.equal?(Some(g), Some(g2))} ${List.contains?([g], g2)}")
+S end
+S
+S
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T True True True True True
+T

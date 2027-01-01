@@ -1,0 +1,61 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C blocklocalgeneric_001@f3e07cdd
+A run entry.nomi
+E 0
+N 0
+H 55d1999d14db9528192638df67b26f82d4ba30285d711674c298bdb2d1635d1c
+S -- entry.nomi 763 --
+S import std::io
+S
+S fn other() -> String
+S     struct Box<T>
+S         label: String
+S         v: T
+S     end
+S     b = Box{label: "o", v: [1]}
+S     "${b.label}:${Iter.count(b.v)}"
+S end
+S
+S fn main()
+S     type Meters Int end
+S     struct Box<T>
+S         v: T
+S     end
+S     enum Opt<T>
+S         Has T
+S         Nothing
+S     end
+S     struct Tagged<T>
+S         m: Meters
+S         o: Opt<T>
+S     end
+S     io.inspect(Box{v: "s"})
+S     io.inspect(Box({v: 1.5}))
+S     io.inspect(Box{v: Box{v: 2}}.v.v)
+S     case Opt.Has(Meters(3))
+S         .Has(Meters(n)) -> io.inspect(n)
+S         .Nothing -> io.inspect(0)
+S     end
+S     io.inspect(Tagged{m: Meters(1), o: Opt.Has(True)})
+S     io.inspect(Iter.map([1, 2], fn x -> Box{v: x}) |> Iter.to_list())
+S     io.inspect([Opt.Has(1), Opt.Nothing])
+S     io.print(other())
+S end
+S
+S
+T Box{v: "s"}
+T Box{v: 1.5}
+T 2
+T 3
+T Tagged{m: Meters(1), o: Has(True)}
+T [Box{v: 1}, Box{v: 2}]
+T [Has(1), Nothing]
+T o:1
+T

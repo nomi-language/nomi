@@ -1,0 +1,41 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C derivedjsoncontainer_001@a585b99b
+A run main.nomi
+E 0
+N 0
+H 4248ac9fb32a7ae546953b3312b6e61fc60896f6711efb67c2f4071160004fe8
+S -- main.nomi 485 --
+S import std::io
+S import std::json.{FromJson, Json, ToJson}
+S
+S typealias Key String
+S
+S typealias Counts Map<Key, Int>
+S
+S struct Tally
+S     counts: Counts
+S     by_name: Map<String, Int>
+S     names: List<String>
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S
+S fn main()
+S     t = Tally{counts: {"a" => 1}, by_name: {"b" => 2}, names: ["c"]}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print("${FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)}")
+S end
+S
+S
+T {"counts":{"a":1},"by_name":{"b":2},"names":["c"]}
+T True
+T

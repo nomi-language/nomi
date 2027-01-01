@@ -1,0 +1,67 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 1
+C stdskippeddefault_001@f8aa1241
+A run main.nomi
+E 0
+N 0
+H 057bb976dfea24dc88e6b418a0e8aba8ff73e70ce439799d673c8855d3d21b71
+S -- main.nomi 612 --
+S import std::io
+S enum Direction
+S   Descending
+S   Ascending
+S end
+S struct P
+S   name: String
+S   age: Int
+S end
+S fn main()
+S   io.print("${NonEmptyList.sort_by([3, 1, 2], fn n -> n)}")
+S   io.print("${NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
+S   io.inspect(NonEmptyList.sort_by([P{name: "a", age: 3}, P{name: "b", age: 1}], fn p -> p.age))
+S   io.print("${[3, 1, 2] |> NonEmptyList.sort_by(fn n -> 0 - n)}")
+S   io.print("${NonEmptyVector.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
+S   io.print("${NonEmptyList.sort_by([3, 1, 2], .Descending, fn n -> n)}")
+S   io.inspect(Direction.Descending)
+S end
+S
+S
+T [1, 2, 3]
+T [a, bb, ccc]
+T [P{name: "b", age: 1}, P{name: "a", age: 3}]
+T [3, 2, 1]
+T Vector[a, bb, ccc]
+T [3, 2, 1]
+T Descending
+T
+C stdskippeddefault_002@fd070718
+A test --all --timeout 0 main.nomi
+E 1
+N 2
+H c3516fb7612564dc791ea11c499d4338abb242efb525ed9904ec53113b5ca384
+S -- main.nomi 407 --
+S test "a positional operand past a generic std function's omitted default"
+S   assert NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s)) == ["a", "bb", "ccc"]
+S   assert (["bb", "a"] |> NonEmptyVector.sort_by(fn s -> String.length(s))) == Vector["a", "bb"]
+S end
+S
+S test "a failing one reports the call's value"
+S   assert NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s)) == ["bb", "a"]
+S end
+S
+S
+T ok main.nomi :: a positional operand past a generic std function's omitted default
+T FAIL main.nomi :: a failing one reports the call's value
+T   line 7: assertion failed
+T     assert NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s)) == ["bb", "a"]
+T     values:
+T       NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s))
+T         = ["a", "bb"]
+T test result: FAILED. 1 passed, 1 failed
+T

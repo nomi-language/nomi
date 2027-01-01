@@ -1,0 +1,471 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C type_walk_fixes_001@22cc310c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn patch(base: Point) -> Point
+S   Struct.update(base, {x: 5})
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_002@968079e4
+A check main.nomi
+E 1
+N 0
+H 66a4a26c6516e50f9a2eba218c291be80983aa074dbfeddd5a1d7a4c6c260edb
+S -- main.nomi 140 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Size
+S   w: Int
+S end
+S
+S fn patch(base: Point, p: Partial<Size>) -> Point
+S   Struct.update(base, p)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Partial<Point>, got Partial<Size>
+T   --> main.nomi:11:23
+T    |
+T 11 |   Struct.update(base, p)
+T    |                       ^
+T
+C type_walk_fixes_003@b252b230
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 117 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn patch<T>(base: T, p: Partial<T>) -> T where T: Struct
+S   T.update(base, p)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_004@f61c3b6c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn patch(base: Point, p: Partial<Point>) -> Point
+S   Struct.update(base, p)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_005@5cbfc2aa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   [{n: a}] == [{n: b}]
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_006@84a1b035
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   {n: a} == {n: b}
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_007@b7d4a2f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   {n: b} != {n: a}
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_008@be389393
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   {p: {n: a}} == {p: {n: b}}
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_009@d926f22d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   (1, {n: a}) == (1, {n: b})
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_010@e45e0566
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S fn f?(a: NonNegativeInt, b: Int) -> Bool
+S   (a, 1) == (b, 1)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_011@469c12f0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn red() -> Color
+S   Color.Red
+S end
+S
+S fn f() -> Int
+S   m = {1 => red, 2 => fn -> .Green}
+S   Map.size(m)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_012@542bdab6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 150 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn red() -> Color
+S   Color.Red
+S end
+S
+S fn f(first: Bool) -> Color
+S   pick = if first then red else fn -> .Green
+S   pick()
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_013@5b801cab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn red() -> Color
+S   Color.Red
+S end
+S
+S fn f() -> Int
+S   xs = [red, fn -> .Green]
+S   List.length(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_014@c0b03b31
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn red() -> Color
+S   Color.Red
+S end
+S
+S fn f() -> Int
+S   xs = [(Color.Red, 1), (.Green, 2)]
+S   List.length(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_015@e311452f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 157 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn red() -> Color
+S   Color.Red
+S end
+S
+S fn f(n: Int) -> Color
+S   pick = case n
+S     0 -> red
+S     _ -> fn -> .Green
+S   end
+S   pick()
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_016@59962fb7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 488 --
+S interface Source<T>
+S   fn pull(s: self) -> Option<T>
+S end
+S
+S interface Named
+S   fn name(s: self) -> String
+S end
+S
+S struct Ints
+S   n: Int
+S end
+S
+S impl Source<Int> for Ints
+S   fn pull(s: Ints) -> Option<Int>
+S     Some(s.n)
+S   end
+S end
+S
+S impl Named for Ints
+S   fn name(s: Ints) -> String
+S     "${s.n}"
+S   end
+S end
+S
+S fn one?<T>(s: Source<T>) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn both?<T>(s: Source<T> and Named) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn f?() -> Bool
+S   both?(Ints{n: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_017@a33d9c05
+A check main.nomi
+E 1
+N 0
+H 46d0d25d2c2182d3c6ab609dae9a779942b698e66de7dad2416397cddcc82147
+S -- main.nomi 496 --
+S interface Source<T>
+S   fn pull(s: self) -> Option<T>
+S end
+S
+S interface Named
+S   fn name(s: self) -> String
+S end
+S
+S struct Ints
+S   n: Int
+S end
+S
+S impl Source<Int> for Ints
+S   fn pull(s: Ints) -> Option<Int>
+S     Some(s.n)
+S   end
+S end
+S
+S impl Named for Ints
+S   fn name(s: Ints) -> String
+S     "${s.n}"
+S   end
+S end
+S
+S fn one?<T>(s: Source<T>) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn both?<T>(s: Source<T> and Named) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn f?() -> Bool
+S   both?<String>(Ints{n: 1})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Named and Source<String>, got Ints
+T   --> main.nomi:34:17
+T    |
+T 34 |   both?<String>(Ints{n: 1})
+T    |                 ^^^^^^^^^^
+T    = help: Ints does not implement Source<String>; write an `impl Source<String> for Ints` block with `fn pull(s: Ints) -> Option<String>`
+T
+C type_walk_fixes_018@a3dfc8bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 492 --
+S interface Source<T>
+S   fn pull(s: self) -> Option<T>
+S end
+S
+S interface Named
+S   fn name(s: self) -> String
+S end
+S
+S struct Ints
+S   n: Int
+S end
+S
+S impl Source<Int> for Ints
+S   fn pull(s: Ints) -> Option<Int>
+S     Some(s.n)
+S   end
+S end
+S
+S impl Named for Ints
+S   fn name(s: Ints) -> String
+S     "${s.n}"
+S   end
+S end
+S
+S fn one?<T>(s: Source<T>) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn both?<T>(s: Source<T> and Named) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn f?() -> Bool
+S   one?<Int>(Ints{n: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C type_walk_fixes_019@b8744be1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 493 --
+S interface Source<T>
+S   fn pull(s: self) -> Option<T>
+S end
+S
+S interface Named
+S   fn name(s: self) -> String
+S end
+S
+S struct Ints
+S   n: Int
+S end
+S
+S impl Source<Int> for Ints
+S   fn pull(s: Ints) -> Option<Int>
+S     Some(s.n)
+S   end
+S end
+S
+S impl Named for Ints
+S   fn name(s: Ints) -> String
+S     "${s.n}"
+S   end
+S end
+S
+S fn one?<T>(s: Source<T>) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn both?<T>(s: Source<T> and Named) -> Bool
+S   Source.pull(s) |> Option.some?()
+S end
+S
+S fn f?() -> Bool
+S   both?<Int>(Ints{n: 1})
+S end
+S
+S
+T ok main.nomi
+T

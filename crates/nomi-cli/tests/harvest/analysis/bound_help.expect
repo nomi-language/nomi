@@ -1,0 +1,465 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C bound_help_001@02545bb0
+A check main.nomi
+E 1
+N 0
+H bfe6186146151aedc82e537d92546733b67493517d3ce90f3be51aba8dfc8e5c
+S -- main.nomi 594 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = has?("abc", 3)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Int does not implement Matcher (required by `where M: Matcher`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = has?("abc", 3)
+T    |         ^^^^
+T    = help: only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it
+T
+C bound_help_002@1f03ae8b
+A check main.nomi
+E 1
+N 0
+H 33c4edc784747273b756157bb45913abf9d146a7d714b28641300bd7c6480bd0
+S -- main.nomi 598 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = total(Point{x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Point does not implement Shape (required by `where S: Shape`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = total(Point{x: 1})
+T    |         ^^^^^
+T    = help: write an `impl Shape for Point` block with `fn area(s: Point) -> Float` and `fn scale(s: Point, by: Float) -> Point`
+T
+C bound_help_003@24d0983a
+A check main.nomi
+E 1
+N 0
+H 48562ae0cf1932ea0dc337f72bb72ad7e75e18032eb6429d717cc61008ee724a
+S -- main.nomi 588 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = total(4)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Int does not implement Shape (required by `where S: Shape`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = total(4)
+T    |         ^^^^^
+T    = help: write an `impl Shape for Int` block with `fn area(s: Int) -> Float` and `fn scale(s: Int, by: Float) -> Int`
+T
+C bound_help_004@64ad9a03
+A check main.nomi
+E 1
+N 0
+H 88fe86fdfd610df481b61ac138d1e7ae51e3c9366f7baa67b1ffaa85b8cd86ef
+S -- main.nomi 614 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = rank(Ordering.Less, Ordering.More)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type 'Ordering' has no member 'More'
+T   --> main.nomi:36:38
+T    |
+T 36 |     _ = rank(Ordering.Less, Ordering.More)
+T    |                                      ^^^^
+T
+T error: Ordering does not implement Comparable (required by `where C: Comparable`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = rank(Ordering.Less, Ordering.More)
+T    |         ^^^^
+T    = help: only std can implement `Comparable` for `Ordering`; wrap it in a type of your own that implements `Comparable`
+T
+C bound_help_005@c0ded8dc
+A check main.nomi
+E 1
+N 0
+H b4bf6de26274055c21327df09ec8068e604d9c52de5456f9257fa9c8da44560d
+S -- main.nomi 601 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = key(Op{f: fn x -> x})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Op does not implement Hashable (required by `where H: Hashable`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = key(Op{f: fn x -> x})
+T    |         ^^^
+T    = help: `Op` holds `(Int) -> Int`, and a function value has no equality
+T
+C bound_help_006@c144ac97
+A check main.nomi
+E 1
+N 0
+H 00b0b23d960a1171bf60ae04db0290ffb6216fdb80831937641a0cec80e45d1a
+S -- main.nomi 610 --
+S import std::matcher.Matcher
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S interface Shape
+S     fn area(s: self) -> Float
+S     fn scale(s: self, by: Float) -> self
+S     fn name(s: self) -> String
+S         "shape"
+S     end
+S end
+S
+S fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+S     Matcher.contained_in?(m, text)
+S end
+S
+S fn total<S>(s: S) -> Float where S: Shape
+S     Shape.area(s)
+S end
+S
+S fn key<H>(h: H) -> Int where H: Hashable
+S     Hashable.hash(h)
+S end
+S
+S fn rank<C>(a: C, b: C) -> Ordering where C: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S fn main()
+S     _ = rank(Point{x: 1}, Point{x: 2})
+S end
+S
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T   --> main.nomi:14:13
+T    |
+T 14 |     fn name(s: self) -> String
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Point does not implement Comparable (required by `where C: Comparable`)
+T   --> main.nomi:36:9
+T    |
+T 36 |     _ = rank(Point{x: 1}, Point{x: 2})
+T    |         ^^^^
+T    = help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block with `fn compare(a: Point, b: Point) -> Ordering`
+T
+C bound_help_007@20c62a78
+A check main.nomi
+E 1
+N 0
+H cf64f0659edbeb62d01e2d59cbb4e7cb7e8a37e1dd9e47f1f68e7623d13fc1f6
+S -- main.nomi 102 --
+S fn total<S>(s: S) -> Int where S: Iter<Int>
+S     Iter.sum(s)
+S end
+S
+S fn main()
+S     _ = total(Some(2))
+S end
+S
+S
+T --- stderr ---
+T error: Option<Int> does not implement Iter<Int> (required by `where S: Iter<Int>`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = total(Some(2))
+T   |         ^^^^^
+T   = help: unwrap the Option first, or write `Option.to_list(x)` for zero or one elements
+T
+C bound_help_008@ad501ad5
+A check main.nomi
+E 1
+N 0
+H c7be5cbb1b71bea42328ef50c902317c656fe003422b87d25f5678381cff9107
+S -- main.nomi 115 --
+S fn total<S>(s: S) -> Int where S: Iter<Int>
+S     Iter.sum(s)
+S end
+S
+S fn main()
+S     _ = Iter.count(Some([1, 2, 3]))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: Option<List<Int>> does not implement Iter
+T  --> main.nomi:6:24
+T   |
+T 6 |     _ = Iter.count(Some([1, 2, 3]))
+T   |                        ^
+T   = help: unwrap the Option first, or write `Option.to_list(x)` for zero or one elements
+T
+C bound_help_009@e120ddf2
+A check main.nomi
+E 1
+N 0
+H 51659a26ad56929cbaf6e43b7a476978253b9e74bf9c5e20a5ba5bb32e2a9c0c
+S -- main.nomi 144 --
+S fn total<S>(s: S) -> Int where S: Iter<Int>
+S     Iter.sum(s)
+S end
+S
+S fn main()
+S     _ = Iter.flat_map([1, 2], fn n -> Some(n)) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (Int) -> Iter<U>, got (Int) -> Option<Int>
+T  --> main.nomi:6:31
+T   |
+T 6 |     _ = Iter.flat_map([1, 2], fn n -> Some(n)) |> Iter.to_list()
+T   |                               ^^^^^^^^^^^^^^^
+T
+C bound_help_010@e394c7ae
+A check main.nomi
+E 1
+N 0
+H 402556eaf31536804814727674daaf71aab94bf68234977048ad2048cdb542b6
+S -- main.nomi 113 --
+S fn total<S>(s: S) -> Int where S: Iter<Int>
+S     Iter.sum(s)
+S end
+S
+S fn main()
+S     _ = Iter.concat([1], Some(2))
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: Option<Int> does not implement Iter
+T  --> main.nomi:6:30
+T   |
+T 6 |     _ = Iter.concat([1], Some(2))
+T   |                              ^
+T   = help: unwrap the Option first, or write `Option.to_list(x)` for zero or one elements
+T

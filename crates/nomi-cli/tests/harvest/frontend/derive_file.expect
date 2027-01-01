@@ -1,0 +1,137 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C derive_file_001@e93fa5de
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 426 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct Plain
+S     n: Int
+S end
+S
+S struct Pair<T>
+S     a: T
+S     b: T
+S end
+S
+S derive ToJson for Pair
+S derive FromJson for Pair
+S
+S enum Opt<T>
+S     Nothing
+S     Some T
+S end
+S
+S derive ToJson for Opt
+S derive FromJson for Opt
+S
+S fn main() -> Result<Unit, Json.Error>
+S     _p: Pair<Int> = try Json.decode_as("{\"a\": 1, \"b\": 2}")
+S     _o: Opt<String> = try Json.decode_as("{\"Some\": \"x\"}")
+S     Ok(Unit)
+S end
+S
+S
+T ok main.nomi
+T
+C derive_file_002@f09d0e13
+A check main.nomi
+E 1
+N 0
+H 4a9267aad3a60a8b009dba91dd76b5da63c08bdf6ec880f6b3a5f505432aed58
+S -- main.nomi 428 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct Plain
+S     n: Int
+S end
+S
+S struct Pair<T>
+S     a: T
+S     b: T
+S end
+S
+S derive ToJson for Pair
+S derive FromJson for Pair
+S
+S enum Opt<T>
+S     Nothing
+S     Some T
+S end
+S
+S derive ToJson for Opt
+S derive FromJson for Opt
+S
+S fn main() -> Result<Unit, Json.Error>
+S     _p: Pair<Plain> = try Json.decode_as("{\"a\": 1, \"b\": 2}")
+S     _o: Opt<String> = try Json.decode_as("{\"Some\": \"x\"}")
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `FromJson` for `Plain` (required by a `where` bound)
+T   --> main.nomi:24:27
+T    |
+T 24 |     _p: Pair<Plain> = try Json.decode_as("{\"a\": 1, \"b\": 2}")
+T    |                           ^^^^
+T    = help: add `derive FromJson` to `Plain` or write an `impl FromJson for Plain` block
+T
+C derive_file_003@68256eb6
+A check main.nomi
+E 1
+N 0
+H b16728936e188102343f920deff89e0ef7ed79c094a64f11d906052d79a85084
+S -- child.nomi 119 --
+S pub struct Opaque
+S     f: (Int) -> Int
+S end
+S
+S pub struct Holder
+S     n: Int
+S     o: Opaque
+S end
+S
+S derive Equatable for Holder
+S
+S -- main.nomi 109 --
+S import
+S     std::io
+S     child.Holder
+S end
+S
+S fn main()
+S     io.inspect(Holder{n: 1, o: Opaque{f: fn x -> x}})
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Opaque"
+T  --> main.nomi:7:32
+T   |
+T 7 |     io.inspect(Holder{n: 1, o: Opaque{f: fn x -> x}})
+T   |                                ^^^^^^
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:7:45
+T   |
+T 7 |     io.inspect(Holder{n: 1, o: Opaque{f: fn x -> x}})
+T   |                                             ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: no impl of `Equatable` for `Opaque` (required via `derive Equatable for Holder`, field `o`)
+T  --> child.nomi:7:5
+T   |
+T 7 |     o: Opaque
+T   |     ^
+T   = help: `Opaque` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for Opaque` block that leaves it out
+T

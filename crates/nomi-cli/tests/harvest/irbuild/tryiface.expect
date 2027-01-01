@@ -1,0 +1,193 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C tryiface_001@eb3b0492
+A run main.nomi
+E 0
+N 0
+H 888fac536574650213fd2a26574503ed66e46d319e421989308ed3977ddb4ab5
+S -- main.nomi 905 --
+S import std::io
+S interface Problem
+S   fn describe(p: self) -> String
+S end
+S struct Missing
+S     key: String
+S end
+S enum Failure
+S   embeds Missing
+S   Timeout
+S end
+S impl Problem for Missing
+S   fn describe(m: Missing) -> String
+S       "missing ${m.key}"
+S   end
+S end
+S impl Problem for Failure
+S   fn describe(f: Failure) -> String
+S     case f
+S         .Timeout -> "failure: timeout"
+S         _ -> "failure: other"
+S     end
+S   end
+S end
+S fn lookup(n: Int) -> Result<Int, Missing>
+S     if n > 0 then Ok(n) else Err(Missing{key: "n"})
+S end
+S fn wait(n: Int) -> Result<Int, Failure>
+S     if n < 10 then Ok(n * 2) else Err(.Timeout)
+S end
+S fn run(n: Int) -> Result<Int, Problem>
+S   a = try lookup(n)
+S   b = try wait(a)
+S   Ok(b)
+S end
+S fn show(r: Result<Int, Problem>) -> String
+S   case r
+S       Ok(n) -> "ok ${n}"
+S       Err(e) -> "err ${Problem.describe(e)}"
+S   end
+S end
+S fn main()
+S   io.print(show(run(3)))
+S   io.print(show(run(0)))
+S   io.print(show(run(20)))
+S end
+S
+S
+T ok 6
+T err missing n
+T err failure: timeout
+T
+C tryiface_002@d630cd57
+A run main.nomi
+E 0
+N 0
+H 4f6bb53efdfcd0f5707104202e88a7fbfc1bd70066397e94c8de8115b676adbd
+S -- main.nomi 675 --
+S import std::io
+S struct Missing
+S     key: String
+S end
+S enum Failure
+S   embeds Missing
+S   Timeout
+S end
+S fn codes(n: Int) -> Result<Int, List<Int>>
+S     if n > 0 then Ok(n) else Err([n, 1])
+S end
+S fn shown(n: Int) -> Result<Int, List<Display>>
+S   a = try codes(n)
+S   Ok(a)
+S end
+S fn lookup(n: Int) -> Result<Int, Option<Missing>>
+S     if n > 0 then Ok(n) else Err(Some(Missing{key: "k"}))
+S end
+S fn failed(n: Int) -> Result<Int, Option<Failure>>
+S   a = try lookup(n)
+S   Ok(a)
+S end
+S fn main()
+S   io.print(case shown(0)
+S       Ok(_) -> "ok"
+S       Err(es) -> "${es}"
+S   end)
+S   io.print(case shown(2)
+S       Ok(n) -> "ok ${n}"
+S       Err(es) -> "${es}"
+S   end)
+S   io.inspect(failed(0))
+S   io.inspect(failed(4))
+S end
+S
+S
+T [0, 1]
+T ok 2
+T Err(Some(Missing{key: "k"}))
+T Ok(4)
+T
+C tryiface_003@50cd8ba3
+A run main.nomi
+E 0
+N 0
+H d4d925a8b6a20192e2f0db208af754dac8303371005df97306528102a26427b2
+S -- main.nomi 517 --
+S import std::io
+S struct Missing
+S     key: String
+S end
+S enum Failure
+S   embeds Missing
+S   Timeout
+S end
+S fn lookup(n: Int) -> Result<Int, Missing>
+S     if n > 0 then Ok(n) else Err(Missing{key: "n"})
+S end
+S fn run(n: Int) -> Result<Int, Failure>
+S   a = try lookup(n)
+S   Ok(a)
+S end
+S fn main()
+S   io.inspect(run(3))
+S   widened: Failure = Missing{key: "n"}
+S   io.inspect(run(0) == Err(widened))
+S   case run(0)
+S     Err(.Timeout) -> io.print("timeout")
+S     Err(.Missing{key:}) -> io.print("missing ${key}")
+S     Ok(_) -> io.print("ok")
+S   end
+S end
+S
+S
+T Ok(3)
+T True
+T missing n
+T
+C tryiface_004@935af026
+A run main.nomi
+E 0
+N 0
+H cb86d40b554d6a40ef940f4c6435a843e0a0942f95e4fa9094c3621a897d8383
+S -- main.nomi 637 --
+S import std::io
+S struct Code
+S     n: Int
+S end
+S impl Display for Code
+S   fn to_string(c: Code) -> String
+S       "code ${c.n}"
+S   end
+S end
+S fn parse(ok: Bool) -> Result<Int, String>
+S     if ok then Ok(42) else Err("bad")
+S end
+S fn check(ok: Bool) -> Result<Int, Code>
+S     if ok then Ok(1) else Err(Code{n: 7})
+S end
+S fn both(a: Bool, b: Bool) -> Result<Int, Display>
+S   x = try parse(a)
+S   y = try check(b)
+S   Ok(x + y)
+S end
+S fn show(r: Result<Int, Display>) -> String
+S   case r
+S       Ok(n) -> "ok ${n}"
+S       Err(e) -> "err ${e}"
+S   end
+S end
+S fn main()
+S   io.print(show(both(True, True)))
+S   io.print(show(both(False, True)))
+S   io.print(show(both(True, False)))
+S end
+S
+S
+T ok 43
+T err bad
+T err code 7
+T

@@ -1,0 +1,378 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C codepoint_literals@56cdf0e8
+A run codepoint_literal.nomi
+E 0
+N 0
+H 60fe88aabd88279f61f4e0bb344f0d9b3de34236679534c2f2cdcfbc917efce1
+S -- codepoint_literal.nomi 1776 --
+S // Codepoint literals (`'a'`) lowered as std's `Codepoint`: the value, its
+S // Display and Debug, equality and order, ranges, and every pattern position a
+S // literal can stand in. `Codepoint` is in the prelude, so neither the
+S // parameter annotations nor the literals need an import.
+S import std::io
+S
+S fn kind(cp: Codepoint) -> String
+S     case cp
+S         'a'     -> "a"
+S         '\n'    -> "newline"
+S         '\''    -> "quote"
+S         '\\'    -> "backslash"
+S         '\u{0}' -> "nul"
+S         _       -> "other"
+S     end
+S end
+S
+S fn first(m: Option<Codepoint>) -> String
+S     case m
+S         Some('x') -> "some x"
+S         Some(_)   -> "some other"
+S         None      -> "none"
+S     end
+S end
+S
+S fn pair(p: (Codepoint, Int)) -> String
+S     case p
+S         ('-', n) -> "minus ${n}"
+S         (_, n)   -> "other ${n}"
+S     end
+S end
+S
+S fn main()
+S     io.print(Codepoint.to_string('A'))
+S     io.inspect('A')
+S     io.print(Codepoint.to_int('\u{7F}'))
+S     io.print(Codepoint.to_int('\t'))
+S     io.print('a' == 'a')
+S     io.print('a' == 'b')
+S     io.print('a' < 'b')
+S     io.print('Z' >= 'a')
+S     io.print(Some('a') == Int.to_codepoint(97))
+S     io.print(kind('a'))
+S     io.print(kind('\n'))
+S     io.print(kind('\''))
+S     io.print(kind('\\'))
+S     io.print(kind('\u{0}'))
+S     io.print(kind('b'))
+S     io.print(first(Some('x')))
+S     io.print(first(Some('y')))
+S     io.print(first(None))
+S     io.print(pair(('-', 3)))
+S     io.print(pair(('+', 4)))
+S
+S     io.print(
+S         'a'..='e'
+S         |> Iter.map(Codepoint.to_string)
+S         |> String.join()
+S     )
+S
+S     io.inspect(
+S         '0'..'5'
+S         |> Iter.map(Codepoint.to_int)
+S         |> Iter.to_list()
+S     )
+S
+S     io.print(
+S         String.to_codepoints("a,b,,c")
+S         |> Iter.filter(fn x -> x != ',')
+S         |> Iter.map(Codepoint.to_string)
+S         |> String.join()
+S     )
+S end
+S
+S
+T A
+T Codepoint(65)
+T 127
+T 9
+T True
+T False
+T True
+T False
+T True
+T a
+T newline
+T quote
+T backslash
+T nul
+T other
+T some x
+T some other
+T none
+T minus 3
+T other 4
+T abcde
+T [48, 49, 50, 51, 52]
+T abc
+T
+C codepoints@30ed0369
+A run codepoint.nomi
+E 0
+N 0
+H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
+S -- codepoint.nomi 9510 --
+S // `std/code_points.Codepoint` as an ANCHORED stdlib opaque newtype: the whole
+S // Nomi-bodied surface plus the rt externs over it.
+S //
+S // The point of the fixture is that little here is an rt implementation.
+S // `next`, `step_by` and `steps_between` are ordinary Nomi source in
+S // std/code_points.nomi and lower to IR. `Int.to_codepoint`
+S // (rt.IntToCodepoint, the validation), `Codepoint.to_string`
+S // (rt.CodepointToString) and `String.to_codepoints` (rt.StringToCodepoints)
+S // are rt functions.
+S //
+S // So the fixture is strong for the lowering (a wrong opaque width, a lost
+S // nominal identity, a dropped `Option` are all visible) and says nothing about
+S // the rt functions beyond the inputs named below: the widths on the rt side
+S // are no part of this case.
+S //
+S // # Why every Codepoint arrives inside an `Option`
+S //
+S // The values under test are mostly outside ASCII, where `Int.to_codepoint`
+S // is the only constructor reachable from outside std/code_points, and it
+S // answers `Option<Codepoint>` because the type validates. A codepoint literal
+S // (`'a'`) builds an ASCII one directly; codepoint_literal.nomi covers it. `?`
+S // only propagates out of a function that returns `Option`/`Result`, so each
+S // group below is a small `Option`-returning helper plus a rendering that
+S // supplies a visible sentinel for `None`, and every helper takes an Int so the
+S // same validation runs on both sides of each boundary.
+S import std::io
+S
+S // --- the surface, one helper per declaration -------------------------------
+S fn to_int_of(n: Int) -> Option<Int>
+S     Some(Codepoint.to_int(try Int.to_codepoint(n)))
+S end
+S
+S fn to_string_of(n: Int) -> Option<String>
+S     Some(Codepoint.to_string(try Int.to_codepoint(n)))
+S end
+S
+S fn inspect_of(n: Int) -> Option<String>
+S     Some(Codepoint.inspect(try Int.to_codepoint(n)))
+S end
+S
+S fn next_of(n: Int) -> Option<Codepoint>
+S     Codepoint.next(try Int.to_codepoint(n))
+S end
+S
+S fn steps_of(a: Int, b: Int) -> Option<Int>
+S     Codepoint.steps_between(try Int.to_codepoint(a), try Int.to_codepoint(b))
+S end
+S
+S fn step_by_of(n: Int, by: Int) -> Option<Codepoint>
+S     Codepoint.step_by(try Int.to_codepoint(n), by)
+S end
+S
+S /// Two Codepoints from SEPARATE `to_codepoint` calls, so nothing shares a value.
+S fn equal_of(a: Int, b: Int) -> Option<Bool>
+S     Some(Codepoint.equal?(try Int.to_codepoint(a), try Int.to_codepoint(b)))
+S end
+S
+S /// `String.to_codepoints("abc")`'s result, built SEPARATELY by the program out
+S /// of three separately validated Codepoints.
+S ///
+S /// Two chains of cons cells with no cell in common: one built inside rt by
+S /// `rt.StringToCodepoints`, one built by the program's list literal. That is the
+S /// crossing this fixture exists for — an rt-built list of Codepoints and
+S /// a VM-built one have to hold the same values with the same identity, and
+S /// nothing but a comparison across the boundary shows it.
+S ///
+S /// The Codepoints arrive as PARAMETERS rather than being unwrapped here, because
+S /// an `Option<List<Codepoint>>` return annotation is refused under
+S /// `non-scalar type argument` — a user-side prelude-over-structural annotation,
+S /// unrelated to this slice's key, and worth staying clear of rather than
+S /// dragging into the fixture.
+S fn literal_abc(a: Codepoint, b: Codepoint, c: Codepoint) -> List<Codepoint>
+S     [a, b, c]
+S end
+S
+S /// The rt-built chain for `s` against the VM-built one, compared ELEMENT BY
+S /// ELEMENT and in order through `join_points`.
+S ///
+S /// Written as a comparison of renderings rather than `List.equal?`, and the
+S /// reason is a measurement rather than convenience: `List.equal?` on a
+S /// `List<Codepoint>` is REFUSED — `equality on a List of an incomparable
+S /// element` — because g.comparator answers no for a NAMED element type, which is
+S /// the same decision `==` on a named type takes. So this position refuses
+S /// loudly rather than giving a wrong answer, and widening it belongs to
+S /// whoever owns that key. Rendering both chains compares them structurally
+S /// with no pointer anywhere in the path, which is what this fixture needs;
+S /// both chains are built from the same input string.
+S fn same_as_literal(s: String) -> Option<Bool>
+S     a = try Int.to_codepoint(97)
+S     b = try Int.to_codepoint(98)
+S     c = try Int.to_codepoint(99)
+S     Some(join_points(String.to_codepoints(s)) == join_points(literal_abc(a, b, c)))
+S end
+S
+S // --- rendering, with a visible sentinel for None ---------------------------
+S fn show_cp(m: Option<Codepoint>) -> String
+S     case m
+S         Some(cp) -> "Some(${Codepoint.to_int(cp)})"
+S         None     -> "None"
+S     end
+S end
+S
+S fn show_int(m: Option<Int>) -> String
+S     case m
+S         Some(n) -> "Some(${n})"
+S         None    -> "None"
+S     end
+S end
+S
+S fn show_str(m: Option<String>) -> String
+S     case m
+S         Some(s) -> s
+S         None    -> "None"
+S     end
+S end
+S
+S fn show_bool(m: Option<Bool>) -> String
+S     case m
+S         Some(b) -> "${b}"
+S         None    -> "None"
+S     end
+S end
+S
+S /// Renders a `List<Codepoint>` as its code points in order, `-` separated and
+S /// `.`-terminated, so both the ORDER and the LENGTH are in the output.
+S ///
+S /// Explicit recursion over `List.first` / `List.tail` rather than an `Iter`
+S /// pipeline, which is refused for its own reasons and would take the whole
+S /// fixture with it. `List.tail` answers `Option<List<T>>`, so an empty tail and
+S /// an empty list are the same base case.
+S fn join_points(cps: List<Codepoint>) -> String
+S     case List.first(cps)
+S         None ->
+S             "."
+S
+S         Some(cp) ->
+S             rest =
+S                 case List.tail(cps)
+S                     Some(more) -> join_points(more)
+S                     None       -> "."
+S                 end
+S
+S             "${Codepoint.to_int(cp)}-${rest}"
+S     end
+S end
+S
+S fn main()
+S     // --- to_codepoint VALIDATES ----------------------------------------------
+S     // A naive int64 newtype admits every one of these. The two range bounds and
+S     // the two surrogate-block bounds are the four inputs where a missing
+S     // predicate is a wrong ANSWER rather than a missing refusal.
+S     io.print(show_int(to_int_of(65)))
+S     io.print(show_int(to_int_of(0)))
+S     io.print(show_int(to_int_of(1_114_111)))
+S     io.print(show_int(to_int_of(1_114_112)))
+S     io.print(show_int(to_int_of(-1)))
+S     // The UTF-16 surrogate block D800..DFFF holds no Unicode scalar value, and
+S     // writing one as UTF-8 gives "\uFFFD" — so admitting one would make
+S     // `Codepoint.to_string` answer the replacement character for a value the type
+S     // claims to hold. Both edges of the block and both neighbors outside it.
+S     io.print(show_int(to_int_of(55_295)))
+S     io.print(show_int(to_int_of(55_296)))
+S     io.print(show_int(to_int_of(57_343)))
+S     io.print(show_int(to_int_of(57_344)))
+S
+S     // --- to_string is rt.CodepointToString -----------------------------------
+S     // ASCII, a two-byte Latin-1 point, a three-byte CJK point and a four-byte
+S     // astral point, so a `byte` or `int32` truncation anywhere in the chain shows
+S     // as text rather than as a silent range error.
+S     io.print(show_str(to_string_of(65)))
+S     io.print(show_str(to_string_of(233)))
+S     io.print(show_str(to_string_of(20_320)))
+S     io.print(show_str(to_string_of(128_169)))
+S
+S     // --- inspect is a Nomi body over interpolation ----------------------------
+S     io.print(show_str(inspect_of(65)))
+S     io.print(show_str(inspect_of(1_114_111)))
+S
+S     // --- next SKIPS the surrogate block, which is why it is not `n + 1` -------
+S     io.print(show_cp(next_of(65)))
+S     io.print(show_cp(next_of(55_295)))
+S     io.print(show_cp(next_of(1_114_111)))
+S
+S     // --- steps_between DISCOUNTS the 2048 surrogates -------------------------
+S     // Chosen so a naive `b - a` and the correct answer DISAGREE: 57_344 - 55_295
+S     // is 2_049 raw and 1 after the skip.
+S     io.print(show_int(steps_of(97, 100)))
+S     io.print(show_int(steps_of(55_295, 57_344)))
+S     io.print(show_int(steps_of(100, 97)))
+S
+S     // --- step_by, forward and backward across the block --------------------
+S     io.print(show_cp(step_by_of(65, 2)))
+S     io.print(show_cp(step_by_of(55_295, 1)))
+S     io.print(show_cp(step_by_of(57_344, -1)))
+S     io.print(show_cp(step_by_of(65, 1_114_112)))
+S
+S     // --- equal? is `derive Equatable`, over the anchored def ------------------
+S     io.print(show_bool(equal_of(65, 65)))
+S     io.print(show_bool(equal_of(65, 66)))
+S
+S     // --- String.to_codepoints is rt.StringToCodepoints -----------------------
+S     // ORDER is observable and it is the one thing a back-to-front build gets
+S     // wrong, so every element is printed in order rather than only counted.
+S     // "héllo" is 6 BYTES and 5 code points, so a `[]byte` walk answers a
+S     // different string here; "💩" is one astral point and four bytes.
+S     io.print(join_points(String.to_codepoints("hello")))
+S     io.print(join_points(String.to_codepoints("héllo")))
+S     io.print(join_points(String.to_codepoints("")))
+S     io.print(join_points(String.to_codepoints("💩")))
+S
+S     // --- the rt-built chain against the VM-built one -------------------------
+S     // Two structurally equal `List<Codepoint>` with no cons cell in common. A
+S     // wrong element width, a wrong order, a dropped element or a lost nominal
+S     // identity all show. The last three rows are the NEGATIVE half: one differing
+S     // element, one short chain, one long chain — without them a comparison that
+S     // answered True unconditionally would pass.
+S     io.print(show_bool(same_as_literal("abc")))
+S     io.print(show_bool(same_as_literal("abd")))
+S     io.print(show_bool(same_as_literal("ab")))
+S     io.print(show_bool(same_as_literal("abcd")))
+S end
+S
+S
+T Some(65)
+T Some(0)
+T Some(1114111)
+T None
+T None
+T Some(55295)
+T None
+T None
+T Some(57344)
+T A
+T é
+T 你
+T 💩
+T Codepoint(65)
+T Codepoint(1114111)
+T Some(66)
+T Some(57344)
+T None
+T Some(3)
+T Some(1)
+T Some(0)
+T Some(67)
+T Some(57344)
+T Some(55295)
+T None
+T True
+T False
+T 104-101-108-108-111-.
+T 104-233-108-108-111-.
+T .
+T 128169-.
+T True
+T False
+T False
+T False
+T

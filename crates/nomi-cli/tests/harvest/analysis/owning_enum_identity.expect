@@ -1,0 +1,128 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C owning_enum_identity_001@05dc13fd
+A check main.nomi
+E 1
+N 0
+H efa05cdc9550565257c3d078a485804dac5caae2de9b3a6e64e7b8851820c5a8
+S -- a.nomi 55 --
+S pub enum Json
+S     Obj Map<String, Int>
+S     Num Int
+S end
+S
+S -- b.nomi 30 --
+S pub enum Json
+S     Num Int
+S end
+S
+S -- main.nomi 189 --
+S import a
+S import a.Json.{Obj}
+S import b.{Json as BJson}
+S
+S fn size(j: a.Json) -> Int
+S     case j
+S         Obj{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     _ = size(Obj{"k" => 2})
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Json' (bound as 'BJson') is unused — remove it from the import
+T  --> main.nomi:3:11
+T   |
+T 3 | import b.{Json as BJson}
+T   |           ^^^^
+T
+C owning_enum_identity_002@8bf36e41
+A check main.nomi
+E 1
+N 0
+H 2b86dc895b60bde9dd962f15a01cfd92f2ab936fd6463d4a28fa6cde7f882af0
+S -- a.nomi 55 --
+S pub enum Json
+S     Obj Map<String, Int>
+S     Num Int
+S end
+S
+S -- b.nomi 30 --
+S pub enum Json
+S     Num Int
+S end
+S
+S -- main.nomi 178 --
+S import a
+S import a.Json.{Obj}
+S import b.Json
+S
+S fn size(j: a.Json) -> Int
+S     case j
+S         Obj{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     _ = size(Obj{"k" => 2})
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Json' is unused — remove it from the import
+T  --> main.nomi:3:10
+T   |
+T 3 | import b.Json
+T   |          ^^^^
+T
+C owning_enum_identity_003@d00a700f
+A check main.nomi
+E 1
+N 0
+H efa05cdc9550565257c3d078a485804dac5caae2de9b3a6e64e7b8851820c5a8
+S -- a.nomi 55 --
+S pub enum Json
+S     Obj Map<String, Int>
+S     Num Int
+S end
+S
+S -- b.nomi 46 --
+S pub enum Json
+S     Obj Map<String, String>
+S end
+S
+S -- main.nomi 189 --
+S import a
+S import a.Json.{Obj}
+S import b.{Json as BJson}
+S
+S fn size(j: a.Json) -> Int
+S     case j
+S         Obj{"k" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S fn main()
+S     _ = size(Obj{"k" => 2})
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Json' (bound as 'BJson') is unused — remove it from the import
+T  --> main.nomi:3:11
+T   |
+T 3 | import b.{Json as BJson}
+T   |           ^^^^
+T

@@ -1,0 +1,134 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C subtype_001@ea52ebad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S struct Box
+S     n: NonNegativeInt and NonZeroInt
+S end
+S
+S fn half(n: NonNegativeInt and NonZeroInt) -> NonNegativeInt and NonZeroInt
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_002@7f61fb2f
+A check main.nomi
+E 1
+N 0
+H 2eb88a477eea03ef49e04ac1b99bc1bbe16379cd1dcdc72d28ea90e57956e365
+S -- main.nomi 48 --
+S fn f(subtype: String) -> String
+S     subtype
+S end
+S
+S
+T --- stderr ---
+T error: `subtype` is a keyword (declares a subtype, a narrower set of another type's values), so it can't name a parameter; name it something else, such as `narrowed`
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(subtype: String) -> String
+T   |      ^^^^^^^
+T
+T error: expected type name after 'subtype'
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C subtype_003@fc3d17b9
+A check main.nomi
+E 1
+N 0
+H 8f7482035f25ca7ca4e6de636bb8ebb7c1c65bf365938d4769325e0c68c71f8d
+S -- main.nomi 58 --
+S pub subtype PositiveInt NonNegativeInt and NonZeroInt end
+S
+S
+T --- stderr ---
+T error: type name 'PositiveInt' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyPositiveInt ...`)
+T  --> main.nomi:1:13
+T   |
+T 1 | pub subtype PositiveInt NonNegativeInt and NonZeroInt end
+T   |             ^^^^^^^^^^^
+T
+C subtype_004@4707dab8
+A check main.nomi
+E 1
+N 0
+H 929ad03d88491bd9b0acf64c2eda1d562a4f7965d7f4a75b4d23daf145fafd77
+S -- main.nomi 17 --
+S subtype Port end
+S
+S
+T --- stderr ---
+T error: `subtype Port` names the type it narrows: `subtype Port Int end`
+T  --> main.nomi:1:9
+T   |
+T 1 | subtype Port end
+T   |         ^^^^
+T
+C subtype_005@63dd78d5
+A check main.nomi
+E 1
+N 0
+H c825fc7ff0c7a7ef219b7e4964e1c4dc9aed387be7085ca3f2c958f99ebbb99d
+S -- main.nomi 39 --
+S subtype Port
+S     when fn p -> True
+S end
+S
+S
+T --- stderr ---
+T error: `subtype Port` names the type it narrows: `subtype Port Int end`
+T  --> main.nomi:1:9
+T   |
+T 1 | subtype Port
+T   |         ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C subtype_006@16f8fd7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S type Strict NonNegativeInt and NonZeroInt end
+S
+S
+T ok main.nomi
+T
+C subtype_007@493618ae
+A check main.nomi
+E 1
+N 0
+H 341213e8e74bd48de72869b62b6b16634d734720e12c3f5665782a589c1c5148
+S -- main.nomi 40 --
+S type Email String
+S     when is_email
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'is_email'
+T  --> main.nomi:2:10
+T   |
+T 2 |     when is_email
+T   |          ^^^^^^^^
+T

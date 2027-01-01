@@ -23,11 +23,10 @@ Subject: Strings & Text
 The subject is one of a fixed set, in sidebar order: Strings & Text,
 Numbers & Math, Collections & Algorithms, Parsing & Validation, Encoding &
 Ciphers, Grids & Matrices, Games & Simulation, Dates & Time
-(`rust/nomi-docgen/src/examples.rs`). The generator refuses a
+(`crates/nomi-docgen/src/examples.rs`). The generator refuses a
 NOTES.md with no subject or another one, naming the file. After
-editing an exercise, run `cargo run --release --manifest-path rust/Cargo.toml
--p nomi-docgen -- -examples tests/exercism tour/src/content/docs/examples` and
-regenerate tour.expect.
+editing an exercise, run `cargo run --release -p nomi-docgen -- -examples
+tests/exercism tour/src/content/docs/examples` and regenerate tour.expect.
 
 The problem descriptions and canonical data come from
 [exercism/problem-specifications](https://github.com/exercism/problem-specifications),

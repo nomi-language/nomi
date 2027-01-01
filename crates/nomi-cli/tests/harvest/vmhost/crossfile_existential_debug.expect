@@ -1,0 +1,49 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C crossfile_existential_debug_001@929b09ca
+A run main.nomi
+E 0
+N 0
+H 965ae5f521a97c192acf1ab91230046fd1d9fe073846bb27a466c48494203366
+S -- main.nomi 271 --
+S import
+S     std::io
+S     named.{Holder, Named}
+S end
+S
+S struct Mark
+S     k: Int
+S end
+S
+S impl Named for Mark
+S     fn name(m: Mark) -> String
+S         "m${m.k}"
+S     end
+S end
+S
+S fn main()
+S     h = Holder{held: Mark{k: 1}}
+S     io.print(Named.name(h.held))
+S     io.print(Debug.inspect(h))
+S end
+S
+S -- named.nomi 95 --
+S pub interface Named
+S     fn name(n: self) -> String
+S end
+S
+S pub struct Holder
+S     held: Named
+S end
+S
+S
+S
+T m1
+T Holder{held: Mark{k: 1}}
+T

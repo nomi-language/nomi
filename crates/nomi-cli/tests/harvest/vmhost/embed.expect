@@ -1,0 +1,136 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 3
+failing 1
+C embed_001@d47a8b40
+A test --all --timeout 0 main.nomi
+E 1
+N 3
+H a64635f320b391007723684fda3f5e76454efee9e0c76df367dd8b5cf16459e9
+S -- main.nomi 357 --
+S import std::io
+S
+S fn count(n: Int, acc: Int) -> Int
+S   if n == 0 then
+S     acc
+S   else
+S     planted_decline(n) + 3
+S   end
+S end
+S
+S fn main()
+S   io.print("before")
+S   io.print(Int.to_string(count(3, 0)))
+S end
+S
+S test "counts"
+S   assert count(3, 0) == 3
+S end
+S
+S test "adds"
+S   assert 1 + 2 == 3
+S end
+S
+S test "fails"
+S   assert 1 + 2 == 4
+S end
+S
+S fn planted_decline(n: Int) -> Int
+S   n
+S end
+S
+S
+T FAIL main.nomi :: counts
+T   line 17: assertion failed
+T     assert count(3, 0) == 3
+T     values:
+T       count(3, 0)
+T         = 6
+T ok main.nomi :: adds
+T FAIL main.nomi :: fails
+T   line 25: assertion failed
+T     assert 1 + 2 == 4
+T     values:
+T       1 + 2
+T         = 3
+T test result: FAILED. 1 passed, 2 failed
+T
+C embed_002@3ceffa4a
+A check bad.nomi
+E 1
+N 0
+H 0086afef8f1e7d92cf6c1e414774af097ec80a090e780567220f1d8ee2561bb2
+S -- bad.nomi 28 --
+S fn demo() -> Int
+S   "no"
+S end
+S
+S -- clean.nomi 48 --
+S import std::io
+S
+S fn main()
+S   io.print("ran")
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> bad.nomi:2:3
+T   |
+T 2 |   "no"
+T   |   ^^^^
+T   = note: the return type is declared here: bad.nomi:1:14
+T
+C embed_003@aad11703
+A run clean.nomi
+E 0
+N 0
+H f4472a14b6160e58b35bfeb710d23d240ab59402cc84bc7b5a579c7373849295
+S -- clean.nomi 48 --
+S import std::io
+S
+S fn main()
+S   io.print("ran")
+S end
+S
+S
+T ran
+T
+C embed_004@e6175dbb
+A check main.nomi
+E 1
+N 0
+H 78155636ed894447998afa886e904ae1247824b86d794625ca9c165aac1ad754
+S -- main.nomi 382 --
+S import std::io
+S
+S host fn shout(s: String) -> String
+S
+S pub struct Order
+S   weight: Float
+S   distance: Int
+S end
+S
+S pub fn cost(o: Order, rate: Float) -> Float
+S   o.weight * rate + Int.to_float(o.distance)
+S end
+S
+S pub fn greet(name: String) -> String
+S   io.print("greeting " + name)
+S   shout(name)
+S end
+S
+S pub fn check(n: Int) -> Result<Int, String>
+S   if n > 0 then Ok(n) else Err("not positive")
+S end
+S
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - shout	(entry:3:9)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T

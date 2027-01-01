@@ -1,0 +1,201 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C bare_variant_call_001@6a8cdf12
+A check main.nomi
+E 1
+N 0
+H 8ebe1adfca9efdcecb336a5c836c042d8fc333710af870dbd220da49a1ae3d7d
+S -- main.nomi 215 --
+S
+S enum Shape
+S   Circle {radius: Int}
+S   Dot
+S end
+S
+S fn main()
+S   _ = Shape.Dot{}
+S   s: Shape = .Dot{}
+S   _ = s
+S   _ = Shape.Dot{radius: 1}
+S   m: Option<Int> = None{}
+S   _ = m
+S   _ = Shape.Dot()
+S   _ = Shape.Circle{radius: 1}
+S end
+S
+S
+T --- stderr ---
+T error: variant Shape.Dot carries no data; write Shape.Dot without braces
+T  --> main.nomi:8:7
+T   |
+T 8 |   _ = Shape.Dot{}
+T   |       ^^^^^^^^^^^
+T
+T error: variant .Dot carries no data; write .Dot without braces
+T  --> main.nomi:9:14
+T   |
+T 9 |   s: Shape = .Dot{}
+T   |              ^^^^^^
+T
+T error: variant Shape.Dot carries no data; write Shape.Dot without braces
+T   --> main.nomi:11:7
+T    |
+T 11 |   _ = Shape.Dot{radius: 1}
+T    |       ^^^^^^^^^^^^^^^^^^^^
+T
+T error: variant None carries no data; write None without braces
+T   --> main.nomi:12:20
+T    |
+T 12 |   m: Option<Int> = None{}
+T    |                    ^^^^^^
+T
+T error: variant Shape.Dot carries no data; write Shape.Dot without parentheses
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Shape.Dot()
+T    |       ^^^^^^^^^
+T
+C bare_variant_call_002@d0bcfb46
+A check main.nomi
+E 1
+N 0
+H 9cc073e90b8ed68e73891fb0804d9fe912134e5e29ee507acc8bf0ffc6a3d094
+S -- main.nomi 268 --
+S
+S enum Shape
+S   Circle
+S   Square Int
+S   Dot
+S end
+S
+S fn dot() -> Shape
+S   .Circle(0)
+S end
+S
+S fn main()
+S   _ = Shape.Circle(0)
+S   _ = Shape.Dot()
+S   m: Option<Int> = None(1)
+S   _ = m
+S   _ = dot()
+S   _ = Shape.Square(1)
+S   _ = Shape.Circle
+S   sq: (Int) -> Shape = Shape.Square
+S   _ = sq
+S end
+S
+S
+T --- stderr ---
+T error: variant .Circle carries no data; write .Circle without parentheses
+T  --> main.nomi:9:3
+T   |
+T 9 |   .Circle(0)
+T   |   ^^^^^^^
+T
+T error: variant Shape.Circle carries no data; write Shape.Circle without parentheses
+T   --> main.nomi:13:7
+T    |
+T 13 |   _ = Shape.Circle(0)
+T    |       ^^^^^^^^^^^^
+T
+T error: variant Shape.Dot carries no data; write Shape.Dot without parentheses
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Shape.Dot()
+T    |       ^^^^^^^^^
+T
+T error: variant None carries no data; write None without parentheses
+T   --> main.nomi:15:20
+T    |
+T 15 |   m: Option<Int> = None(1)
+T    |                    ^^^^
+T
+C bare_variant_call_003@989b7a38
+A check main.nomi
+E 1
+N 0
+H 3939b6805cbb3e395fe1e0439338e69c34bc8b700b79f79011381e987f7acb60
+S -- main.nomi 246 --
+S
+S struct Point
+S   x: Int
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   Seg Int
+S   Wrap Point
+S   embeds Id
+S   embeds Point
+S   Rect {w: Int}
+S end
+S
+S fn main()
+S   _ = Shape.Seg{}
+S   _ = Shape.Wrap{x: 1}
+S   _ = Shape.Id{}
+S   _ = Shape.Point{x: 1}
+S   _ = Shape.Rect{w: 1}
+S end
+S
+S
+T --- stderr ---
+T error: `Shape.Seg` is a variant with a payload, not a struct, so a struct literal cannot build it
+T   --> main.nomi:17:7
+T    |
+T 17 |   _ = Shape.Seg{}
+T    |       ^^^^^^^^^^^
+T    = help: write `Shape.Seg(...)`
+T
+T error: `Shape.Wrap` is a variant with a payload, not a struct, so a struct literal cannot build it
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = Shape.Wrap{x: 1}
+T    |       ^^^^^^^^^^^^^^^^
+T    = help: write `Shape.Wrap(...)`
+T
+T error: `Shape.Id` is a variant with a payload, not a struct, so a struct literal cannot build it
+T   --> main.nomi:19:7
+T    |
+T 19 |   _ = Shape.Id{}
+T    |       ^^^^^^^^^^
+T    = help: write `Shape.Id(...)`
+T
+C bare_variant_call_004@195af3ee
+A check main.nomi
+E 1
+N 0
+H 24c599d54f13ecffc86b6e444384e9a0985a1535baff606986d9c9490354aaac
+S -- main.nomi 159 --
+S
+S enum Shape
+S   Circle Squre
+S   Dot
+S end
+S
+S fn area(s: Shape) -> Int
+S   case s
+S     .Circle(_) -> 1
+S     .Dot -> 0
+S   end
+S end
+S
+S fn main()
+S   _ = area(Shape.Circle(0))
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Squre"
+T  --> main.nomi:3:10
+T   |
+T 3 |   Circle Squre
+T   |          ^^^^^
+T

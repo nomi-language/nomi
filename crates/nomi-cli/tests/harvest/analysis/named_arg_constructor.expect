@@ -1,0 +1,1019 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 25
+declared-cases 0
+failing 0
+C named_arg_constructor_001@915e0899
+A check main.nomi
+E 1
+N 0
+H c8f8e30cbd460434297845c60334de570fdc637f4d7a0e07f82f4cf7443dccf9
+S -- main.nomi 92 --
+S import shapes.Shape.{Sq}
+S import shapes.Shape
+S
+S fn f() -> Shape
+S   Sq(n: 1)
+S end
+S
+S fn main()
+S end
+S
+S -- shapes.nomi 34 --
+S pub enum Shape
+S   Sq Int
+S   Dot
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T  --> main.nomi:5:6
+T   |
+T 5 |   Sq(n: 1)
+T   |      ^
+T   = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_002@9a4e853f
+A check main.nomi
+E 1
+N 0
+H dbead9494683cf7b33c4a7ce3396974ad45d77b768d214bee6c4fa97f6d350e1
+S -- main.nomi 81 --
+S import shapes
+S
+S fn f() -> shapes.Shape
+S   shapes.Shape.Sq(n: 1)
+S end
+S
+S fn main()
+S end
+S
+S -- shapes.nomi 34 --
+S pub enum Shape
+S   Sq Int
+S   Dot
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T  --> main.nomi:4:19
+T   |
+T 4 |   shapes.Shape.Sq(n: 1)
+T   |                   ^
+T   = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_003@d87ae7af
+A check main.nomi
+E 1
+N 0
+H a74b7feada92568280d12a554b83495efdc81e96490e493be30b7836d6e2baf8
+S -- main.nomi 106 --
+S import shapes.Shape.{Sq as Square}
+S import shapes.Shape
+S
+S fn f() -> Shape
+S   Square(n: 1)
+S end
+S
+S fn main()
+S end
+S
+S -- shapes.nomi 34 --
+S pub enum Shape
+S   Sq Int
+S   Dot
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T  --> main.nomi:5:10
+T   |
+T 5 |   Square(n: 1)
+T   |          ^
+T   = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_004@02b63006
+A check main.nomi
+E 1
+N 0
+H c7a5c0111710418cf4450684147c08fa395cc0a50836bc74c280f71b145a1479
+S -- main.nomi 236 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   Shape.Id(n: 3)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T   --> main.nomi:22:12
+T    |
+T 22 |   Shape.Id(n: 3)
+T    |            ^
+T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
+T
+C named_arg_constructor_005@0a23e851
+A check main.nomi
+E 1
+N 0
+H 1317bfd140955fb525e13ef18853ebb3603aa97dfde4b5d4109b950741491830
+S -- main.nomi 255 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> (Int) -> Option<Int>
+S   fn x -> Some(l: x)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'l'
+T   --> main.nomi:22:16
+T    |
+T 22 |   fn x -> Some(l: x)
+T    |                ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_006@1d86caa4
+A check main.nomi
+E 1
+N 0
+H c0a720ef8c1b5895e60b9f1b69f23ef30ca55b63ef8499bf7dcc84a25665190a
+S -- main.nomi 243 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   Shape.Pair(a: (1, 2))
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'a'
+T   --> main.nomi:22:14
+T    |
+T 22 |   Shape.Pair(a: (1, 2))
+T    |              ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_007@1f7ef434
+A check main.nomi
+E 1
+N 0
+H df995473f26b5c8aea69006426da028ac86acbf9e5da4bc66ba14ffb5a590b33
+S -- main.nomi 244 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Result<Int, String>
+S   Ok(v: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'v'
+T   --> main.nomi:22:6
+T    |
+T 22 |   Ok(v: 1)
+T    |      ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_008@1fa77e7c
+A check main.nomi
+E 1
+N 0
+H b5ae3aa11073aa5f46dd4837e09b30ee972fd4397914a020daa0c79b8ca81088
+S -- main.nomi 238 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Point
+S   Point(p: {x: 1})
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'p'
+T   --> main.nomi:22:9
+T    |
+T 22 |   Point(p: {x: 1})
+T    |         ^
+T    = help: a struct's call form takes one record with the fields in it; write Point({...}) or Point{...}
+T
+C named_arg_constructor_009@30df9afc
+A check main.nomi
+E 1
+N 0
+H 0752b48f0f8d2636795df47844786435e3518252d124f60d0f2e096cc124d9bc
+S -- main.nomi 236 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Two
+S   Two(t: (1, "x"))
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 't'
+T   --> main.nomi:22:7
+T    |
+T 22 |   Two(t: (1, "x"))
+T    |       ^
+T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
+T
+C named_arg_constructor_010@39067108
+A check main.nomi
+E 1
+N 0
+H 8e80f99688bf37ad89bfbb865f98b1d00ea3e93a1e4aadb8f6272c5553df555c
+S -- main.nomi 505 --
+S import std::assertions.{Assertable, AssertionDetails}
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S struct Same
+S   a: Int
+S   b: Int
+S end
+S impl Assertable for Same
+S   fn failure(s: Same) -> Option<AssertionDetails>
+S     if s.a == s.b then
+S       None
+S     else
+S       Some(l: AssertionDetails{
+S         reason: "values were not equal",
+S       })
+S     end
+S   end
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'l'
+T   --> main.nomi:31:12
+T    |
+T 31 |       Some(l: AssertionDetails{
+T    |            ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_011@68938f17
+A check main.nomi
+E 1
+N 0
+H 4cf9dead861bbc2a19bcb08d457fe8be1b57bf968467d6c02e6c83817e175118
+S -- main.nomi 239 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Box<Int>
+S   Box.Full(v: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'v'
+T   --> main.nomi:22:12
+T    |
+T 22 |   Box.Full(v: 1)
+T    |            ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_012@76c4ee58
+A check main.nomi
+E 1
+N 0
+H 3db262559ec9f1f504aade16753bbe61006350d1bd69161f0c1cef85cb1e2237
+S -- main.nomi 231 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   .Sq(n: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T   --> main.nomi:22:7
+T    |
+T 22 |   .Sq(n: 1)
+T    |       ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_013@7b8cafba
+A check main.nomi
+E 1
+N 0
+H 8886e284360913fb03c4233951c35ddea5e232c8c14c5c856cd3590596e45d49
+S -- main.nomi 256 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Option<Int>
+S   1 |> then fn x -> Some(l: x)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'l'
+T   --> main.nomi:22:26
+T    |
+T 22 |   1 |> then fn x -> Some(l: x)
+T    |                          ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_014@86b40185
+A check main.nomi
+E 1
+N 0
+H db67109289328793ab8c91a65c66b51f99324e0822e7fa68daeafcd863effbc7
+S -- main.nomi 227 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Id
+S   Id(n: 5)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T   --> main.nomi:22:6
+T    |
+T 22 |   Id(n: 5)
+T    |      ^
+T    = help: a distinct type's constructor takes the value it wraps by position; pass it without a name
+T
+C named_arg_constructor_015@930e5ad1
+A check main.nomi
+E 1
+N 0
+H 5229018b10290a2754ab6855f57c62501d0d4e3680014238db8b7fb1509ea9fd
+S -- main.nomi 247 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Result<Int, String>
+S   Err(e: "x")
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'e'
+T   --> main.nomi:22:7
+T    |
+T 22 |   Err(e: "x")
+T    |       ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_016@aff3df1b
+A check main.nomi
+E 1
+N 0
+H c4ab1d62cee5164c853c9847b32d21fee7320435c5b69ec35c540805397554fa
+S -- main.nomi 238 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Option<Int>
+S   Some(l: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'l'
+T   --> main.nomi:22:8
+T    |
+T 22 |   Some(l: 1)
+T    |        ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_017@b0547d69
+A check main.nomi
+E 1
+N 0
+H 0600a3c9ee1c39c54af59b4bb23271146155c33a20a3c859710c897571ed6d78
+S -- main.nomi 241 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   Shape.Pair(a: 1, 2)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'a'
+T   --> main.nomi:22:14
+T    |
+T 22 |   Shape.Pair(a: 1, 2)
+T    |              ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_018@e2592e22
+A check main.nomi
+E 1
+N 0
+H ddd89374cff1ff9f2b34c1f5eab153ffedd627caa835ca871bc4451f817cf58e
+S -- main.nomi 236 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   Shape.Sq(n: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'n'
+T   --> main.nomi:22:12
+T    |
+T 22 |   Shape.Sq(n: 1)
+T    |            ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_019@f5e37fc7
+A check main.nomi
+E 1
+N 0
+H 348a0d4e612c41da86bc725f88f3147f0df3567402708bca4d21a3746ae5f188
+S -- main.nomi 235 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f()
+S   x = Some(l: 1)
+S   _ = x
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no parameter named 'l'
+T   --> main.nomi:22:12
+T    |
+T 22 |   x = Some(l: 1)
+T    |            ^
+T    = help: a variant's payload is positional and has no name; pass it by position
+T
+C named_arg_constructor_020@d51dd7fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 535 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn main()
+S   a: Option<Int> = Some(1)
+S   b: Result<Int, String> = Ok(1)
+S   c: Shape = .Sq(1)
+S   d: Shape = Shape.Pair(1, 2)
+S   e: Box<Int> = Box.Full(1)
+S   f: (Int) -> Option<Int> = Some
+S   g: Option<Int> = 1 |> Some()
+S   h: Id = Id(5)
+S   i: Two = Two(1, "x")
+S   j: Shape = Shape.Id(3)
+S   k: Point = Point({x: 1})
+S   _ = (a, b, c, d, e, f(1), g, h, i, j, k)
+S end
+S
+S
+T ok main.nomi
+T
+C named_arg_constructor_021@c0da425c
+A check main.nomi
+E 1
+N 0
+H da46b2b946ab9a020db6c1d89466716289fe8ab46c0b81349480c40610968fc3
+S -- main.nomi 244 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> Shape
+S   Shape.Rect(w: 1, h: 2)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: Shape.Rect is a struct-shaped variant and has no positional form; construct it with Shape.Rect{...} or Shape.Rect({...})
+T   --> main.nomi:22:9
+T    |
+T 22 |   Shape.Rect(w: 1, h: 2)
+T    |         ^^^^
+T
+C named_arg_constructor_022@0af79ddf
+A check main.nomi
+E 1
+N 0
+H d134ad7bace66db40b1f5f4cd391e8eb2d27e72c11f34e559b2467f5f6d10155
+S -- main.nomi 246 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f() -> String
+S   Display.to_string(v: 1)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: missing argument for parameter 'value'
+T   --> main.nomi:22:3
+T    |
+T 22 |   Display.to_string(v: 1)
+T    |   ^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: no parameter named 'v'
+T   --> main.nomi:22:21
+T    |
+T 22 |   Display.to_string(v: 1)
+T    |                     ^
+T
+C named_arg_constructor_023@1b41a0be
+A check main.nomi
+E 1
+N 0
+H 03c35b357ef6ff0c9ecfaf640ee19663138539c41ec81c093e76f924a15e7b59
+S -- main.nomi 261 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f(p: Point) -> Point
+S   Struct.update(p, patch: {x: 2})
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: missing argument for parameter 'updates'
+T   --> main.nomi:22:3
+T    |
+T 22 |   Struct.update(p, patch: {x: 2})
+T    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: no parameter named 'patch'
+T   --> main.nomi:22:20
+T    |
+T 22 |   Struct.update(p, patch: {x: 2})
+T    |                    ^^^^^
+T
+C named_arg_constructor_024@8a1ff6ad
+A check main.nomi
+E 1
+N 0
+H 176a830b39964c2cfec134d541cce18edb36b75a15abad18ea26c4c96f4bd70f
+S -- main.nomi 264 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn f<T>(x: T) -> String where T: Display
+S   T.to_string(v: x)
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: missing argument for parameter 'value'
+T   --> main.nomi:22:3
+T    |
+T 22 |   T.to_string(v: x)
+T    |   ^^^^^^^^^^^^^^^^^
+T
+T error: no parameter named 'v'
+T   --> main.nomi:22:15
+T    |
+T 22 |   T.to_string(v: x)
+T    |               ^
+T
+C named_arg_constructor_025@92232c40
+A check main.nomi
+E 0
+N 0
+H 3f1ecebf7148908b65495cc27433cda5d386f50609cdcffae29d818898437b0d
+S -- main.nomi 460 --
+S
+S enum Shape
+S   Sq Int
+S   Pair (Int, Int)
+S   Rect {w: Int, h: Int}
+S   embeds Id
+S end
+S
+S enum Box<T>
+S   Full T
+S   Empty
+S end
+S
+S type Id Int end
+S
+S type Two (Int, String) end
+S
+S struct Point
+S   x: Int
+S end
+S fn show<T>(x: T) -> String where T: Display
+S   T.to_string(value: x)
+S end
+S fn main()
+S   p = Point{x: 1}
+S   a: Point = Struct.update(p, updates: {x: 2})
+S   b: Point = Struct.update(updates: {x: 3}, original: p)
+S   c: String = Display.to_string(value: 4)
+S   _ = (a, b, c, show(5))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T   --> main.nomi:21:9
+T    |
+T 21 | fn show<T>(x: T) -> String where T: Display
+T    |         ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T

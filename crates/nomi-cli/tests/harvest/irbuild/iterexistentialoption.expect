@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C iterexistentialoption_001@6037b400
+A run entry.nomi
+E 0
+N 0
+H e9ae46428021dacbb359813d24155d7b55393672661376d486b36b5557992aa6
+S -- entry.nomi 521 --
+S import std::io
+S
+S struct Foo
+S     n: Int
+S end
+S
+S fn at(m: Option<(Foo) -> Foo>) -> Int
+S     m |> Option.map(fn h -> h(Foo{n: 4}).n) |> Option.with_default(-1)
+S end
+S
+S fn main()
+S     hs: List<(Foo) -> Foo> = [fn f -> Foo{n: f.n + 1}, fn f -> Foo{n: f.n * 10}]
+S     io.print(Int.to_string(at(Iter.get(hs, 1))))
+S     io.print(Int.to_string(at(Iter.get(hs, 5))))
+S     io.print(Int.to_string(at(Iter.first(hs))))
+S     io.print(Int.to_string(at(Iter.last(hs))))
+S     io.print(Int.to_string(at(Iter.find(hs, fn h -> h(Foo{n: 1}).n == 2))))
+S end
+S
+S
+T 40
+T -1
+T 5
+T 40
+T 5
+T
+C iterexistentialoption_002@dace20c4
+A run entry.nomi
+E 0
+N 0
+H c1dda014e7095c90f355541c9dc8f55163a73984dec86f3ebf5da7b3b920e0dc
+S -- entry.nomi 1209 --
+S import std::io
+S
+S interface Named
+S     fn name(n: self) -> String
+S end
+S
+S struct A
+S     s: String
+S end
+S
+S impl Named for A
+S     fn name(n: A) -> String
+S         n.s
+S     end
+S end
+S
+S struct B
+S     k: Int
+S end
+S
+S impl Named for B
+S     fn name(n: B) -> String
+S         "b${n.k}"
+S     end
+S end
+S
+S fn shown(m: Option<Named>) -> String
+S     m |> Option.map(Named.name) |> Option.with_default("none")
+S end
+S
+S fn main()
+S     xs: List<Named> = [A{s: "x"}, B{k: 2}, A{s: "y"}]
+S     io.print(shown(xs |> Iter.find(fn n -> Named.name(n) == "b2")))
+S     io.print(shown(xs |> Iter.find(fn n -> Named.name(n) == "zz")))
+S     io.print(shown(xs |> Iter.first()))
+S     io.print(shown(xs |> Iter.last()))
+S     io.print(shown(xs |> Iter.get(1)))
+S     io.print(shown(xs |> Iter.get(9)))
+S     empty: List<Named> = []
+S     io.print(shown(empty |> Iter.first()))
+S     io.print(xs |> Iter.filter(fn n -> Named.name(n) != "x") |> Iter.map(Named.name) |> String.join(","))
+S     io.print(Bool.to_string(xs |> Iter.any_match?(fn n -> Named.name(n) == "y")))
+S     io.print(Bool.to_string(xs |> Iter.all_match?(fn n -> Named.name(n) == "y")))
+S     io.print(Int.to_string(xs |> Iter.count()))
+S     p = "<"
+S     io.print(xs |> Iter.map(fn n -> p + Named.name(n)) |> String.join(""))
+S end
+S
+S
+T b2
+T none
+T x
+T y
+T b2
+T none
+T none
+T b2,y
+T True
+T False
+T 3
+T <x<b2<y
+T

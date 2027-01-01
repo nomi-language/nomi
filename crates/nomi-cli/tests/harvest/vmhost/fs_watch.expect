@@ -1,0 +1,224 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 3
+failing 0
+C fs_watch_001@ee1e6f44
+A run main.nomi
+E 0
+N 0
+H dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+S -- main.nomi 1547 --
+S import
+S     std::duration.Duration
+S     std::fs.{self, Event, Watcher}
+S     std::io
+S     std::streams.Stream
+S     std::tasks.Task
+S end
+S
+S struct App
+S     watchers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{
+S         watchers: Startup.scope(startup),
+S     })
+S end
+S
+S fn next(w: Watcher) -> Option<Event>
+S     must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+S end
+S
+S fn expect(w: Watcher, want: Option<Event>) -> Result<Unit, String>
+S     got = next(w)
+S     if got == want then Ok(Unit) else Err("got ${Debug.inspect(got)}, want ${Debug.inspect(want)}")
+S end
+S
+S fn main() -> Result<Unit, String>
+S     dir = fs.make_temp_dir() |> try Result.map_err(fn e -> "${e}")
+S     defer fs.remove_all_quietly(dir)
+S
+S     options = fs.WatchOptions{interval: Duration.milliseconds(10), settle: Duration.milliseconds(30)}
+S     w = fs.watch(App.watchers, dir, options:) |> try Result.map_err(fn e -> "${e}")
+S     defer Watcher.stop(w)
+S
+S     a = "${dir}/a.txt"
+S     b = "${dir}/b.txt"
+S
+S     _ = fs.write_text(a, "one")
+S     try expect(w, Some(Event.Created{path: a}))
+S     _ = fs.write_text(a, "two")
+S     try expect(w, Some(Event.Modified{path: a}))
+S     _ = fs.write_text(a, "three", mode: .ReplaceAtomically)
+S     try expect(w, Some(Event.Modified{path: a}))
+S     _ = fs.rename(a, b)
+S     try expect(w, Some(Event.Removed{path: a}))
+S     try expect(w, Some(Event.Created{path: b}))
+S     _ = fs.remove(b)
+S     try expect(w, Some(Event.Removed{path: b}))
+S     Watcher.stop(w)
+S     try expect(w, None)
+S     io.print("ok")
+S     Ok(Unit)
+S end
+S
+S
+T ok
+T
+C fs_watch_002@b953c4fb
+A run main.nomi
+E 0
+N 0
+H f7ad5558308e1af8f245716d303a3b2cc3fb0705651aac339e05b66b85f05d85
+S -- main.nomi 647 --
+S import
+S     std::duration.Duration
+S     std::fs.{self, Event, Watcher}
+S     std::io
+S     std::streams.Stream
+S     std::tasks.Task
+S end
+S
+S struct App
+S     watchers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{
+S         watchers: Startup.scope(startup),
+S     })
+S end
+S
+S fn next(w: Watcher) -> Option<Event>
+S     must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+S end
+S
+S fn main() -> Result<Unit, io.Error>
+S     dir = try fs.make_temp_dir()
+S     defer fs.remove_all_quietly(dir)
+S     _ = try fs.watch(App.watchers, dir, options: {interval: Duration.hours(1)})
+S     io.print("watching")
+S     Ok(Unit)
+S end
+S
+S
+T watching
+T
+C fs_watch_003@b5cf9470
+A test --all --timeout 0 watch_test.nomi
+E 0
+N 3
+H c831ede82dfda8daa7e18a81cd0099a7c77d110563cff97441c6ff92748e9a6b
+S -- watch_test.nomi 3348 --
+S import
+S     std::duration.Duration
+S     std::fs.{self, Event, Watcher}
+S     std::io
+S     std::streams.Stream
+S     std::tasks.Task
+S     std::actors.Actor
+S     std::fs::testing.{self, Sandbox}
+S     std::tasks.Outcome
+S     std::testing.Clock
+S     std::timer
+S end
+S
+S struct App
+S     watchers: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{
+S         watchers: Startup.scope(startup),
+S     })
+S end
+S
+S fn next(w: Watcher) -> Option<Event>
+S     must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+S end
+S
+S fn main()
+S     io.print("watchers")
+S end
+S
+S group "watching under the virtual clock"
+S     clock Clock.Virtual
+S
+S     boot boot(Startup.new())
+S
+S     test "a watcher on the program's scope reports each change and stops"
+S         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
+S             w = must fs.watch(App.watchers, "d", options: {interval: Duration.seconds(1)})
+S             _ = fs.write_text("d/a.txt", "a")
+S             created = next(w)
+S             _ = fs.write_text("d/a.txt", "b")
+S             modified = next(w)
+S             _ = fs.rename("d/a.txt", "d/b.txt")
+S             renamed = [next(w), next(w)]
+S             _ = fs.remove("d/b.txt")
+S             removed = next(w)
+S             Watcher.stop(w)
+S             ended = next(w)
+S             (created, modified, renamed, removed, ended)
+S         end)
+S
+S         (created, modified, renamed, removed, ended) = ran.value
+S         assert created == Some(Event.Created{path: "d/a.txt"})
+S         assert modified == Some(Event.Modified{path: "d/a.txt"})
+S         assert renamed == [Some(Event.Removed{path: "d/a.txt"}), Some(Event.Created{path: "d/b.txt"})]
+S         assert removed == Some(Event.Removed{path: "d/b.txt"})
+S         assert ended == None
+S     end
+S
+S     test "a consumer that falls behind loses nothing"
+S         names = 1..=1100 |> Iter.map(fn n -> "d/f${n}.txt") |> Iter.sort()
+S
+S         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
+S             concurrent scope
+S                 w = must fs.watch(scope, "d", options: {interval: Duration.seconds(1)})
+S                 Iter.each(names, fn path -> _ = fs.write_text(path, "x"))
+S                 timer.sleep(Duration.milliseconds(3500))
+S                 _ = fs.write_text("d/late.txt", "x")
+S                 Iter.map(0..=1100, fn _ -> next(w)) |> Iter.to_list()
+S             end
+S         end)
+S
+S         want = [..names, "d/late.txt"] |> Iter.map(fn path -> Some(Event.Created{path:})) |> Iter.to_list()
+S         assert ran.value == want
+S     end
+S
+S     test "watch_each runs its handler in the calling task until it is canceled"
+S         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
+S             concurrent scope
+S                 seen = Actor.new<List<Event>>(scope, [])
+S
+S                 task = Task.spawn(scope, fn ->
+S                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->
+S                         _ = Actor.update(seen, fn es -> [e, ..es])
+S                     end)
+S                 end)
+S
+S                 timer.sleep(Duration.milliseconds(1))
+S                 _ = fs.write_text("d/a.txt", "a")
+S                 timer.sleep(Duration.seconds(2))
+S                 got = Actor.get(seen, fn es -> es)
+S                 Task.cancel(task)
+S                 (got, Task.outcome(task) is Outcome.Canceled)
+S             end
+S         end)
+S
+S         assert ran.value == (Ok([Event.Created{path: "d/a.txt"}]), True)
+S     end
+S end
+S
+S
+T ok watch_test.nomi :: watching under the virtual clock / a watcher on the program's scope reports each change and stops
+T ok watch_test.nomi :: watching under the virtual clock / a consumer that falls behind loses nothing
+T ok watch_test.nomi :: watching under the virtual clock / watch_each runs its handler in the calling task until it is canceled
+T test result: ok. 3 passed, 0 failed
+T

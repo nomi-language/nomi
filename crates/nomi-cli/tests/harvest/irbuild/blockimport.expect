@@ -1,0 +1,212 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 2
+failing 0
+C blockimport_001@5ea6d7b4
+A run main.nomi
+E 0
+N 0
+H 3b90d672766e8f3150e03be260d24c7daec5fda3355db1592a84973bff2d9078
+S -- b.nomi 28 --
+S pub struct B
+S     v: Int
+S end
+S
+S -- main.nomi 117 --
+S import std::io
+S
+S fn main()
+S     import b.B
+S     struct Local
+S         x: B
+S     end
+S     io.inspect(Local{x: B{v: 3}})
+S end
+S
+S
+T Local{x: B{v: 3}}
+T
+C blockimport_002@75b36c0e
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 539ec8e477c96227c87bc08f0093f16cd7d5215ab6cdb42064db7817a1e32a28
+S -- main.nomi 769 --
+S /// Doubles.
+S //! import shapes.{Shape, Square}
+S //! import std::html.{Html, ToHtml}
+S //!
+S //! s: Shape = Square{side: 3}
+S //! assert Shape.area(s) == 9
+S //! assert Iter.map(held<Shape>([Square{side: 2}]), Shape.area) |> Iter.to_list() == [4]
+S //! h: ToHtml = "<b>"
+S //! assert Html.to_string(ToHtml.to_html(h)) == "&lt;b&gt;"
+S //
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S pub fn held<I>(values: List<I>) -> List<I>
+S     values
+S end
+S
+S test "an interface the test imports"
+S     import shapes.{Shape, Square}
+S     import std::html.{Html, ToHtml}
+S
+S     s: Shape = Square{side: 3}
+S     assert Shape.area(s) == double(4) + 1
+S     assert Iter.map(held<Shape>([Square{side: 2}]), Shape.area) |> Iter.to_list() == [4]
+S     h: ToHtml = 7
+S     assert Html.to_string(ToHtml.to_html(h)) == "7"
+S end
+S
+S -- shapes.nomi 182 --
+S pub interface Shape
+S     fn area(shape: self) -> Int
+S end
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T ok main.nomi :: double //! test lines 2-9
+T ok main.nomi :: an interface the test imports
+T test result: ok. 2 passed, 0 failed
+T
+C blockimport_003@7d116916
+A run main.nomi
+E 0
+N 0
+H d91ce8d4a3e619e0dfca6be2ab60da75a0ff340137a38a728ec68eaa58b0ca53
+S -- b.nomi 41 --
+S import main.A
+S
+S pub struct B
+S     a: A
+S end
+S
+S -- main.nomi 152 --
+S import std::io
+S
+S pub struct A
+S     n: Int
+S end
+S
+S fn main()
+S     import b.B
+S     struct Local
+S         x: B
+S     end
+S     io.inspect(Local{x: B{a: A{n: 1}}})
+S end
+S
+S
+T Local{x: B{a: A{n: 1}}}
+T
+C blockimport_004@20ec6580
+A run main.nomi
+E 0
+N 0
+H 2fe7a636183fd04a2c0861ad1613fbbb58cab4f77333035ae93ee75336a8953a
+S -- main.nomi 553 --
+S import std::io
+S
+S fn a() -> Int
+S     import std::duration as d
+S     d.Duration.as_micros(d.Duration.seconds(1))
+S end
+S
+S fn b() -> String
+S     import std::json as d
+S     d.Json.encode(d.Json.Null)
+S end
+S
+S fn c() -> List<String>
+S     import std::json as d
+S     [1, 2] |> Iter.map(fn _ -> d.Json.encode(d.Json.Bool(True))) |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.print(Int.to_string(a()))
+S     io.print(b())
+S     io.inspect(c())
+S     w = begin
+S         import std::duration as d
+S         d.Duration.as_millis(d.Duration.seconds(2))
+S     end
+S     io.print(Int.to_string(w))
+S end
+S
+S
+T 1000000
+T null
+T ["true", "true"]
+T 2000
+T
+C blockimport_005@677a2e3a
+A run main.nomi
+E 0
+N 0
+H 95cf32708a31caa478a0e9141103ac567d85e5186e697e7e0c81f75589999e31
+S -- main.nomi 79 --
+S import std::io
+S
+S fn main()
+S     import shapes
+S     io.inspect(shapes.area(2))
+S end
+S
+S -- shapes.nomi 71 --
+S pub fn area(r: Int) -> Int
+S     import units
+S     units.scale(r * 3)
+S end
+S
+S -- units.nomi 43 --
+S pub fn scale(n: Int) -> Int
+S     n * 10
+S end
+S
+S
+T 60
+T
+C blockimport_006@10d9f504
+A run main.nomi
+E 0
+N 0
+H 0163a7e53935abc53baa0d24bb788a784afe2fa2f4ac518d25c8953f63c56d49
+S -- main.nomi 306 --
+S import std::io
+S
+S fn encoded() -> String
+S     import std::json
+S     v: json.Json = json.Json.Int(3)
+S     Debug.inspect(v)
+S end
+S
+S fn main()
+S     import std::json
+S     io.inspect(json.Json.Null)
+S     io.print(encoded())
+S     io.inspect(json.Json.decode("[1]"))
+S     io.inspect(json.Json.Arr([json.Json.Bool(True)]))
+S end
+S
+S
+T null
+T 3
+T Ok([1])
+T [true]
+T

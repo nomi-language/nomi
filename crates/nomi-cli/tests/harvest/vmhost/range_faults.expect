@@ -1,0 +1,50 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C range_faults_001@08634dd4
+A run main.nomi
+E 1
+N 0
+H b68c2878ce1bc001dfac623afd59f86731c4bdd93702d168a1620f3da37c921d
+S -- main.nomi 137 --
+S import
+S     std::io
+S     std::decimal.RoundingMode
+S end
+S
+S fn main()
+S     io.print(Decimal.round(1.5d, 4294967298, RoundingMode.HalfEven))
+S end
+S
+S
+T --- stderr ---
+T line 7: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
+T
+C range_faults_002@f02644c4
+A run main.nomi
+E 1
+N 0
+H 5f51fdb19fad0ea9f96b2d46ef4bf11f9c526ad8a0b106de785ca99d6084b202
+S -- main.nomi 235 --
+S import
+S     std::http.Client
+S     std::io
+S     std::tls
+S end
+S
+S fn main()
+S     case Client.with_tls(Client.new(), tls.ClientConfig{cipher_suites: Some([0x1C02F])})
+S         Ok(_)  -> io.print("built")
+S         Err(e) -> io.print(e)
+S     end
+S end
+S
+S
+T --- stderr ---
+T line 8: tls: cipher suite 0x1C02F is past a suite ID's 16 bits, 0x0000 to 0xFFFF
+T

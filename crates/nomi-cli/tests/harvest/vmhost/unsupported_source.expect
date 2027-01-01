@@ -1,0 +1,64 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C unsupported_source_001@b69ce443
+A run main.nomi
+E 0
+N 0
+H 1fb3ffcf3df89e31f56932d4a64a23eede8a2f6707898bf14d1fc42a78286868
+S -- lib.nomi 149 --
+S fn planted_decline(n: Int) -> Int
+S   n
+S end
+S
+S pub fn evens(xs: List<Int>) -> List<Int>
+S   Iter.map(xs, fn x -> planted_decline(x)) |> Iter.to_list()
+S end
+S
+S -- main.nomi 72 --
+S import
+S   std::io
+S   lib
+S end
+S
+S fn main()
+S   io.print(lib.evens([1, 2]))
+S end
+S
+S
+T [1, 2]
+T
+C unsupported_source_002@1e3663a2
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 280430dead8e5e4db61028a1342475ee45c0e76703381e31febfd18f94e9c62a
+S -- main.nomi 268 --
+S import std::io
+S
+S fn planted_decline(n: Int) -> Int
+S   n
+S end
+S
+S fn evens(xs: List<Int>) -> List<Int>
+S   Iter.map(xs, fn x -> planted_decline(x)) |> Iter.to_list()
+S end
+S
+S fn main()
+S   io.print("before")
+S   io.print(evens([1, 2]))
+S end
+S
+S test "evens"
+S   assert evens([2]) == [2]
+S end
+S
+S
+T ok main.nomi :: evens
+T test result: ok. 1 passed, 0 failed
+T

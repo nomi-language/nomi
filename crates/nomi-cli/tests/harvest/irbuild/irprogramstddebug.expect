@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irprogramstddebug_001@0a769e95
+A check entry.nomi
+E 0
+N 0
+H 111c3f81c14b740d228a111e9ad536d5cf8bc25474eb0aac3a121ba99589498e
+S -- entry.nomi 688 --
+S import std::io
+S import std::url.Url
+S import std::money.Money
+S import std::http.{Method, Status}
+S import std::sql.Dialect
+S import std::tls
+S import std::toml.Toml
+S
+S fn show(d: Debug) -> String
+S     Debug.inspect(d)
+S end
+S
+S fn main()
+S     u = Url"https://e.com/a"
+S     d: Debug = u
+S     io.print(Debug.inspect(d))
+S     io.print(show(Money"12.50 EUR"))
+S     up = False
+S     m: Debug = if up then Method.Get else Status.ok
+S     io.print(Debug.inspect(m))
+S     xs: List<Debug> = [Method.Get, Dialect.Sqlite, tls.Version.Tls12, Toml"a = 1"]
+S     io.print(Debug.inspect(xs))
+S     s: Display = u
+S     io.print(Display.to_string(s))
+S     h: Hashable = u
+S     io.inspect(Hashable.hash(h) == Hashable.hash(u))
+S     dbg d
+S end
+S
+S
+T ok entry.nomi
+T

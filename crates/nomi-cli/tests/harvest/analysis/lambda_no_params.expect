@@ -1,0 +1,224 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C lambda_no_params_001@831ffefc
+A check main.nomi
+E 1
+N 0
+H 788a4660302d6c70e4f5874118cadf9041f8b827c71e1417767e127be04ac348
+S -- main.nomi 104 --
+S fn seven() -> Int
+S   7
+S end
+S
+S fn apply(f: (Int) -> Int) -> Int
+S   f(3)
+S end
+S
+S fn main()
+S   dbg apply(seven)
+S end
+S
+T --- stderr ---
+T error: argument 1: expected (Int) -> Int, got () -> Int
+T   --> main.nomi:10:13
+T    |
+T 10 |   dbg apply(seven)
+T    |             ^^^^^
+T
+C lambda_no_params_002@835426d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 244 --
+S import std::http.{Body, Response, Route}
+S
+S fn apply(f: (Int, String) -> Int) -> Int
+S   f(3, "a")
+S end
+S
+S fn main()
+S   dbg apply(fn _, _ -> 7)
+S   dbg Route.to(Route`GET /c`, fn _ -> Response{body: Body.Text("c")})
+S   Iter.loop(fn ->
+S     break
+S   end)
+S end
+S
+T ok main.nomi
+T
+C lambda_no_params_003@06e01dec
+A check main.nomi
+E 1
+N 0
+H 8a8a17cf6caaa9e4b7d5e66295c055a89c3628efa74e860b08b017723ffbc532
+S -- main.nomi 92 --
+S fn apply(f: (Int, String) -> Int) -> Int
+S   f(3, "a")
+S end
+S
+S fn main()
+S   dbg apply(fn -> 7)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int, String) -> Int takes 2 parameters
+T  --> main.nomi:6:13
+T   |
+T 6 |   dbg apply(fn -> 7)
+T   |             ^^^^^^^
+T   = help: take the parameters and ignore them: `fn _, _ -> ...`
+T
+C lambda_no_params_004@0dd0cd12
+A check main.nomi
+E 1
+N 0
+H 177ccd00b3f6324be6dc80a1badd76cd4c9f9ef52658c1e2280e9a2aa676053d
+S -- main.nomi 90 --
+S struct Hook
+S   run: (Int) -> Int
+S end
+S
+S fn main()
+S   h = Hook{run: fn -> 7}
+S   dbg h.run(1)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:6:17
+T   |
+T 6 |   h = Hook{run: fn -> 7}
+T   |                 ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_005@6e0fc191
+A check main.nomi
+E 1
+N 0
+H d10135232444d1ed7024c880574ec9bafbb7e3ab322a5657c7cc4dca36af487c
+S -- main.nomi 70 --
+S fn make() -> (Int) -> Int
+S   fn -> 7
+S end
+S
+S fn main()
+S   dbg make()(1)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:2:3
+T   |
+T 2 |   fn -> 7
+T   |   ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_006@81889a5b
+A check main.nomi
+E 1
+N 0
+H ce0e76f3bc526cb0c40686e12ddf4b20ab2ad1613e1300e69c80d01e3a498a7b
+S -- main.nomi 123 --
+S import std::http.{Body, Response, Route}
+S
+S fn main()
+S   dbg Route.to(Route"GET /c", fn -> Response{body: Body.Text("c")})
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Request) -> ToResponse takes 1 parameter
+T  --> main.nomi:4:31
+T   |
+T 4 |   dbg Route.to(Route"GET /c", fn -> Response{body: Body.Text("c")})
+T   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_007@84f578ca
+A check main.nomi
+E 1
+N 0
+H d889813f15f341db361c8a3702e6e07da63aefa8771bc1c06b1faf47b843aed9
+S -- main.nomi 115 --
+S fn main()
+S   fs: List<(Int) -> Int> = [fn x -> x, fn -> 7]
+S   Iter.map(fs, fn f -> f(1)) |> Iter.to_list() |> dbg
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:2:40
+T   |
+T 2 |   fs: List<(Int) -> Int> = [fn x -> x, fn -> 7]
+T   |                                        ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_008@afdc9fd2
+A check main.nomi
+E 1
+N 0
+H 336ae6bf0cc10a82d415f945c2877a066ffe9e519e90b036eee77e1a9f1f2396
+S -- main.nomi 78 --
+S fn same<T>(f: (T) -> T) -> (T) -> T
+S   f
+S end
+S
+S fn main()
+S   dbg same(fn -> 1)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (T) -> T takes 1 parameter
+T  --> main.nomi:6:12
+T   |
+T 6 |   dbg same(fn -> 1)
+T   |            ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_009@bfe49989
+A check main.nomi
+E 1
+N 0
+H bed5d4e7a6b1b6ada44cb067f8dc4210bf15e90c3f3353b4e1a03e3ddbd9f316
+S -- main.nomi 79 --
+S fn apply(f: (Int) -> Int) -> Int
+S   f(3)
+S end
+S
+S fn main()
+S   dbg apply(fn -> 7)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:6:13
+T   |
+T 6 |   dbg apply(fn -> 7)
+T   |             ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T
+C lambda_no_params_010@f1beb488
+A check main.nomi
+E 1
+N 0
+H df057585d1d5ff9ff767bfb40a7995b62e79ad1466aa9d47699d5539a3752723
+S -- main.nomi 52 --
+S fn main()
+S   f: (Int) -> Int = fn -> 7
+S   dbg f(1)
+S end
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (Int) -> Int takes 1 parameter
+T  --> main.nomi:2:21
+T   |
+T 2 |   f: (Int) -> Int = fn -> 7
+T   |                     ^^^^^^^
+T   = help: take the parameter and ignore it: `fn _ -> ...`
+T

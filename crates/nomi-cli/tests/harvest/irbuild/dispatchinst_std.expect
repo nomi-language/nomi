@@ -1,0 +1,141 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C dispatchinst_std_001@27881c41
+A run main.nomi
+E 0
+N 0
+H 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+S -- main.nomi 354 --
+S import
+S     std::io
+S     std::sql
+S     std::sql::testing.{self, Fake}
+S     wrapped.Wrapped
+S end
+S
+S fn opened(scope: ConcurrentScope) -> Result<Wrapped, sql.Error>
+S     Ok(Wrapped{inner: Fake.new(scope, answer: testing.conformance_answer)})
+S end
+S
+S fn main()
+S     concurrent scope
+S         io.print(Debug.inspect(testing.conformance(fn -> opened(scope))))
+S     end
+S end
+S
+S -- wrapped.nomi 984 --
+S import std::sql.{self, Conn, Dialect, Row, Statement}
+S
+S pub struct Wrapped
+S     inner: Conn
+S end
+S
+S impl Conn for Wrapped
+S     fn query(conn: Wrapped, statement: Statement) -> Result<List<Row>, sql.Error>
+S         Conn.query(conn.inner, statement)
+S     end
+S
+S     fn each_row(conn: Wrapped, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
+S         Conn.each_row(conn.inner, statement, f)
+S     end
+S
+S     fn exec(conn: Wrapped, statement: Statement) -> Result<Int, sql.Error>
+S         Conn.exec(conn.inner, statement)
+S     end
+S
+S     fn transaction<T>(conn: Wrapped, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+S         Conn.transaction(conn.inner, fn tx -> body(Wrapped{inner: tx}))
+S     end
+S
+S     fn ping(conn: Wrapped) -> Result<Unit, sql.Error>
+S         Conn.ping(conn.inner)
+S     end
+S
+S     fn dialect(conn: Wrapped) -> Dialect
+S         Conn.dialect(conn.inner)
+S     end
+S
+S     fn close(conn: Wrapped) -> Result<Unit, sql.Error>
+S         Conn.close(conn.inner)
+S     end
+S end
+S
+S
+T []
+T
+C dispatchinst_std_002@ad4945f7
+A run dispatch.nomi
+E 0
+N 0
+H 7186170215c75ffea1edc08c20e878fe829268d78cce9240c6c7cfb2166054c5
+S -- dispatch.nomi 1588 --
+S import
+S     std::io
+S     std::sql.{self, Conn, Dialect, Row, Sql, Statement}
+S     std::sql::testing.{self, Fake}
+S end
+S
+S struct Wrapped
+S     inner: Conn
+S end
+S
+S impl Conn for Wrapped
+S     fn query(conn: Wrapped, statement: Statement) -> Result<List<Row>, sql.Error>
+S         Conn.query(conn.inner, statement)
+S     end
+S
+S     fn each_row(conn: Wrapped, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
+S         Conn.each_row(conn.inner, statement, f)
+S     end
+S
+S     fn exec(conn: Wrapped, statement: Statement) -> Result<Int, sql.Error>
+S         Conn.exec(conn.inner, statement)
+S     end
+S
+S     fn transaction<T>(conn: Wrapped, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+S         Conn.transaction(conn.inner, fn tx -> body(Wrapped{inner: tx}))
+S     end
+S
+S     fn ping(conn: Wrapped) -> Result<Unit, sql.Error>
+S         Conn.ping(conn.inner)
+S     end
+S
+S     fn dialect(conn: Wrapped) -> Dialect
+S         Conn.dialect(conn.inner)
+S     end
+S
+S     fn close(conn: Wrapped) -> Result<Unit, sql.Error>
+S         Conn.close(conn.inner)
+S     end
+S end
+S
+S fn opened(scope: ConcurrentScope) -> Result<Wrapped, sql.Error>
+S     Ok(Wrapped{inner: Fake.new(scope, answer: testing.conformance_answer)})
+S end
+S
+S fn main()
+S     concurrent scope
+S         io.print(Debug.inspect(testing.conformance(fn -> opened(scope))))
+S
+S         io.print(
+S             Debug.inspect(
+S                 Conn.transaction(Fake.new(scope), fn tx -> Conn.exec(tx, Sql"DELETE FROM t"))
+S             )
+S         )
+S
+S         w: Conn = Wrapped{inner: Fake.new(scope)}
+S         io.print(Debug.inspect(Conn.transaction(w, fn _ -> Ok(4.5))))
+S     end
+S end
+S
+S
+T []
+T Ok(0)
+T Ok(4.5)
+T

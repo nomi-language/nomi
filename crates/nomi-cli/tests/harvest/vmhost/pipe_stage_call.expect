@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C pipe_stage_call_001@3c6d2b7c
+A run main.nomi
+E 1
+N 0
+H 4c8da2602bdcd1742d6de857e3c9f90da6292d90c2bdbe2517ed6e67dff8c075
+S -- main.nomi 139 --
+S import std::parse.Parse
+S
+S subtype Port Int
+S     when fn v -> 1 <= v and v <= 65535
+S end
+S
+S fn main()
+S     "80" |> Parse.parse<Port>() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked
+T  --> main.nomi:8:30
+T   |
+T 8 |     "80" |> Parse.parse<Port>() |> dbg
+T   |                              ^
+T   = help: make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn v -> 1 <= v and v <= 65535` and `None` when not
+T
+C pipe_stage_call_002@5b301458
+A run main.nomi
+E 0
+N 0
+H e3275e7557b337060b0700214041e2197680f113846d04cac731ce226336d792
+S -- main.nomi 236 --
+S import std::parse.Parse
+S
+S fn count<T>(xs: List<T>, n: Int) -> Int
+S     case xs
+S         [] -> n
+S         [_, ..rest] -> rest |> count(n + 1)
+S     end
+S end
+S
+S fn main()
+S     dbg count(["a", "b", "c"], 0)
+S     "80" |> Parse.parse<Int>() |> dbg
+S end
+S
+S
+T dbg line 11: count(["a", "b", "c"], 0) = 3
+T dbg line 12: "80" |> Parse.parse<Int>() = Ok(80)
+T
+C pipe_stage_call_003@77e73e7d
+A run main.nomi
+E 1
+N 0
+H d114347d25ec0dc16451b4a8e8c6e8771d35624e0c87e293ed7fba71cc8ae345
+S -- main.nomi 77 --
+S import std::json.ToJson
+S
+S fn main()
+S     (1, 2) |> ToJson.to_json() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Int) does not implement ToJson (required by `ToJson.to_json`)
+T  --> main.nomi:4:29
+T   |
+T 4 |     (1, 2) |> ToJson.to_json() |> dbg
+T   |                             ^
+T   = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `ToJson`
+T
+C pipe_stage_call_004@9c35b196
+A run main.nomi
+E 1
+N 0
+H 94d75c6943df28bbc5993dfffdc03fba62544cd6455294e5b8a29e9de6fa6499
+S -- main.nomi 185 --
+S struct Box<T>
+S     inner: T
+S end
+S
+S fn grow<T>(x: T, n: Int) -> Int
+S     if n == 0 then
+S         0
+S     else
+S         Box{inner: x} |> grow(n - 1)
+S     end
+S end
+S
+S fn main()
+S     dbg grow(1, 3)
+S end
+S
+S
+T --- stderr ---
+T error: `grow` instantiates `grow` at `T = Box<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:9:26
+T   |
+T 9 |         Box{inner: x} |> grow(n - 1)
+T   |                          ^^^^
+T

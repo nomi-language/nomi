@@ -1,0 +1,707 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C stdprogiface_001@024c5663
+A run entry.nomi
+E 0
+N 0
+H 508268665d4d649d19370c7768aa241ef4d7da32bca7efeb181b181c01c546d4
+S -- entry.nomi 300 --
+S import std::io
+S import std::json.{Json, ToJson}
+S
+S struct P
+S     n: Int
+S end
+S
+S impl ToJson for P
+S     fn to_json(value: P) -> Json
+S         Json.Int(value.n * 2)
+S     end
+S end
+S
+S fn main()
+S     io.print(Json.encode_as(P{n: 3}))
+S     io.print(Json.encode_as(5))
+S     io.print(Json.encode_as([P{n: 1}, P{n: 2}]))
+S end
+S
+S
+T 6
+T 5
+T [2,4]
+T
+C stdprogiface_002@1a7da1c1
+A run main.nomi
+E 0
+N 0
+H 7a453018797e926c7b7c7b8572436f3520f95c18440404a40967d302ae495684
+S -- main.nomi 451 --
+S import shapes.{Square, Bag, total, holds?}
+S import std::io
+S
+S struct Local
+S     v: Int
+S end
+S
+S impl Hashable for Local
+S     fn hash(l: Local) -> Int
+S         l.v
+S     end
+S end
+S
+S fn main()
+S     h: Hashable = Square{side: 2}
+S     io.print(Int.to_string(Hashable.hash(h)))
+S     io.print(Int.to_string(total([Square{side: 1}, Local{v: 5}, 3])))
+S     io.print(Bool.to_string(holds?(Bag{n: 4}, 2)))
+S     c: Contains<Int> = Bag{n: 1}
+S     io.print(Bool.to_string(2 in c))
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "held"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 411 --
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Hashable for Square
+S     fn hash(s: Square) -> Int
+S         s.side * 100
+S     end
+S end
+S
+S pub struct Bag
+S     n: Int
+S end
+S
+S impl Contains<Int> for Bag
+S     fn contains?(c: Bag, x: Int) -> Bool
+S         x <= c.n
+S     end
+S end
+S
+S pub fn total(hs: List<Hashable>) -> Int
+S     hs |> Iter.map(Hashable.hash) |> Iter.sum()
+S end
+S
+S pub fn holds?(c: Contains<Int>, x: Int) -> Bool
+S     x in c
+S end
+S
+S
+T 200
+T 108
+T True
+T False
+T
+C stdprogiface_003@c5569dfb
+A run main.nomi
+E 0
+N 0
+H b5238be0cd05ad0fdbdc61fe2a9dd890ac716fcf761691f66638599ddcd3b958
+S -- main.nomi 278 --
+S import shapes.{holds?, first_match}
+S import std::io
+S import std::matcher.Matcher
+S import std::regex.Regex
+S
+S fn main()
+S     io.print(Bool.to_string(holds?([1, 2, 3], 2)))
+S     io.print(Bool.to_string(holds?(1..3, 7)))
+S     m: Matcher = Regex"o+"
+S     io.print(first_match(m, "foo"))
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "held"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 209 --
+S import std::matcher.Matcher
+S
+S pub fn holds?(c: Contains<Int>, x: Int) -> Bool
+S     x in c
+S end
+S
+S pub fn first_match(m: Matcher, text: String) -> String
+S     Matcher.find_in(m, text) |> Option.with_default("-")
+S end
+S
+S
+T True
+T False
+T oo
+T
+C stdprogiface_004@f6c0ced8
+A run entry.nomi
+E 0
+N 0
+H 0826f4a8b6c49df44a39d890e2ff532dd6dfef81684c0004cef5efc3bdc9d0c2
+S -- entry.nomi 724 --
+S import std::io
+S
+S struct Bag
+S     n: Int
+S end
+S
+S impl Contains<Int> for Bag
+S     fn contains?(c: Bag, x: Int) -> Bool
+S         x <= c.n
+S     end
+S end
+S
+S struct Exactly
+S     v: Int
+S end
+S
+S impl Contains<Int> for Exactly
+S     fn contains?(c: Exactly, x: Int) -> Bool
+S         x == c.v
+S     end
+S end
+S
+S fn holders(x: Int, cs: List<Contains<Int>>) -> Int
+S     cs |> Iter.filter(fn c -> x in c) |> Iter.count()
+S end
+S
+S fn main()
+S     b: Contains<Int> = Bag{n: 3}
+S     io.print(Bool.to_string(2 in b))
+S     io.print(Bool.to_string(Contains.contains?(b, 5)))
+S     io.print(Int.to_string(holders(3, [Bag{n: 5}, Exactly{v: 3}, Exactly{v: 4}])))
+S     t: Contains<String> = "hello"
+S     io.print(Bool.to_string("ell" in t))
+S     io.print(Bool.to_string("z" in t))
+S end
+S
+S
+T True
+T False
+T 2
+T True
+T False
+T
+C stdprogiface_005@e265e361
+A run entry.nomi
+E 0
+N 0
+H e2b45708a4f06fff471b169f5405f29734688a020bb43efc57209b0f96fda3c6
+S -- entry.nomi 1462 --
+S import std::io
+S import std::matcher.Matcher
+S
+S struct Letter
+S     c: String
+S end
+S
+S impl Matcher for Letter
+S     fn contained_in?(m: Letter, text: String) -> Bool
+S         String.contains?(text, m.c)
+S     end
+S
+S     fn prefix_of?(m: Letter, text: String) -> Bool
+S         String.starts_with?(text, m.c)
+S     end
+S
+S     fn suffix_of?(m: Letter, text: String) -> Bool
+S         String.ends_with?(text, m.c)
+S     end
+S
+S     fn split_in(m: Letter, text: String) -> List<String>
+S         String.split(text, m.c)
+S     end
+S
+S     fn replace_in(m: Letter, text: String, replacement: String) -> String
+S         String.replace(text, m.c, replacement)
+S     end
+S
+S     fn find_all_in(m: Letter, text: String) -> List<String>
+S         String.split(text, m.c) |> Iter.drop(1) |> Iter.map(fn _ -> m.c) |> Iter.to_list()
+S     end
+S
+S     fn find_in(m: Letter, text: String) -> Option<String>
+S         if String.contains?(text, m.c) then Some(m.c) else None
+S     end
+S end
+S
+S fn report(m: Matcher)
+S     io.print(Bool.to_string(Matcher.contained_in?(m, "banana")))
+S     io.print(Bool.to_string(Matcher.suffix_of?(m, "banana")))
+S     io.print(String.join(Matcher.split_in(m, "banana"), "|"))
+S     io.print(Matcher.replace_in(m, "banana", "o"))
+S     io.print(Int.to_string(Iter.count(Matcher.find_all_in(m, "banana"))))
+S     io.print(Matcher.find_in(m, "banana") |> Option.with_default("none"))
+S     io.print(Matcher.find_in(m, "xyz") |> Option.with_default("none"))
+S end
+S
+S fn main()
+S     report("a")
+S     report(Letter{c: "n"})
+S end
+S
+S
+T True
+T True
+T b|n|n|
+T bonono
+T 3
+T a
+T none
+T True
+T False
+T ba|a|a
+T baoaoa
+T 2
+T n
+T none
+T
+C stdprogiface_006@75eb8ea2
+A run entry.nomi
+E 0
+N 0
+H 05b0b28527712b51d3999de1c6e30583c28c2a547cd8f41ce9255167a19838a2
+S -- entry.nomi 927 --
+S import std::io
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Hashable for P
+S     fn hash(value: P) -> Int
+S         value.n * 10
+S     end
+S end
+S
+S struct Q
+S     s: String
+S end
+S
+S impl Hashable for Q
+S     fn hash(value: Q) -> Int
+S         String.length(value.s)
+S     end
+S end
+S
+S struct Holder
+S     h: Hashable
+S end
+S
+S fn pick(flag: Bool) -> Hashable
+S     if flag then
+S         return P{n: 4}
+S     end
+S     Q{s: "abc"}
+S end
+S
+S fn total(hs: List<Hashable>) -> Int
+S     hs |> Iter.map(Hashable.hash) |> Iter.sum()
+S end
+S
+S fn main()
+S     h: Hashable = P{n: 3}
+S     io.print(Int.to_string(Hashable.hash(h)))
+S     io.print(Int.to_string(total([P{n: 1}, Q{s: "xy"}])))
+S     holder = Holder{h: Q{s: "a"}}
+S     io.print(Int.to_string(Hashable.hash(holder.h)))
+S     io.print(Int.to_string(Hashable.hash(pick(True))))
+S     io.print(Int.to_string(Hashable.hash(pick(False))))
+S     s: Hashable = 7
+S     io.print(Int.to_string(Hashable.hash(s)))
+S     io.print(Int.to_string(total([P{n: 2}, 5])))
+S end
+S
+S
+T 30
+T 12
+T 1
+T 40
+T 3
+T 7
+T 25
+T
+C stdprogiface_007@a3638d91
+A run entry.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- entry.nomi 200 --
+S import std::io
+S import std::matcher.Matcher
+S
+S fn main()
+S     m: Matcher = "a"
+S     io.print(Bool.to_string(Matcher.contained_in?(m, "cat")))
+S     io.print(Bool.to_string(Matcher.prefix_of?(m, "cat")))
+S end
+S
+S
+T True
+T False
+T
+C stdprogiface_008@1e36c95f
+A run entry.nomi
+E 0
+N 0
+H 1d02c9321d2759654e9b6904a15e88e2208a7be38b13a7d33a93df4e2a711c76
+S -- entry.nomi 1913 --
+S import
+S     std::io
+S     std::calendar.Date
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Hashable for P
+S     fn hash(value: P) -> Int
+S         value.n
+S     end
+S end
+S
+S derive Equatable for P
+S
+S derive Debug for P
+S
+S impl Display for P
+S     fn to_string(value: P) -> String
+S         "P${value.n}"
+S     end
+S end
+S
+S fn hashes(label: String, direct: Int, h: Hashable)
+S     io.print("${label} ${direct == Hashable.hash(h)}")
+S end
+S
+S fn equals(label: String, direct: Bool, a: Equatable, b: Equatable)
+S     io.print("${label} ${direct == (a == b)}")
+S end
+S
+S fn inspects(label: String, direct: String, d: Debug)
+S     io.print("${label} ${direct == Debug.inspect(d)}")
+S end
+S
+S fn shows(label: String, direct: String, d: Display)
+S     io.print("${label} ${direct == Display.to_string(d)}")
+S end
+S
+S fn main()
+S     hashes("Int", Hashable.hash(5), 5)
+S     hashes("Float", Hashable.hash(1.5), 1.5)
+S     hashes("String", Hashable.hash("ab"), "ab")
+S     hashes("Bool", Hashable.hash(True), True)
+S     hashes("List", Hashable.hash([1, 2]), [1, 2])
+S     hashes("Set", Hashable.hash(Set[1, 2]), Set[1, 2])
+S     hashes("Map", Hashable.hash({"a" => 1}), {"a" => 1})
+S     hashes("Bytes", Hashable.hash(Bytes.from_list([1, 2])), Bytes.from_list([1, 2]))
+S     hashes("Option", Hashable.hash(Some(3)), Some(3))
+S     case Date.new(2026, 5, 4)
+S         Ok(d) -> hashes("Date", Hashable.hash(d), d)
+S         Err(_) -> io.print("Date missing")
+S     end
+S     hashes("P", Hashable.hash(P{n: 7}), P{n: 7})
+S     equals("List", Equatable.equal?([1, 2], [1, 2]), [1, 2], [1, 2])
+S     none: Option<Int> = None
+S     equals("Option", Equatable.equal?(Some(1), none), Some(1), none)
+S     equals("P", Equatable.equal?(P{n: 1}, P{n: 2}), P{n: 1}, P{n: 2})
+S     inspects("List", Debug.inspect([1, 2]), [1, 2])
+S     inspects("Map", Debug.inspect({"a" => 1}), {"a" => 1})
+S     inspects("P", Debug.inspect(P{n: 3}), P{n: 3})
+S     shows("Int", Display.to_string(4), 4)
+S     shows("P", Display.to_string(P{n: 3}), P{n: 3})
+S end
+S
+S
+T Int True
+T Float True
+T String True
+T Bool True
+T List True
+T Set True
+T Map True
+T Bytes True
+T Option True
+T Date True
+T P True
+T List True
+T Option True
+T P True
+T List True
+T Map True
+T P True
+T Int True
+T P True
+T
+C stdprogiface_009@29d29d9b
+A run entry.nomi
+E 0
+N 0
+H a4e80b45e6335963b93bfb520655322a4ad9980e3165c3cbe80234d784c2cef1
+S -- entry.nomi 407 --
+S import std::io
+S import std::literals
+S import std::literals.Literal
+S
+S struct Fragment
+S     x: Int
+S end
+S
+S struct Joiner
+S     s: String
+S end
+S
+S impl Literal<String, Joiner> for Joiner
+S     fn from_fragments(fragments: List<literals.Fragment<String>>) -> Joiner
+S         Joiner{s: "${Iter.count(fragments)}"}
+S     end
+S end
+S
+S fn main()
+S     name = "a"
+S     io.print(Joiner"x ${name} y".s)
+S     io.print("${Fragment{x: 1}.x}")
+S end
+S
+S
+T 3
+T 1
+T
+C stdprogiface_010@58fe5ce4
+A run entry.nomi
+E 0
+N 0
+H fb428e8c2c4b059966fc6c54dadb4ca7a4c67d35cf549fec6336c630b4505614
+S -- entry.nomi 350 --
+S import std::io
+S import std::matcher
+S import std::regex.Regex
+S
+S struct Matcher
+S     s: String
+S end
+S
+S fn main()
+S     m: matcher.Matcher = Regex`o+`
+S     io.print(matcher.Matcher.find_in(m, "foo") |> Option.with_default("-"))
+S     n: matcher.Matcher = "o"
+S     io.print(Bool.to_string(matcher.Matcher.contained_in?(n, "foo")))
+S     io.print(Matcher{s: "x"}.s)
+S end
+S
+S
+T oo
+T True
+T x
+T
+C stdprogiface_011@dd127f95
+A run main.nomi
+E 0
+N 0
+H 3fb399c01c0c0c0c3800ea8df28a40eab9c42ae13de8a32017c9494294939b60
+S -- boxes.nomi 207 --
+S import std::json.ToJson
+S
+S pub struct Json
+S     n: Int
+S end
+S
+S pub struct Box
+S     v: ToJson
+S end
+S
+S pub fn make() -> Box
+S     Box{v: Json{n: 4}.n}
+S end
+S
+S pub fn shown(v: ToJson) -> String
+S     "${ToJson.to_json(v)}"
+S end
+S
+S -- main.nomi 278 --
+S import boxes
+S import std::io
+S import std::json.ToJson
+S
+S struct Json
+S     raw: String
+S end
+S
+S fn main()
+S     io.print("${ToJson.to_json(boxes.make().v)}")
+S     io.print(boxes.shown(boxes.make().v))
+S     k: ToJson = ["a"]
+S     io.print(boxes.shown(k))
+S     io.print(Json{raw: "own"}.raw)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "held"
+S entry_points = ["main"]
+S
+S
+T 4
+T 4
+T ["a"]
+T own
+T
+C stdprogiface_012@a68564e8
+A run entry.nomi
+E 0
+N 0
+H eba7648e8d9dde9d8f9d43db71abc2308db75d56763349530ce7c295c54db39f
+S -- entry.nomi 776 --
+S import std::io
+S import std::json
+S import std::json.ToJson
+S
+S struct Json
+S     raw: String
+S end
+S
+S interface Encode
+S     fn encode(v: self) -> Json
+S end
+S
+S struct Box
+S     v: ToJson
+S end
+S
+S struct Point
+S     x: Int
+S end
+S
+S impl ToJson for Point
+S     fn to_json(p: Point) -> json.Json
+S         ToJson.to_json([p.x, p.x])
+S     end
+S end
+S
+S impl Encode for Point
+S     fn encode(p: Point) -> Json
+S         Json{raw: "p${p.x}"}
+S     end
+S end
+S
+S fn encoded(v: ToJson) -> String
+S     "${ToJson.to_json(v)}"
+S end
+S
+S fn raw(e: Encode) -> String
+S     Encode.encode(e).raw
+S end
+S
+S fn main()
+S     x: ToJson = 5
+S     io.print("${ToJson.to_json(x)}")
+S     io.print(encoded("hi"))
+S     io.print(encoded(Point{x: 7}))
+S     b = Box{v: [1, 2]}
+S     io.print(encoded(b.v))
+S     io.print(raw(Point{x: 3}))
+S     io.print(Json{raw: "own"}.raw)
+S end
+S
+S
+T 5
+T "hi"
+T [7,7]
+T [1,2]
+T p3
+T own
+T
+C stdprogiface_013@9ea7d626
+A run entry.nomi
+E 0
+N 0
+H b840f12491f696d0ae09db74121e89fcfa77a6f72bbf2200cf8d467f085258eb
+S -- entry.nomi 560 --
+S import std::io
+S import std::calendar.{Date, DateParts}
+S import std::json.ToJson
+S
+S struct P
+S     n: Int
+S end
+S
+S derive ToJson for P
+S
+S fn main()
+S     ds: List<DateParts> = [Date`2020-01-02`, Date`2021-03-04`]
+S     io.print(String.join(ds |> Iter.map(fn x -> Int.to_string(DateParts.month(x))) |> Iter.to_list(), ","))
+S     b: Contains<Byte> = Bytes.from_list([1, 2, 3])
+S     x: Byte = 2
+S     io.print(Bool.to_string(x in b))
+S     js: List<ToJson> = [P{n: 1}, 5, "x", [True]]
+S     io.print(String.join(js |> Iter.map(fn j -> "${ToJson.to_json(j)}") |> Iter.to_list(), " "))
+S end
+S
+S
+T 1,3
+T True
+T {"n":1} 5 "x" [true]
+T
+C stdprogiface_014@55ac4075
+A run entry.nomi
+E 0
+N 0
+H f807fe6dc767be2e7021d41540114b33b30fa7784f6de5521251f23a3eb66468
+S -- entry.nomi 211 --
+S import std::io
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Hashable for P
+S     fn hash(value: P) -> Int
+S         value.n * 100
+S     end
+S end
+S
+S fn main()
+S     h: Hashable = P{n: 3}
+S     io.print(Int.to_string(Hashable.hash(h)))
+S end
+S
+S
+T 300
+T
+C stdprogiface_015@5e74e415
+A run entry.nomi
+E 0
+N 0
+H 7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d
+S -- entry.nomi 209 --
+S import std::io
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Hashable for P
+S     fn hash(value: P) -> Int
+S         value.n + 1
+S     end
+S end
+S
+S fn main()
+S     h: Hashable = P{n: 3}
+S     io.print(Int.to_string(Hashable.hash(h)))
+S end
+S
+S
+T 4
+T

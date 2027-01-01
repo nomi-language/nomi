@@ -1,0 +1,149 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C iritersig_001@0d89d688
+A run main.nomi
+E 0
+N 0
+H c9e3f70140ac30d43f2099eed3a47620cb360396afda5056a331ffce86d531c6
+S -- main.nomi 373 --
+S import std::io
+S
+S fn main()
+S   v = Vector[3, 1, 4, 1, 5]
+S   v |> Iter.map(fn x -> x * 2) |> Iter.to_list() |> io.inspect()
+S   Iter.count(v) |> io.print()
+S   v |> Iter.sort() |> io.inspect()
+S   Iter.any_match?(v, fn x -> x > 4) |> io.print()
+S   Iter.each_while?(v, fn x -> x < 4) |> io.print()
+S   Vector.push(v, 9) |> Iter.filter(fn x -> x > 3) |> Iter.to_list() |> io.inspect()
+S end
+S
+S
+T [6, 2, 8, 2, 10]
+T 5
+T [1, 1, 3, 4, 5]
+T True
+T False
+T [4, 5, 9]
+T
+C iritersig_002@2a5d0362
+A run main.nomi
+E 0
+N 0
+H f15ade78a866d434c7ac84aee28da137acf3e7a09ba01be59c469b53083e04fd
+S -- main.nomi 725 --
+S import std::io
+S
+S fn main()
+S   base = [1, 2, 3, 4, 5]
+S   evens = fn xs: List<Int> -> xs |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
+S   s = evens(base)
+S   scaled = fn k: Int -> s |> Iter.map(fn x -> x * k)
+S   scaled(3) |> Iter.to_list() |> io.inspect()
+S   pick = fn flag: Bool ->
+S     if flag then
+S       s
+S     else
+S       base |> Iter.take(1)
+S     end
+S   end
+S   pick(False) |> Iter.to_list() |> io.inspect()
+S   pick(True) |> Iter.count() |> io.print()
+S   total = fn f: (Int) -> Int -> Iter.reduce(scaled(2) |> Iter.map(f), 0, fn a, x -> a + x)
+S   total(fn x -> x + 1) |> io.print()
+S   chosen = if Iter.count(s) > 1 then scaled(5) else s
+S   chosen |> Iter.to_list() |> io.inspect()
+S   s |> Iter.reduce(0, fn a, x -> a + x) |> io.print()
+S end
+S
+S
+T [6, 12]
+T [1]
+T 2
+T 14
+T [10, 20]
+T 6
+T
+C iritersig_003@81eca42e
+A run main.nomi
+E 0
+N 0
+H 4642200542924e239df76957377fb354c01b77da60a631e06a2fa68b19ac8571
+S -- main.nomi 698 --
+S import std::io
+S
+S struct Span
+S   lo: Int
+S   hi: Int
+S end
+S
+S impl Iter for Span
+S   fn each_while?(s: Span, yield: (Int) -> Bool) -> Bool
+S     Iter.all_match?(s.lo..s.hi, fn x ->
+S       io.print("visit ${x}")
+S       yield(x)
+S     end)
+S   end
+S end
+S
+S fn main()
+S   span = Span{lo: 1, hi: 4}
+S   span |> Iter.to_list() |> io.inspect()
+S   span |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_list() |> io.inspect()
+S   Iter.count(span) |> io.print()
+S   Iter.each_while?(span, fn x -> x < 2) |> io.print()
+S   Iter.each_while?(Span{lo: 3, hi: 3}, fn _x -> False) |> io.print()
+S   odd = span |> Iter.filter(fn x -> Int.remainder(x, 2) == 1)
+S   odd |> Iter.to_list() |> io.inspect()
+S   odd |> Iter.to_list() |> io.inspect()
+S end
+S
+S
+T visit 1
+T visit 2
+T visit 3
+T [1, 2, 3]
+T visit 1
+T visit 2
+T [10, 20]
+T visit 1
+T visit 2
+T visit 3
+T 3
+T visit 1
+T visit 2
+T False
+T True
+T visit 1
+T visit 2
+T visit 3
+T [1, 3]
+T visit 1
+T visit 2
+T visit 3
+T [1, 3]
+T
+C iritersig_004@92a0b2ed
+A run main.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- main.nomi 178 --
+S import std::io
+S
+S fn main()
+S   xs = [1, 2, 3]
+S   Iter.each_while?(xs, fn x -> x < 5) |> io.print()
+S   Iter.each_while?(xs |> Iter.map(fn x -> x * 2), fn x -> x < 3) |> io.print()
+S end
+S
+S
+T True
+T False
+T

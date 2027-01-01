@@ -1,0 +1,45 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C vector_binding_else_001@46c3c8da
+A run main.nomi
+E 0
+N 0
+H d0efa831bef34c38af3819ef8786744d279db9abc704585eee1128c0a9886bcc
+S -- main.nomi 512 --
+S import std::io
+S
+S fn ends_one_three?(v: Vector<Int>) -> Bool
+S     [1, .., 3] = v else
+S         return False
+S     end
+S     True
+S end
+S
+S fn middle(v: Vector<Int>) -> Int
+S     [first, ..mid, last] = v else
+S         return -1
+S     end
+S     first + Vector.length(mid) + last
+S end
+S
+S fn main()
+S     io.print("${ends_one_three?(Vector[1, 2, 3])}")
+S     io.print("${ends_one_three?(Vector[1, 2])}")
+S     io.print("${ends_one_three?(Vector[1, 3])}")
+S     io.print("${middle(Vector[10, 2, 3, 20])}")
+S     io.print("${middle(Vector[10])}")
+S end
+S
+S
+T True
+T False
+T True
+T 32
+T -1
+T

@@ -1,0 +1,49 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C loop_with_001@5fd770c4
+A run main.nomi
+E 0
+N 0
+H 9d2f745758ca8036186512c3693afc530195eceb767bf6e4d6241155b61ece41
+S -- main.nomi 495 --
+S import std::io
+S
+S struct App
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "start"})
+S end
+S
+S fn show(n: Int)
+S     io.print("${App.label} ${n}")
+S end
+S
+S fn main()
+S     total =
+S         Iter.loop(0, fn n ->
+S             Some(m) = if n < 3 then Some(n) else None else
+S                 with App.label = "stop"
+S                 show(n)
+S                 break n
+S             end
+S             show(m)
+S             n + 1
+S         end)
+S     io.print("${total} ${App.label}")
+S end
+S
+S
+T start 0
+T start 1
+T start 2
+T stop 3
+T 3 start
+T

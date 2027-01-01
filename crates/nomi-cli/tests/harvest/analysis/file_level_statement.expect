@@ -1,0 +1,72 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C file_level_statement_001@211066ea
+A check main.nomi
+E 1
+N 0
+H 31beac38405acbe8edfefd2215a8752df87169a6f140901f4d41231b57eee269
+S -- main.nomi 148 --
+S import std::io
+S
+S x = 3
+S _ = 4
+S (a, b) = (1, 2)
+S io.print("hi")
+S undefined_name
+S assert 1 == 1
+S once fine = 5
+S
+S fn main()
+S   io.inspect(x + a + b + fine)
+S end
+S
+S
+T --- stderr ---
+T error: a binding cannot be written at file level: a file binds a value only with `once`
+T  --> main.nomi:3:1
+T   |
+T 3 | x = 3
+T   | ^^^^^
+T   = help: write `once x = ...` for a value the file computes once, or move the binding into a function
+T
+T error: a binding cannot be written at file level: a file binds a value only with `once`
+T  --> main.nomi:4:1
+T   |
+T 4 | _ = 4
+T   | ^^^^^
+T   = help: move it into a function, such as `fn main`
+T
+T error: a destructuring binding cannot be written at file level: a file binds a value only with `once`
+T  --> main.nomi:5:1
+T   |
+T 5 | (a, b) = (1, 2)
+T   | ^^^^^^^^^^^^^^^
+T   = help: bind each value with its own `once name = ...`, or move the binding into a function
+T
+T error: an expression cannot be written at file level: a file holds declarations, and code runs inside a function
+T  --> main.nomi:6:1
+T   |
+T 6 | io.print("hi")
+T   | ^^^^^^^^^^^^^^
+T   = help: move it into a function, such as `fn main`
+T
+T error: an expression cannot be written at file level: a file holds declarations, and code runs inside a function
+T  --> main.nomi:7:1
+T   |
+T 7 | undefined_name
+T   | ^^^^^^^^^^^^^^
+T   = help: move it into a function, such as `fn main`
+T
+T error: this statement cannot be written at file level: a file holds declarations, and code runs inside a function
+T  --> main.nomi:8:1
+T   |
+T 8 | assert 1 == 1
+T   | ^^^^^^^^^^^^^
+T   = help: move it into a function, such as `fn main`
+T
