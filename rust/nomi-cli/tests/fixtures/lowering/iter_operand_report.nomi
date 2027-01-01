@@ -1,36 +1,36 @@
 // A test that FAILS on purpose, so an `Iter<T>` operand has its whole failure
 // REPORT compared byte for byte.
 //
-// # Why it has to fail
+// # Why it fails
 //
-// A PASSING assertion renders no operand at all, so there is no other way to
-// observe an operand rendering. `tests/` contains no program that fails
-// an assertion, so the corpus never checks failure text. This file is
-// NOT in the corpus and is never run by `nomi test tests`; it is run by an
-// internal/irbuild test, and the non-zero exit is part of the recorded golden.
-// Same standing, and the same reason, as untyped_list_report.nomi.
+// An assertion that passes writes none of its operands, so only one that fails
+// shows how an operand is written. No program in `tests/` fails an assertion, and
+// `nomi test tests` does not run this file: `failure.expect` has its report and
+// its exit status, which is not zero. `untyped_list_report.nomi` is here for the
+// same reason.
 //
-// # Every operand is a NAME, deliberately
+// The report names the line of each assertion, so a line that is added or taken
+// away above one moves the record.
 //
-// The report suppresses an operand whose rendering reads exactly like its source
-// text. An `Iter` expression written inline would therefore produce no row at
-// all and this fixture would compare nothing. A BINDING forces the row, because
-// `x` and `<iter>` do not read alike.
+// # Every operand is a name
 //
-// # WHAT MAKES THE INFINITE CASE THE IMPORTANT ONE
+// The report leaves out an operand whose value reads as its source text does. An
+// `Iter` expression in the place of the name would have no row of its own, so
+// each is bound to a name first: `x` and `<iter>` do not read alike.
 //
-// rt.IterInspectText is a CONSTANT rather than a rendering of the elements, and the
-// second assertion is what makes that a testable property instead of a comment:
-// `endless` is `Iter.from(0)`, an unbounded source. An inspector that rendered
-// its elements would not produce wrong text — IT WOULD NOT RETURN. So this line
-// distinguishes "the report shows a constant" from "the report shows the
-// elements" in a way no finite source can, because over a finite source both
-// designs terminate and only the string differs.
+// # Why one of them has no end
 //
-// The third assertion nests the sequence inside a List, which is the composite
-// path: firstUninspectable reports the INNERMOST component with no inspector, so
-// before rt.InspectSeq existed a `List<Iter<Int>>` was refused for the Iter and
-// not for the list. With it, the list inspector composes over the element.
+// An `Iter` is written as `<iter>`, and its elements are not read for it. The
+// second assertion holds that: `endless` is `Iter.from(0)`, a source with no end,
+// so a report that read its elements would never be printed. Over a source that
+// ends, such a report would be printed too, and only its text would differ.
+//
+// # One inside a List
+//
+// The third assertion has two sequences inside a List. A List is written with
+// the text of each element, and the text of each of these is `<iter>`. Nothing
+// is read from them for it.
+//
 test "an Iter operand renders"
     x = [1, 2, 3, 4, 5] |> Iter.filter(fn x -> x > 2)
 

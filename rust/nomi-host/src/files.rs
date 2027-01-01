@@ -271,6 +271,24 @@ pub(crate) fn slashed(path: &str) -> String {
     disk::system::slashed(path).into_owned()
 }
 
+/// What an error calls an operation: of the whole disk, and under a directory.
+type Word = [&'static str; 2];
+
+const OPEN: Word = ["open", "openat"];
+const STAT: Word = ["stat", "statat"];
+const LSTAT: Word = ["lstat", "statat"];
+const MKDIR: Word = ["mkdir", "mkdirat"];
+const REMOVE: Word = ["remove", "removeat"];
+const REMOVE_ALL: Word = ["unlinkat", "RemoveAll"];
+const RENAME: Word = ["rename", "renameat"];
+const SYMLINK: Word = ["symlink", "symlinkat"];
+const READLINK: Word = ["readlink", "readlinkat"];
+const CHMOD: Word = ["chmod", "chmodat"];
+const CHTIMES: Word = ["chtimes", "chtimesat"];
+const LINK: Word = ["link", "linkat"];
+const CHOWN: Word = ["chown", "chownat"];
+const LCHOWN: Word = ["lchown", "lchownat"];
+
 /// The error of a path that leaves the directory it is confined to.
 fn escapes(path: &str) -> IoError {
     IoError::InvalidPath {

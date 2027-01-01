@@ -1,30 +1,30 @@
-// `?` inside a `test` body, which is a boundary of its own and not a harder
-// case of the `fn`/lambda one.
+// A `try` in the body of a test.
 //
-// A `?` whose operand is `Err`/`None` does not return a value anywhere: it
-// FAILS THE CASE, with `line N: test returned early`, the `?` expression as
-// the formatter renders it, and the propagated variant's structural rendering.
-// The run then continues with the next case. So the observable difference between
-// lowering this right and lowering it as an ordinary `return` is the whole
-// report block plus the pass/fail tally plus the exit status, and the absolute
-// pin below is what asserts it.
+// A `try` whose operand is `Err` or `None` returns no value from a test. It fails
+// the case, with `line N: test returned early`, the `try` expression as the
+// formatter writes it, and the variant it stopped at. The run goes on with the
+// next case. So some cases here fail on purpose, and `failure.expect` has the
+// whole report, the tally and the exit status.
 //
-// Four properties this file exists to pin, each in a case:
+// Each case holds one of these, by the number of its test:
 //
-//   - The success path unwraps and the case runs on (`succeeds?`).
-//   - The propagate path ends the case where the `?` is, so a print AFTER it
-//     does not happen while a print BEFORE it does (`propagates?`).
-//   - The `?`'s own line is reported even when it is nested inside an `if`
-//     several statements down (`` `?` inside a nested construct ``).
-//   - A `?` inside a LAMBDA in a test body unwinds the LAMBDA, so the case
-//     keeps running and observes the failure as an ordinary value
-//     (`` `?` inside a lambda ``). That is the row a lowering which hoisted every
-//     test-body `?` to the test function would fail, and it fails on the
-//     ANSWER: the case would go from `ok` to `FAIL`.
+//   1. A `try` on a success unwraps, and the case runs on.
+//   2. One on an `Err` ends the case there, so a print before it is in the
+//      output and a print after it is not.
+//   3. One on a `None` ends the case too, and the report says that `None` was
+//      returned.
+//   4. The line reported is that of the `try` itself when it is inside an `if`
+//      several statements down.
+//   5. In a pipe the whole pipe is reported, `-1 |> try parse()`, where the
+//      others have `try parse(-1)`.
+//   6. A `try` inside a lambda in a test ends the lambda, so the case goes on
+//      and has the failure as an ordinary value. That case passes.
+//   7. A case after the ones that failed still runs.
 //
-// The two spellings' TEXT differs and both are pinned: the prefix arm renders
-// the `?` node (`parse(-1)?`) and the pipe arm renders the whole pipe
-// (`-1 |> parse()?`).
+// The report names the line of each failure, so a line that is added or taken
+// away above one moves the record. It has the names of the tests too, and the
+// `?` in them stands for a `try`.
+//
 import std::io
 
 fn parse(n: Int) -> Result<Int, String>

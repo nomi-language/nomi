@@ -3,18 +3,16 @@ import
     std::io
 end
 
-// Probe: a stdlib module reached ONLY TRANSITIVELY.
+// A std module that the program reaches only through another one.
 //
 // Every name in this program belongs to std/instant. The Duration that
-// `Instant.between` returns is built by std/duration and consumed by
-// std/instant's own `impl Add<Duration, Instant>`, so nothing here names a
-// `Duration.` function and `std/duration` is never a DIRECT use.
+// `Instant.between` returns is made by std/duration and taken by std/instant's
+// own `impl Add<Duration, Instant>`, and nothing here names a function of
+// `Duration`.
 //
-// The linked program must contain std/duration's bodies all the same,
-// which is what makes the transitive closure over reachable stdlib bodies
-// load-bearing. It has to be its own file: put this beside a test
-// that calls `Duration.seconds` and std/duration becomes a direct use, the
-// closure stops mattering, and a mutation that removes it is invisible.
+// The program needs the functions of std/duration all the same. This is a file of
+// its own, since a test beside it that called `Duration.seconds` would bring
+// std/duration into the program by name.
 fn shift(base: Instant, from: Instant, to: Instant) -> Instant
     base + Instant.between(from, to)
 end

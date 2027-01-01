@@ -1,6 +1,6 @@
 //! std's `toml/host`: a `Toml` literal's check and its text, and a document
-//! read as values. `lex` and `parse` read the document, as
-//! github.com/BurntSushi/toml does.
+//! read as values. `lex` and `parse` read the document, which is one of
+//! TOML 1.1.
 
 mod lex;
 mod parse;
@@ -500,6 +500,136 @@ mod tests {
         // The offset is counted without the byte order mark.
         let (_, offset, ..) = decoded("\u{feff}a = = 1");
         assert!(offset < 5, "{offset}");
+    }
+
+    /// Each text is refused at the last of `at` in it, which is the key that
+    /// names `key` again.
+    fn refuses(cases: &[(&str, &str, &str)]) {
+        for (text, at, key) in cases {
+            let (nodes, offset, _, _, why) = decoded(text);
+            let want = format!("Key '{key}' has already been defined.");
+            assert_eq!((nodes, why), (vec![], want), "{text}");
+            let at = text.rfind(at).expect("the key is in the text");
+            assert_eq!(offset, at as i64, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_key_is_defined_once() {
+        refuses(&[
+            ("a = 1\na = 2", "a", "a"),
+            ("a = 1\n'a' = [{b = 1}]", "a", "a"),
+            ("a = [1]\na = {b = 1}", "a", "a"),
+            ("a.b = 1\na.b = 2", "a", "a.b"),
+            ("a.b = 1\na = 2", "a", "a"),
+            ("[t]\na = 1\na = 2", "a", "t.a"),
+            ("t = {a = 1, a = 2}", "a", "t.a"),
+            ("t = [{a.b = 1, a = 2}]", "a", "t.a"),
+        ]);
+    }
+
+    #[test]
+    fn a_dotted_key_goes_through_no_value() {
+        refuses(&[
+            ("a = [1]\na.b = 1", "a", "a"),
+            ("a = []\na.b.c = 1", "a", "a"),
+            ("a = [{b = 1}]\na.c = 1", "a", "a"),
+            ("a = 1\na.b = 1", "a", "a"),
+            ("a = 1\na.b.c = 1", "a", "a"),
+            ("a.b = 'x'\na.b.c = 1", "a", "a.b"),
+            ("t = {a = [1], a.b = 1}", "a", "t.a"),
+        ]);
+    }
+
+    #[test]
+    fn an_inline_table_is_all_of_it() {
+        refuses(&[
+            ("a = {}\na.b = 1", "a", "a"),
+            ("a = {b = 1}\n[a]", "a", "a"),
+            ("a = {b = {}}\n[a.b]", "a", "a"),
+            ("a = {}\n[a.b]", "a", "a"),
+            ("a = {b.c = 1}\na.b.d = 1", "a", "a"),
+            ("a = {}\n[[a]]", "a", "a"),
+            ("t = {a = {}, a.b = 1}", "a", "t.a"),
+        ]);
+    }
+
+    #[test]
+    fn a_header_defines_a_new_table() {
+        refuses(&[
+            ("a = 1\n[a]", "a", "a"),
+            ("a = [{}]\n[a]", "a", "a"),
+            ("a = 1\n[a.b]", "a", "a"),
+            ("[a]\nb = 1\n[a.b]", "a", "a.b"),
+            ("[a]\n[b]\n[a]", "a", "a"),
+            ("[a.b]\n[a]\n[a]", "a", "a"),
+            // One that a dotted key made is defined where that key is.
+            ("a.b = 1\n[a]", "a", "a"),
+            ("a.b.c = 1\n[a.b]", "a", "a.b"),
+        ]);
+    }
+
+    #[test]
+    fn a_dotted_key_adds_to_no_table_of_a_header() {
+        refuses(&[
+            ("[a.b]\n[a]\nb.c = 1", "b", "a.b"),
+            ("[a.b.c]\n[a]\nb.c.d = 1", "b", "a.b.c"),
+            ("[[a.b]]\n[a]\nb.c = 1", "b", "a.b"),
+        ]);
+    }
+
+    #[test]
+    fn an_array_of_tables_is_made_by_its_headers() {
+        refuses(&[
+            ("a = []\n[[a]]", "a", "a"),
+            ("a = [{b = 1}]\n[[a]]", "a", "a"),
+            ("a = 1\n[[a]]", "a", "a"),
+            ("[a]\n[[a]]", "a", "a"),
+            ("[a.b]\n[[a]]", "a", "a"),
+            ("a.b = 1\n[[a]]", "a", "a"),
+            ("[[a]]\n[a]", "a", "a"),
+            ("[[a]]\nb = [1]\n[[a.b]]", "a", "a.b"),
+        ]);
+    }
+
+    #[test]
+    fn a_table_is_added_to_where_toml_has_it() {
+        for (text, want) in [
+            // By dotted keys beside the one that made it.
+            (
+                "a.b.c = 1\na.d = 2\na.b.e = 3",
+                "table 1 a table 2 b table 2 c int 1 e int 3 d int 2",
+            ),
+            (
+                "t = {a.b = 1, a.c = 2}",
+                "table 1 t table 1 a table 2 b int 1 c int 2",
+            ),
+            // By its header after that of a table in it, and by another such.
+            (
+                "[a.b]\n[a]\nc = 1\n[a.d]",
+                "table 1 a table 3 b table 0 c int 1 d table 0",
+            ),
+            (
+                "[a]\nb.c = 1\n[a.b.d]\ne = 2",
+                "table 1 a table 1 b table 2 c int 1 d table 1 e int 2",
+            ),
+            (
+                "[a.b.c]\n[a]\nb.d = 1",
+                "table 1 a table 1 b table 2 c table 0 d int 1",
+            ),
+            // In the last of an array of tables, and each has its own keys.
+            (
+                "[[a]]\n[a.b]\n[[a]]\n[a.b]\nc = 1",
+                "table 1 a array 2 table 1 b table 0 table 1 b table 1 c int 1",
+            ),
+            (
+                "a = [{b = 1}, {b = [2]}]",
+                "table 1 a array 2 table 1 b int 1 table 1 b array 1 int 2",
+            ),
+        ] {
+            let (nodes, offset, ..) = decoded(text);
+            assert_eq!((&*nodes.join(" "), offset), (want, -1), "{text}");
+        }
     }
 
     #[test]

@@ -1,10 +1,10 @@
-// An interface-typed struct field must admit a concrete implementer through
-// EVERY admission path, not only the struct literal. `Struct.update`'s
-// `Partial<T>` walk is a separate check from the literal's, and it used to test
-// each patch field with bare unification — which does not know about
-// interface impls, because that rule lives in the checker's interface branch.
-// The literal accepted `FakeClock` where the field is typed `Clock` and the
-// patch refused the same value.
+// An interface-typed struct field admits a concrete implementer wherever the
+// field is set, and not only in the struct literal. `Struct.update` takes a
+// patch, a `Partial<T>` that has some of the struct's fields, and each field of
+// it admits what the same field of the literal does.
+//
+// So where a field is typed `Clock`, both the literal and the patch take a
+// `FakeClock`, and so does a patch inside another one.
 //
 // This matters beyond convenience. `with MyApp.clock = X` admits an
 // implementer for an interface-typed app field as well, so every path that

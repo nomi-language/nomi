@@ -1,6 +1,6 @@
 //! A TOML document's values, with the text of what is wrong with one.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use nomi_rt::Halt;
 use nomi_text::quote::quote;
@@ -10,37 +10,52 @@ use crate::layout;
 
 /// A value. Those that hold others are numbers of the document's, so that one
 /// nested however deep is read, copied and dropped without recursion.
-#[derive(Clone)]
 pub(super) enum Item {
     /// Its kind, and its text.
     Scalar(&'static str, String),
     /// A moment whose offset std's `calendar` cannot hold, as text.
     FarOffset(String),
     Array(usize),
-    /// The tables of `[[a]]` headers.
+    /// The tables of `[[a]]` headers, of which there is at least one.
     Tables(usize),
     Table(usize),
 }
 
+/// What made a table, which says what may still add to it.
+#[derive(Clone, Copy, PartialEq)]
+enum Made {
+    /// A header of a table in it. A header of its own may come, and a dotted
+    /// key may go through it.
+    Within,
+    /// A dotted key. Another may go through it, and a header of a table in it
+    /// may come.
+    Dotted,
+    /// Its own header. A header of a table in it may come.
+    Header,
+    /// `{...}`, which is all of it.
+    Inline,
+}
+
 /// A table's entries, each with how many came before it.
-#[derive(Default)]
-pub(super) struct Table(BTreeMap<String, (usize, Item)>);
+pub(super) struct Table {
+    made: Made,
+    entries: BTreeMap<String, (usize, Item)>,
+}
 
 impl Table {
     fn get(&self, name: &str) -> Option<&Item> {
-        self.0.get(name).map(|(_, item)| item)
+        self.entries.get(name).map(|(_, item)| item)
     }
 
-    /// Sets an entry, which stays where it was when there is one.
+    /// Adds an entry, whose name is not there yet.
     fn insert(&mut self, name: String, item: Item) {
-        let end = self.0.len();
-        let at = self.0.get(&name).map_or(end, |&(at, _)| at);
-        self.0.insert(name, (at, item));
+        let at = self.entries.len();
+        self.entries.insert(name, (at, item));
     }
 
     /// The entries in the order that the document first names them.
     pub(super) fn entries(&self) -> Vec<(&String, &Item)> {
-        let mut entries: Vec<_> = self.0.iter().collect();
+        let mut entries: Vec<_> = self.entries.iter().collect();
         entries.sort_by_key(|(_, (at, _))| *at);
         let entries = entries.into_iter();
         entries.map(|(name, (_, item))| (name, item)).collect()
@@ -51,6 +66,19 @@ impl Table {
 pub(super) struct Document {
     pub(super) tables: Vec<Table>,
     pub(super) arrays: Vec<Vec<Item>>,
+}
+
+impl Document {
+    fn new_table(&mut self, made: Made) -> usize {
+        let entries = BTreeMap::new();
+        self.tables.push(Table { made, entries });
+        self.tables.len() - 1
+    }
+
+    fn new_array(&mut self, items: Vec<Item>) -> usize {
+        self.arrays.push(items);
+        self.arrays.len() - 1
+    }
 }
 
 type Key = Vec<String>;
@@ -66,25 +94,25 @@ pub(super) fn parse(text: &str) -> Result<Document, Wrong> {
             "files cannot contain NULL bytes; probably using UTF-16; TOML files must be UTF-8";
         return Err(Wrong::At(at, why.into()));
     }
+    let mut document = Document {
+        tables: Vec::new(),
+        arrays: Vec::new(),
+    };
     let mut parser = Parser {
         lexer: Lexer::new(text),
-        document: Document {
-            tables: vec![Table::default()],
-            arrays: Vec::new(),
-        },
-        context: Key::new(),
-        key: String::new(),
+        table: document.new_table(Made::Header),
+        document,
+        path: Key::new(),
         key_start: 0,
-        array_keys: BTreeSet::new(),
-        implicit: BTreeSet::new(),
+        entries: Vec::new(),
     };
     while parser.item()? {}
     Ok(parser.document)
 }
 
 /// A key as TOML writes it.
-pub(super) fn written<'k>(key: impl IntoIterator<Item = &'k String>) -> String {
-    let parts: Vec<_> = key.into_iter().map(|part| written_part(part)).collect();
+fn written(key: &[String]) -> String {
+    let parts: Vec<_> = key.iter().map(|part| written_part(part)).collect();
     parts.join(".")
 }
 
@@ -114,32 +142,30 @@ pub(super) fn written_part(part: &str) -> String {
 struct Parser<'a> {
     lexer: Lexer<'a>,
     document: Document,
-    /// The table entries are put in, and the key of the one being read.
-    context: Key,
-    key: String,
+    /// The table of the last header.
+    table: usize,
+    /// The key that is being read, from the top of the document: that of the
+    /// last header, and of each entry whose value it is in.
+    path: Key,
     /// Where the last key began.
     key_start: usize,
-    /// The keys whose value is an array.
-    array_keys: BTreeSet<String>,
-    /// The tables no header or value has defined, which one still may.
-    implicit: BTreeSet<String>,
+    /// The entries whose values are being read, each in the value of the one
+    /// before it.
+    entries: Vec<Entry>,
+}
+
+/// An entry that waits for its value.
+struct Entry {
+    table: usize,
+    name: String,
+    /// How much of `Parser::path` is above its key.
+    above: usize,
 }
 
 /// An array or an inline table that is being read.
 enum Open {
     Array(Vec<Item>),
-    Inline(Inline),
-}
-
-struct Inline {
-    /// Its table.
-    table: usize,
-    /// Its own key.
-    context: Key,
-    /// The key's parts before the last, for the entry being read.
-    parents: Key,
-    /// What `Parser::context` and `Parser::key` were around it.
-    outer: (Key, String),
+    Inline(usize),
 }
 
 /// What is next in what is being read.
@@ -152,33 +178,23 @@ enum Next<'a> {
 impl<'a> Parser<'a> {
     /// Reads a header, an entry or a comment, unless the document ends.
     fn item(&mut self) -> Result<bool, Wrong> {
-        let token = self.lexer.next()?;
-        match token.kind {
+        match self.lexer.next()?.kind {
             Kind::End => return Ok(false),
             Kind::Comment => {
                 self.lexer.next()?;
             }
-            Kind::Table | Kind::Tables => {
-                let many = token.kind == Kind::Tables;
-                let end = if many {
-                    Kind::TablesEnd
-                } else {
-                    Kind::TableEnd
-                };
-                let key = self.read_key(end)?;
-                self.open_table(key, many)?;
-                self.set_kind(false);
+            Kind::Table => {
+                let key = self.read_key(Kind::TableEnd)?;
+                self.open_table(key, false)?;
+            }
+            Kind::Tables => {
+                let key = self.read_key(Kind::TablesEnd)?;
+                self.open_table(key, true)?;
             }
             Kind::Key => {
-                let outer = self.context.clone();
-                self.read_entry_key()?;
-                let value = self.lexer.next()?;
-                let value = self.value(value)?;
-                let array = matches!(value, Item::Array(_));
+                let first = self.open_entry(self.table)?;
+                let value = self.value(first)?;
                 self.set(value)?;
-                self.set_kind(array);
-                self.context = outer;
-                self.key.clear();
             }
             _ => return Err(misplaced()),
         }
@@ -200,18 +216,29 @@ impl<'a> Parser<'a> {
         Ok(key)
     }
 
-    /// Reads an entry's key, makes the tables its parts name, and answers the
-    /// parts before the last.
-    fn read_entry_key(&mut self) -> Result<Key, Wrong> {
+    /// Reads the key of an entry of `table`, and answers what its value begins
+    /// with.
+    fn open_entry(&mut self, mut table: usize) -> Result<Token<'a>, Wrong> {
+        let above = self.path.len();
         let mut key = self.read_key(Kind::KeyEnd)?;
-        self.key = key.pop().ok_or_else(misplaced)?;
-        for parent in &key {
-            let mut table = self.context.clone();
-            table.push(parent.clone());
-            self.implicit.insert(written(&table));
-            self.open_table(table, false)?;
+        let name = key.pop().ok_or_else(misplaced)?;
+        for part in key {
+            table = self.step(table, part, Made::Dotted)?;
         }
-        Ok(key)
+        self.path.push(name.clone());
+        if self.document.tables[table].get(&name).is_some() {
+            return Err(self.defined());
+        }
+        self.entries.push(Entry { table, name, above });
+        self.lexer.next()
+    }
+
+    /// Gives the innermost entry its value.
+    fn set(&mut self, value: Item) -> Result<(), Wrong> {
+        let entry = self.entries.pop().ok_or_else(misplaced)?;
+        self.document.tables[entry.table].insert(entry.name, value);
+        self.path.truncate(entry.above);
+        Ok(())
     }
 
     /// The value that begins with `token`.
@@ -220,13 +247,11 @@ impl<'a> Parser<'a> {
         loop {
             let mut ended = match token.kind {
                 Kind::Array => {
-                    self.set_kind(true);
                     open.push(Open::Array(Vec::new()));
                     None
                 }
                 Kind::Inline => {
-                    let in_array = matches!(open.last(), Some(Open::Array(_)));
-                    open.push(Open::Inline(self.open_inline(in_array)?));
+                    open.push(Open::Inline(self.document.new_table(Made::Inline)));
                     None
                 }
                 _ => Some(scalar(&token)?),
@@ -235,12 +260,12 @@ impl<'a> Parser<'a> {
                 match (ended.take(), open.last_mut()) {
                     (Some(value), None) => return Ok(value),
                     (Some(value), Some(Open::Array(items))) => items.push(value),
-                    (Some(value), Some(Open::Inline(inline))) => self.set_inline(inline, value)?,
+                    (Some(value), Some(Open::Inline(_))) => self.set(value)?,
                     (None, _) => {}
                 }
                 let next = match open.last_mut() {
                     Some(Open::Array(items)) => self.next_item(items)?,
-                    Some(Open::Inline(inline)) => self.next_entry(inline)?,
+                    Some(Open::Inline(table)) => self.next_entry(*table)?,
                     None => return Err(misplaced()),
                 };
                 match next {
@@ -260,179 +285,93 @@ impl<'a> Parser<'a> {
                     self.lexer.next()?;
                 }
                 Kind::ArrayEnd => {
-                    self.document.arrays.push(std::mem::take(items));
-                    return Ok(Next::Ended(Item::Array(self.document.arrays.len() - 1)));
+                    let array = self.document.new_array(std::mem::take(items));
+                    return Ok(Next::Ended(Item::Array(array)));
                 }
                 _ => return Ok(Next::Value(token)),
             }
         }
     }
 
-    fn open_inline(&mut self, in_array: bool) -> Result<Inline, Wrong> {
-        let outer = (self.context.clone(), std::mem::take(&mut self.key));
-        let mut context = self.context.clone();
-        context.push(outer.1.clone());
-        self.implicit.insert(written(&context));
-        self.open_table(context.clone(), in_array)?;
-        Ok(Inline {
-            table: self.new_table(),
-            context,
-            parents: Key::new(),
-            outer,
-        })
-    }
-
-    fn next_entry(&mut self, inline: &mut Inline) -> Result<Next<'a>, Wrong> {
+    fn next_entry(&mut self, table: usize) -> Result<Next<'a>, Wrong> {
         loop {
             match self.lexer.next()?.kind {
                 Kind::Comment => {
                     self.lexer.next()?;
                 }
-                Kind::InlineEnd => {
-                    (self.context, self.key) = std::mem::take(&mut inline.outer);
-                    return Ok(Next::Ended(Item::Table(inline.table)));
-                }
-                Kind::Key => {
-                    inline.parents = self.read_entry_key()?;
-                    return self.lexer.next().map(Next::Value);
-                }
+                Kind::InlineEnd => return Ok(Next::Ended(Item::Table(table))),
+                Kind::Key => return self.open_entry(table).map(Next::Value),
                 _ => return Err(misplaced()),
             }
         }
     }
 
-    /// Puts an entry's value in the document, where another entry with its key
-    /// is found, and in the inline table.
-    fn set_inline(&mut self, inline: &Inline, value: Item) -> Result<(), Wrong> {
-        let array = matches!(value, Item::Array(_));
-        self.set(value.clone())?;
-        self.set_kind(array);
-        let mut table = inline.table;
-        for part in &inline.parents {
-            table = match self.document.tables[table].get(part) {
-                Some(&Item::Table(inner)) => inner,
-                Some(_) => {
-                    let key = quote(written(&self.context).as_bytes());
-                    return Err(self.wrong_key(format!("{key} is not a table")));
-                }
-                None => {
-                    let inner = self.new_table();
-                    let entries = &mut self.document.tables[table];
-                    entries.insert(part.clone(), Item::Table(inner));
-                    inner
-                }
-            };
+    /// The table `part` of `table`, for a key that goes on in it: a dotted one,
+    /// or a header's ([`Made::Within`]). One that is missing is made.
+    fn step(&mut self, table: usize, part: String, by: Made) -> Result<usize, Wrong> {
+        self.path.push(part.clone());
+        let arrays = &self.document.arrays;
+        let found = match self.document.tables[table].get(&part) {
+            None => {
+                let inner = self.document.new_table(by);
+                self.document.tables[table].insert(part, Item::Table(inner));
+                return Ok(inner);
+            }
+            Some(Item::Tables(tables)) => arrays[*tables].last(),
+            found => found,
+        };
+        let Some(&Item::Table(inner)) = found else {
+            return Err(self.defined());
+        };
+        let made = &mut self.document.tables[inner].made;
+        match (*made, by) {
+            (Made::Inline, _) | (Made::Header, Made::Dotted) => return Err(self.defined()),
+            (Made::Within, _) => *made = by,
+            (Made::Dotted | Made::Header, _) => {}
         }
-        self.document.tables[table].insert(self.key.clone(), value);
-        self.context.clone_from(&inline.context);
-        Ok(())
+        Ok(inner)
     }
 
-    fn new_table(&mut self) -> usize {
-        self.document.tables.push(Table::default());
-        self.document.tables.len() - 1
-    }
-
-    /// The table an item is, or the last of an array of them.
-    fn table_of(&self, item: &Item) -> Option<usize> {
-        match item {
-            Item::Table(table) => Some(*table),
-            Item::Tables(tables) => match self.document.arrays[*tables].last() {
-                Some(Item::Table(table)) => Some(*table),
-                _ => None,
-            },
-            _ => None,
-        }
-    }
-
-    /// Puts entries in the table `key` names, which is new, and the last of
-    /// an array of them when there are `many`.
+    /// Has the entries that follow go in the table of a header, which is the
+    /// last of an array of them when there are `many`.
     fn open_table(&mut self, mut key: Key, many: bool) -> Result<(), Wrong> {
         let last = key.pop().ok_or_else(misplaced)?;
+        self.path.clear();
         let mut table = 0;
-        for (at, part) in key.iter().enumerate() {
-            let inner = match self.document.tables[table].get(part) {
-                Some(item) => self.table_of(item),
-                None => {
-                    self.implicit.insert(written(&key[..=at]));
-                    let inner = self.new_table();
-                    let entries = &mut self.document.tables[table];
-                    entries.insert(part.clone(), Item::Table(inner));
-                    Some(inner)
-                }
-            };
-            table = inner.ok_or_else(|| {
-                let key = written(&key[..=at]);
-                self.wrong_key(format!("Key '{key}' was already created as a hash."))
-            })?;
+        for part in key {
+            table = self.step(table, part, Made::Within)?;
         }
-        self.context = key;
-        let new = Item::Table(self.new_table());
-        if many {
-            let tables = match self.document.tables[table].get(&last) {
-                Some(&Item::Tables(tables)) => tables,
-                Some(_) => {
-                    let key = written(self.context.iter().chain([&last]));
-                    let why = "was already created and cannot be used as an array.";
-                    return Err(self.wrong_key(format!("Key '{key}' {why}")));
-                }
-                None => {
-                    self.document.arrays.push(Vec::new());
-                    let tables = self.document.arrays.len() - 1;
-                    let entries = &mut self.document.tables[table];
-                    entries.insert(last.clone(), Item::Tables(tables));
-                    tables
-                }
-            };
-            self.document.arrays[tables].push(new);
-            self.context.push(last);
-        } else {
-            let key = std::mem::replace(&mut self.key, last);
-            self.set(new)?;
-            let last = std::mem::replace(&mut self.key, key);
-            self.context.push(last);
-        }
+        self.path.push(last.clone());
+        let document = &mut self.document;
+        self.table = match (document.tables[table].get(&last), many) {
+            (None, _) => {
+                let new = document.new_table(Made::Header);
+                let item = match many {
+                    true => Item::Tables(document.new_array(vec![Item::Table(new)])),
+                    false => Item::Table(new),
+                };
+                document.tables[table].insert(last, item);
+                new
+            }
+            (Some(&Item::Tables(tables)), true) => {
+                let new = document.new_table(Made::Header);
+                document.arrays[tables].push(Item::Table(new));
+                new
+            }
+            (Some(&Item::Table(inner)), false) if document.tables[inner].made == Made::Within => {
+                document.tables[inner].made = Made::Header;
+                inner
+            }
+            _ => return Err(self.defined()),
+        };
         Ok(())
     }
 
-    /// Sets the entry `self.key` of the table `self.context`.
-    fn set(&mut self, value: Item) -> Result<(), Wrong> {
-        let defined = |key: String| format!("Key '{key}' has already been defined.");
-        let mut table = 0;
-        for (at, part) in self.context.iter().enumerate() {
-            let item = self.document.tables[table].get(part);
-            table = self.table_of(item.ok_or_else(misplaced)?).ok_or_else(|| {
-                let key = written(&self.context[..=at]);
-                self.wrong_key(defined(key))
-            })?;
-        }
-        if self.document.tables[table].get(&self.key).is_some() {
-            let key = written(self.context.iter().chain([&self.key]));
-            if !self.implicit.remove(&key) {
-                return Err(self.wrong_key(defined(key)));
-            }
-            if !self.array_keys.contains(&key) {
-                return Ok(());
-            }
-        }
-        self.document.tables[table].insert(self.key.clone(), value);
-        Ok(())
-    }
-
-    /// Notes whether the entry being read is an array.
-    fn set_kind(&mut self, array: bool) {
-        let named = !self.key.is_empty() || self.context.is_empty();
-        let key = named.then_some(&self.key);
-        let key = written(self.context.iter().chain(key));
-        if array {
-            self.array_keys.insert(key);
-        } else {
-            self.array_keys.remove(&key);
-        }
-    }
-
-    /// A mistake at the last key.
-    fn wrong_key(&self, why: String) -> Wrong {
+    /// The mistake of a key that goes on in `Parser::path`, or stands for it,
+    /// where what is there already cannot be added to.
+    fn defined(&self) -> Wrong {
+        let key = written(&self.path);
+        let why = format!("Key '{key}' has already been defined.");
         Wrong::At(self.key_start, why)
     }
 }

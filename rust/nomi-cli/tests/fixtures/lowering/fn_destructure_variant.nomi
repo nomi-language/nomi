@@ -1,40 +1,31 @@
 import std::io
 
-// Probe: A SINGLE-VARIANT ENUM DESTRUCTURED WITH BRACES IN PARAMETER POSITION.
+// The only variant of an enum taken apart in a parameter.
 //
-// testdata/fn_destructure.nomi covers the TUPLE-shaped side of this —
-// `Wrapper.Only(n)` and `Meters(m)` — through destructureEnum. The BRACE-shaped
-// side is a different node (`*ast.StructPattern` with a dotted head, not an
-// `*ast.EnumPattern`) and reached destructureStruct, which had no enum arm at
-// all: `case` owned the whole variant-with-braces shape and the destructuring
-// path did not. So `Box.Extent{wide, tall}` refused as
-// `pattern type mismatch (Box.Extent against Box)` while
-// `Distance.Meters(m)` beside it lowered.
+// A variant's payload is written in parentheses or in braces, and a parameter
+// takes either apart: `Distance.Meters(m)` and `Box.Extent{wide, tall}`.
+// `fn_destructure.nomi` has more of the first form. Both are here, one beside the
+// other, so that the two forms are seen to answer alike.
 //
-// BOTH SHAPES ARE IN THIS ONE FIXTURE ON PURPOSE. The tuple sibling lowering is
-// the fact that makes the brace case's failure meaningful; a fixture holding
-// only the broken shape cannot show the pair, and cannot notice a "fix" that
-// moved the tuple side onto a different answer.
+// What the cases here tell apart:
 //
-// WHICH DERIVATIONS ARE LET DISAGREE HERE
-//
-//   - `embeds` vs a WRITTEN struct-shaped variant. An `embeds` variant's field
-//     patterns address the EMBEDDED STRUCT's declaration one level below the
-//     enum; a written `struct` variant's address the enum's own deduped payload
-//     SLOTS by name. Two independent readings of "which field is this", so
+//   - `embeds` and a struct-shaped variant that is written out. The fields of an
+//     `embeds` variant are those of the embedded struct, one level below the
+//     enum, and the fields of a written one are the enum's own. So
 //     `Box.Extent{...}` and `Cell.Span{...}` are both here.
-//   - FIELD IDENTITY vs SLOT POSITION. Every multi-field payload below is read
-//     back through a NON-COMMUTATIVE expression, and BOTH multi-field patterns
-//     PERMUTE the pattern order against the declaration order — `ratio` on the
-//     `embeds` path, `span` on the written-variant path. A wide/tall mix-up
-//     under `wide * tall` is invisible; under `wide * 100 + tall` it is 607
-//     against 706. Measured: with `span` written in declaration order the two
-//     readings coincide and a by-position slot lookup answers 7 as well, so the
-//     permutation is what makes that half of the fixture discriminating at all.
-//   - THE ENUM-WRAPPED AND THE COERCED-BARE SPELLINGS. `Box.Extent{...}` wraps
-//     at the literal, a bare `Extent{...}` at an argument is wrapped by
-//     coerce(); the pattern must address the embedded value either way.
-//     `extent_code` is called both ways for that reason.
+//
+//   - A field's name and its place. Each payload of several fields is read back
+//     through an expression in which their order counts, and both patterns of
+//     several fields name them in another order than the declaration does:
+//     `ratio` for an `embeds` variant, `span` for a written one. With
+//     `wide * tall` a mix-up of the two would not show; with
+//     `wide * 100 + tall` it is 607 against 706. A `span` that named its fields
+//     in the declared order would answer 7 either way.
+//
+//   - A value written as the variant and one written as the embedded struct.
+//     `Box.Extent{...}` is an enum value from the start, and a bare `Extent{...}`
+//     becomes one where it is passed. The pattern reads the same fields of both,
+//     so `extent_code` is called with each.
 struct Extent
     wide: Int
     tall: Int
@@ -70,7 +61,7 @@ enum Cell
     Span {lo: Int, hi: Int}
 end
 
-// The TUPLE-shaped sibling. Lowers already; here so the pair is visible.
+// The form in parentheses, beside the one in braces.
 fn stretch(Distance.Meters(m)) -> Int
     m * 3
 end
@@ -90,15 +81,14 @@ fn originx(Window.Frame{at: Origin{x:, y: _}, scale: _}) -> Int
     x
 end
 
-// A written struct-shaped variant: the fields are the enum's own slots. Written
-// `{hi, lo}` against a `{lo, hi}` declaration so a by-position slot lookup
-// answers -7 here instead of 7.
+// A written struct-shaped variant: the fields are the enum's own. The pattern is
+// `{hi, lo}` and the declaration `{lo, hi}`, so fields read by their place would
+// answer -7 and not 7.
 fn span(Cell.Span{hi:, lo:}) -> Int
     hi - lo
 end
 
-// Non-leading position, so the anonymous parameter has to land in the right
-// slot.
+// The pattern is the second of three parameters.
 fn scaled(k: Int, Box.Extent{wide:, tall:}, bias: Int) -> Int
     k * (wide + tall) + bias
 end
@@ -114,7 +104,7 @@ fn main()
     // The coerced-bare spelling of the same call.
     io.print("coerced = ${extent_code(Extent{wide: 4, tall: 9})}")
 
-    // The lambda entry point into the same destructure().
+    // A lambda's parameter takes the same pattern.
     boxes = [Box.Extent{wide: 2, tall: 5}, Box.Extent{wide: 3, tall: 4}]
 
     sums =

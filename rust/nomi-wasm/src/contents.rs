@@ -150,7 +150,7 @@ pub struct Contents {
 }
 
 /// The bytes of a page of memory.
-pub const PAGE: usize = 65536;
+pub const PAGE: u64 = 65536;
 
 /// The most pages a memory has.
 pub(crate) const MOST_PAGES: u32 = 65536;
@@ -385,7 +385,7 @@ impl Decoded {
         // import.
         let start = self.start.map(|start| start as usize);
         let start = start.map(|start| self.described(start, start + self.imported(FUNCTION)));
-        let size = u64::from(self.memory.unwrap_or(0)) * PAGE as u64;
+        let size = u64::from(self.memory.unwrap_or(0)) * PAGE;
         let outside = |segment: &Option<(u64, usize)>| matches!(segment, Some((at, length)) if at + *length as u64 > size);
         let exported = self.exports.iter().find(|export| export.1 == MEMORY);
         let exported = exported.map(|export| export.0.clone());

@@ -141,8 +141,8 @@ pub struct Memory<'a>(&'a mut [u8]);
 
 impl Memory<'_> {
     /// How many bytes it has.
-    pub fn size(&self) -> usize {
-        self.0.len()
+    pub fn size(&self) -> u64 {
+        self.0.len() as u64
     }
 
     /// What `see` makes of so many bytes from `at`, or `None` when they are not
@@ -198,7 +198,7 @@ pub fn answer_import() {}
 /// What an instance is to its imports and to its memory.
 struct Host {
     /// The most bytes its memory has.
-    limit: usize,
+    limit: u64,
     /// Whether the call that runs asked for more.
     refused: bool,
 }
@@ -212,7 +212,9 @@ impl ResourceLimiter for Host {
     ) -> Result<bool, Error> {
         // A module that asks for more than it says it has, or than there is
         // to address, is refused by what it says.
-        let most = most.unwrap_or(usize::MAX).min(MOST_PAGES as usize * PAGE);
+        let most = most.map_or(u64::MAX, |most| most as u64);
+        let most = most.min(u64::from(MOST_PAGES) * PAGE);
+        let size = size as u64;
         self.refused |= size > self.limit && size <= most;
         Ok(size <= self.limit)
     }
@@ -319,13 +321,13 @@ impl Module {
     }
 
     /// Whether the memory it starts with is within this many bytes.
-    pub fn starts_within(&self, limit: usize) -> bool {
-        self.contents.memory.unwrap_or(0) as usize <= limit / PAGE
+    pub fn starts_within(&self, limit: u64) -> bool {
+        u64::from(self.contents.memory.unwrap_or(0)) <= limit / PAGE
     }
 
     /// Makes an instance, whose memory has at most this many bytes, and runs
     /// the module's start function.
-    pub fn instantiate(self: &Arc<Module>, limit: usize) -> Now {
+    pub fn instantiate(self: &Arc<Module>, limit: u64) -> Now {
         let line = Arc::<Mutex<Line>>::default();
         let (module, answers) = (self.clone(), line.clone());
         let running = Box::pin(async move {

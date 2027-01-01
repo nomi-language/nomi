@@ -1,35 +1,29 @@
 import std::io
 
-// `Debug.inspect` over a CONTAINER, with the two element kinds whose leaves come
-// from different places: a scalar (std's own `Debug.inspect` at that receiver)
-// and a NAMED type (the `impl Debug` this module registered).
+// `Debug.inspect` of a container, with the two kinds of element whose text comes
+// from different places: a scalar, from std's own `Debug.inspect`, and a named
+// type, from its `impl Debug` in this file.
 //
-// # Why the struct's fields are named to DISAGREE with the row's order
+// # Why the struct's fields are out of alphabetical order
 //
-// This is the fixture's whole point and it is not incidental. `Debug.inspect`
-// renders a struct in DECLARATION order; an assertion's `values:` row sorts the
-// COMPOSED `name: value` strings (`rt.InspectStruct`). For most field names the
-// two coincide, so a Debug renderer wrongly built out of the `values:` row's
-// renderer passes every ordinary fixture.
+// `Debug.inspect` writes a struct's fields in the order they are declared. The
+// `values:` rows of a failed assertion sort the written `name: value` texts. For
+// most structs both orders are the same, and then a program cannot tell which
+// one it has printed.
 //
-// `Pt` below is declared `zz` then `a`. Declaration order gives `Pt{zz: 1, a: 2}`
-// and the composed sort gives `Pt{a: 2, zz: 1}`, so the two orders are DIFFERENT
-// STRINGS and this file fails if the leaf is the row's function. The permutation
-// is the test.
+// `Pt` below declares `zz` and then `a`. The declared order is `Pt{zz: 1, a: 2}`
+// and the sorted one `Pt{a: 2, zz: 1}`, so the recorded output says that
+// `Debug.inspect` keeps the declared one.
 //
-// # And why a nested list, and a tuple
+// # Why there are a nested list and a tuple
 //
-// A one-level list would not see a leaf that fails to compose: the recursion
-// has to reach a second container before `debugInspector`'s element call is
-// exercised against its own output rather than against a leaf.
+// In a list of one level each element is a scalar or a struct. A list inside a
+// list has an element whose own text was put together from its elements.
 //
-// # A `List<Bool>` lives in debug_display_surfaces.nomi
+// # Where a `List<Bool>` is
 //
-// `Debug.inspect([True, False])` composes through std's own `bool.Bool.inspect`
-// leaf, the same one `Debug.inspect(True)` uses. Those rows live in
-// `debug_display_surfaces.nomi` because that is where the scalar spelling is
-// pinned beside them, so the two spellings of one operation are checked
-// together.
+// `Debug.inspect([True, False])` writes each element as `Debug.inspect(True)`
+// does. Both are in `debug_display_surfaces.nomi`, one beside the other.
 struct Pt
     zz: Int
     a:  Int
@@ -37,9 +31,9 @@ end
 
 derive Debug for Pt
 
-// A HAND-WRITTEN `impl Debug`, which is the case no structural renderer can
-// reproduce: it returns text bearing no relation to the fields, so a fixture
-// that only used derived impls could not tell a dispatch from a re-derivation.
+// A hand-written `impl Debug`, whose text has nothing to do with the fields. So
+// the output says that the impl was called, and not that the fields were
+// written.
 struct Tag
     n: Int
 end
@@ -50,11 +44,10 @@ impl Debug for Tag
     end
 end
 
-// A typed `None`. A bare `None` in a list literal is `list element type
-// mismatch` — an untyped-empty widening this file does not own — so the empty
-// variant reaches a container through a function's declared return type
-// instead. The point is to render a bare variant NESTED, and this is the
-// spelling that gets there.
+// A typed `None`. A bare `None` in a list literal is the error `list element
+// type mismatch`, so the empty variant gets into a container through a
+// function's declared return type. What is under test is how a bare variant is
+// written inside a list.
 fn no_int() -> Option<Int>
     None
 end
@@ -86,10 +79,9 @@ fn main()
     // An empty list, whose rendering comes from its type alone.
     io.print(Debug.inspect([]))
 
-    // The prelude instances: a bare variant is its own
-    // name, a carrying one is `Name(payload)`, and the payload goes through
-    // name, a carrying one is `Name(payload)`, and the payload goes through
-    // Debug — so a String inside is QUOTED where Display would not quote it.
+    // The prelude's enums: a bare variant is its own name, and one with a
+    // payload is `Name(payload)`. The payload is written by `Debug` too, so a
+    // String inside is in quotes, which `Display` would leave out.
     io.print(Debug.inspect(Some(42)))
     io.print(Debug.inspect(None))
     io.print(Debug.inspect(Ok("s")))

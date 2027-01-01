@@ -4,13 +4,13 @@ struct Circle
     radius: Float
 end
 
-/// All four variant kinds. `Nothing` is bare, `Line` positional, `Box`
-/// struct-shaped, and `embeds Circle` embedded — the payload is the Circle
+/// All four kinds of variant. `Nothing` is bare, `Line` positional, `Box`
+/// struct-shaped, and `embeds Circle` embedded: its payload is the Circle
 /// itself, constructed with `Shape.Circle{...}`.
 ///
-/// The layout this lowers to is the point: `Box`'s two `Int` fields need two
-/// slots because they are live together, while `Line`'s `Float` and
-/// `Circle`'s payload each need their own because their value types differ. Tags
+/// `Box` has two `Int` fields that a value holds at once, where `Line` has a
+/// `Float` and `Circle` a struct, so no two variants have a payload of the same
+/// shape.
 /// run 1..4 and 0 is reserved invalid.
 enum Shape
     Nothing
@@ -19,16 +19,16 @@ enum Shape
     embeds Circle
 end
 
-/// Two Int-carrying variants, which SHARE one slot: only one variant is live
-/// at a time. Contrast `Mixed` below.
+/// Two variants that each carry an `Int`, of which a value has one. Contrast
+/// `Mixed` below.
 enum Reading
     Absent
     Celsius Int
     Fahrenheit Int
 end
 
-/// An `Int` variant and a `Float` variant. Identical layout, different value
-/// type, so they must NOT share a slot.
+/// An `Int` variant and a `Float` variant: the same shape, with payloads of
+/// different types.
 enum Mixed
     Whole Int
     Fraction Float
@@ -39,9 +39,8 @@ enum Request
     Get {path: String, retries: Int = 2}
 end
 
-/// Tag-only: no variant carries anything, so the whole type is the tag — one
-/// byte, the enum decision's cheapest case and the commonest shape the corpus
-/// contains.
+/// No variant carries anything, so a value is only which variant it is. This is
+/// the most common enum in the corpus.
 enum Toggle
     Off
     On
@@ -57,9 +56,9 @@ fn noisyf(x: Float) -> Float
     x
 end
 
-/// An enum value passes through a signature by value. Nothing in this slice can
-/// read the payload back — that is `case`, which is not lowered — so what the
-/// fixture pins is construction, evaluation order, and agreement.
+/// An enum value passed to a function. Nothing in this file reads a payload back,
+/// so the output holds that each variant is constructed and in which order its
+/// payload is evaluated.
 fn pass(_s: Shape) -> Int
     7
 end
