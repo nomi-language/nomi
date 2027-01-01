@@ -36,3 +36,10 @@ sha1 = "0.11"
 
 [target.'cfg(unix)'.dev-dependencies]
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "pty", "termios"] }
+
+# A pseudoconsole for the tests at a terminal, its modes, and Ctrl-Break for a
+# process that a test started. The standard library has none of them.
+[target.'cfg(windows)'.dev-dependencies]
+portable-pty = "0.9.0"
+send_ctrlc = "0.6.0"
+winapi-util = "0.1.11"

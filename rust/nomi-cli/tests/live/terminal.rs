@@ -1,9 +1,7 @@
 //! What the command does at a terminal: the modes that a program sets, color,
 //! and the REPL's editing.
 
-use rustix::process::{kill_process_group, Signal};
-
-use crate::child::directory;
+use crate::child::{directory, CTRL_C_STATUS};
 use crate::pty::{Pty, Seen};
 
 const NESTS: &str = r#"import
@@ -158,7 +156,7 @@ fn runs(name: &str, program: &str) -> Pty {
 
 #[track_caller]
 fn is_raw(pty: &Pty) -> Seen {
-    let seen = Seen::of(&pty.mode());
+    let seen = pty.mode();
     assert!(seen.is_raw(), "{seen:?}");
     seen
 }
@@ -168,14 +166,16 @@ fn a_raw_mode_in_another_puts_that_one_back() {
     let mut pty = runs("nests", NESTS);
     pty.shows("inner");
     let inner = is_raw(&pty);
-    assert!(!inner.output && !inner.signals, "{inner:?}");
+    assert!(!inner.signals, "{inner:?}");
+    // A console of Windows makes lines of what is written in every mode.
+    assert_eq!(inner.output, cfg!(windows), "{inner:?}");
     pty.types("x");
     pty.shows("outer");
     assert!(is_raw(&pty).output);
     pty.types("x");
     pty.shows("restored");
     pty.is_as_it_was();
-    pty.types("\n");
+    pty.types("\r");
     pty.exits(0);
 }
 
@@ -187,7 +187,7 @@ fn a_trap_puts_the_mode_back() {
     pty.types("x");
     pty.shows("trapped");
     pty.is_as_it_was();
-    pty.types("\n");
+    pty.types("\r");
     pty.exits(0);
 }
 
@@ -199,17 +199,19 @@ fn a_task_that_is_stopped_puts_the_mode_back() {
     pty.types("x");
     pty.shows("canceled");
     pty.is_as_it_was();
-    pty.types("\n");
+    pty.types("\r");
     pty.exits(0);
 }
 
+/// A console of Windows has no signal to send but the Ctrl-C of the next test.
+#[cfg(unix)]
 #[test]
 fn a_signal_puts_the_mode_back() {
     let mut pty = runs("signalled", &INTERRUPTED.replace("KEEP", "False"));
     pty.shows("raw");
     is_raw(&pty);
     // The shell that leads the group ignores it.
-    kill_process_group(pty.group(), Signal::INT).unwrap();
+    rustix::process::kill_process_group(pty.group(), rustix::process::Signal::INT).unwrap();
     pty.exits(130);
 }
 
@@ -225,21 +227,23 @@ fn ctrl_c_in_a_raw_mode_that_keeps_signals_puts_the_mode_back() {
 #[test]
 fn a_password_is_not_shown() {
     let mut pty = runs("password", PASSWORD);
-    pty.shows("password: ");
-    let seen = Seen::of(&pty.mode());
+    pty.shows("password:");
+    let seen = pty.mode();
     assert!(!seen.echo && seen.lines, "{seen:?}");
-    pty.types("hunter2\n");
+    pty.types("hunter2\r");
     let before = pty.shows("read 7 characters");
     assert!(!before.contains("hunter2"), "{before:?}");
     pty.is_as_it_was();
-    pty.types("\n");
+    pty.types("\r");
     pty.exits(0);
 }
 
 #[test]
 fn the_size_and_the_streams_are_the_terminals() {
     let mut pty = runs("size", SIZE);
-    pty.shows("Some(Size{columns: 100, rows: 40})\r\nTrue True True\r\nFalse\r\n");
+    pty.shows("Some(Size{columns: 100, rows: 40})");
+    pty.shows("True True True");
+    pty.shows("False");
     pty.exits(0);
 }
 
@@ -259,12 +263,17 @@ fn keys_are_read_from_what_the_terminal_sends() {
     pty.exits(0);
 }
 
+#[cfg(unix)]
 const FAILS: &str = "test \"bad\"\n    x = 2\n    assert x == 3\nend\n";
 
 /// The start of a colored text, which nothing without color has.
+#[cfg(unix)]
 const ESCAPE: &str = "\x1b[";
 
-/// A terminal has color, and one that `NO_COLOR` is set at has none.
+/// A terminal has color, and one that `NO_COLOR` is set at has none. What a
+/// console of Windows shows has the sequences that it makes and not the
+/// command's.
+#[cfg(unix)]
 #[test]
 fn a_report_at_a_terminal_is_in_color() {
     let dir = directory(
@@ -295,14 +304,14 @@ fn a_report_at_a_terminal_is_in_color() {
 fn a_session_edits_its_lines() {
     let dir = directory("editing", &[]);
     let mut pty = Pty::start(&dir, &[], &[]);
-    pty.shows(">> ");
+    pty.shows(">>");
     pty.types("40 + 2\r");
-    pty.shows("\n42");
-    pty.shows(">> ");
+    pty.shows("42");
+    pty.shows(">>");
     // The last line again, with a 1 before it.
     pty.types("\x1b[A\x011\r");
-    pty.shows("\n142");
-    pty.shows(">> ");
+    pty.shows("142");
+    pty.shows(">>");
     // Ctrl-D at an empty line ends it.
     pty.types("\x04");
     pty.exits(0);
@@ -312,7 +321,7 @@ fn a_session_edits_its_lines() {
 fn ctrl_c_at_a_prompt_ends_a_session() {
     let dir = directory("prompt", &[]);
     let mut pty = Pty::start(&dir, &[], &[]);
-    pty.shows(">> ");
+    pty.shows(">>");
     pty.types("1 +\x03");
     pty.exits(0);
 }
@@ -324,19 +333,19 @@ fn ctrl_c_ends_a_session_that_computes() {
     let dir = directory("computing", &[]);
     let mut pty = Pty::start(&dir, &[], &[]);
     for (prompt, line) in [
-        (">> ", "import std::io"),
-        (">> ", "fn spin(n: Int) -> Int"),
-        (".. ", "if n == 1 then io.print(\"spinning\")"),
-        (".. ", "spin(n + 1)"),
-        (".. ", "end"),
+        (">>", "import std::io"),
+        (">>", "fn spin(n: Int) -> Int"),
+        ("..", "if n == 1 then io.print(\"spinning\")"),
+        ("..", "spin(n + 1)"),
+        ("..", "end"),
     ] {
         pty.shows(prompt);
         pty.types(&format!("{line}\r"));
     }
-    pty.shows(">> ");
+    pty.shows(">>");
     pty.types("spin(0)\r");
-    pty.shows("\nspinning");
+    pty.shows("spinning");
     pty.is_as_it_was();
     pty.types("\x03");
-    pty.exits(130);
+    pty.exits(CTRL_C_STATUS);
 }

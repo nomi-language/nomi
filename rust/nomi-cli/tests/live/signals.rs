@@ -3,10 +3,14 @@
 use std::path::Path;
 use std::process::Command;
 
-use rustix::process::Signal;
-
-use crate::child::{directory, nomi, settled, until, Child};
+use crate::child::{directory, nomi, settled, until, Child, Signal};
 use crate::engine::engine;
+
+/// One that comes after SIGINT. A test of Windows has that one alone.
+#[cfg(unix)]
+const SECOND: Signal = Signal::TERM;
+#[cfg(windows)]
+const SECOND: Signal = Signal::INT;
 
 /// `nomi-rs run` of a program.
 fn runs(name: &str, program: &str) -> Child {
@@ -17,10 +21,11 @@ fn runs(name: &str, program: &str) -> Child {
 /// The executable that `build` makes of a program.
 fn built(name: &str, program: &str) -> Child {
     let dir = directory(name, &[("main.nomi", program)]);
-    let mut build = nomi(&dir, &["build", "main.nomi", "-o", "app"]);
+    let app = format!("app{}", std::env::consts::EXE_SUFFIX);
+    let mut build = nomi(&dir, &["build", "main.nomi", "-o", &app]);
     let built = build.env("NOMI_ENGINE_BIN", engine()).output().unwrap();
     assert!(built.status.success(), "{built:?}");
-    Child::start(settled(Command::new(dir.join("app")), &dir))
+    Child::start(settled(Command::new(dir.join(app)), &dir))
 }
 
 /// Does `with` the program run by `run`, and with what `build` wrote of it.
@@ -29,6 +34,7 @@ fn each_way(name: &str, program: &str, with: fn(Child)) {
     with(built(&format!("{name}-built"), program));
 }
 
+#[cfg(unix)]
 const SHOW: &str = r#"
 fn show(got: Option<Signal>) -> String
     case got
@@ -72,6 +78,11 @@ fn a_stop_runs_the_cleanup_and_the_status_is_the_signals() {
         child.says("cleaned first");
         child.exits(130);
     });
+}
+
+#[cfg(unix)]
+#[test]
+fn a_termination_runs_the_cleanup_and_has_its_own_status() {
     each_way("term", SLEEPS, |mut child| {
         child.says("ready");
         child.send(Signal::TERM);
@@ -92,7 +103,7 @@ fn a_second_stop_ends_it_at_once() {
         child.says("ready");
         child.send(Signal::INT);
         child.says("cleaning");
-        child.send(Signal::TERM);
+        child.send(SECOND);
         child.exits(130);
     });
 }
@@ -130,14 +141,15 @@ end
     let dir = directory("watch", &[("main.nomi", program)]);
     let mut child = Child::start(nomi(&dir, &["run", "--watch", "main.nomi"]));
     child.says("ready");
-    child.send(Signal::TERM);
-    assert!(until(|| exists(&dir, "cleaning")));
     child.send(Signal::INT);
-    child.exits(143);
+    assert!(until(|| exists(&dir, "cleaning")));
+    child.send(SECOND);
+    child.exits(130);
 }
 
 /// Nothing reads what it prints, which ends it with a shell's status for
 /// SIGPIPE.
+#[cfg(unix)]
 #[test]
 fn a_closed_pipe_ends_a_program_that_prints() {
     let program = r#"import std::io
@@ -201,7 +213,7 @@ test "waits"
     assert 1 == 1
 end
 "#;
-    for signal in [Signal::INT, Signal::TERM] {
+    for signal in [Signal::INT, SECOND] {
         let files = [("a_test.nomi", first), ("b_test.nomi", waits)];
         let dir = directory("tests", &files);
         let mut child = Child::start(nomi(&dir, &["test", ".", "--timeout", "0"]));
@@ -217,6 +229,7 @@ fn exists(dir: &Path, name: &str) -> bool {
     dir.join(name).exists()
 }
 
+#[cfg(unix)]
 #[test]
 fn a_program_takes_each_hang_up() {
     let program = r#"import
@@ -247,6 +260,7 @@ end
     child.exits(0);
 }
 
+#[cfg(unix)]
 #[test]
 fn a_hang_up_ends_a_program_that_takes_none() {
     let mut child = runs("hang-up", SLEEPS);
@@ -257,6 +271,7 @@ fn a_hang_up_ends_a_program_that_takes_none() {
 
 /// Each of two streams has each arrival. The inner one ends with its block, and
 /// once the outer one is stopped too, SIGHUP ends the program.
+#[cfg(unix)]
 #[test]
 fn a_signal_goes_to_each_stream_until_that_ends() {
     let program = r#"import
@@ -305,6 +320,7 @@ end
     child.dies_of(Signal::HUP);
 }
 
+#[cfg(unix)]
 #[test]
 fn a_wait_for_a_signal_that_is_timed_out_takes_none() {
     let program = r#"import
@@ -341,6 +357,7 @@ end
 }
 
 /// The drain ends the stream that a task of the program's waits on.
+#[cfg(unix)]
 #[test]
 fn a_stop_ends_a_task_that_waits_for_a_signal() {
     let program = r#"import
@@ -385,6 +402,7 @@ end
 
 /// The end of the stream says that the drain has begun, and a task that sleeps
 /// keeps it going.
+#[cfg(unix)]
 #[test]
 fn a_hang_up_during_the_drain_is_dropped() {
     let program = r#"import
@@ -426,6 +444,7 @@ end
 
 /// `main` returns during the drain, which ended the stream it waited on. The
 /// drain, the boot's cleanup and the signal's status are as they would be.
+#[cfg(unix)]
 #[test]
 fn a_main_that_returns_during_the_drain_does_not_end_it() {
     let program = r#"import
