@@ -663,8 +663,7 @@ impl<'a> Machine<'a> {
     fn follow(&mut self, next: Next) -> Result<Entered, Halt> {
         match next {
             Step::Call(callee, mut args) => {
-                let base = self.stack.open();
-                self.stack.give(args.drain(..));
+                let base = self.stack.start(&mut args);
                 self.cx.spare = args;
                 self.enter(callee, base)
             }
