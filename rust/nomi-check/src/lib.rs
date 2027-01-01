@@ -131,8 +131,9 @@
 //! nomi-phrase, which needs what CLDR knows of every locale the package may
 //! list: its plural rules, the genders and the cases of its nouns, and what it
 //! falls back to. [`source::Sources::set_locale_data`] gives it, and without
-//! it no text is checked. A diagnostic in a catalog names the catalog's locale
-//! and the Nomi file it is for.
+//! it no text is checked. A diagnostic in a catalog names the catalog and a Nomi
+//! file of its package: the one it is for, or the package's first where the
+//! catalog is one that nothing reads ([`source::Unread`]).
 //!
 //! Errors are in the order they are found, and `check` then sorts them by file
 //! and by stage. The order is part of what is printed, so the walk of a body
@@ -376,10 +377,6 @@
 //! field names, and a tag inside an expression written at file level get no error
 //! of their own beside it. The bare `..` of an update by a function that an
 //! import did not find does.
-//!
-//! A catalog that nothing reads, for a locale the package does not list or a
-//! Nomi file it does not have, is not reported: it is found by reading the
-//! package's directory, and is of no file of the program.
 //!
 //! # A file with syntax errors
 //!

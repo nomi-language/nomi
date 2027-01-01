@@ -1005,8 +1005,17 @@ impl Checker {
         let mut found = BTreeMap::new();
         for (&file, path) in &view.paths {
             found.insert(path.clone(), shown.of(file, None));
-            for (locale, path) in catalogs(&view.sources, file, path) {
-                found.insert(path, shown.of(file, Some(locale)));
+            let root = root_of(&view.sources, file, path);
+            let of_file = catalogs(&view.sources, file, path);
+            let mut beside: BTreeSet<String> = of_file
+                .map(|(locale, _)| view.sources.catalog_path(file, locale))
+                .collect();
+            // Those that nothing reads are of none of the files.
+            let all = view.program.diagnostics.iter().filter(|x| x.file == file);
+            beside.extend(all.filter_map(|x| x.catalog.as_deref().map(String::from)));
+            for catalog in beside {
+                let said = shown.of(file, Some(&catalog));
+                found.insert(root.join(&catalog), said);
             }
         }
         self.views.put(entry, view);

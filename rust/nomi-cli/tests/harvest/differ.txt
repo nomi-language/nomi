@@ -48,9 +48,6 @@ vmhost/catalog_load/TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8
 # A module that only Go's tests have.
 vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
 
-frontend/phrases/TestPhrases_EachCheckRefuses@e587143b :: a catalog that nothing reads is not refused
-frontend/phrases/TestPhrases_EachCheckRefuses@fd05fde7 :: a catalog that nothing reads is not refused
-frontend/phrases/TestPhrases_EachCheckRefuses@fd854b0a :: a catalog that nothing reads is not refused
 analysis/project_build/TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001 :: Go is wrong: a table's name that nothing closes is said at the line below it
 analysis/is/TestIs_Errors@47602a3a :: Go is wrong: a type that nothing says is written `?1`, where it should be `_`
 parser/hash_syntax/TestDeclarationOrLambda@edb72f0c :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
