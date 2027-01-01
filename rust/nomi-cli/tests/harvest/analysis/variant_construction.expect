@@ -1229,7 +1229,7 @@ C TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11
 A check main.nomi
 E 1
 N 0
-H 730657842deed28f03cdcc348dc2340b41c94ff06b292f259ff7d361adb70773
+H 4ef4d44e603a3255ccf184c92e95053bccd2235106f9a92e5fda9c33641af4c5
 S -- main.nomi 354 --
 S struct Circle
 S   radius: Float = 3.14
@@ -1261,11 +1261,11 @@ S end
 S
 S
 T --- stderr ---
-T error: field 'radius' type mismatch: expected Float, got String
-T   --> main.nomi:26:17
+T error: field 'radius' of Circle: expected Float, got String
+T   --> main.nomi:26:25
 T    |
 T 26 |   Shape.Circle({radius: "x"})
-T    |                 ^^^^^^
+T    |                         ^^^
 T
 C TestVariantCtor_RejectedFormsNameTheWorkingOnes@acc3a74d
 A check main.nomi

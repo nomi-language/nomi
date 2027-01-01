@@ -36,12 +36,6 @@ parser/visibility/TestVisibility_EveryPlacementTakesEachLevel@7b7703ec :: Go is 
 vmhost/embed/TestLoad_AHostFnNoTableAnswersIsAFrontEndError@e6175dbb :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
 vmhost/hosttype/TestLoad_APlainHostTypeNeedsOnlyItsFunctions@550739b4 :: Go is wrong: it tells of its embedding API, which is no way to answer a `host fn` for this command
 vmhost/generic_chain/TestSubtype_AGenericRefusalNamesTheInstance@dcdcedaf :: Go is wrong: a type that nothing says is written `T`, where it should be `_`
-vmhost/seeded_hash/TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a :: shows a rule of several lines as it is written and not as nomi fmt lays it out
-
-# An error that is not said.
-vmhost/lowering_gaps/TestFrontEndAcceptsSoItLowersRotating@cedde383 :: a binding whose type nothing settles is one error, and Go says a second one where it is read
-
-# What a program prints.
 
 # A module that only Go's tests have.
 vmhost/programstd/TestProgramStd_AStructHoldsAnActorOverItsFilesInterface@af83a7b7 :: std::_fixtures::actors is a module that Go's tests add to std, and nomi has none of the name
@@ -134,10 +128,6 @@ analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@cc3427bc :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
-analysis/attached_generic_variant/TestAttachedGenericVariant_Rejections@8238afa0 :: the error has other words
-analysis/json_derive_gaps/TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe :: the error has other words
-analysis/occurs_typevar/TestTypeVarIsNotBoundToATypeContainingIt@ad51c2aa :: the error has other words
-analysis/variant_construction/TestVariantCtor_RejectedFormsNameTheWorkingOnes@93503e11 :: the error has other words
 analysis/interface_demand_identity/TestMissingImpl_ACallFindsOnlyItsInterfacesImpl@456e5a02 :: Go is wrong: the help writes `Show and Show` for two interfaces of one name
 analysis/annotation_help/TestAnnotationHelp_NoneWithoutOneCommonType@a63ba710 :: Go is wrong: the branches of an `if` do not join as the function type that is written
 analysis/checker_stdlib/TestCheckerRejectsOwnerCollectionConversions@ab17e1db :: Go is wrong: a vector is not told that a function is one of `Iter`
@@ -148,26 +138,13 @@ analysis/task_lifetime_positions/TestTaskLifetime_AwaitIsFoundInEveryPosition@2e
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@a91f46f0 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 analysis/checker_stdlib/TestCheckerBreakAtTopLevel@f4738a94 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
 parser/parser/TestParseBareControlFollowedByComment@a6d75375 :: Go is wrong: a `break` outside a loop, last in its function, is an internal compiler error
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0834cdd2 :: a name that a pattern binds is decided by what is written below it
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: a name that a pattern binds is decided by what is written below it
-analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: a name that a pattern binds is decided by what is written below it
-analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@96ed8c0c :: a private type and what it holds are said at another name
-analysis/qualified_visibility/TestQualifiedPrivateTypeIsRejected@b2c8f910 :: a private type and what it holds are said at another name
-analysis/document_project/TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc :: the manifest's reader says a bad table in other words
-analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba :: the manifest's reader says a bad table in other words
-analysis/document_project/TestDocumentManager_AManifestInErrorIsOneError@d001f499 :: the manifest's reader says a bad table in other words
-analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141c :: a field of a piped record is said of the struct, at another place
-analysis/piped_call_form/TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9d :: a field of a piped record is said of the struct, at another place
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0834cdd2 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@0fd26dd9 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
+analysis/undetermined_pattern/TestUndeterminedDestructure_Rejected@3bf83868 :: the spec says of a name that a pattern binds both that a later use decides its type and that nothing below its line does
 parser/parser/TestInterfaceMethodWhereClause@7c43934e :: Go is wrong: the value of a default is refused at the name of its function
 parser/parser/TestInterfaceMethodWhereClauseMultiple@54a854da :: Go is wrong: the value of a default is refused at the name of its function
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@2f36257b :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
 analysis/pattern_qualifier/TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected@ca6e63a9 :: Go is wrong: an unused imported variant is not said where another of its enum has the short form
-analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: code this deep is refused before its recursion is looked at
-analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: code this deep is refused before its recursion is looked at
-analysis/subtype_generic/TestGenericSubtype_Rejected@19a72a1d :: the mark is on the whole value
-analysis/operator_type_args/TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5 :: what an operator of given type arguments takes is said of what it gives
+analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@c7f5f5ce :: a chain of operators this long is deeper than the 1000 levels that the parser takes, a limit the spec does not state
+analysis/self_recursion_cost/TestSelfRecursion_VisitsEachNodeOnce@df203a29 :: a chain of operators this long is deeper than the 1000 levels that the parser takes, a limit the spec does not state
 parser/parser/TestParseBareControlFollowedByComment@101a4eca :: Go is wrong: a `continue` outside a loop, last in its function, is an internal compiler error
-analysis/app_fields_recursion/TestAppFields_ReadThroughAStdlibFunction@708d737e :: a test without a boot is refused when an impl of the program that std calls reads the application
-analysis/default_type_args_endless/TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8 :: defaults that never end are said at the other type
-analysis/annotation_help/TestAnnotationHelp_NamesTheAnnotation@81e4e820 :: function types that differ in what they give join in a list
-analysis/diagnostic_shape/TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63 :: the errors of a lambda whose parameter nothing says are not said
