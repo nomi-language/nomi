@@ -2,32 +2,33 @@
 //! there reaches only the directories that its runtime gives it.
 
 use std::collections::BTreeMap;
-use std::fs::File;
+use std::fs::{DirBuilder, File};
 use std::os::fd::AsRawFd;
 use std::sync::Mutex;
 
 use nomi_num::Int;
-use rustix::fs::{fstat, Stat};
+use rustix::fs::fstat;
 
-use super::{is_dir, moment, Named};
-use crate::files::beneath::{Place, Stop};
+use super::posix::moment;
+use super::Named;
+use crate::files::beneath::Stop;
 use crate::files::memory::{hold, Held};
-use crate::files::Lock;
+use crate::files::{Kind, Lock};
 use crate::io_error::{Did, IoError};
 use crate::streams::locked;
 
+pub(in crate::files) use super::posix::{
+    after, clean, current_dir, id, info, is_rooted, join, kind, names, permissions, read_at,
+    slashed, sync, temp_dir, write_at, Entered, Errno, Place, Stat,
+};
 pub(super) use std::os::wasi::ffi::{OsStrExt, OsStringExt};
 
 const TARGET: &str = "wasip1/wasm";
 
 /// A directory is made with the mode that the host gives it.
-pub(super) trait DirBuilderExt {
-    fn mode(&mut self, _: u32) -> &mut Self {
-        self
-    }
+pub(super) fn builder(_: u32) -> DirBuilder {
+    DirBuilder::new()
 }
-
-impl DirBuilderExt for std::fs::DirBuilder {}
 
 pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
     Err(IoError::Unsupported {
@@ -42,9 +43,9 @@ pub(super) fn times(info: &Stat) -> [Int; 3] {
 
 /// No file has permissions, and Go says these.
 pub(super) fn mode(info: &Stat) -> i64 {
-    match is_dir(info) {
-        true => 0o700,
-        false => 0o600,
+    match kind(info) {
+        Kind::Directory => 0o700,
+        _ => 0o600,
     }
 }
 
@@ -69,7 +70,7 @@ pub(super) fn owner_name(_: u32, _: bool) -> Option<String> {
 
 /// `dir`, or the first of `/tmp` and the working directory that the program
 /// can reach.
-pub(super) fn temp_dir(dir: String) -> Did<String> {
+pub(super) fn reached(dir: String) -> Did<String> {
     let is_reached = |x: &String| std::fs::metadata(x).is_ok_and(|x| x.is_dir());
     let here = std::env::current_dir().unwrap_or_default();
     let here = here.to_string_lossy().into_owned();

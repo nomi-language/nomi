@@ -190,7 +190,7 @@ impl FileSystem {
     /// process's working directory.
     #[cfg(any(unix, target_os = "wasi"))]
     pub fn disk(cwd: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(disk::Disk::Whole(cwd))), false)
+        FileSystem::of(Some(Box::new(disk::Disk::whole(cwd.as_deref()))), false)
     }
 
     #[cfg(not(any(unix, target_os = "wasi")))]
