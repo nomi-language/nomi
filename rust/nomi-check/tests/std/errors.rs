@@ -939,6 +939,56 @@ end
     assert_eq!(errors(text), want);
 }
 
+/// The type that an operator interface's function is called through is its
+/// left operand's, in a call and in a pipe.
+#[test]
+fn a_type_says_what_the_left_operand_is() {
+    let text = "struct V
+    x: Int
+end
+
+impl Multiply<Int, V> for V
+    fn multiply(lhs: V, rhs: Int) -> V
+        V{x: lhs.x * rhs}
+    end
+end
+
+fn doubled<T>(x: T) -> T
+where
+    T: Add<T, T>
+    T.add(1, x)
+end
+
+fn main()
+    i = 1
+    f = 1.5
+    v = V{x: 1}
+    _ = (Float.add(i, 2), i |> Float.add(2))
+    _ = (Int.divide(f, 2), f |> Int.divide(2))
+    _ = (String.add(1, 2), 1 |> String.add(2))
+    _ = (List.add(1, [2]), V.multiply(2, v), Int.remainder(f, 2))
+    _ = Decimal.divide(1, i)
+    _ = Int.add(f, bogus)
+end
+";
+    let want = [
+        "14:11 argument 1: expected T, got Int",
+        "21:20 argument 1: expected Float, got Int",
+        "21:27 argument 1: expected Float, got Int",
+        "22:21 argument 1: expected Int, got Float",
+        "22:28 argument 1: expected Int, got Float",
+        "23:21 argument 1: expected String, got Int",
+        "23:28 argument 1: expected String, got Int",
+        "24:19 argument 1: expected List<_>, got Int",
+        "24:39 argument 1: expected V, got Int",
+        "24:60 argument 1: expected Int, got Float",
+        "25:27 argument 2: expected NonZeroDecimal, got Int",
+        "26:17 argument 1: expected Int, got Float",
+        "26:20 undefined variable 'bogus'",
+    ];
+    assert_eq!(errors(text), want);
+}
+
 const OPEN: &str = "struct Box<T>
     value: Option<T>
 end

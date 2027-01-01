@@ -6596,7 +6596,9 @@ names, and so must the left operand of an operator interface's function:
 `Add.add<Float>(1.5, 2.5)` is a Float, and so are `Add.add<Float>(1, 2)` and
 `1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
 (§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
-expected Float, got Int`. A pipe chains qualified calls:
+expected Float, got Int`. A type that qualifies the call names it too:
+`Float.add(1, 2)` and `1 |> Float.add(2)` are `3.0`, and `Float.add(i, 2.0)`
+is the same error. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes

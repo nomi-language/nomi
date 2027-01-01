@@ -188,7 +188,9 @@
 //! (`body::call`). So a stage of a pipe has the records and the errors of the
 //! call it means, and one rule places arguments and one solves type
 //! parameters. That value is checked before the other arguments, for what the
-//! call's type arguments say of its parameter.
+//! call's type arguments say of its parameter, or the type that qualifies the
+//! call (`Checker::first_param`). So is the left operand of an operator
+//! interface's function, piped or not.
 //!
 //! A call's type parameters come from its arguments first. What its place asks
 //! of the result is worked out before them, as a seed, and is kept back. An

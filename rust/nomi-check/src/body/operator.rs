@@ -5,7 +5,7 @@ use nomi_syntax::ast::{
 };
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, ImplId, TypeId};
+use crate::arena::{DeclId, ImplId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Operand, Problem};
 use crate::diagnostic::{Edit, Fix};
 use crate::elaborate::{Call, Fill, Reach, Step, Through};
@@ -270,17 +270,12 @@ impl<'a> Checker<'_, 'a> {
         pos: Pos,
         callee: &Callee<'a>,
         args: [&Arg<'a>; 2],
-        (called_for, want): (Ty, Ty),
+        (said, want): (&[(ParamId, TypeId)], Ty),
     ) -> Applied {
         let [left, right] = args;
-        let have = match (left.checked, called_for) {
-            (Some(ty), _) => ty,
-            (None, Some(ty)) => self.expr_as(left.node, ty),
-            _ => self.expr(left.node),
-        };
-        // The left operand is the implementor that the type argument names.
-        let named = have.zip(called_for);
-        let is_named = named.is_none_or(|(have, named)| {
+        let have = left.checked.flatten();
+        let (opening, first) = self.first_param(callee, said).unzip();
+        let is_named = have.zip(first).is_none_or(|(have, named)| {
             self.must_fit(Misfit::Argument(1), argument(left.node), named, have)
         });
         let asked = have
@@ -302,10 +297,15 @@ impl<'a> Checker<'_, 'a> {
             right: right.node,
         };
         let (ty, through) = self.operator(&of, have, other, want);
+        // The left operand says each type parameter of an impl's own function.
+        let instance = match (callee.interface, opening) {
+            (None, Some(x)) => x.params.into_iter().zip(x.vars).collect(),
+            _ => Vec::new(),
+        };
         let call = through.map(|through| Call {
             decl: callee.decl,
             copies: None,
-            instance: Vec::new(),
+            instance,
             through: Some(through),
             slots: in_order(&args.map(|x| *x)),
             never_returns: false,

@@ -947,3 +947,33 @@ end
     let want = "3.0 3.0\n1.0 1.0\n[1.0] [1.0]\n1.5 1.5\n1.0 1.0\n0.5 3 1\n3 3.5 1\n";
     assert_eq!(ran(text), want);
 }
+
+/// A literal that is the left operand is what the type that the function is
+/// called through says, and the function of a generic impl is called for what
+/// that operand holds.
+#[test]
+fn an_operators_function_is_called_through_a_type() {
+    let text = r#"
+import
+    std::duration.Duration
+    std::io
+end
+
+subtype Small Int
+    when fn n -> n < 10
+end
+
+fn main()
+    i = 1
+    f = 1.5
+    d = Duration.seconds(5)
+    io.print("${Float.add(1, 2)} ${1 |> Float.add(2)} ${Float.add(1, f)} ${Float.add(f, 2)}")
+    io.print("${Float.multiply(2 + 1, 2)} ${Float.remainder(7, 2)} ${Int.add(i, 2)}")
+    io.print("${Decimal.divide(1, 2)} ${1 |> Decimal.divide(2)} ${Int.divide(7, 2)}")
+    io.print("${Int.add(Small(3), 2)} ${String.add("a", "b")} ${Duration.multiply(d, 2)}")
+    io.print("${List.add([1], [2])} ${[] |> List.add([2])} ${Map.add({1 => 2}, {2 => 3})}")
+end
+"#;
+    let want = "3.0 3.0 2.5 3.5\n6.0 1.0 3\n0.5 0.5 3\n5 ab 10s\n[1, 2] [2] {1 => 2, 2 => 3}\n";
+    assert_eq!(ran(text), want);
+}
