@@ -72,8 +72,8 @@
 //! its path has become. Windows finds it by its path, and the directories on the
 //! way are held open so that none can be moved or replaced until the operation
 //! is over. The directory of a `Dir` is held so until the program closes it.
-//! What the disk of Windows lacks is a lock on a part of a file and how full a
-//! disk is: each needs a call that the standard library has not.
+//! A lock is the operating system's on each. That of Windows keeps out what
+//! others read and write as well as their locks, and is let go of whole.
 //!
 //! A stream is read and written by one operation at a time, and another waits
 //! for its turn. Nothing of a stream goes on when nobody reads it.
@@ -137,8 +137,7 @@
 //! documentation lists its limits.
 //!
 //! What is refused or missing: the records of DNS on Windows, a socket that a
-//! service manager opened there, the memory of a process there, and Multipath
-//! TCP.
+//! service manager opened there, and Multipath TCP.
 //!
 //! An engine without the feature `net`, which is on by default, has no sockets, no
 //! TLS and no HTTP/2, and links none of the crates that are for them. It is as

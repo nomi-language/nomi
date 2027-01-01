@@ -312,10 +312,10 @@ Where Windows differs:
 - `nomi build` with no `-o` writes `<entry>.exe`.
 - `nomi editor install helix` has Helix build every grammar that it knows, not
   Nomi's alone.
-- A program that reads the terminal a key at a time, asks for its size or reads
-  `system.memory` stops, since the engine has none of them there yet.
-- `fs.lock` cannot lock a part of a file, so the package `sql/sqlite` opens no
-  database on the disk. `fs.disk_usage` is `Unsupported`.
+- A program that reads the terminal a key at a time or asks for its size stops,
+  since the engine has neither there yet.
+- A lock that `fs.lock` takes stops other programs' reads and writes too, and
+  is let go of whole.
 - Stopping a program that yours started stops that program alone, and not
   those that it started.
 - `std::net` looks up a host's addresses and a service's port, and no other DNS

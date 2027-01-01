@@ -765,7 +765,7 @@ f95781e4aea4071e eb6c6e6b44e1a0ab cb683b4c54d7a781 std/dynamic.nomi
 d39c867ba3b4bb3a 3df327479856159b dc01c3624fde4f0f std/embed/host.nomi
 dc5958a7864ba03a c1f6de96c9c2d7f9 78b476c90a87a21b std/equatable.nomi
 0cdf5aed11a3acda 3c1019db87a292df b591d030b1c385bc std/float.nomi
-a47e1dce6c53735e a37c67828ab51424 b91cb4c983899ebb std/fs.nomi
+4d4b41833c9eaf49 82b2ce1847c4991b 2f29033ddfa90380 std/fs.nomi
 3a5a8be10961285c ff7ccf2618f4d66e 882e4abddec186d3 std/fs/host.nomi
 feb3283e2fd43bb5 08ec7e27c594694d 26709423535119af std/fs/testing.nomi
 f6139d6368df4654 40eaf77ed8b37a02 ad4a9353e5ee2329 std/hash.nomi

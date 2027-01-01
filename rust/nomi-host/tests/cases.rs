@@ -389,32 +389,20 @@ fn on_linux(case: &Case, text: &str) -> String {
 
 /// On Windows a file has no owner, its one permission is that it is read-only,
 /// a time is kept in hundreds of nanoseconds, and nothing says when a file was
-/// last changed. No part of a file is locked, and the codes of the system are
-/// others.
+/// last changed.
 ///
 /// Two kinds of operation are not asked of it ([`NOT_THERE`]). One is refused on
-/// Unix for a permission that Windows has not. The other locks a whole file, which there
-/// keeps another handle's reads and writes out too, and which a script does
-/// with the locks on parts that it could not take.
+/// Unix for a permission that Windows has not. The other takes a lock, which there
+/// keeps reads and writes out too, and is changed and let go of by other rules:
+/// the tests of `files/disk/windows.rs` have them. So a script there has no lock
+/// to let go of.
 fn on_windows(case: &Case, text: &str) -> Option<String> {
     let name = case.name.rsplit(['.', '/']).next().unwrap_or_default();
     let is_error = |kind: &str| text.contains(&format!("rio.Error#{kind}("));
     Some(match name {
         "owner_name" => NONE.to_owned(),
         "lock" if text.contains("#Err(") => text.to_owned(),
-        "lock" => {
-            // A length that no file has is up to its end.
-            let is_whole = case.args[2] == "i0" && matches!(&*case.args[3], "i0" | PAST_I64);
-            match &*case.args[1] {
-                "i0" if is_whole => text.to_owned(),
-                _ if is_whole => return None,
-                _ => format!(
-                    "rresults.Result#Err(rio.Error#Unsupported(s{},s{}))",
-                    hex("fs.lock on a part of a file"),
-                    hex("windows"),
-                ),
-            }
-        }
+        "lock" if case.args[1] != "i0" => return None,
         // A directory gets no second name on any system.
         "create_link" => text.to_owned(),
         _ if is_error("PermissionDenied") && case.name.starts_with("fs/host.") => return None,
@@ -448,7 +436,7 @@ fn is_change(text: &str) -> bool {
 }
 
 /// Why an operation is not compared on Windows.
-const NOT_THERE: &str = "a permission or a lock that Windows has not";
+const NOT_THERE: &str = "a permission that Windows has not, or a lock";
 const DOTS: &str = "a `..` after a link or a missing name";
 const DOTS_OF_LINK: &str = "the same in the path that a link holds";
 const MADE_BEFORE: &str = "a link that was made before the directory it leads to";
@@ -662,9 +650,6 @@ const DIRECTORY: &str = "roption.Option#Some(i1)";
 const LINK: &str = "roption.Option#Some(i2)";
 const NONE: &str = "roption.Option#None()";
 
-/// A number past i64, which the scripts ask for.
-const PAST_I64: &str = "i18446744073709551616";
-
 /// The text of a file's metadata with each field as `of` has it, which is given
 /// the first one, the field's number and its text.
 fn with_fields(text: &str, of: impl Fn(&str, usize, &str) -> String) -> String {
@@ -787,13 +772,10 @@ fn what_each_system_answers_is_known_from_what_macos_does() {
     let refused = "rresults.Result#Err(rio.Error#PermissionDenied(s'a'))";
     assert_eq!(windows("remove", r#""@0","s'a'""#, refused), None);
     let taken = "rresults.Result#Ok(ttrue)";
-    let part =
-        "rresults.Result#Err(rio.Error#Unsupported(s'fs.lock on a part of a file',s'windows'))";
     for (args, want) in [
         (r#""@1","i2","i0","i0""#, None),
-        (r#""@1","i0","i0","i0""#, Some(taken)),
-        (r#""@1","i2","i0","i5""#, Some(part)),
-        (r#""@1","i0","i5","i0""#, Some(part)),
+        (r#""@1","i1","i0","i5""#, None),
+        (r#""@1","i0","i0","i5""#, Some(taken)),
     ] {
         let there = windows("lock", args, taken);
         assert_eq!(there, want.map(json::in_hexadecimal), "{args}");
@@ -802,7 +784,8 @@ fn what_each_system_answers_is_known_from_what_macos_does() {
     assert_eq!(there, Some(json::in_hexadecimal(refused)));
 }
 
-/// Few operations of the scripts are not asked of Windows by what they are.
+/// Few operations of the scripts are not asked of Windows by what they are, but
+/// for the locks.
 #[test]
 fn windows_is_asked_for_most_operations() {
     let file = json::cases("files.txt");
@@ -815,6 +798,9 @@ fn windows_is_asked_for_most_operations() {
         }
         if is_disk {
             let case = Case::read(&in_digits(line)).unwrap();
+            if case.name == "fs/host.lock" {
+                continue;
+            }
             all += 1;
             unasked += usize::from(on("windows", &case, false).is_none());
         }

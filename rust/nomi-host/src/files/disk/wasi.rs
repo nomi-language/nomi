@@ -2,7 +2,7 @@
 //! there reaches only the directories that its runtime gives it.
 
 use std::collections::BTreeMap;
-use std::fs::{DirBuilder, File};
+use std::fs::DirBuilder;
 use std::os::fd::AsRawFd;
 use std::sync::Mutex;
 
@@ -10,7 +10,7 @@ use nomi_num::Int;
 use rustix::fs::fstat;
 
 use super::posix::moment;
-use super::Named;
+use super::{Disk, Named};
 use crate::files::beneath::Stop;
 use crate::files::memory::{hold, Held};
 use crate::files::{Kind, Lock};
@@ -30,7 +30,8 @@ pub(super) fn builder(_: u32) -> DirBuilder {
     DirBuilder::new()
 }
 
-pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
+pub(super) fn usage(disk: &Disk, path: &str) -> Did<[u64; 3]> {
+    disk.opened(path)?;
     Err(IoError::Unsupported {
         operation: "fs.disk_usage".into(),
         target: TARGET.into(),

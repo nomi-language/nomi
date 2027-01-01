@@ -44,10 +44,6 @@ packages! {
     storage_s3 "storage/s3" &[];
 }
 
-/// The packages whose tests open a database on the disk, which a part of its file
-/// is locked for. `fs.lock` does that on Unix alone.
-const LOCKS_PARTS: &[&str] = &["jobs/examples/sqlite_worker", "sql/sqlite", "sql/sqlkit"];
-
 fn lib() -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
     real(&root).unwrap()
@@ -91,10 +87,6 @@ fn is_on_path(program: &str) -> bool {
 fn passes(dir: &str, starts: &[&str]) {
     if let Some(program) = starts.iter().find(|x| !is_on_path(x)) {
         println!("{dir}: not run: {program} is not on PATH");
-        return;
-    }
-    if cfg!(windows) && LOCKS_PARTS.contains(&dir) {
-        println!("{dir}: not run: nothing locks a part of a file on Windows");
         return;
     }
     // The first test that asks for a server starts it, which takes a few

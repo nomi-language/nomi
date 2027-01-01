@@ -9,8 +9,8 @@
 //!
 //! A lock is one of the open file, which no other handle of the program has
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
-//! Linux and `ofd` on macOS. On Windows the standard library makes one on the
-//! whole of a file. A program on a WASI host keeps its own, and another system
+//! Linux and `ofd` on macOS, and `file_guard` the one of Windows
+//! (`LockFileEx`). A program on a WASI host keeps its own, and another system
 //! has none.
 
 use std::io::{ErrorKind, Write};
@@ -280,14 +280,19 @@ impl Disk {
 /// An open file, and the path that an error of it names.
 struct Named {
     name: Str,
-    file: File,
+    file: Shared<File>,
+    /// Its locks. Windows lets go of each by the octets that it was taken on.
+    #[cfg(windows)]
+    locks: Vec<system::Taken>,
 }
 
 impl Named {
     fn of(name: &str, file: File) -> Named {
         Named {
             name: name.into(),
-            file,
+            file: Shared::new(file),
+            #[cfg(windows)]
+            locks: Vec::new(),
         }
     }
 
@@ -300,7 +305,7 @@ impl Input for File {}
 
 impl Sink for Named {
     fn write(&mut self, _: i64, octets: &[u8]) -> Did<()> {
-        let done = self.file.write_all(octets);
+        let done = (&*self.file).write_all(octets);
         self.did("write", done)
     }
 
@@ -601,7 +606,7 @@ impl Backend for Disk {
     }
 
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]> {
-        system::usage(path, &self.opened(path)?)
+        system::usage(self, path)
     }
 
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>> {
@@ -724,7 +729,7 @@ mod tests {
         assert_eq!(blocks, Some(&*(total / 1024).to_string()), "{df}");
     }
 
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     mod locks {
         use std::fs;
         use std::sync::Mutex;
@@ -760,6 +765,8 @@ mod tests {
             }
         }
 
+        /// Those of Windows are of another kind (`windows.rs`).
+        #[cfg(unix)]
         #[test]
         fn a_lock_on_some_octets_keeps_out_another_handle_there_alone() {
             let file = Locked::new("ranges");

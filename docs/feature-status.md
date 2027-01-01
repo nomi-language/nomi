@@ -267,9 +267,8 @@ Not yet implemented:
 - [ ] Windows (amd64): a release has a build for it, `scripts/install.ps1` installs it, and the `windows` job of `.github/workflows/test.yml` runs the tests of every crate there. What is missing:
   - The tests that need what this list says is missing are left out there, and no test runs `scripts/install.ps1` or a whole release there.
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
-  - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
   - No test stops a program from the console there: to send Ctrl-Break to another process needs `GenerateConsoleCtrlEvent`.
   - A kill reaches the program alone and not those that it started, since Windows sends no signal to a process group.
-  - The engine reads no key at a time from a console and does not know its size, and answers no `system.memory`. A program that reaches one stops as not supported yet.
+  - The engine reads no key at a time from a console and does not know its size. A program that reaches one stops as not supported yet.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
   - The editor extensions, the grammar and the site are not checked there.
