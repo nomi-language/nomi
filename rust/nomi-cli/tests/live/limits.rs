@@ -110,3 +110,50 @@ end
     assert_eq!(lines[4], "ok deadlock_test.nomi :: passes");
     assert!(took < Duration::from_secs(60));
 }
+
+/// No cancel stopped the function that the actor ran, so its caller hears that
+/// it trapped, and the actor goes on with the state it had.
+#[test]
+fn a_call_whose_function_awaits_a_canceled_task_is_answered() {
+    let calls = r#"import
+    std::actors.Actor
+    std::actors.Error.Trapped
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::tasks.Task
+    std::timer
+end
+
+fn stopped() -> Int
+    concurrent scope
+        task = Task.spawn(scope, fn ->
+            timer.sleep(Duration.hours(1))
+            1
+        end)
+
+        Task.cancel(task)
+        Task.await(task)
+    end
+end
+
+test "answered"
+    concurrent scope
+        actor = Actor.new(scope, 7)
+        assert Err(Trapped(why)) = Actor.get(actor, fn n -> n + stopped())
+        assert String.starts_with?(why, "task canceled: ")
+        assert Actor.update(actor, fn n -> n + stopped()) is Err(Trapped(_))
+        assert Actor.wait(actor, fn n -> Ready({reply: n, new_state: stopped()})) is Err(Trapped(_))
+        assert Actor.get(actor, fn n -> n) == Ok(7)
+    end
+end
+"#;
+    let dir = directory("answered", &[("calls_test.nomi", calls)]);
+    let child = Child::start(nomi(&dir, &["test", ".", "--timeout", "10s"]));
+    let (status, lines, errors) = child.ended();
+    let want = [
+        "ok calls_test.nomi :: answered",
+        "test result: ok. 1 passed, 0 failed",
+    ];
+    assert_eq!((&*lines, &*errors), (&want.map(String::from)[..], ""));
+    assert!(status.success());
+}

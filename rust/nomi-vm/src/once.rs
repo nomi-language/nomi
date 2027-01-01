@@ -75,8 +75,8 @@ impl Native for Read {
             return Ok(Step::Done(value.clone()));
         }
         if let Some(done) = &*forced {
-            // Another task computes it. No cancel ends this wait.
-            return Ok(Wait::of(done.clone(), What::Once, self.at).ask());
+            // Another task computes it, and goes on when this one is canceled.
+            return Ok(Wait::of(done.clone(), What::Once, self.at).ask_with_task());
         }
         *forced = Some(done.clone());
         drop(forced);
