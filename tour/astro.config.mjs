@@ -259,6 +259,7 @@ export default defineConfig({
 				// tasks checked in the page.
 				{
 					label: 'Learn Programming',
+					collapsed: true,
 					items: [
 						{ label: 'About this book', link: '/book/' },
 						{
