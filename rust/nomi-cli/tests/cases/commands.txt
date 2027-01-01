@@ -13653,6 +13653,83 @@ does
 |end
 |
 |
+== watch run --watch phrases/main.nomi ~ category ~ put notes.txt phrases/locales/pl/main.toml ~ running again ~ stop
+does
+|
+|(stderr)
+|error: imported name 'Locale' is already in scope from the prelude — remove it from the import
+| --> phrases/main.nomi:2:20
+|  |
+|2 | import std::locale.Locale
+|  |                    ^^^^^^
+|
+|error: en: `few` is not a plural category in English
+| --> phrases/main.nomi:8:5
+|  |
+|8 |     few {{{$count} items}}
+|  |     ^^^
+|  = help: English has `one` and `other`
+|
+|error: pl: `items` has no `few` arm; 2, 3 and 4 select `few` in Polish
+|  --> phrases/locales/pl/main.toml:11:8
+|   |
+|11 | .match $count
+|   |        ^^^^^^
+|
+|error: pl: `items` has no `many` arm; 0, 5 and 6 select `many` in Polish
+|  --> phrases/locales/pl/main.toml:11:8
+|   |
+|11 | .match $count
+|   |        ^^^^^^
+|
+|error: pl: `gone` has no translation
+|  --> phrases/main.nomi:12:8
+|   |
+|12 | phrase gone() `Gone.`
+|   |        ^^^^
+|   = help: add `[gone]` with its `source` and `text` to locales/pl/main.toml
+|   = help: or list pl in `[i18n].partial_locales`, where a phrase may be left untranslated
+|phrases/locales/pl/main.toml changed; running again
+|error: imported name 'Locale' is already in scope from the prelude — remove it from the import
+| --> phrases/main.nomi:2:20
+|  |
+|2 | import std::locale.Locale
+|  |                    ^^^^^^
+|
+|error: en: `few` is not a plural category in English
+| --> phrases/main.nomi:8:5
+|  |
+|8 |     few {{{$count} items}}
+|  |     ^^^
+|  = help: English has `one` and `other`
+|
+|error: pl: `items` has no translation
+| --> phrases/main.nomi:4:8
+|  |
+|4 | phrase items(count: Int) `
+|  |        ^^^^^
+|  = help: add `[items]` with its `source` and `text` to locales/pl/main.toml
+|  = help: or list pl in `[i18n].partial_locales`, where a phrase may be left untranslated
+|
+|error: pl: `gone` has no translation
+|  --> phrases/main.nomi:12:8
+|   |
+|12 | phrase gone() `Gone.`
+|   |        ^^^^
+|   = help: add `[gone]` with its `source` and `text` to locales/pl/main.toml
+|   = help: or list pl in `[i18n].partial_locales`, where a phrase may be left untranslated
+|
+|error: pl: expected `key = '''text'''`
+| --> phrases/locales/pl/main.toml:1:1
+|  |
+|1 | Not Nomi.
+|  | ^^^^^^^^^
+|
+|(status Some(130))
+|(left phrases/locales/pl/main.toml)
+|Not Nomi.
+|
+|
 == watch in dist/watch/endless: run --watch waits.nomi ~ ready ~ put quick.txt waits.nomi ~ running again ~ hello ~ stop
 does
 |ready

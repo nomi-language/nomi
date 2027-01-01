@@ -291,7 +291,8 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
 
 /// The files that the program in `entry` loads beside it, as far as its
 /// project and its text can be read. One that none of its text can be read of is
-/// among them.
+/// among them, and so is each catalog that a file may have, which need not be
+/// there.
 pub fn beside(entry: &Path) -> Vec<PathBuf> {
     let reading = Reading::of_disk();
     let Ok(mut walk) = Walk::new(&[entry.to_path_buf()], &reading) else {
@@ -304,6 +305,12 @@ pub fn beside(entry: &Path) -> Vec<PathBuf> {
         };
         let nodes = parse_sound(&lex(text.as_bytes()));
         walk.follow(&nodes, next.package);
+        let package = &walk.project.packages[next.package];
+        if let Some(manifest) = package.manifest.as_deref() {
+            let locales = locales(manifest);
+            let catalog = |x: &Locale| catalog(package, &locales, x, &next.module);
+            out.extend(locales.listed.iter().map(catalog));
+        }
         if next.path != entry {
             out.push(next.path);
         }
@@ -656,11 +663,8 @@ fn describe_package(
     let locales = manifest.map(locales).unwrap_or_default();
     for &file in files {
         for locale in &locales.listed {
-            let module = &sources[file].module;
-            let module = module.strip_prefix(package).unwrap_or(module);
-            let module = module.trim_start_matches('/');
-            let path = root.join(&*locales.dir).join(&*locale.tag);
-            if let Ok(text) = text(&path.join(format!("{module}.toml"))) {
+            let path = catalog(of, &locales, locale, &sources[file].module);
+            if let Ok(text) = text(&path) {
                 sources.add_catalog(file, &locale.tag, &text);
             }
         }
@@ -682,6 +686,20 @@ fn describe_package(
             .collect(),
     };
     sources.describe(package, of);
+}
+
+/// Where the translations to `locale` of the module `module` of the package `of`
+/// are.
+fn catalog(
+    of: &nomi_project::Package,
+    locales: &Locales,
+    locale: &Locale,
+    module: &str,
+) -> PathBuf {
+    let module = module.strip_prefix(&*of.key).unwrap_or(module);
+    let module = module.trim_start_matches('/');
+    let dir = of.root.join(&*locales.dir).join(&*locale.tag);
+    dir.join(format!("{module}.toml"))
 }
 
 /// The catalogs of a package that no Nomi file reads, in the order of their

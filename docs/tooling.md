@@ -93,9 +93,10 @@ programs](#compiled-programs-and-nomi-vm)).
 #### Running again on every change: `--watch`
 
 `nomi run --watch <file> [args]` runs the program, and runs it again with
-the same arguments each time the entry, a file it imports or the
-project's `nomi.toml` changes. A run still going when a file changes is
-stopped first. Ctrl-C stops it and exits with status 130.
+the same arguments each time the entry, a file it imports, a catalog of
+their translations or the project's `nomi.toml` changes. A run still going
+when a file changes is stopped first. Ctrl-C stops it and exits with status
+130.
 
 #### Where the time goes: `--profile`
 
