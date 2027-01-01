@@ -13,8 +13,11 @@
 //!
 //! What the program writes comes to the client as events. A program that is run
 //! has a terminal that the client opens, if it can, since the debug console has
-//! no input to give. The client runs `nomi dap-terminal <socket>` there, which
-//! connects back and carries the two ways (`terminal`).
+//! no input to give. The client runs `nomi dap-terminal <address>` there, which
+//! connects back and carries the two ways (`terminal`). On Unix the address is a
+//! Unix socket in a directory that only the user can enter. On Windows it is a
+//! port of this machine with a secret, which is what connects has to send first
+//! (`connection`).
 //!
 //! The program is lowered with what a debugger needs: a mark before each
 //! statement, arm, turn of a loop and stage of a pipeline, and each name with
@@ -43,6 +46,7 @@
 //!   condition, a count and a log message decide there.
 //! * `evaluate` compiles an expression and runs it where the program stands.
 //! * `terminal` has the program's input and output.
+//! * `connection` has how a terminal reaches its session on each system.
 //!
 //! # Expressions
 //!
@@ -78,14 +82,14 @@
 //!
 //! # Windows
 //!
-//! The crate builds on Unix only. A terminal is connected by a Unix socket,
-//! which Rust's standard library does not have on Windows, and a client there
-//! can write a drive's letter in lower case, which no position has.
+//! A client there can write a drive's letter in lower case, which no position
+//! has.
 
 use std::io::{Read, Write};
 
 mod breakpoints;
 mod client;
+mod connection;
 mod evaluate;
 mod inspect;
 mod launch;
@@ -117,8 +121,8 @@ pub fn serve_on(
     serving.join().unwrap_or_else(failed)
 }
 
-/// Carries this process's terminal to the session at `socket`, which had a
+/// Carries this process's terminal to the session at `address`, which had a
 /// client run it there.
-pub fn carry(socket: &str) -> Result<(), String> {
-    terminal::carry(socket).map_err(|why| why.to_string())
+pub fn carry(address: &str) -> Result<(), String> {
+    terminal::carry(address).map_err(|why| why.to_string())
 }

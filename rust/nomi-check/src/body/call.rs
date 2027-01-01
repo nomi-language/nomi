@@ -717,6 +717,9 @@ impl<'a> Checker<'_, 'a> {
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
         self.say(&mut opening, &said);
+        if self.qualify(&mut opening, &callee) {
+            self.learn(&opening, &callee);
+        }
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
@@ -1284,14 +1287,14 @@ impl<'a> Checker<'_, 'a> {
         for &(param, ty) in said {
             if let Some(at) = opening.params.iter().position(|x| *x == param) {
                 self.unify(Mode::Same, opening.vars[at], ty);
-                opening.written[at] = true;
+                opening.written[at] = Some(ty);
             }
         }
     }
 
     /// Solves the parameter that an interface's function is called for, by the
     /// type that qualifies the call.
-    fn qualify(&mut self, opening: &Opening, callee: &Callee<'a>) -> bool {
+    fn qualify(&mut self, opening: &mut Opening, callee: &Callee<'a>) -> bool {
         let Some((interface, Some(qualifier))) = callee.interface else {
             return false;
         };
@@ -1303,6 +1306,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(at) = at.filter(|&x| !self.is_solved(opening.vars[x])) else {
             return false;
         };
+        opening.written[at] = Some(qualifier);
         self.unify(Mode::Same, opening.vars[at], qualifier)
     }
 
@@ -1316,7 +1320,7 @@ impl<'a> Checker<'_, 'a> {
         let &declared = callee.ty.params.first()?;
         let mut opening = self.opening(&callee.params);
         self.say(&mut opening, said);
-        self.qualify(&opening, callee);
+        self.qualify(&mut opening, callee);
         let param = self.open_type(&opening, declared);
         let param = self.resolved(param);
         Some((opening, param))
@@ -1433,13 +1437,13 @@ impl<'a> Checker<'_, 'a> {
         if let Some((interface, qualifier)) = callee.interface {
             if let Some(of) = self.program().type_decl(interface) {
                 own.retain(|x| !of.params.contains(x));
-                if let (Shape::Interface { self_param, .. }, None) = (&of.shape, qualifier) {
-                    called_for = Some(*self_param);
+                if let Shape::Interface { self_param, .. } = of.shape {
+                    own.retain(|x| *x != self_param);
+                    called_for = qualifier.is_none().then_some(self_param);
                 }
             }
         }
         if let Some(param) = called_for {
-            own.retain(|x| *x != param);
             own.insert(0, param);
         }
         let least = own.len();
@@ -1702,12 +1706,9 @@ impl<'a> Checker<'_, 'a> {
         self.attempt(Mode::Assign, whole, receiver);
     }
 
-    /// Solves what the arguments left open, by the call's qualifier, its
-    /// bounds and what its place asks for.
+    /// Solves what the arguments left open, by the call's bounds and what its
+    /// place asks for.
     fn settle(&mut self, opening: &mut Opening, callee: &Callee<'a>, ret: TypeId, want: Ty) {
-        if self.qualify(opening, callee) {
-            self.learn(opening, callee);
-        }
         self.past_makers(opening, callee.interface.map(|x| x.0), &callee.ty.wheres);
         self.solve_bounds(opening, &callee.ty.wheres);
         let Some(want) = want.filter(|&x| !self.foreign(x)) else {
@@ -1761,7 +1762,7 @@ impl<'a> Checker<'_, 'a> {
         let mut target: Vec<Ty> = vec![None; opening.vars.len()];
         for (i, &param) in opening.params.iter().enumerate() {
             let ty = self.resolved(opening.vars[i]);
-            if opening.written[i] || !self.program().is_subtype(ty) {
+            if opening.written[i].is_some() || !self.program().is_subtype(ty) {
                 continue;
             }
             let made = match answers {

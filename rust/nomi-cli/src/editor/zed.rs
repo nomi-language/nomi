@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nomi_project::files::joined;
+
 use super::files::{GRAMMAR, ZED, ZED_WASM};
 use super::places::{self, is_there, marker, Found, Holds, MARKER};
 use super::plan::{Plan, Planned};
@@ -66,7 +68,7 @@ fn install_at(plan: &mut Plan, dir: PathBuf, wasm: &'static [u8]) -> Planned {
     plan.write_all(ZED.iter().map(|x| (x.path, x.held)), &dir);
     let grammar = GRAMMAR.iter().find(|x| x.path == "tree-sitter-nomi.wasm");
     if let Some(grammar) = grammar {
-        plan.write(dir.join("grammars/nomi.wasm"), grammar.held);
+        plan.write(joined(&dir, "grammars/nomi.wasm"), grammar.held);
     }
     plan.write(dir.join("extension.wasm"), wasm);
     plan.mark(&dir);
@@ -106,6 +108,7 @@ fn refuse(dir: &Path, owner: Owner, instead: &str) -> Planned {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::MAIN_SEPARATOR;
 
     use nomi_cache::disk::Temporary;
 
@@ -122,7 +125,8 @@ mod tests {
         plan.options.is_forced = is_forced;
         let shown = home.path().display().to_string();
         let to = dir.clone();
-        install_at(&mut plan, to, b"code").map_err(|x| x.replace(&shown, "<home>"))?;
+        let as_shown = |x: String| x.replace(&shown, "<home>").replace(MAIN_SEPARATOR, "/");
+        install_at(&mut plan, to, b"code").map_err(as_shown)?;
         plan.take()?;
         // A link is replaced, and what it led to is left.
         assert!(before.is_none_or(|x| x.join("extension.toml").exists()));
@@ -176,7 +180,7 @@ mod tests {
         fn link(dir: &Path) {
             let checkout = dir.with_file_name("checkout");
             with_extension(&checkout);
-            std::os::unix::fs::symlink(checkout, dir).unwrap();
+            crate::system::link_directory(checkout, dir).unwrap();
         }
         let linked = "<home>/nomi is a dev extension, a link to <home>/checkout, which nomi \
                       leaves alone.\n";

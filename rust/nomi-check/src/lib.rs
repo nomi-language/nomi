@@ -190,7 +190,9 @@
 //! parameters. That value is checked before the other arguments, for what the
 //! call's type arguments say of its parameter, or the type that qualifies the
 //! call (`Checker::first_param`). So is the left operand of an operator
-//! interface's function, piped or not.
+//! interface's function, piped or not. A parameter that either says stays as it
+//! is said: an argument of another type is an error and does not widen it
+//! (`Opening::written`).
 //!
 //! A call's type parameters come from its arguments first. What its place asks
 //! of the result is worked out before them, as a seed, and is kept back. An

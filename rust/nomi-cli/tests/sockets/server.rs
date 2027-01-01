@@ -4,7 +4,7 @@
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
 
-use crate::support::{nomi, prints, says, soon, text, Peer, Program, Wire, BOUND};
+use crate::support::{nomi, prints, says, soon, text, Peer, Program, Wire};
 
 const SERVER: &str = include_str!("programs/server.nomi");
 
@@ -430,7 +430,7 @@ fn a_shutdown_answers_what_is_in_flight() {
     let refused = std::iter::repeat_with(|| std::net::TcpStream::connect(&server.at));
     let started = std::time::Instant::now();
     assert!(refused
-        .take_while(|_| started.elapsed() < BOUND)
+        .take_while(|_| started.elapsed() < crate::support::BOUND)
         .any(|x| x.is_err()));
     held.lets.send("finished").unwrap();
     let got = busy.message();

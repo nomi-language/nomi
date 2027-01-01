@@ -425,8 +425,9 @@ pub opaque struct Catalog
     /// The checks read the declarations' types as the compiler resolved
     /// them, which the program carries for each phrase it reaches, so an
     /// entry for a phrase the program never formats is rejected as one it
-    /// does not use. Each catalog is checked against the compiled program,
-    /// not against the other catalogs a call is handed.
+    /// does not use. Under `nomi test` the program is the tests of one file.
+    /// Each catalog is checked against the compiled program, not against the
+    /// other catalogs a call is handed.
     ///
     /// Hand the catalog to `Phrase.format` as `catalogs`; a fixed
     /// translation then needs no new build:

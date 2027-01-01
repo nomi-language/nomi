@@ -81,7 +81,8 @@ impl Case {
         let ended = Asked::of(&args).and_then(|asked| {
             installed.upgrade(asked, &mut |_, line| said += &format!("{line}\n"))
         });
-        (said.replace(&self.shown(), "<dir>"), ended)
+        let said = said.replace(&self.shown(), "<dir>");
+        (said.replace("<dir>\\", "<dir>/"), ended)
     }
 
     fn shown(&self) -> String {

@@ -2996,7 +2996,7 @@ does
 |nomi: background task trapped: line 139: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 |nomi: background task trapped: line 139: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 |nomi: background task trapped: line 299: `Iter.find([1], fn n -> n > 5)` found nothing
-|nomi: a `Task.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
+|nomi: a `Task.every` run trapped: line 312: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
 |
 |(status Some(0))
 |

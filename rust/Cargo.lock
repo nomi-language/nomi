@@ -1280,6 +1280,7 @@ dependencies = [
 name = "nomi-dap"
 version = "0.0.0"
 dependencies = [
+ "getrandom 0.4.4",
  "nomi-check",
  "nomi-compile",
  "nomi-effects",

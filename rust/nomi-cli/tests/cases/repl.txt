@@ -1798,10 +1798,32 @@ says
 |2   help: read it in the body, or prefix it with '_' if the function does not need it
 |2 line 1, col 1: undefined variable 'f'
 |2 todo reached at repl.nomi:1: x
-|2 line 5, col 1: the type of 'nomi_repl_value' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 1, col 1: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 |1 1
 |2 line 1, col 11: type 'List' has no member 'get'
 |2   help: `get` is an `Iter` function, and works on a List: write `Iter.get(...)`
+|
+== repl an error is of what was typed and not of what the session adds
+source
+|must Err("why")
+|(1,
+|  must None)
+|  must None // at its place
+|try None
+|x = must None
+|(a, b) = (must None, 1)
+|return
+|None
+says
+|2 line 1, col 1: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 2, col 3: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 1, col 3: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 1, col 1: `try` cannot propagate an Option out of a function returning Unit: the enclosing function must return a Result or an Option
+|2 line 1, col 1: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
+|2 line 1, col 2: the type of 'a' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 1, col 1: unreachable code after return
+|2   help: remove it
+|1 None
 |
 == repl a failure keeps what was printed before it
 source
@@ -2594,7 +2616,7 @@ says
 |2 line 2: `None` found nothing
 |2 line 2: `None` found nothing
 |2 line 1: `Iter.get(xs, 4)` found nothing
-|2 line 5, col 1: the type of 'nomi_repl_value' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+|2 line 1, col 1: the type this `must` unwraps to is not determined: annotate the value it unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 |2 line 2: `None` found nothing
 |1 [1]
 |

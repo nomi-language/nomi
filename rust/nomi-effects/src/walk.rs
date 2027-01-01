@@ -90,6 +90,18 @@ pub fn built(image: &Image) -> Walk<'_> {
     Walk::new(image, roots)
 }
 
+/// All that the tests of `image` run, each of them or only one.
+pub fn tested(image: &Image) -> Walk<'_> {
+    let (funcs, boots) = test_roots(image, &|_| true);
+    let roots = Roots {
+        funcs: &funcs,
+        kind: Edge::Test,
+        boots: &boots,
+        late: &[],
+    };
+    Walk::new(image, roots)
+}
+
 pub(crate) fn entry(image: &Image) -> Option<&Module> {
     image.entry.map(|x| &image[x])
 }

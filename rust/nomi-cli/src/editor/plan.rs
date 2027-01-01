@@ -3,12 +3,12 @@
 use std::borrow::Cow;
 use std::fs;
 use std::io;
-use std::os::fd::AsFd;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use nomi_compile::command::say;
 use nomi_host::words;
+use nomi_project::files::joined;
 use nomi_vm::Standard;
 
 use super::places::{is_there, MARKER};
@@ -55,7 +55,7 @@ impl Plan {
         files: impl Iterator<Item = (&'static str, &'static [u8])>,
         dir: &Path,
     ) {
-        files.for_each(|x| self.write(dir.join(x.0), x.1));
+        files.for_each(|x| self.write(joined(dir, x.0), x.1));
     }
 
     /// Writes the version into the marker in `dir`.
@@ -124,7 +124,9 @@ impl Plan {
                     let is_dir = path.symlink_metadata().is_ok_and(|x| x.is_dir());
                     let removed = match is_dir {
                         true => fs::remove_dir_all(&path),
-                        false => fs::remove_file(&path),
+                        // Windows removes a link to a directory as a directory.
+                        false => fs::remove_file(&path)
+                            .or_else(|why| fs::remove_dir(&path).map_err(|_| why)),
                     };
                     removed.map_err(|x| failed("remove", &path, &x))?;
                     tell(&format!("removed {}", path.display()));
@@ -155,10 +157,8 @@ fn shown(program: &Path, args: &[String]) -> String {
 /// `config` as the directory of configurations when it is given.
 pub fn command(program: &Path, args: &[String], config: Option<&Path>) -> Planned {
     let failed = |why: String| format!("{}: {why}", shown(program, args));
-    let output = io::stdout().as_fd().try_clone_to_owned();
-    let output = output.map_err(|why| failed(words(&why)))?;
     let mut command = Command::new(program);
-    command.args(args).stdin(Stdio::null()).stderr(output);
+    command.args(args).stdin(Stdio::null()).stderr(io::stdout());
     command.envs(config.map(|x| ("XDG_CONFIG_HOME", x)));
     // A `nomi` started by `cargo run` carries cargo's variables, and `hx` looks
     // for its runtime directory under `CARGO_MANIFEST_DIR` when that is set.

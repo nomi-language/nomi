@@ -989,6 +989,114 @@ end
     assert_eq!(errors(text), want);
 }
 
+/// The type that any interface's function is called through is the one that the
+/// call is for, whether the function is of one of several impls, of the
+/// interface's default, or of an impl that the compiler makes. So is the one
+/// that a type argument names.
+#[test]
+fn a_type_says_what_an_interfaces_function_is_called_for() {
+    let text = "interface Shape
+    fn area(of: self) -> Int
+    fn twice(of: self) -> Int
+        area(of) * 2
+    end
+end
+
+struct Square
+    side: Int
+end
+
+impl Shape for Square
+    fn area(of: Square) -> Int
+        of.side * of.side
+    end
+end
+
+struct Line
+    length: Int
+end
+
+impl Shape for Line
+    fn area(of: Line) -> Int
+        of.length * 0
+    end
+end
+
+struct Box<T>
+    value: T
+end
+
+impl Shape for Box<Int>
+    fn area(of: Box<Int>) -> Int
+        of.value
+    end
+end
+
+fn same<T>(x: T) -> T
+    x
+end
+
+fn main()
+    xs = [1]
+    square = Square{side: 2}
+    shape: Shape = square
+    _ = (String.contains?([1], 1), xs |> String.contains?(1))
+    _ = (Bool.hash(1), Option.inspect(xs), Option.equal?(xs, xs))
+    _ = (Line.twice(square), square |> Line.twice())
+    _ = (Line.twice(shape), Box.twice(shape), Line.twice<Square>(square))
+    _ = (Shape.twice<Line>(shape), same<Line>(shape))
+    _ = (Square.twice(square), Shape.twice(shape), Box.twice(Box{value: 1}))
+    _ = (Option.equal?(Some(1), None), Option.equal?(None, Some(1)))
+    figure: Figure = Figure.Dot
+    _ = (Option.equal?(Some(square), Some(figure)), same<Square>(figure))
+end
+
+enum Figure
+    embeds Square
+    Dot
+end
+
+derive Equatable for Square
+derive Equatable for Figure
+";
+    let want = [
+        "46:27 argument 1: expected String, got List<Int>",
+        "46:42 `String.contains?` takes a String as its first argument, but the pipe passes a \
+         List<Int>",
+        "47:20 argument 1: expected Bool, got Int",
+        "47:39 argument 1: expected Option<_>, got List<Int>",
+        "47:58 argument 1: expected Option<_>, got List<Int>",
+        "47:62 argument 2: expected Option<_>, got List<Int>",
+        "48:21 argument 1: expected Line, got Square",
+        "48:40 `Line.twice` takes a Line as its first argument, but the pipe passes a Square",
+        "49:21 argument 1: expected Line, got Shape",
+        "49:39 argument 1: expected Box<_>, got Shape",
+        "49:47 expected 0 type argument(s), got 1",
+        "50:28 argument 1: expected Line, got Shape",
+        "50:47 argument 1: expected Line, got Shape",
+        "54:66 argument 1: expected Square, got Figure",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// `todo` is of whatever type its place has: here the one that the call is
+/// through or that its type argument names.
+#[test]
+fn todo_is_what_the_function_is_called_for() {
+    let text = "fn main()
+    _ = (Float.add(todo, 1), todo |> Float.add(1), Add.add<Float>(todo, 1))
+    _ = (String.contains?(todo, \"a\"), Int.divide(todo, 2), Float.add(1, todo))
+    _ = Float.add(todo, \"a\")
+    _ = Add.add(todo, 1)
+end
+";
+    let want = [
+        "4:25 argument 2: expected Float, got String",
+        "5:9 no matching Add impl for Infallible + Int",
+    ];
+    assert_eq!(errors(text), want);
+}
+
 const OPEN: &str = "struct Box<T>
     value: Option<T>
 end

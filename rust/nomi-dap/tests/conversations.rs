@@ -252,6 +252,20 @@ impl Names {
     }
 }
 
+/// Whether `text` is an address of this system at which a terminal finds its
+/// session: a socket in a directory of the adapter's, or a port with a secret.
+fn is_address(text: &str) -> bool {
+    if cfg!(unix) {
+        return text.contains("/nomi-dap-") && text.ends_with("/terminal.sock");
+    }
+    let Some((port, secret)) = text.rsplit_once(':') else {
+        return false;
+    };
+    let is_secret = secret.len() == 64 && secret.bytes().all(|x| x.is_ascii_hexdigit());
+    let port = port.parse::<std::net::SocketAddr>();
+    is_secret && port.is_ok_and(|x| x.ip().is_loopback())
+}
+
 /// What messages say, without their numbers and with the same name for each
 /// terminal. What a program writes to one stream in several pieces that follow
 /// each other is one piece.
@@ -263,7 +277,7 @@ fn told(messages: Vec<Value>) -> Vec<Value> {
         of.remove("request_seq");
         if message["command"] == "runInTerminal" {
             let args = message["arguments"]["args"].as_array_mut().unwrap();
-            assert!(args[2].as_str().unwrap().contains("nomi-dap-"));
+            assert!(is_address(args[2].as_str().unwrap()), "{args:?}");
             args[0] = "nomi".into();
             args[2] = "the socket".into();
         }
