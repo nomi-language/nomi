@@ -423,8 +423,23 @@ impl Value {
         }
     }
 
+    /// Drops it, and a plain value where this is called: Rust otherwise calls a
+    /// function to find out that there is nothing to free.
+    #[inline(always)]
+    pub fn free(self) {
+        match self.is_plain() {
+            true => std::mem::forget(self),
+            false => drop(self),
+        }
+    }
+
     /// Whether dropping this value would free others with it.
+    #[inline(always)]
     pub(crate) fn owns_more(&self) -> bool {
+        !self.is_plain() && self.holds_others()
+    }
+
+    fn holds_others(&self) -> bool {
         match self {
             Value::List(xs) => xs.is_last_holder(),
             Value::Vector(xs) => xs.is_last_holder(),
@@ -457,18 +472,33 @@ impl fmt::Debug for Value {
 /// Frees values one at a time. Left to itself Rust frees a nested value
 /// inside the call that frees its holder, and a list of a million elements
 /// would take a million nested calls.
-pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
+#[inline]
+pub(crate) fn release(values: impl Into<Values>) {
     let mut left = Stack::default();
-    add(&mut left, values);
+    add(&mut left, values.into());
+    if !left.is_empty() {
+        release_all(left);
+    }
+}
+
+fn release_all(mut left: Stack<Value>) {
     while let Some(value) = left.pop() {
         match value {
-            Value::List(xs) => {
-                if let Some((head, tail)) = xs.into_last_cell() {
-                    add(&mut left, [head, Value::List(tail)]);
+            Value::List(mut xs) => {
+                while let Some((head, tail)) = xs.into_last_cell() {
+                    if head.owns_more() {
+                        // The head goes first, so that no more wait than the
+                        // value is deep.
+                        left.push(Value::List(tail));
+                        left.push(head);
+                        break;
+                    }
+                    head.free();
+                    xs = tail;
                 }
             }
-            Value::Vector(xs) => add(&mut left, xs.into_last_items().unwrap_or_default()),
-            Value::Map(m) => add(&mut left, m.into_last_parts().unwrap_or_default()),
+            Value::Vector(xs) => add(&mut left, xs.into_last_items().unwrap_or_default().into()),
+            Value::Map(m) => add(&mut left, m.into_last_parts().unwrap_or_default().into()),
             Value::Record(r) => {
                 if let Some(mut r) = Shared::into_inner(r) {
                     add(&mut left, std::mem::take(&mut r.fields));
@@ -476,7 +506,9 @@ pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
             }
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
-                    add(&mut left, f.take_values());
+                    let [captures, app] = f.take_values();
+                    add(&mut left, captures);
+                    add(&mut left, app);
                 }
             }
             Value::Seq(s) => {
@@ -484,20 +516,19 @@ pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
                     add(&mut left, std::mem::take(&mut s.operands));
                 }
             }
-            Value::Handle(h) => add(&mut left, h.into_last_values()),
+            Value::Handle(h) => add(&mut left, h.into_last_values().into()),
             _ => {}
         }
     }
+}
 
-    /// Frees those that hold nothing more, and leaves the others for later.
-    #[inline]
-    fn add(left: &mut Stack<Value>, values: impl IntoIterator<Item = Value>) {
-        for value in values {
-            if value.owns_more() {
-                left.push(value);
-            }
-        }
-    }
+/// Frees those that hold nothing more, and leaves the others for later.
+#[inline(always)]
+fn add(left: &mut Stack<Value>, values: Values) {
+    values.each(|value| match value.owns_more() {
+        true => left.push(value),
+        false => value.free(),
+    });
 }
 
 impl Function {
@@ -505,23 +536,26 @@ impl Function {
         self.app.is_some() || !self.captures.is_empty()
     }
 
-    fn take_values(&mut self) -> impl Iterator<Item = Value> {
-        let app = self.app.take().map(Value::Record);
-        std::mem::take(&mut self.captures).into_iter().chain(app)
+    /// What it captured, and the app fields it keeps.
+    fn take_values(&mut self) -> [Values; 2] {
+        let app = self.app.take().map(|app| [Value::Record(app)].into());
+        [std::mem::take(&mut self.captures), app.unwrap_or_default()]
     }
 }
 
 impl Drop for Function {
     fn drop(&mut self) {
         if self.holds_values() {
-            release(self.take_values());
+            let [captures, app] = self.take_values();
+            release(captures);
+            release(app);
         }
     }
 }
 
 impl Drop for Record {
     fn drop(&mut self) {
-        if self.fields.iter().any(Value::owns_more) {
+        if !self.fields.is_empty() {
             release(std::mem::take(&mut self.fields));
         }
     }

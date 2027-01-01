@@ -42,7 +42,7 @@ use crate::debug;
 use crate::fold::Folding;
 use crate::frame::Temps;
 use crate::function;
-use crate::intrinsics::{self, Finds, Intrinsic, BLOCK_END};
+use crate::intrinsics::{self, read_with, Finds, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
 use crate::parts::{Pattern, Projection};
@@ -143,8 +143,15 @@ impl Search {
     /// step loop has no more to keep in registers.
     #[inline(never)]
     pub(crate) fn run(&self, temps: &mut Temps<'_>, dst: Temp) -> Result<(), Halt> {
-        let mut args = temps.all(&self.args)?;
-        temps.hold(dst, (self.finds)(&mut args)?)
+        let found = match self.finds {
+            Finds::Reads(reads) => {
+                let found = read_with(reads, &self.args, |&arg| temps.get(arg));
+                self.args.iter().for_each(|&arg| temps.end(arg));
+                found
+            }
+            Finds::Takes(takes) => takes(temps.all(&self.args)?),
+        };
+        temps.hold(dst, found?)
     }
 }
 

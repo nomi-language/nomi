@@ -69,13 +69,11 @@ struct Segment {
     used: usize,
 }
 
-/// Writes a cell. The old value is freed only when there is something to
-/// free: Rust otherwise calls a function to find that out.
+/// Writes a cell.
 #[inline(always)]
 fn put(cell: &mut Option<Value>, value: Value) {
-    match cell {
-        Some(old) if !old.is_plain() => *cell = Some(value),
-        _ => std::mem::forget(cell.replace(value)),
+    if let Some(old) = cell.replace(value) {
+        old.free();
     }
 }
 
@@ -729,6 +727,17 @@ impl Temps<'_> {
                 cell.and_then(Option::take).ok_or_else(unwritten)
             }
             _ => self.get(operand).map(Value::another),
+        }
+    }
+
+    /// Frees the operand's value when nothing reads its cell after the step
+    /// that looked at it.
+    #[inline(always)]
+    pub(crate) fn end(&mut self, operand: Temp) {
+        if let Operand::Last(at) = Operand::of(operand) {
+            if let Some(value) = self.cells.get_mut(at).and_then(Option::take) {
+                value.free();
+            }
         }
     }
 

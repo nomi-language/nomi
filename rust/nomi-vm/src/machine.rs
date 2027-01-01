@@ -910,12 +910,20 @@ impl<'a> Machine<'a> {
                     }
                 };
             }
+            // The steps from `at.index` on. The frame keeps its place for what
+            // reads it from outside: a fault's line, a debugger, the answer a
+            // step waits for.
+            let mut steps = block
+                .steps
+                .get(at.index as usize..)
+                .unwrap_or_default()
+                .iter();
             loop {
                 if *steps_left == 0 {
                     return Ok(Came::On);
                 }
                 *steps_left -= 1;
-                let Some(step) = block.steps.get(at.index as usize) else {
+                let Some(step) = steps.next() else {
                     let target = match &block.exit {
                         Exit::Jump(target) => *target,
                         Exit::Branch(test, yes, no) => {
@@ -945,6 +953,7 @@ impl<'a> Machine<'a> {
                         return Err(Halt::Canceled);
                     }
                     block = block_of(target.0)?;
+                    steps = block.steps.iter();
                     at.block = target.0;
                     at.index = 0;
                     continue;
@@ -976,6 +985,7 @@ impl<'a> Machine<'a> {
                                 }
                                 temps.again(moves, &code.frees.others)?;
                                 block = block_of(0)?;
+                                steps = block.steps.iter();
                                 at.block = 0;
                                 at.index = 0;
                                 continue;

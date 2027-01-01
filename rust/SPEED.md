@@ -10,6 +10,11 @@ allocator's functions together.
 To take one: build with `CARGO_PROFILE_RELEASE_DEBUG=1`, start the program,
 and run `sample <pid> 3 1 -mayDie -file out.txt`.
 
+To compare two builds, count: `/usr/bin/time -l` prints the instructions and
+the cycles of a run. On a machine with other work instructions repeat within
+0.5% and cycles within 2 to 4%, so runs of the two builds are interleaved and
+the least of each is compared.
+
 ## The programs
 
 | Program | run | malloc and free | The rest, largest first |
@@ -17,19 +22,19 @@ and run `sample <pid> 3 1 -mayDie -file out.txt`.
 | Permute | 28% | 15% | dropping a `Value` 5, `Plan::run` 4, native calls 3, `Search::run` 3, `Arc::make_mut` 3, `Temps::all` 3, `Pipeline::close` 2 |
 | Queens | 36% | 12% | dropping a `Value` 7, `release::add` 4, `Machine::enter` 3, `Search::run` 3, `parts::matches` 2 |
 | Towers | 48% | 12% | `Temps::all` 7, dropping a `Value` 6, `Arc::make_mut` 4, `Plan::run` 4, native calls 3, `Search::run` 3 |
-| n-body | 38% | 11% | `Plan::run` 8, dropping a `Value` 4, `release` 4, `release::add` 3, `Temps::all` 3 |
+| n-body | 34% | 19% | `Plan::run` 7, `Temps::field` 4, copying a `Value` 4, freeing the values of a record 3, `release_all` 2 |
 | spectral-norm | 37% | 7% | `Machine::enter` 6, `Pipeline::go` 5, dropping a `Value` 4, `settle` 4, `Drive::go` 3, `follow` 3 |
-| k-nucleotide | 7% | 30% | `Find::step` 7, dropping a `Value` 7, `Pipeline::go` 5, `owns_more` 3 |
+| k-nucleotide | 9% | 32% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, `Drive::go` 3, `release_all` 2 |
 | pidigits | 2% | 5% | `scalar_mul` 36, adding 24, moving memory 19, subtracting 8, shifting 4 |
 | fannkuch-redux | 44% | 19% | dropping a `Value` 7, `Plan::run` 5, `owns_more` 5, `release::add` 3, `parts::matches` 3 |
 | reverse-complement | 17% | 14% | `Pipeline::go` 9, `parts::matches` 8, comparing texts 7, `Machine::enter` 5, writing 4, `follow` 3 |
 | NBody | 31% | 14% | `Plan::run` 6, dropping a `Value` 4, `Temps::field` 4, copying a `Value` 4, `release::add` 3 |
-| Richards | 46% | 11% | dropping a `Value` 6, `Plan::run` 5, copying a `Value` 4, `Temps::field` 3 |
+| Richards | 47% | 11% | `Plan::run` 5, copying a `Value` 4, freeing the values of a record 4, `Temps::field` 3, `Search::run` 3, dropping a `Value` 2 |
 | Storage | 15% | 18% | `Pipeline::go` 6, `Machine::enter` 4, `Plan::run` 4, dropping a `Value` 4, `release::add` 4 |
 | Bounce | 33% | 17% | dropping a `Record` 6, `Plan::run` 5, dropping a `Value` 3, `Temps::field` 3 |
 | Json | 43% | 12% | `Plan::run` 7, dropping a `Value` 5, `Temps::field` 3, `parts::matches` 3 |
 | CD | 55% | 9% | copying a `Value` 5, `Temps::field` 5, dropping a `Value` 4, `parts::matches` 4 |
-| binary-trees | 62% | 11% | dropping a `Record` 4, `Plan::run` 4, `parts::matches` 3, dropping a `Frame` 3 |
+| binary-trees | 59% | 15% | freeing the values of a record 4, `Plan::run` 4, `parts::matches` 3, `Temps::field` 2, `into_field` 2, `Vec::push` of a frame 2 |
 | mandelbrot | 87% | 2% | `Machine::enter` 2, comparing floats 1 |
 
 "malloc and free" counts the clearing of memory and the clock that the
@@ -43,6 +48,10 @@ What they have in common:
 - Reading a field is a step of its own. In n-body a third of the steps are
   field reads (3.8 of 11.6 million), nearly all of them of a Float that the
   next arithmetic step takes.
+- A call and its return are over a fifth of binary-trees, which at size 16
+  makes 45 million calls. Each has a frame of about 80 bytes, a count on the
+  app fields' record, and a look at the cells that can hold something to
+  free, which is 5% alone.
 - Each element that a lambda is called with goes through `Drive`, `follow`,
   `enter` and `settle`. In spectral-norm that is 42% of the samples, with
   what they call, and 8% make the tuple `(j, uj)` that the lambda takes
@@ -73,8 +82,6 @@ those that say they were measured.
 
 Each was measured on the programs it was meant for.
 
-- Fewer steps to free a List, and none for a record of plain fields: 2.7%
-  on k-nucleotide, nothing on Storage, binary-trees and Havlak.
 - Constants kept in cells, so that an arithmetic step reads both operands
   the same way, and comparing two Floats first: 3% fewer instructions on
   Mandelbrot, and no less time.
