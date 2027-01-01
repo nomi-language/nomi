@@ -32,7 +32,7 @@ group "an actor's start and end"
 
         (ended, closed) =
             concurrent outer
-                closed = Actor.new(outer, [])
+                closed = Actor.new<List<Int>>(outer, [])
 
                 concurrent scope
                     total = Actor.new(
@@ -57,7 +57,7 @@ group "an actor's start and end"
     test "on_stop runs after Actor.stop"
         (seen, late) =
             concurrent scope
-                closed = Actor.new(scope, [])
+                closed = Actor.new<List<Int>>(scope, [])
                 total = Actor.new(scope, 0, on_stop: fn sum -> report(closed, sum))
                 _ = Actor.send(total, fn sum -> sum + 3)
                 Actor.stop(total)
@@ -74,7 +74,7 @@ group "an actor's start and end"
     test "a sent change that traps ends neither a block's actor nor the block"
         (outcome, closed) =
             concurrent scope
-                closed = Actor.new(scope, [])
+                closed = Actor.new<List<Int>>(scope, [])
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
@@ -100,7 +100,7 @@ group "an actor's start and end"
 
         (sent, closed) =
             concurrent outer
-                closed = Actor.new(outer, [])
+                closed = Actor.new<List<Int>>(outer, [])
                 total = Actor.new(kept, 0, on_stop: fn sum -> report(closed, sum))
                 (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> sums))
             end
@@ -112,7 +112,7 @@ group "an actor's start and end"
     test "a trap in on_stop does not fail the block"
         (outcome, closed) =
             concurrent scope
-                closed = Actor.new(scope, [])
+                closed = Actor.new<List<Int>>(scope, [])
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
@@ -139,7 +139,7 @@ group "an actor's start and end"
     test "an actor whose on_start traps runs on with its initial state"
         (outcome, answer) =
             concurrent scope
-                answered = Actor.new(scope, None)
+                answered = Actor.new<Option<Result<Int, actors.Error>>>(scope, None)
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner

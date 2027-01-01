@@ -260,7 +260,7 @@ end
 test "get reads the type, size and date from the response"
     answer =
         fn _request: Request ->
-            Ok(
+            Ok<Response, http.Error>(
                 Response{
                     headers: Headers[
                         ("Content-Type",  "image/png"),
@@ -403,7 +403,7 @@ fn delete_from_flaky(
                 n = must Actor.get_and_update(calls, fn n -> {reply: n, new_state: n + 1})
                 status = if n < failures then first else 200
 
-                Ok(
+                Ok<Response, http.Error>(
                     Response{
                         status: Status(status),
                         body:   error_body("SlowDown", "Please reduce your request rate."),
@@ -695,9 +695,7 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
         </ListBucketResult>
         """
 
-    answer = fn _request: Request -> Ok(Response{body: Body.Text(page)})
-
-    ran = http::testing.run(answer, fn ->
+    ran = http::testing.run(fn _ -> Ok(Response{body: Body.Text(page)}), fn ->
         Store.list(
             store_of(config()),
             ListOptions{prefix: "posts/", delimiter: "/", continuation: Some("t+1/="), limit: 2},
@@ -734,7 +732,11 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
 end
 
 test "a listing that is not S3's XML is an InvalidResponse"
-    answer = fn _request: Request -> Ok(Response{body: Body.Text("<ListBucketResult><Contents/>")})
+    answer =
+        fn _request: Request ->
+            Ok<Response, http.Error>(Response{body: Body.Text("<ListBucketResult><Contents/>")})
+        end
+
     ran = http::testing.run(answer, fn -> Store.list(store_of(config()), ListOptions{}))
     assert ran.value is Err(.Backend{code: "InvalidResponse", ..})
 end

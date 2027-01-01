@@ -64,7 +64,7 @@ C TestConstructorValue_RejectedForms@fc320ef4
 A check main.nomi
 E 1
 N 0
-H 9e059a98a9012b082e0e516d80d8973b3ba2ad0cb24c46d2c0bef8a7654e910b
+H 290437deef8df779737ae678318b7cb5a00b9598bd8d39c38343bf697787c760
 S -- main.nomi 124 --
 S enum Shape
 S   Circle Float
@@ -83,12 +83,6 @@ T  --> main.nomi:7:32
 T   |
 T 7 |   x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()
 T   |                                ^^^^
-T
-T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:7:3
-T   |
-T 7 |   x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()
-T   |   ^
 T
 C TestConstructorValue_TupleTakesTheTuple@3bec22f7
 A check main.nomi
@@ -533,7 +527,7 @@ C TestTypeName_AsAValueIsRejected@b60f23a8
 A check main.nomi
 E 1
 N 0
-H 813af08e0b77cf69f9ae59b9472e468b35196845102ae4d47d878de255fcc495
+H 1f5b30b11906b0b7092a1b9cc3eb526969b0ad7eb61673212b1b3127854b4871
 S -- main.nomi 237 --
 S struct Point
 S   x: Int
@@ -568,17 +562,11 @@ T 21 |   x = Iter.map([{x: 1}], Point) |> Iter.to_list()
 T    |                          ^^^^^
 T    = help: build a value with `Point{...}`
 T
-T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
-T   --> main.nomi:21:3
-T    |
-T 21 |   x = Iter.map([{x: 1}], Point) |> Iter.to_list()
-T    |   ^
-T
 C TestTypeName_AsAValueIsRejected@bd3210f4
 A check main.nomi
 E 1
 N 0
-H 5a246af93ce07fa55f316ca3f64f19d0a134239460e4d967fe08a92748a1915d
+H 1a239e1c32cbba0f01c8fbb899d697aafc1d435b2a1cd36a170a1c5ac659fcc7
 S -- main.nomi 232 --
 S struct Point
 S   x: Int
@@ -612,12 +600,6 @@ T    |
 T 21 |   x = Iter.map([1], Named) |> Iter.to_list()
 T    |                     ^^^^^
 T    = help: call one of its functions, as in `Named.function(x)`
-T
-T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
-T   --> main.nomi:21:3
-T    |
-T 21 |   x = Iter.map([1], Named) |> Iter.to_list()
-T    |   ^
 T
 C TestTypeName_AsAValueIsRejected@c2a383be
 A check main.nomi
@@ -777,7 +759,7 @@ C TestTypeName_AsAValueIsRejected@e0191ed0
 A check main.nomi
 E 1
 N 0
-H f9dee5e810bbf6e0269630e3428e55a81adb347bad81d984f4d53b14844913dd
+H 9848189eaaa179081dee3d0de7ce8bff5b3645d661f602bc4133986dc87f57da
 S -- main.nomi 229 --
 S struct Point
 S   x: Int
@@ -810,12 +792,6 @@ T   --> main.nomi:21:21
 T    |
 T 21 |   x = Iter.map([1], Ok) |> Iter.to_list()
 T    |                     ^^
-T
-T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
-T   --> main.nomi:21:3
-T    |
-T 21 |   x = Iter.map([1], Ok) |> Iter.to_list()
-T    |   ^
 T
 C TestTypeName_AsAValueIsRejected@fa50194e
 A check main.nomi

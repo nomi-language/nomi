@@ -1050,3 +1050,114 @@ end
     );
     assert_eq!(found, Vec::<String>::new());
 }
+
+fn open_binding(at: &str, name: &str) -> String {
+    format!(
+        "{at} binding '{name}' type is not locally determined: it has unsolved type parameter(s) \
+         — add an annotation (`{name}: T = …`) or a type argument (`f<T>(…)`)"
+    )
+}
+
+/// The whole type has to be known, and not only its head, whatever a later
+/// line makes of the name.
+#[test]
+fn a_binding_settles_every_part_of_its_type() {
+    let found = errors_of_bindings(
+        "fn takes(_r: Result<Int, String>) end
+
+fn f()
+    x = Ok(42)
+    takes(x)
+    n = Some(Ok(42))
+    why = fn s: String -> Err(s)
+    pair = (None, 1)
+    (a, _) = (Ok(1), 2)
+    Ok(b) = Ok(Err(1)) else
+        return
+    end
+    Iter.each([1], fn i ->
+        inner = Err(i)
+        _ = inner
+    end)
+    _ = (n, why, pair, a, b)
+end
+
+once kept = Ok(42)
+",
+    );
+    let want = [
+        open_binding("4:5", "x"),
+        open_binding("6:5", "n"),
+        open_binding("7:5", "why"),
+        open_binding("8:5", "pair"),
+        open_by_pattern("9:6", "a"),
+        open_by_pattern("10:8", "b"),
+        open_binding("14:9", "inner"),
+        open_binding("20:6", "kept"),
+    ];
+    assert_eq!(found, want);
+}
+
+/// What stands on the line settles it: a type argument, an annotation,
+/// another arm, what an `else` gives. A value that no name is bound to, a
+/// lambda's parameter, and a name that an arm or an `if` binds may have a type
+/// with a part that nothing says.
+#[test]
+fn what_settles_every_part_of_a_type() {
+    let found = errors_of_bindings(
+        "fn takes(_r: Result<Int, String>) end
+
+fn gives() -> Result<Int, String>
+    x = Ok<Int, String>(42)
+    y: Result<Int, String> = Ok(42)
+    z = if counting?() then Ok(1) else Err(\"no\")
+    w = case x
+        Ok(n)  -> Ok(n + 1)
+        Err(e) -> Err(e)
+    end
+    Ok(v) = Ok(None) else Some(1)
+    _ = Ok(42)
+    takes(Ok(42))
+    _ = (y, z, w, v)
+    Ok(42)
+end
+
+fn counting?() -> Bool
+    True
+end
+
+fn g()
+    dbg Ok(42)
+    _ = case {\"a\" => None}
+        m -> Map.size(m)
+    end
+    if Some(b) = Some(Ok(1)) then dbg b
+    Iter.each([Ok(1)], fn r -> dbg r)
+end
+",
+    );
+    assert_eq!(found, Vec::<String>::new());
+}
+
+/// What an error in the value leaves open is not a second error.
+#[test]
+fn an_error_in_a_value_is_the_one_reported() {
+    let found = errors_of_bindings(
+        "fn f()
+    x = Ok(bogus)
+    g = fn _n: Nope -> 1
+    (a, _) = (Some(bogus), 1)
+    _ = (x, g, a)
+end
+
+once kept = [bogus]
+",
+    );
+    let want = [
+        "2:12 undefined variable 'bogus'",
+        "3:16 unknown type \"Nope\"",
+        "4:20 undefined variable 'bogus'",
+        "8:14 undefined variable 'bogus'",
+    ];
+    assert_eq!(found, want);
+}

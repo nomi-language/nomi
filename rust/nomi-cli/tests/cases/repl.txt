@@ -1423,7 +1423,7 @@ says
 |1 "text"
 |1 Codepoint(97)
 |1 True
-|2 line 2, col 1: binding 'nomi_repl_value' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`nomi_repl_value: T = …`) or a type argument (`f<T>(…)`)
+|1 None
 |1 Some(3)
 |1 [1, 2]
 |1 {"a" => 1}
@@ -1797,8 +1797,8 @@ says
 |2 line 1, col 6: parameter 'n' is never read
 |2   help: read it in the body, or prefix it with '_' if the function does not need it
 |2 line 1, col 1: undefined variable 'f'
-|2 line 2, col 1: cannot infer a type for 'nomi_repl_value' from `todo`: annotate the binding (`nomi_repl_value: T = todo`)
-|2 line 2, col 1: binding 'nomi_repl_value' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`nomi_repl_value: T = …`) or a type argument (`f<T>(…)`)
+|2 todo reached at repl.nomi:1: x
+|2 line 5, col 1: the type of 'nomi_repl_value' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 |1 1
 |2 line 1, col 11: type 'List' has no member 'get'
 |2   help: `get` is an `Iter` function, and works on a List: write `Iter.get(...)`
@@ -2254,7 +2254,6 @@ says
 |2 line 1, col 1: undefined type or variant 'Named'
 |2 line 1, col 10: undefined variable 'held'
 |2 line 1, col 16: undefined type or variant 'Named'
-|2 line 2, col 1: binding 'nomi_repl_value' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`nomi_repl_value: T = …`) or a type argument (`f<T>(…)`)
 |
 == repl an input that fails while running commits nothing
 source
@@ -2380,7 +2379,6 @@ says
 |1 [Circle(1.5), Square{side: 2}, Dot]
 |2 line 4, col 34: type 'Float' has no member 'from_int'
 |2 line 1, col 20: undefined variable 'area'
-|2 line 5, col 1: binding 'nomi_repl_value' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`nomi_repl_value: T = …`) or a type argument (`f<T>(…)`)
 |
 == repl an operator of an earlier type
 source
@@ -2596,7 +2594,7 @@ says
 |2 line 2: `None` found nothing
 |2 line 2: `None` found nothing
 |2 line 1: `Iter.get(xs, 4)` found nothing
-|2 line 2, col 1: binding 'nomi_repl_value' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`nomi_repl_value: T = …`) or a type argument (`f<T>(…)`)
+|2 line 5, col 1: the type of 'nomi_repl_value' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 |2 line 2: `None` found nothing
 |1 [1]
 |

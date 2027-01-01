@@ -59,7 +59,7 @@ group "a change sent later"
 
         (now, later) =
             concurrent scope
-                stamps = Actor.new(scope, [])
+                stamps = Actor.new<List<Duration>>(scope, [])
                 Actor.send_after(stamps, Duration.seconds(5), stamp(start))
                 Actor.send_after(stamps, Duration.seconds(0), stamp(start))
                 now = next(stamps)
@@ -75,7 +75,7 @@ group "a change sent later"
     test "send_after to an actor that has stopped is dropped"
         seen =
             concurrent outer
-                seen = Actor.new(outer, [])
+                seen = Actor.new<List<Int>>(outer, [])
 
                 concurrent scope
                     each = echoes(scope)
@@ -98,7 +98,7 @@ group "a change sent later"
 
         (ended, seen) =
             concurrent outer
-                seen = Actor.new(outer, [])
+                seen = Actor.new<List<Int>>(outer, [])
 
                 concurrent scope
                     each = echoes(scope)
@@ -118,7 +118,7 @@ group "a change sent later"
 
         (ended, seen) =
             concurrent outer
-                seen = Actor.new(outer, [])
+                seen = Actor.new<List<Int>>(outer, [])
 
                 concurrent scope
                     each = echoes(scope)
@@ -145,7 +145,7 @@ group "a change sent later"
     test "send_or_drop answers Ok(False) on a full inbox, and what it queued runs"
         (answers, seen) =
             concurrent outer
-                seen = Actor.new(outer, [])
+                seen = Actor.new<List<Int>>(outer, [])
 
                 answers =
                     concurrent scope

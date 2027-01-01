@@ -10,7 +10,7 @@ C TestReturnTypeScope_BoundErrStaysOpen@d7f27e32
 A check main.nomi
 E 1
 N 0
-H cd5e8ea427aca46e45d5b41c29cebecf539925c23458546818f4974ff624f414
+H 2376f9122bd9f8d2fa8c7ac0f6d32e8f4a8ac126d26448f1ad0673fca5584c47
 S -- main.nomi 91 --
 S fn g() -> Result<Unit, String>
 S   e = Err("bad")
@@ -25,6 +25,12 @@ T   |
 T 3 |   r: Result<Int, String> = e
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'e' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`e: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   e = Err("bad")
+T   |   ^
 T
 C TestReturnTypeScope_DotVariantInBoundArmStillNeedsAType@5060e25e
 A check main.nomi
@@ -254,7 +260,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 761 --
+S -- main.nomi 774 --
 S fn f() -> Result<Int, String>
 S     Ok(1)
 S end
@@ -279,7 +285,7 @@ S fn tail_if(s: String) -> Result<Int, String>
 S   if s == "a" then Ok(1) else Err("no")
 S end
 S fn tail_err() -> Result<Int, String>
-S   e = Err("bad")
+S   e = Err<Int, String>("bad")
 S   e
 S end
 S fn tries(s: String) -> Result<Int, String>

@@ -11,7 +11,7 @@ A run entry.nomi
 E 0
 N 0
 H 5fb105174c2046f4be4ce003a99f355f6f9703f3bfb63325d1dc305f24f0fe2d
-S -- entry.nomi 270 --
+S -- entry.nomi 260 --
 S import std::io
 S
 S struct Hold
@@ -28,8 +28,7 @@ S
 S fn main()
 S     io.inspect(make())
 S     io.inspect(Hold{v: (1, Set[]).second})
-S     r = {f: Set[], g: 0}
-S     io.inspect(Hold{v: r.f})
+S     io.inspect(Hold{v: {f: Set[], g: 0}.f})
 S end
 S
 S

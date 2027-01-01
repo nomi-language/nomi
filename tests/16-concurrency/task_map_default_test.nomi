@@ -76,11 +76,10 @@ group "with no max_running"
 
     test "Task.map_ok runs as many calls at once as there are CPUs"
         (got, peak, seconds) = measured(fn items, running ->
-            Task.map_ok(items, fn n -> Ok(counted(running, n)))
+            Task.map_ok(items, fn n -> Ok<Int, String>(counted(running, n)))
         end)
 
-        result: Result<List<Int>, String> = got
-        assert result == Ok(Iter.to_list(1..=2 * system.cpu_count()))
+        assert got == Ok(Iter.to_list(1..=2 * system.cpu_count()))
         assert peak == system.cpu_count()
         assert seconds == 2
     end

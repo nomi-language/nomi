@@ -241,14 +241,11 @@ test "the suite closes every connection it opens"
         concurrent scope
             opened: Actor<List<Fake>> = Actor.new(scope, [])
 
-            open =
-                fn ->
-                    fake = Fake.new(scope, answer: testing.conformance_answer)
-                    _ = Actor.update(opened, fn fakes -> fakes + [fake])
-                    Ok(fake)
-                end
-
-            failures = testing.conformance(open)
+            failures = testing.conformance(fn ->
+                fake = Fake.new(scope, answer: testing.conformance_answer)
+                _ = Actor.update(opened, fn fakes -> fakes + [fake])
+                Ok(fake)
+            end)
 
             closed =
                 Actor.get(opened, fn fakes -> fakes)
@@ -309,13 +306,10 @@ end
 
 test "the suite names each rule a broken driver breaks"
     concurrent scope
-        open =
-            fn ->
-                inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
-                Ok(NoTransactions{inner:})
-            end
-
-        failures = testing.conformance(open)
+        failures = testing.conformance(fn ->
+            inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+            Ok(NoTransactions{inner:})
+        end)
 
         assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
             "a transaction rolls back on Err",
@@ -380,13 +374,10 @@ end
 
 test "the suite names the close rules a driver that never closes breaks"
     concurrent scope
-        open =
-            fn ->
-                inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
-                Ok(NeverCloses{inner:})
-            end
-
-        failures = testing.conformance(open)
+        failures = testing.conformance(fn ->
+            inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+            Ok(NeverCloses{inner:})
+        end)
 
         assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
             "every operation after close is Closed",

@@ -4600,7 +4600,7 @@ C TestCheck_GenericStruct_CallForm_FieldNameMismatch@7d4984da
 A check main.nomi
 E 1
 N 0
-H e7bd5f2b779a230e29eff838b05aa2ea08659229fbc6512ed64c58061ba0d046
+H 516da4d5688ad2c949cd0cd6b06fe7606d11621ae4051ad1b1ccab1a96e768fc
 S -- main.nomi 62 --
 S struct Box<T>
 S     v: T
@@ -4629,17 +4629,11 @@ T   |
 T 5 |   b = Box({wrong: 1})
 T   |           ^
 T
-T error: binding 'b' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`b: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:5:3
-T   |
-T 5 |   b = Box({wrong: 1})
-T   |   ^
-T
 C TestCheck_GenericStruct_CallForm_MissingField@c111190b
 A check main.nomi
 E 1
 N 0
-H da214801e3238b0cc9792d47eee0123a873b1c75bc233693d7c8d9bb8349abbf
+H ce2ecedc135dbab3d55097d741bd81741b4936cc91ac0f2f1a8327887455d1eb
 S -- main.nomi 53 --
 S struct Box<T>
 S     v: T
@@ -4662,12 +4656,6 @@ T  --> main.nomi:5:7
 T   |
 T 5 |   b = Box{}
 T   |       ^^^
-T
-T error: binding 'b' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`b: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:5:3
-T   |
-T 5 |   b = Box{}
-T   |   ^
 T
 C TestCheck_GenericStruct_CallForm_OK@9019ce18
 A check main.nomi
@@ -5515,7 +5503,7 @@ C TestCheck_QualifiedStructVariantLit_ValidatesFields@d122dcb0
 A check main.nomi
 E 1
 N 0
-H 8e49ed1e96bf72e0e20d3fae1f3189bc8f3a25213384ac3c4becd56c88a21ca7
+H a0789faa54c294b14fd5b98d07502914c9ee4bc109c8c97f063b258bd1675231
 S -- main.nomi 100 --
 S struct Box<T>
 S     value: T
@@ -5538,12 +5526,6 @@ T  --> main.nomi:5:7
 T   |
 T 5 |   b = Box{bogus: 1}
 T   |       ^^^
-T
-T error: binding 'b' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`b: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:5:3
-T   |
-T 5 |   b = Box{bogus: 1}
-T   |   ^
 T
 C TestCheck_QualifiedStructVariantLit_ValidatesFields@d7ade9c8
 A check main.nomi

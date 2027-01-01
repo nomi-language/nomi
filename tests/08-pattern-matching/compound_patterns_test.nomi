@@ -10,7 +10,7 @@ test "compound patterns can match nested maps without wrappers counting as depth
     two = JV.Obj{"data" => JV.Obj{"k" => JV.Num(42)}}
     wrapped = Some(JV.Obj{"k" => JV.Num(7)})
 
-    three = Ok(JV.Obj{
+    three = Ok<JV, String>(JV.Obj{
         "a" => JV.Obj{"b" => JV.Obj{"c" => JV.Num(99)}},
     })
 

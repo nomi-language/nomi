@@ -18747,7 +18747,7 @@ A test --all --timeout 0 main.nomi
 E 0
 N 23
 H 8f511053abac5423765db28881d536d72ea5190baade728f0205985ddf3addd6
-S -- main.nomi 18541 --
+S -- main.nomi 18394 --
 S import
 S     std::actors.Actor
 S     std::fs
@@ -18942,13 +18942,10 @@ S end
 S
 S test "the suite names the close rules a driver that never closes breaks"
 S     concurrent scope
-S         open =
-S             fn ->
-S                 inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
-S                 Ok(NeverCloses{inner:})
-S             end
-S
-S         failures = testing.conformance(open)
+S         failures = testing.conformance(fn ->
+S             inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+S             Ok(NeverCloses{inner:})
+S         end)
 S
 S         assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
 S             "every operation after close is Closed",
@@ -19009,13 +19006,10 @@ S end
 S
 S test "the suite names each rule a broken driver breaks"
 S     concurrent scope
-S         open =
-S             fn ->
-S                 inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
-S                 Ok(NoTransactions{inner:})
-S             end
-S
-S         failures = testing.conformance(open)
+S         failures = testing.conformance(fn ->
+S             inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+S             Ok(NoTransactions{inner:})
+S         end)
 S
 S         assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
 S             "a transaction rolls back on Err",
@@ -19085,14 +19079,11 @@ S     (failures, opened) =
 S         concurrent scope
 S             opened: Actor<List<Fake>> = Actor.new(scope, [])
 S
-S             open =
-S                 fn ->
-S                     fake = Fake.new(scope, answer: testing.conformance_answer)
-S                     _ = Actor.update(opened, fn fakes -> fakes + [fake])
-S                     Ok(fake)
-S                 end
-S
-S             failures = testing.conformance(open)
+S             failures = testing.conformance(fn ->
+S                 fake = Fake.new(scope, answer: testing.conformance_answer)
+S                 _ = Actor.update(opened, fn fakes -> fakes + [fake])
+S                 Ok(fake)
+S             end)
 S
 S             closed =
 S                 Actor.get(opened, fn fakes -> fakes)
@@ -48368,7 +48359,7 @@ A test --all --timeout 0 main.nomi
 E 0
 N 5
 H c2cb7bc7bb9708399723cfd3aa3710ba5fb2afd00e80234b51227a7f301e4a4f
-S -- main.nomi 5129 --
+S -- main.nomi 5142 --
 S test "negative numeric literals can appear in pattern positions"
 S     neg_value_map = {"k" => -2}
 S
@@ -48486,7 +48477,7 @@ S             Some((_, s)) -> s
 S             None         -> "none"
 S         end
 S
-S     nested = Some(Ok(42))
+S     nested = Some(Ok<Int, String>(42))
 S
 S     variant_in_variant =
 S         case nested

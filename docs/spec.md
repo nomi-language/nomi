@@ -4392,16 +4392,20 @@ end
 Taught in [Bindings & Expressions](/bindings-and-expressions/#how-far-type-inference-reaches).
 
 The checker infers types as far as it can, but a binding must be locally
-determined: its type must be readable from its own line, not from how the
-binding is used later. A binding whose type is wholly unresolved, carrying
-no concrete type because its only type parameters are unsolved, is an error:
+determined: its own statement settles its whole type, and how the binding is
+used later settles none of it. A binding is an error when any part of its type
+is still unknown once its statement is checked:
 
 ```nomi
 xs = [] // error: List<?>
 
 m = {} // error: Map<?, ?>
 
-x = None // error: Option<?>
+x = Ok(42) // error: Result<Int, ?>
+
+n = Some(Ok(42)) // error: Option<Result<Int, ?>>
+
+f = fn s: String -> Err(s) // error: (String) -> Result<?, String>
 ```
 
 `xs = []` is
@@ -4413,8 +4417,11 @@ writes them:
 ```nomi
 xs: List<Int> = []
 
-f1 = Some<Int>(42)
+x = Ok<Int, String>(42)
 ```
+
+An error in the value may leave a part of its type unknown, as `bogus` does in
+`x = Ok(bogus)`. That error is the one reported.
 
 A type argument is a type annotation: a name that is no type is
 `unknown type "Nope"` at the name (`ident<Nope>(1)`). Explicit type
@@ -4435,9 +4442,8 @@ parameter with a default may be left out, as in a written type. A type
 with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int end`
 is `expected 0 type argument(s), got 1`.
 
-A binding whose type carries any concrete information is determined, even
-with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
-`n = Some(Ok(42))` an `Option<Result<Int, ?>>`.
+A `once` is held to the same rule. A value that no name is bound to is not:
+`dbg Ok(42)` prints `Ok(42)`, and a `case` takes `Ok(42)` as its subject.
 
 The enclosing function's return type is an expected type only for its
 result: its tail, a `return`, and the arms of a `case` or `if` in tail
@@ -4447,8 +4453,8 @@ a `once o: Shape = begin ... end` whose body is `b = .Circle(2.0)` and then
 
 A destructuring binding (a tuple, struct, distinct or variant pattern
 followed by `=`, with or without `else`, or after `assert`) holds each name
-it binds to the same rule: the statement settles the name's type, and no later
-use does. With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds
+it binds to the same rule: the statement settles the name's whole type, and no
+later use does. With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds
 `box` to a `Box<?>`, and is
 ``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
 `(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
@@ -5542,11 +5548,11 @@ fn show(f: (Int) -> Display) -> String
 end
 ```
 
-With no expected function type, the open type stays open, which is harmless
-until something needs to know it: after `f = fn x: Int -> Ok(x)`,
-`io.print(f(1))` is
-``Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for``,
-whose help writes the annotation, `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
+With no expected function type, nothing says what the error type is, so the
+binding `f = fn x: Int -> Ok(x)` is an error (*Locally-determined bindings and
+turbofish*). A type argument in the body settles it,
+`f = fn x: Int -> Ok<Int, String>(x)`, and so does an annotation,
+`f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
 
 ### Closures
 
@@ -8467,7 +8473,9 @@ total = fn -> Ok(try fetch() + 1) // fetch(): Result<Int, String>
 - `try` sites with different error types in one boundary are the error ``
   inconsistent error types in `try` expressions: String vs Int ``. A `try` on
   an `Option` contributes no error type.
-- When no `try` fixes the error type, it stays open, as `Ok(1)`'s does (§5).
+- When no `try` fixes the error type, it stays open, as `Ok(1)`'s does, and a
+  binding of the lambda is an error (§5 *Locally-determined bindings and
+  turbofish*).
 - Rules 1 and 2 apply to the result the body produces: `` `try` cannot
   propagate a Result out of a lambda whose result is Int: the lambda must
   produce a Result or an Option ``.

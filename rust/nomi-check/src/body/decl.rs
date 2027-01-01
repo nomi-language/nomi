@@ -765,10 +765,10 @@ impl<'a> Checker<'_, 'a> {
             let place = Closed::Once(c.name_of(decl));
             let ty = c.closed_to(place, |c| c.expr(&x.value));
             let name = c.intern(&x.name);
-            c.decided(node.head.pos, name, ty, false);
+            c.decided(node.head.pos, name, ty, &x.value, false);
             let ty = c.once_range_type(&x.value, ty?);
             // What is reported to be open is known to no use of it.
-            if c.wholly_open(ty) {
+            if c.open(ty) {
                 let ty = c.resolved(ty);
                 return Some(c.program().types.map(ty, &mut |types, x| {
                     matches!(types.kind(x), TypeKind::Var(_)).then(|| types.unknown())

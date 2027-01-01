@@ -534,11 +534,10 @@ C TestUndeterminedPatternBinding_Rejected@4d29d6df
 A check main.nomi
 E 1
 N 0
-H 6045a16bd4cb5d0fa1f09ec576cfc414c414157cbc4337abc4aa42fe1fbfc7ec
-S -- main.nomi 104 --
+H deb20c10dc3415c3cd971220cdb2f2689fabaa17a1631cd8d267f3982bed5fd1
+S -- main.nomi 96 --
 S fn main()
-S   x = Ok(42)
-S   case x
+S   case Ok(42)
 S     Ok(_) -> Unit
 S     Err(e) ->
 S       dbg e
@@ -550,9 +549,9 @@ S
 S
 T --- stderr ---
 T error: the type of 'e' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
-T  --> main.nomi:5:9
+T  --> main.nomi:4:9
 T   |
-T 5 |     Err(e) ->
+T 4 |     Err(e) ->
 T   |         ^
 T
 C TestUndeterminedPatternBinding_Rejected@512deda6

@@ -349,9 +349,9 @@ locally determined.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A binding is refused only when its type is wholly unknown: `xs = []`,
-  `x = None`. `x = Ok(42)` is accepted as a
-  `Result<Int, E>` whose error type is fixed later.
+- Every part of the type counts. `x = Ok(42)` is refused as `xs = []` is,
+  because nothing on the line says what the error type is. Write
+  `x = Ok<Int, String>(42)` or `x: Result<Int, String> = Ok(42)`.
 - A destructuring binding follows the same rule for each name it binds:
   `(a, b) = (None, 1)` is an error at `a`, and a later use of `a` does not
   fix its type.
@@ -510,9 +510,10 @@ Inside a function body, Nomi works out types from how values are used:
 
 - In `Iter.map(xs, fn x -> x + 1)`, the type of `xs`'s elements and the type of
   the lambda's `x` are worked out together.
-- `Ok(42)` is a `Result<Int, E>` whose error type `E` is not known yet.
-  Something nearby fixes it: a binding's annotation, the function's return
-  type, or another `case` arm.
+- `Ok(42)` is a `Result`, and its value is an `Int`. Its error type has to
+  come from the same statement: the binding's annotation, the function's
+  return type when `Ok(42)` is what the function returns, or another arm of
+  the `case` it is in. With none of these, `x = Ok(42)` is an error.
 - In `f: (Int) -> Int = fn x -> x + 1`, the lambda's `x` gets its type from the
   annotation, so you don't write `fn x: Int ->`.
 

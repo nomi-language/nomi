@@ -209,7 +209,7 @@ test "each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its labe
     assert signatures.decrypt(key, Encryption.RsaOaepSha384, sha384, none) == Ok(secret)
     assert signatures.decrypt(key, Encryption.RsaOaepSha512, sha512, none) == Ok(secret)
 
-    refused = Err("the ciphertext did not decrypt under this key")
+    refused = Err<Bytes, String>("the ciphertext did not decrypt under this key")
     assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha256, none) == refused
     assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha384, none) == refused
 

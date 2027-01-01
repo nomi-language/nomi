@@ -4496,7 +4496,7 @@ T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 20
-H 0729e6af6e32d361e6a4db6488e35cd63524bb4b69afdf8b87b14e1ff7b2e9a1
+H ed919bde02380323ed4043e8df22950469e66715d63c7ab221ba4ab1e94bc4eb
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / every Ok answers in the order of the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / the first Err to finish answers, not the first in the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / an Err cancels the tasks still running and waits for them
@@ -4519,7 +4519,7 @@ T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / cancelin
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / a job that traps is run again on the interval
 T test result: ok. 20 passed, 0 failed
 T --- stderr ---
-T nomi: a `Task.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
+T nomi: a `Task.every` run trapped: line 312: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
 T
 C 16-concurrency/task_map_default_test.nomi
 E 0

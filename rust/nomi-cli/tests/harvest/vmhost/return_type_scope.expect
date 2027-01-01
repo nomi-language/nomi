@@ -11,7 +11,7 @@ A run main.nomi
 E 0
 N 0
 H 2b356ea630151d5851653a8be9d60ac0581c1eda17deca90ee26afce2c7ea4da
-S -- main.nomi 560 --
+S -- main.nomi 573 --
 S import std::io
 S
 S fn f() -> Result<Int, String>
@@ -34,7 +34,7 @@ S     Ok(1)
 S end
 S
 S fn c() -> Result<Unit, String>
-S     e = Err("late")
+S     e = Err<Int, String>("late")
 S     r: Result<Int, String> = e
 S     io.print(Debug.inspect(r))
 S     Ok(Unit)

@@ -3,8 +3,8 @@ import std::io
 // A prelude constructor whose instantiation the checker left HALF solved.
 //
 // `Ok(v)` names T and says nothing about E; `Err(e)` names E and says nothing
-// about T. So a `Result` built by one constructor and never given a second
-// source of information reaches the builder as `Result<Int, ?7>` or
+// about T. So a `Result` built by one constructor, bound to no name and never
+// given a second source of information, reaches the builder as `Result<Int, ?7>` or
 // `Result<?11, String>` — well typed, with one type argument no part of the
 // program ever names.
 //
@@ -38,8 +38,9 @@ import std::io
 //
 // # IDENTITY
 //
-// `first` and `second` are two independent `Ok(4)` sites, so two independent
-// projections of the same instantiation, and they are compared to EACH OTHER.
+// `Result.equal?(Ok(4), Ok(4))` has two independent `Ok(4)` sites, so two
+// independent projections of the same instantiation, and they are compared to
+// EACH OTHER.
 // If the two defaulted holes were interned separately there would be no type at
 // which the comparison could happen, so the interning rule is under test here
 // and not merely the printing.
@@ -57,32 +58,26 @@ end
 
 fn main()
     // --- hole at index 1: E open, from Ok ------------------------------------
-    first = Ok(4)
-    second = Ok(4)
-
     io.print(
-        "ok arm = ${case first
+        "ok arm = ${case Ok(4)
             Ok(n)  -> n
             Err(_) -> -1
         end}"
     )
 
-    io.print("ok equal = ${Result.equal?(first, second)}")
-    io.print("ok differs = ${Result.equal?(first, Ok(5))}")
+    io.print("ok equal = ${Result.equal?(Ok(4), Ok(4))}")
+    io.print("ok differs = ${Result.equal?(Ok(4), Ok(5))}")
 
     // --- hole at index 0: T open, from Err -----------------------------------
-    bad = Err("bad")
-    worse = Err("bad")
-
     io.print(
-        "err arm = ${case bad
+        "err arm = ${case Err("bad")
             Ok(_)  -> "unexpected"
             Err(e) -> e
         end}"
     )
 
-    io.print("err equal = ${Result.equal?(bad, worse)}")
-    io.print("err differs = ${Result.equal?(bad, Err("other"))}")
+    io.print("err equal = ${Result.equal?(Err("bad"), Err("bad"))}")
+    io.print("err differs = ${Result.equal?(Err("bad"), Err("other"))}")
 
     // --- the boundary: a sibling position supplies the missing half ----------
     // Nothing is open here, and it must keep working exactly as it does today.
@@ -93,10 +88,8 @@ fn main()
     // TWICE: once as the constructor's own refusal, and once as the enclosing
     // `Some`'s `non-scalar type argument`, because projecting the inner type
     // answered kindInvalid. One gap under two key names.
-    nested = Some(Ok(42))
-
     io.print(
-        "nested = ${case nested
+        "nested = ${case Some(Ok(42))
             Some(Ok(n))  -> n
             Some(Err(_)) -> -1
             None         -> 0
@@ -105,10 +98,8 @@ fn main()
 
     // The Err side of the same nesting, so index 0 is covered under a
     // constructor too and not only at the top level.
-    nested_err = Some(Err("deep"))
-
     io.print(
-        "nested_err = ${case nested_err
+        "nested_err = ${case Some(Err("deep"))
             Some(Ok(_))  -> "unexpected"
             Some(Err(e)) -> e
             None         -> "none"
@@ -129,7 +120,7 @@ fn main()
     // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable.
     //
     // Their printed output would be the same either way, so the check that
-    // matters for these three is that each LOWERS: a defaulted hole in a
+    // matters for these is that each LOWERS: a defaulted hole in a
     // declared slot would be a kind mismatch in the builder.
     annotated: Result<Int, String> = Ok(11)
 
@@ -146,18 +137,6 @@ fn main()
         "annotated_err = ${case annotated_err
             Ok(_)  -> "unexpected"
             Err(e) -> e
-        end}"
-    )
-
-    // A DECLARED slot fed from a hole-carrying LOCAL rather than from a literal
-    // constructor. The coercion has to reach the binding's value, not just an
-    // argument written in place.
-    moved: Result<Int, String> = first
-
-    io.print(
-        "moved = ${case moved
-            Ok(n)  -> n
-            Err(_) -> -1
         end}"
     )
 end

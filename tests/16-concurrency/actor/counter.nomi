@@ -15,7 +15,7 @@ end
 
 pub fn boot(startup: Startup) -> Result<App, String>
     scope = Startup.scope(startup)
-    stops = Actor.new(scope, [])
+    stops = Actor.new<List<Int>>(scope, [])
 
     Ok(App{
         counter:   Actor.new(scope, 0),

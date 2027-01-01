@@ -3727,7 +3727,9 @@ pub opaque type Origin String
     //! assert String.contains?(reason, "scheme://host")
     //
     pub fn parse(text: String) -> Result<Origin, Error>
-        refused = Err(Error.InvalidUrl{url: text, reason: "an origin is scheme://host[:port]"})
+        refused = Err<Origin, Error>(
+            Error.InvalidUrl{url: text, reason: "an origin is scheme://host[:port]"}
+        )
 
         case Url.parse(text)
             Ok(u) ->
