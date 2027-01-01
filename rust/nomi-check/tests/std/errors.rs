@@ -880,3 +880,35 @@ end
     let beside: Vec<_> = found[0].related.iter().map(|x| at(x.pos)).collect();
     assert_eq!((at(found[0].pos), &beside[..]), ((31, 14), &[(32, 9)][..]));
 }
+
+/// A function that fits where it is asked for does not fit where another
+/// argument fixed the type parameter.
+#[test]
+fn a_type_parameter_takes_a_function_of_exactly_its_type() {
+    let text = "fn shown(x: Display) -> String
+    Display.to_string(x)
+end
+
+fn float_str(x: Float) -> String
+    Float.to_string(x)
+end
+
+fn pick<T>(c: Bool, a: T, b: T) -> T
+    if c then a else b
+end
+
+fn main()
+    _ = pick(True, float_str, shown)
+end
+";
+    let program = checked(&[], text);
+    let found = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{message}; {}", x.help.join("; "))
+    });
+    let want = [
+        "argument 3: expected (Float) -> String, got (Display) -> String; a type parameter takes \
+         a function of exactly its type; pass a lambda of that type instead",
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), want);
+}

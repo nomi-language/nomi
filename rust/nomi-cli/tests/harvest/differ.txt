@@ -130,9 +130,6 @@ analysis/checker/TestCheckBinding_LambdaWithNonFunctionAnnotationErrors@a0b64c32
 analysis/checker_try_boundary/TestTryBoundary_LambdaFlavorDisagreement@ed8ec310 :: Go is wrong: a type that nothing says is written `?`, where it should be `_`
 analysis/positional_struct_lit/TestPositionalStructLit_Errors@5387e4e5 :: Go is wrong: the names of a lambda are not found in a positional literal inside it
 analysis/discard_value/TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84 :: Go is wrong: the help lists functions and variants as values of a type parameter's type
-analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@bd1e6577 :: the help is another, or none
-analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@cd60f81d :: the help is another, or none
-analysis/func_type_assign/TestFuncTypeAssign_UnsoundIsRejected@f4f21001 :: the help is another, or none
 analysis/type_name_value/TestTypeName_AsATestBodysLastStatementIsRejected@cf3635c6 :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@5673e51f :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
 analysis/type_name_value/TestTypeName_AsAValueIsRejected@c6e21a7e :: Go is wrong: the help says that List, Vector and Map are opaque and built by functions of a file
