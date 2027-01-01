@@ -8,7 +8,7 @@ use nomi_cache::version::release;
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::std::locale_data;
 use nomi_host::words;
-use nomi_project::files::{joined, nomi_files_but, shown};
+use nomi_project::files::{joined, nomi_files_but, shown, slashed};
 use nomi_project::manifest::{is_package_name, is_tool};
 use nomi_project::{listed, manifest, Problem, Settings, Workspace};
 use nomi_syntax::ast::NodeKind;
@@ -79,7 +79,7 @@ impl Command {
     }
 
     fn write(&self, path: &Path, text: &str) -> Result<(), String> {
-        let why = |x: io::Error| self.failed(format!("open {}: {}", path.display(), words(&x)));
+        let why = |x: io::Error| self.failed(format!("open {}: {}", slashed(path), words(&x)));
         fs::write(path, text).map_err(why)
     }
 
@@ -135,7 +135,7 @@ pub fn new(args: &[String]) -> Ended {
             continue;
         }
         command.write(&path, &text)?;
-        wrote.push(path.display().to_string());
+        wrote.push(slashed(&path));
     }
     say(Standard::Output, &format!("wrote {}", listed(&wrote)));
     if !kept.is_empty() {
@@ -199,7 +199,7 @@ fn entries(root: &Path) -> Result<Vec<String>, String> {
         let name = dir.file_name().unwrap_or_default().to_string_lossy();
         name.starts_with('.') || name == "node_modules" || dir.join(manifest::FILE).is_file()
     };
-    let refused = |at: &Path, x: io::Error| format!("open {}: {}", at.display(), words(&x));
+    let refused = |at: &Path, x: io::Error| format!("open {}: {}", slashed(at), words(&x));
     let files = nomi_files_but(root, &is_other).map_err(|(at, x)| refused(&at, x))?;
     let (mut found, mut has_tools) = (Vec::new(), false);
     for file in files {
@@ -249,7 +249,7 @@ pub fn make_directory(dir: &Path) -> Result<(), String> {
             Err(why) if why.kind() == io::ErrorKind::AlreadyExists => "not a directory".to_string(),
             Err(why) => words(&why),
         };
-        return Err(format!("mkdir {}: {why}", path.display()));
+        return Err(format!("mkdir {}: {why}", slashed(path)));
     }
     Ok(())
 }

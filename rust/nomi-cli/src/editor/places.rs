@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use nomi_host::{os, words};
-use nomi_project::files::joined;
+use nomi_project::files::{joined, slashed};
 
 /// The file that an install writes its version into.
 pub const MARKER: &str = "nomi-version";
@@ -39,7 +39,7 @@ pub fn read_if_there(path: &Path) -> Result<String, String> {
     match std::fs::read(path) {
         Ok(text) => Ok(String::from_utf8_lossy(&text).into_owned()),
         Err(why) if why.kind() == ErrorKind::NotFound => Ok(String::new()),
-        Err(why) => Err(format!("open {}: {}", path.display(), words(&why))),
+        Err(why) => Err(format!("open {}: {}", slashed(path), words(&why))),
     }
 }
 
@@ -162,7 +162,7 @@ mod tests {
         };
         [helix_on(system), nvim_on(system), zed_on(system)].map(|x| {
             let names = x.find(&set)?;
-            Ok(names.display().to_string().replace('\\', "/"))
+            Ok(slashed(&names))
         })
     }
 

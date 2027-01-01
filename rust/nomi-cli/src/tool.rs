@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use nomi_compile::command::{is_flag, run, Ended};
 use nomi_compile::load::{package_root, shown};
 use nomi_compile::std::locale_data;
-use nomi_project::files::{joined, package_above};
+use nomi_project::files::{joined, package_above, slashed};
 use nomi_project::{Settings, Workspace, MAIN_PACKAGE};
 use nomi_text::quote::quote;
 
@@ -57,7 +57,7 @@ fn file_of(
         return Err(format!("{} is not a tool name", quote(name.as_bytes())));
     }
     let Some(root) = package_above(here) else {
-        let here = here.display();
+        let here = slashed(here);
         return Err(format!(
             "{here} is in no package: there is no nomi.toml above it"
         ));
@@ -69,7 +69,7 @@ fn file_of(
     if !file.exists() {
         return Err(format!(
             "package {package} has no tool {name}: there is no tools/{name}.nomi in {}",
-            of.display()
+            slashed(&of)
         ));
     }
     Ok((file, root.to_path_buf()))
