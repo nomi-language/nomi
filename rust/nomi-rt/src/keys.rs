@@ -548,6 +548,16 @@ mod tests {
         };
         assert_eq!(decimal("1.50"), decimal("1.5"));
         assert_ne!(decimal("1.50"), decimal("15"));
+        let scaled = |mantissa: i64, scale| {
+            let d = Decimal::new(mantissa.into(), scale);
+            hash_of(Value::Decimal(Shared::new(d)))
+        };
+        assert_eq!(scaled(1, -2), decimal("100"));
+        assert_eq!(scaled(-10, -1), decimal("-100.0"));
+        assert_eq!(scaled(0, -2), decimal("0.00"));
+        assert_ne!(scaled(1, -2), decimal("10"));
+        assert_eq!(scaled(10, i32::MIN), scaled(10, i32::MIN));
+        assert_ne!(scaled(10, i32::MIN), scaled(1, i32::MIN));
         let big = |t| hash_of(Value::Int(Int::parse(t).unwrap()));
         let k = key();
         assert_eq!(big("18446744073709551617"), k.mix(k.mix(BIG_SEED, 1), 1));
@@ -577,6 +587,21 @@ mod tests {
             format!("{:?}", rest.iter().collect::<Vec<_>>()),
             "[(-0, 3)]"
         );
+    }
+
+    #[test]
+    fn a_map_holds_one_entry_for_equal_decimals() {
+        let decimal = |mantissa: i64, scale| {
+            Value::Decimal(Shared::new(Decimal::new(mantissa.into(), scale)))
+        };
+        let m = map(&[
+            (decimal(100, 0), int(1)),
+            (decimal(1, -2), int(2)),
+            (decimal(1000, 1), int(3)),
+            (decimal(10, 0), int(4)),
+        ]);
+        let values: Vec<_> = m.iter().map(|(_, value)| format!("{value:?}")).collect();
+        assert_eq!(values, ["3", "4"]);
     }
 
     /// An Int's hash is the number itself, and here a text and a tuple are

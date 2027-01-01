@@ -27,7 +27,7 @@ mod tables;
 
 use std::sync::OnceLock;
 
-use nomi_text::{codepoint, quote};
+use nomi_text::codepoint;
 
 use crate::parse::Kind;
 
@@ -40,7 +40,7 @@ pub struct Regex {
     names: Vec<String>,
     /// The pattern at the end of the text, compiled by the first
     /// [`Regex::suffix_of`], or why it does not compile.
-    suffix: OnceLock<Result<Engine, String>>,
+    suffix: OnceLock<Result<regex::Regex, String>>,
 }
 
 /// Where a match or a group is: its first octet, and the one after its last.
@@ -117,20 +117,16 @@ impl Regex {
     }
 
     /// `Regex.suffix_of?`: whether some match ends the text. The leftmost need
-    /// not be that one, so this asks a second program, the pattern with the
-    /// end of the text after it. The error is a fault's text: that program
-    /// does not compile for a pattern that leaves a `\Q` open, or is
-    /// already as large or as deep as one may be.
+    /// not be that one, so this asks a second program, the first with the end
+    /// of the text after it. It is made of the program and not of the pattern,
+    /// after which a `\z` may mean something else, as in a `\Q` left open. The
+    /// error is the crate's, for a program that it does not compile.
     pub fn suffix_of(&self, text: &str) -> Result<bool, String> {
-        let suffix = self.suffix.get_or_init(|| {
-            let pattern = format!(r"(?:{})\z", self.pattern);
-            match Engine::compile(&pattern) {
-                Ok((engine, _)) => Ok(engine),
-                Err(why) => Err(format!("regexp: Compile({}): {why}", quoted(&pattern))),
-            }
-        });
+        let suffix = self
+            .suffix
+            .get_or_init(|| program(&format!(r"(?:{})\z", self.engine.program.as_str())));
         match suffix {
-            Ok(engine) => Ok(engine.find_at(text, 0).is_some()),
+            Ok(program) => Ok(program.find_at(text, 0).is_some()),
             Err(why) => Err(why.clone()),
         }
     }
@@ -273,14 +269,8 @@ impl Engine {
     fn compile(pattern: &str) -> Result<(Engine, Vec<String>), String> {
         let tree = parse::parse(pattern).map_err(|why| why.to_string())?;
         let (text, numbers) = emit::emit(&tree);
-        // The limits are the parser's, and the crate's own do not count.
-        let program = regex::RegexBuilder::new(&text)
-            .size_limit(usize::MAX)
-            .nest_limit(u32::MAX)
-            .build()
-            .map_err(|why| why.to_string())?;
         let engine = Engine {
-            program,
+            program: program(&text)?,
             numbers,
             count: tree.names.len(),
         };
@@ -308,6 +298,16 @@ impl Engine {
         }
         Some(((found.start(), found.end()), groups))
     }
+}
+
+/// The program of a text that `emit` wrote.
+fn program(text: &str) -> Result<regex::Regex, String> {
+    // The limits are the parser's, and the crate's own do not count.
+    let builder = regex::RegexBuilder::new(text)
+        .size_limit(usize::MAX)
+        .nest_limit(u32::MAX)
+        .build();
+    builder.map_err(|why| why.to_string())
 }
 
 /// Every match, one after another. `find` answers the leftmost match at a
@@ -367,17 +367,6 @@ fn group_number(name: &str) -> Option<usize> {
         return None;
     }
     name.parse().ok()
-}
-
-/// `text` as an error shows a pattern: in backticks when it has nothing that
-/// they cannot hold.
-fn quoted(text: &str) -> String {
-    let plain = |c: char| !matches!(c, '\0'..='\x08' | '\n'..='\x1f' | '`' | '\x7f' | '\u{feff}');
-    if text.chars().all(plain) {
-        format!("`{text}`")
-    } else {
-        quote::quote(text.as_bytes())
-    }
 }
 
 #[cfg(test)]
@@ -458,9 +447,22 @@ mod tests {
     fn an_end_is_asked_of_every_match() {
         assert_eq!(regex("a|ab").suffix_of("ab"), Ok(true));
         assert_eq!(regex("a").suffix_of("ab"), Ok(false));
-        let why = regex(r"\Qab").suffix_of("ab");
-        let want =
-            r"regexp: Compile(`(?:\Qab)\z`): error parsing regexp: missing closing ): `(?:\Qab)\z`";
-        assert_eq!(why, Err(want.to_string()));
+    }
+
+    /// Also of one that leaves a quotation open, and of one as deep as one may
+    /// be.
+    #[test]
+    fn an_end_is_asked_of_every_pattern() {
+        assert_eq!(regex(r"\Qab").suffix_of("cab"), Ok(true));
+        assert_eq!(regex(r"\Qab").suffix_of(r"cab)\z"), Ok(false));
+        assert_eq!(regex(r"a|\Qb|").suffix_of("cb|"), Ok(true));
+        // A build that is not optimized takes up to 16 MiB of stack for it.
+        let thread = std::thread::Builder::new().stack_size(64 << 20);
+        let deepest = thread.spawn(|| {
+            let of = |n| format!("{}x{}", "(".repeat(n), ")".repeat(n));
+            assert!(Regex::compile(&of(1000)).is_err());
+            assert_eq!(regex(&of(999)).suffix_of("yx"), Ok(true));
+        });
+        deepest.unwrap().join().unwrap();
     }
 }

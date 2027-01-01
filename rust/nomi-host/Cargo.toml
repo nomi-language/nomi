@@ -11,7 +11,7 @@ default = ["net", "wasmtime"]
 # listens for a connection is answered that there are no sockets, as on a WASI
 # host. A module in WebAssembly has HTTP/2 alone of it, for a connection in
 # memory.
-net = ["dep:bytes", "dep:h2", "dep:http", "dep:listenfd", "dep:rustls", "dep:rustls-native-certs", "dep:security-framework", "dep:socket2", "dep:tokio", "nix/net"]
+net = ["dep:bytes", "dep:h2", "dep:http", "dep:idna", "dep:listenfd", "dep:rustls", "dep:rustls-native-certs", "dep:security-framework", "dep:socket2", "dep:tokio", "nix/net"]
 # What compiles the modules of `std::wasm` to machine code, which some systems
 # forbid. Without it a program that compiles one stops, as on a WASI host.
 wasmtime = ["nomi-wasm/wasmtime"]
@@ -75,9 +75,11 @@ winsafe = { version = "0.0.29", features = ["advapi", "psapi"] }
 [target.'cfg(target_os = "wasi")'.dependencies]
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 
-# TLS, whose cipher is `ring`, and a socket whose options are set before it is
-# bound or after: a module in WebAssembly has neither.
+# TLS, whose cipher is `ring`, a socket whose options are set before it is
+# bound or after, and a host's name in Punycode, with the tables it takes: a
+# module in WebAssembly has none of them.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+idna = { version = "1.1", optional = true }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
 socket2 = { version = "0.6", features = ["all"], optional = true }
 # What says when a socket is ready (`poller`), and a WebSocket when to ping.

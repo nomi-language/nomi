@@ -22,14 +22,35 @@ pub(super) enum Item {
     Table(usize),
 }
 
-pub(super) type Table = BTreeMap<String, Item>;
+/// A table's entries, each with how many came before it.
+#[derive(Default)]
+pub(super) struct Table(BTreeMap<String, (usize, Item)>);
+
+impl Table {
+    fn get(&self, name: &str) -> Option<&Item> {
+        self.0.get(name).map(|(_, item)| item)
+    }
+
+    /// Sets an entry, which stays where it was when there is one.
+    fn insert(&mut self, name: String, item: Item) {
+        let end = self.0.len();
+        let at = self.0.get(&name).map_or(end, |&(at, _)| at);
+        self.0.insert(name, (at, item));
+    }
+
+    /// The entries in the order that the document first names them.
+    pub(super) fn entries(&self) -> Vec<(&String, &Item)> {
+        let mut entries: Vec<_> = self.0.iter().collect();
+        entries.sort_by_key(|(_, (at, _))| *at);
+        let entries = entries.into_iter();
+        entries.map(|(name, (_, item))| (name, item)).collect()
+    }
+}
 
 /// A document's values. The document itself is table 0.
 pub(super) struct Document {
     pub(super) tables: Vec<Table>,
     pub(super) arrays: Vec<Vec<Item>>,
-    /// Every key that was written, with those around it, in order.
-    pub(super) keys: Vec<String>,
 }
 
 type Key = Vec<String>;
@@ -48,9 +69,8 @@ pub(super) fn parse(text: &str) -> Result<Document, Wrong> {
     let mut parser = Parser {
         lexer: Lexer::new(text),
         document: Document {
-            tables: vec![Table::new()],
+            tables: vec![Table::default()],
             arrays: Vec::new(),
-            keys: Vec::new(),
         },
         context: Key::new(),
         key: String::new(),
@@ -146,7 +166,6 @@ impl<'a> Parser<'a> {
                     Kind::TableEnd
                 };
                 let key = self.read_key(end)?;
-                self.document.keys.push(written(&key));
                 self.open_table(key, many)?;
                 self.set_kind(false);
             }
@@ -192,8 +211,6 @@ impl<'a> Parser<'a> {
             self.implicit.insert(written(&table));
             self.open_table(table, false)?;
         }
-        let entry = self.context.iter().chain([&self.key]);
-        self.document.keys.push(written(entry));
         Ok(key)
     }
 
@@ -312,7 +329,7 @@ impl<'a> Parser<'a> {
     }
 
     fn new_table(&mut self) -> usize {
-        self.document.tables.push(Table::new());
+        self.document.tables.push(Table::default());
         self.document.tables.len() - 1
     }
 
@@ -389,7 +406,7 @@ impl<'a> Parser<'a> {
                 self.wrong_key(defined(key))
             })?;
         }
-        if self.document.tables[table].contains_key(&self.key) {
+        if self.document.tables[table].get(&self.key).is_some() {
             let key = written(self.context.iter().chain([&self.key]));
             if !self.implicit.remove(&key) {
                 return Err(self.wrong_key(defined(key)));

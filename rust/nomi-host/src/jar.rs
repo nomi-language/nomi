@@ -11,7 +11,7 @@ use crate::connection::{answer, wall_clock};
 use crate::cookie::Cookie;
 use crate::http::split_address;
 use crate::streams::locked;
-use crate::url::Url;
+use crate::url::{ascii_host, Url};
 use crate::{argument, Acting};
 
 /// A cookie that a jar keeps.
@@ -50,14 +50,11 @@ struct Site {
 
 impl Site {
     /// `None` for an address that has no cookies.
-    fn of(url: &Url) -> Result<Option<Site>, Halt> {
+    fn of(url: &Url) -> Option<Site> {
         if !matches!(&*url.scheme, "http" | "https") {
-            return Ok(None);
+            return None;
         }
-        let host = &*url.host;
-        if !host.is_ascii() {
-            return Err(Halt::unsupported("the cookies of a host outside ASCII"));
-        }
+        let host = &*ascii_host(&url.host).ok()?;
         let has_port = match host.matches(':').count() {
             0 => false,
             1 => true,
@@ -66,14 +63,14 @@ impl Site {
         let host = match has_port.then(|| split_address(host)) {
             None => host,
             Some(Ok((host, _))) => host,
-            Some(Err(_)) => return Ok(None),
+            Some(Err(_)) => return None,
         };
         let host = host.strip_suffix('.').unwrap_or(host).to_ascii_lowercase();
-        Ok(Some(Site {
+        Some(Site {
             key: key(&host).to_owned(),
             is_https: url.scheme == "https",
             host,
-        }))
+        })
     }
 }
 
@@ -139,13 +136,9 @@ impl Entry {
 impl Jar {
     /// What a request to `url` takes along, the cookies of the longest path
     /// first.
-    pub(crate) fn cookies<T>(
-        &self,
-        url: &Url,
-        each: impl Fn(&Cookie<'_>) -> T,
-    ) -> Result<Vec<T>, Halt> {
-        let Some(site) = Site::of(url)? else {
-            return Ok(Vec::new());
+    pub(crate) fn cookies<T>(&self, url: &Url, each: impl Fn(&Cookie<'_>) -> T) -> Vec<T> {
+        let Some(site) = Site::of(url) else {
+            return Vec::new();
         };
         let path = if url.path.is_empty() { "/" } else { &url.path };
         let now = Int::from(wall_clock());
@@ -164,17 +157,17 @@ impl Jar {
                 ..Cookie::default()
             })
         };
-        Ok(chosen.iter().map(cookie).collect())
+        chosen.iter().map(cookie).collect()
     }
 
     /// Keeps the cookies that came from `url`, and drops those they say are
     /// over.
-    pub(crate) fn set(&self, url: &Url, cookies: &[Cookie<'_>]) -> Result<(), Halt> {
+    pub(crate) fn set(&self, url: &Url, cookies: &[Cookie<'_>]) {
         if cookies.is_empty() {
-            return Ok(());
+            return;
         }
-        let Some(site) = Site::of(url)? else {
-            return Ok(());
+        let Some(site) = Site::of(url) else {
+            return;
         };
         let now = Int::from(wall_clock());
         let mut entries = locked(&self.0);
@@ -215,7 +208,6 @@ impl Jar {
                 (None, false) => entries.push(entry),
             }
         }
-        Ok(())
     }
 }
 
@@ -231,7 +223,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.new_jar" => |_, _| answer(Shared::new(Jar::default())),
         "http/host.jar_cookies" => |_, a| {
             let cookies = match asked(a)? {
-                Some((jar, url)) => jar.cookies(&url, |cookie| cookie.parts())?,
+                Some((jar, url)) => jar.cookies(&url, |cookie| cookie.parts()),
                 None => Vec::new(),
             };
             answer(cookies)
@@ -240,7 +232,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let cookies: Vec<Vec<&str>> = argument(a, 2)?;
             let cookies: Vec<_> = cookies.iter().map(|parts| Cookie::of(parts)).collect();
             if let Some((jar, url)) = asked(a)? {
-                jar.set(&url, &cookies)?;
+                jar.set(&url, &cookies);
             }
             answer(())
         },
@@ -258,10 +250,10 @@ mod tests {
         let jar = Jar::default();
         for (from, cookie) in cookies {
             let given = crate::cookie::given([*cookie].into_iter());
-            assert!(jar.set(&url(from), &given).is_ok());
+            jar.set(&url(from), &given);
         }
         let names = jar.cookies(&url(to), |cookie| cookie.name.to_owned());
-        names.ok().unwrap().join(" ")
+        names.join(" ")
     }
 
     #[test]
@@ -292,6 +284,19 @@ mod tests {
                 "http://127.0.0.1:9/",
                 true,
             ),
+            (
+                "http://m\u{fc}nchen.de/",
+                "k=1",
+                "http://xn--mnchen-3ya.de/",
+                true,
+            ),
+            (
+                "http://a.m\u{fc}nchen.de/",
+                "k=1; Domain=xn--mnchen-3ya.de",
+                "http://M\u{dc}NCHEN.de:8/",
+                true,
+            ),
+            ("http://a\u{fffd}.de/", "k=1", "http://a\u{fffd}.de/", false),
             ("http://b.com/", "k=1; Max-Age=0", "http://b.com/", false),
             ("http://b.com/", "k=1; Max-Age=9", "http://b.com/", true),
         ] {
