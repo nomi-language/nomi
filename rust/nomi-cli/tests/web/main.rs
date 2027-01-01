@@ -821,11 +821,16 @@ impl Server {
     }
 
     /// Stops it as Ctrl-C does, and the lines that it printed since it served.
-    #[cfg(unix)]
+    /// No process sends another Ctrl-C on Windows, so it is killed there, and how
+    /// it ends is not checked.
     fn stop(mut self) -> String {
-        let id = self.child.id().to_string();
-        let sent = Command::new("kill").args(["-INT", &id]).status().unwrap();
-        assert!(sent.success());
+        if cfg!(unix) {
+            let id = self.child.id().to_string();
+            let sent = Command::new("kill").args(["-INT", &id]).status().unwrap();
+            assert!(sent.success());
+        } else {
+            self.child.kill().unwrap();
+        }
         let mut rest = String::new();
         self.out.read_to_string(&mut rest).unwrap();
         let until = Instant::now() + Duration::from_secs(20);
@@ -833,7 +838,8 @@ impl Server {
             assert!(Instant::now() < until, "it goes on");
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert_eq!(self.child.wait().unwrap().code(), Some(0));
+        let ended = self.child.wait().unwrap();
+        assert!(cfg!(windows) || ended.code() == Some(0), "{ended}");
         rest
     }
 }
@@ -849,7 +855,6 @@ impl Drop for Server {
 /// to change: one of these goes on at a time.
 static SERVES_ONE: Mutex<()> = Mutex::new(());
 
-#[cfg(unix)]
 #[test]
 fn a_program_is_served_and_built_again() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -941,7 +946,6 @@ fn a_program_is_served_and_built_again() {
 
 /// Nothing here has a screen, so a plain `nomi run` of a program that draws is
 /// `nomi run --web --open` of it.
-#[cfg(unix)]
 #[test]
 fn a_program_that_draws_is_served() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -966,7 +970,6 @@ fn a_program_that_draws_is_served() {
     server.stop();
 }
 
-#[cfg(unix)]
 #[test]
 fn the_locale_files_are_served() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -983,7 +986,6 @@ fn the_locale_files_are_served() {
     server.stop();
 }
 
-#[cfg(unix)]
 #[test]
 fn a_program_that_is_broken_at_first_is_served_once_it_is_not() {
     let _one = SERVES_ONE.lock().unwrap_or_else(PoisonError::into_inner);
