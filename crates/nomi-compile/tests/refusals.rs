@@ -1602,3 +1602,43 @@ fn a_piped_literal_is_held_to_the_rule_of_a_type_argument() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn a_map_in_brackets_is_refused_in_every_place() {
+    let text = said(&[(
+        "main",
+        r#"struct Tally
+    counts: Map<String, Int>
+end
+
+fn size(counts: Map<String, Int>) -> Int
+    Map.size(counts)
+end
+
+fn none() -> Map<String, Int>
+    Map[]
+end
+
+fn main()
+    counts: Map<String, Int> = Map[]
+    dbg size(Map[])
+    dbg Tally{counts: Map[]}
+    dbg Map[..none(), counts]
+end
+"#,
+    )]);
+    let at = |place: &str, write: &str| {
+        [
+            format!("main.nomi:{place}: a map literal has no name in front"),
+            format!("help: write `{write}`"),
+        ]
+    };
+    let places = [
+        at("10:5", "{}"),
+        at("14:32", "{}"),
+        at("15:14", "{}"),
+        at("16:23", "{}"),
+        at("17:9", "{key => value}"),
+    ];
+    assert_eq!(text, places.concat());
+}

@@ -796,7 +796,7 @@ the struct a brace literal with no name builds does:
   it. A list literal and a map literal have no name in front, since
   `[...]` and `{...}` are those already: `List[1, 2]` is the error
   ``a list literal has no name in front``, with the help ``write `[1, 2]` ``,
-  and `Map{"a" => 1}` and `Map{}` are the error
+  and `Map{"a" => 1}`, `Map{}` and `Map[]` are the error
   ``a map literal has no name in front``, with the help
   ``write `{"a" => 1}` `` or ``write `{}` ``.
 

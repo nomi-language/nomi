@@ -1279,3 +1279,62 @@ end
     let want = "[Some(34), None, Some(32)]\nat 4\nafter 4\nafter 3\nat 2\nafter 2\n12 [10, 20]\n";
     assert_eq!(printed(made), want);
 }
+
+#[test]
+fn an_empty_literal_lowers_in_every_place() {
+    let collections = [
+        ("List<Int>", "[]", "[]"),
+        ("Vector<Int>", "[]", "Vector[]"),
+        ("Vector<Int>", "Vector[]", "Vector[]"),
+        ("Set<Int>", "[]", "Set[]"),
+        ("Set<Int>", "Set[]", "Set[]"),
+        ("Map<Int, Int>", "{}", "{}"),
+        ("Ids", "Ids[]", "Ids([])"),
+        ("Path", "Path[]", "Path(Vector[])"),
+        ("Tags", "Tags[]", "Tags(Set[])"),
+        ("Kvs", "Kvs{}", "Kvs({})"),
+        ("Few", "Few[]", "[]"),
+    ];
+    for (ty, empty, shown) in collections {
+        let text = format!(
+            r#"import std::io
+
+type Ids List<Int> end
+
+type Path Vector<Int> end
+
+type Tags Set<Int> end
+
+type Kvs Map<Int, Int> end
+
+subtype Few List<Int>
+    when fn items -> List.length(items) < 3
+end
+
+struct Held
+    given: {ty}
+    left: {ty} = {empty}
+end
+
+fn same(items: {ty}) -> {ty}
+    items
+end
+
+fn none() -> {ty}
+    {empty}
+end
+
+fn main()
+    _ = (Ids[1], Path[1], Tags[1], Kvs{{1 => 1}}, Few[1])
+    bound: {ty} = {empty}
+    held = Held{{given: {empty}}}
+    io.print(Debug.inspect([bound, same({empty}), none(), held.given, held.left]))
+end
+"#
+        );
+        let made = compiled(&text);
+        assert!(made.gaps.is_empty(), "{empty} as a {ty}");
+        let all = [shown; 5].join(", ");
+        assert_eq!(printed(made), format!("[{all}]\n"), "{empty} as a {ty}");
+    }
+}
