@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
 use nomi_locale::Data;
-use nomi_project::files::root_of;
+use nomi_project::files::{real, root_of, slashed};
 use nomi_project::{missing_hint, Manifest, Origin, Project, Settings};
 
 #[allow(dead_code)]
@@ -53,7 +53,7 @@ fn settings(cache: PathBuf, std: PathBuf, main: Option<PathBuf>, is_strict: bool
 
 #[test]
 fn projects_load_the_same() -> Result<(), String> {
-    let own = std::env::temp_dir().canonicalize().unwrap();
+    let own = real(&std::env::temp_dir()).unwrap();
     let own = own.join(format!("nomi-projects-{}", std::process::id()));
     let done = committed(&own);
     std::fs::remove_dir_all(&own).unwrap();
@@ -100,8 +100,8 @@ fn the_locales_of_a_page_are_listed() {
 /// `own`.
 fn committed(own: &Path) -> Result<(), String> {
     let std = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
-    let std = std.canonicalize().unwrap();
-    let shown = [(own, "$HERE"), (&std, "$STD")].map(|x| (x.0.display().to_string(), x.1));
+    let std = real(&std).unwrap();
+    let shown = [(own, "$HERE"), (&std, "$STD")].map(|x| (slashed(x.0), x.1));
     let plain = |x: &str| {
         x.replace(&shown[0].0, shown[0].1)
             .replace(&shown[1].0, shown[1].1)
@@ -197,17 +197,17 @@ fn loaded(project: &Project, queries: &Json) -> Vec<(String, String)> {
         assert!(missing_hint(&project.missing).contains(&missing[0]));
     }
     let workspace = project.workspace.as_ref();
-    let workspace = workspace.map(|x| (x.root.clone(), x.members.clone()));
+    let workspace = workspace.map(|x| {
+        let members: Vec<String> = x.members.iter().map(|x| slashed(x)).collect();
+        (slashed(&x.root), members)
+    });
     add("the workspace".into(), format!("{workspace:?}"));
     let packages = project.packages.iter().map(|x| package(x, manifest));
     add("packages".into(), packages.collect::<Vec<_>>().join("\n"));
     for file in queries.list("files") {
         let key = file.text("package");
         let root = root_of(Path::new(file.text("path")), None);
-        add(
-            format!("the root of {}", file.text("path")),
-            root.display().to_string(),
-        );
+        add(format!("the root of {}", file.text("path")), slashed(&root));
         let Some(from) = project.packages.iter().position(|x| x.key == key) else {
             continue;
         };
@@ -225,7 +225,7 @@ fn loaded(project: &Project, queries: &Json) -> Vec<(String, String)> {
             let is = format!(
                 "{into} {} {named} {} {holds:?}",
                 project.key(&target),
-                found.display()
+                slashed(&found)
             );
             add(format!("{path:?} in {}", file.text("path")), is);
         }
@@ -248,7 +248,7 @@ fn package(x: &nomi_project::Package, own: Option<&Manifest>) -> String {
         true => names,
         false => BTreeMap::new(),
     };
-    let root = x.root.display();
+    let root = slashed(&x.root);
     format!(
         "{} {root} {names:?} {release} {} {}",
         x.key, x.is_direct, x.via

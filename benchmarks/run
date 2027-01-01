@@ -1,7 +1,11 @@
 #!/bin/sh
 # Runs the benchmark suite and writes benchmarks/RESULTS.md.
-# It needs Go, for the runner and the baselines, and Rust, for nomi.
+# It needs Rust, for the runner and nomi, and Go, for the baselines.
 # Flags go to benchmarks/runner (-runs, -warmup, -only, -out, -check).
 set -e
 cd "$(dirname "$0")/.."
-exec go run -C benchmarks/runner . "$@"
+# Not `cargo run`: the variables it sets for the runner would reach the build of
+# nomi, where they make build scripts run again and with them a dozen crates.
+target=benchmarks/runner/target
+cargo build --quiet --locked --manifest-path benchmarks/runner/Cargo.toml --target-dir "$target"
+exec "$target/debug/benchmark-runner" "$@"

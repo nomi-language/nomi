@@ -13,7 +13,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::misshapen::Misshapen;
-use crate::names::is_discard;
+use crate::names::{is_discard, Name};
 use crate::program::{LocalKind, Means, Shape};
 use crate::rules::tasks::call_of;
 use crate::rules::tests::Mistested;
@@ -196,7 +196,8 @@ impl<'a> Checker<'_, 'a> {
                     self.define(&x.name, node.head.pos, LocalKind::Binding, None);
                     return Some(self.unit());
                 }
-                self.decided(node.head.pos, &x.name, ty);
+                let name = self.intern(&x.name);
+                self.decided(node.head.pos, name, ty, &x.value, false);
                 ty
             }
         };
@@ -208,11 +209,35 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// Reports a name bound to a value of `ty` of which nothing is known.
-    pub(super) fn decided(&mut self, pos: Pos, name: &str, ty: Ty) {
-        if ty.is_some_and(|x| self.wholly_open(x)) && !is_discard(name) {
-            let (name, how) = (self.intern(name), Undecided::Value);
-            self.problem(pos, Problem::Undecided { name, how });
+    /// Reports a name that a statement bound, by itself or by a pattern,
+    /// where a part of its type `ty` is not known. What an error in the
+    /// `value` left open follows from that one.
+    pub(super) fn decided(&mut self, pos: Pos, name: Name, ty: Ty, value: &Node, by_pattern: bool) {
+        let Some(ty) = ty.filter(|&x| self.open(x)) else {
+            return;
+        };
+        self.assume(Some(ty));
+        if !self.open(ty) {
+            return;
+        }
+        if is_discard(self.text(name)) || self.has_error_in(value.head.span) {
+            return;
+        }
+        let how = match by_pattern {
+            false => Undecided::Value,
+            true if self.is_var(ty) => Undecided::Alone,
+            true => Undecided::Destructured,
+        };
+        self.problem(pos, Problem::Undecided { name, how });
+    }
+
+    /// [`Checker::decided`], for each name that the pattern of a statement
+    /// bound to a part of `value` since `before`.
+    pub(super) fn all_decided(&mut self, before: usize, value: &Node) {
+        for local in self.bound_since(before) {
+            let of = &self.program().locals[local];
+            let (pos, name, ty) = (of.pos, of.name, of.ty);
+            self.decided(pos, name, ty, value, true);
         }
     }
 
@@ -281,6 +306,7 @@ impl<'a> Checker<'_, 'a> {
                 self.stands_in(&*arm.kind.body, &x.pattern, payload, given);
             }
         }
+        let defined = self.body.defined.len();
         let before = self.program().diagnostics.len();
         let always = self.verdict(&x.pattern, ty, Binds::Destructures);
         if x.otherwise.is_some() {
@@ -292,6 +318,7 @@ impl<'a> Checker<'_, 'a> {
             let problem = Problem::Coverage(Coverage::MayFail { ty });
             self.problem_helped(pos, problem, help, None);
         }
+        self.all_decided(defined, &x.value);
         Some(self.unit())
     }
 
@@ -374,8 +401,7 @@ impl<'a> Checker<'_, 'a> {
                     c.body.values.set(name.head.id, ty);
                 }
             }
-            let ty = c.block(body, None);
-            ty.or_else(|| Some(c.unit()))
+            c.block(body, None)
         })
     }
 

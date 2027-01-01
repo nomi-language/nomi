@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -67,7 +67,7 @@ C TestLambdaOpenResult_NoExpectedTypeIsAnError@cf6a4a02
 A check main.nomi
 E 1
 N 0
-H f6acb6acff34cdc190c8d97490d0a38657404137a1e79b0ebc76b73159eb2500
+H 5dec507864d2cb5c44677dc44df0bb2988d4eac62c5cf131f4d46215b0e98232
 S -- main.nomi 72 --
 S import std::io
 S
@@ -78,6 +78,12 @@ S end
 S
 S
 T --- stderr ---
+T error: binding 'f' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`f: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:4:3
+T   |
+T 4 |   f = fn x: Int -> Ok(x)
+T   |   ^
+T
 T error: Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for
 T  --> main.nomi:5:3
 T   |

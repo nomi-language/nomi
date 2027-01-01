@@ -1,8 +1,8 @@
 //! What a module's bytes hold, as far as `std::wasm` and its messages need it.
 //!
 //! The reader goes over the whole of a module, since a program is told why
-//! bytes are no module in the words of wazero (internal/wasm/binary in wazero
-//! v1.12.0). What it takes, wasmtime checks again. Where only wasmtime finds a
+//! bytes are no module in the words of the runtime wazero (v1.12.0). What it
+//! takes, wasmtime checks again. Where only wasmtime finds a
 //! mistake, above all in a function's body, the words are wasmtime's.
 
 use std::collections::BTreeMap;
@@ -63,8 +63,8 @@ impl Type {
         }
     }
 
-    /// As wazero names it in a trace, where it knows fewer.
-    #[cfg(not(target_family = "wasm"))]
+    /// Its name in a trace, which has fewer.
+    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
     fn traced(self) -> &'static str {
         match self {
             Type::EXTERNREF => "externref",
@@ -82,7 +82,7 @@ pub struct Signature {
 }
 
 impl Signature {
-    /// As wazero writes it in a message about a start function.
+    /// As a message about a start function has it.
     fn joined(&self) -> String {
         let names = |types: &[Type]| match types {
             [] => "v".to_owned(),
@@ -91,9 +91,9 @@ impl Signature {
         format!("{}_{}", names(&self.params), names(&self.results))
     }
 
-    /// As wazero writes it after a function's name in a trace. A page's engine
+    /// As it follows a function's name in a trace. A page's engine
     /// gives none.
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
     pub(crate) fn traced(&self) -> String {
         let names = |types: &[Type]| {
             let names: Vec<_> = types.iter().map(|t| t.traced()).collect();
@@ -118,7 +118,10 @@ pub struct Import {
 /// What a module holds. A page's engine names what failed by itself, and so
 /// reads less of it.
 #[derive(Default)]
-#[cfg_attr(target_family = "wasm", expect(dead_code))]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "wasmtime")),
+    expect(dead_code)
+)]
 pub struct Contents {
     /// The functions it imports, in order.
     pub imports: Vec<Import>,
@@ -137,7 +140,7 @@ pub struct Contents {
     pub(crate) functions: Vec<Signature>,
     /// The functions that its name section names.
     pub(crate) names: BTreeMap<u32, String>,
-    /// Its start function, as wazero names it when that fails.
+    /// Its start function, as it is named when that fails.
     pub(crate) start: Option<String>,
     /// The first segment of its data that lies outside the memory it starts
     /// with.
@@ -152,7 +155,7 @@ pub const PAGE: usize = 65536;
 /// The most pages a memory has.
 pub(crate) const MOST_PAGES: u32 = 65536;
 
-/// The most functions and the largest table wazero takes.
+/// The most functions and the largest table that are taken.
 const MOST_ENTRIES: u32 = 1 << 27;
 
 type Read<T> = Result<T, String>;
@@ -169,7 +172,7 @@ const NAMES: &str = "name";
 #[derive(Default)]
 struct Decoded {
     types: Vec<Signature>,
-    /// Whether some of them stand in a group, which wazero reads and
+    /// Whether some of them stand in a group, which are read and which
     /// `std::wasm` does not run.
     grouped: bool,
     /// The module, the name, the kind and, for a function, its type's index.
@@ -215,7 +218,7 @@ pub(crate) fn read(data: &[u8]) -> Read<Contents> {
         }
         let from = r.at;
         let read = r.section(id, size, &mut found);
-        // wazero puts no section's name before these.
+        // The name of the section is not put before these.
         let read = read.map_err(|error| match error {
             Refused::Whole(error) => error,
             Refused::Of(error) => format!("section {named}: {error}"),
@@ -288,8 +291,8 @@ impl Decoded {
             .count()
     }
 
-    /// Checks what wazero does outside the bodies of functions and the
-    /// expressions of constants, in its order.
+    /// Checks what is outside the bodies of functions and the expressions of
+    /// constants, in the order that decides which mistake is named.
     fn check(&self) -> Read<()> {
         if let Some(start) = self.start {
             let what = format!("invalid start function: func[{start}]");
@@ -301,6 +304,7 @@ impl Decoded {
                 return Err(format!("{what} {must}: {signature}"));
             }
         }
+        // The text names a table, and it is the memory that there are two of.
         if self.memory.is_some() && self.imported_memory {
             return Err("at most one table allowed in module".to_owned());
         }
@@ -377,7 +381,7 @@ impl Decoded {
         let functions = self.imported(FUNCTION) + self.functions.len();
         let functions = (0..functions).filter_map(|i| self.signature(i as u32).cloned());
         let functions: Vec<_> = functions.collect();
-        // wazero looks what it is exported as up as if its index counted no
+        // What it is exported as is looked up as if its index counted no
         // import.
         let start = self.start.map(|start| start as usize);
         let start = start.map(|start| self.described(start, start + self.imported(FUNCTION)));
@@ -473,7 +477,10 @@ impl Contents {
 
 /// The module with a memory that has at most so many pages, or `None` when it
 /// has that already. The engine of a page takes no other limit.
-#[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
+#[cfg_attr(
+    all(feature = "wasmtime", not(target_family = "wasm")),
+    allow(dead_code)
+)]
 pub(crate) fn limited(contents: &Contents, data: &[u8], pages: u32) -> Option<Vec<u8>> {
     const MEMORIES: u8 = 5;
     const HAS_MOST: u8 = 1;
@@ -528,7 +535,7 @@ struct Reader<'a> {
     at: usize,
 }
 
-/// Go's `io.EOF` and `io.ErrUnexpectedEOF`.
+/// What is wrong when the data has nothing more, and when it ends too soon.
 const END: &str = "EOF";
 const SHORT: &str = "unexpected EOF";
 
@@ -586,7 +593,7 @@ impl<'a> Reader<'a> {
                 }
                 break;
             }
-            // wazero stops there with 33 bits.
+            // One of 33 bits stops there.
             if bits == 33 && read == most {
                 break;
             }
@@ -724,8 +731,8 @@ impl<'a> Reader<'a> {
             return Ok(());
         }
         if self.at == self.data.len() {
-            // It reads nothing there, which Go's reader answers with its end
-            // even when nothing was asked for.
+            // It reads nothing there, which is an end even when nothing was
+            // asked for.
             let what = format!("failed to read custom section name[{name}]: {END}");
             return Err(Refused::Whole(what));
         }
@@ -778,8 +785,7 @@ impl<'a> Reader<'a> {
                 }
                 _ => {
                     let skipped = self.take(size as usize);
-                    // wazero copies what is there to nowhere, so an end is an
-                    // end.
+                    // These are skipped and not read, so an end is an end.
                     skipped.map_err(|_| format!("failed to skip subsection[{id}]: {END}"))?;
                 }
             }
@@ -1197,7 +1203,7 @@ fn disabled(feature: &str) -> String {
     format!("feature \"{feature}\" is disabled")
 }
 
-/// So many pages, as wazero writes a size. Its count wraps around.
+/// So many pages as a size. The count wraps around.
 fn bytes_of(pages: u32) -> String {
     let mut size = pages.wrapping_mul(64);
     for unit in ["Ki", "Mi", "Gi"] {

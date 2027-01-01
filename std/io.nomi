@@ -102,9 +102,9 @@ end
 ///
 /// A failure is the same variant on every operating system. A missing
 /// directory above the path is `NotFound`, and a file where a directory
-/// should be is `NotADirectory`, on Windows too. On Windows a symlink loop
-/// and a `read_link` of a file carry the Unix codes (`"ELOOP"`,
-/// `"EINVAL"`).
+/// should be is `NotADirectory`, on Windows too. On Windows a symlink loop,
+/// a `read_link` of a file and a file that another program keeps to itself
+/// carry the Unix codes (`"ELOOP"`, `"EINVAL"`, `"EBUSY"`).
 ///
 /// ```nomi
 /// case fs.read_text("notes.txt")

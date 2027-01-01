@@ -112,9 +112,9 @@ pub struct Buffer {
     ahead: usize,
     /// The start of a line longer than that.
     line: Vec<u8>,
-    /// Whether the source has said that it is at its end. As in Go's bufio, one
-    /// read answers that and the next asks the source again, unless it
-    /// [ends for good](Source::ends_for_good).
+    /// Whether the source has said that it is at its end. One read answers that
+    /// and the next asks the source again, unless it [ends for
+    /// good](Source::ends_for_good).
     ended: bool,
 }
 

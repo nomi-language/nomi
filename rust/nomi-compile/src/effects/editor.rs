@@ -15,6 +15,7 @@ use nomi_check::arena::FileId;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_effects::{refused, Mark};
+use nomi_project::files::slashed;
 use nomi_project::Settings;
 use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::token::Pos;
@@ -46,9 +47,8 @@ pub fn lowered(loaded: &Loaded, program: Program, settings: Settings) -> Option<
     let left_out = refused_lines(loaded, &program, &own)?;
     let is_right = left_out.is_empty();
     let paths = loaded.paths.iter();
-    let names: BTreeMap<FileId, String> =
-        paths.map(|x| (*x.0, x.1.display().to_string())).collect();
-    let root = loaded.root.display().to_string();
+    let names: BTreeMap<FileId, String> = paths.map(|x| (*x.0, slashed(x.1))).collect();
+    let root = slashed(&loaded.root);
     let setting = Setting {
         names: &names,
         paths: &names,

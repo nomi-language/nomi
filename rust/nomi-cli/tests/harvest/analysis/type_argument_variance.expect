@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -47,7 +47,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 1243 --
+S -- main.nomi 1244 --
 S struct Pt
 S   x: Int
 S end
@@ -141,7 +141,8 @@ S   n
 S end
 S
 S fn main()
-S   xs: Ids<Circle> = Ids([Circle{r: 1}]); ids(xs)
+S   xs: Ids<Circle> = Ids([Circle{r: 1}])
+S   ids(xs)
 S end
 S
 S
@@ -152,7 +153,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 1258 --
+S -- main.nomi 1259 --
 S struct Pt
 S   x: Int
 S end
@@ -246,7 +247,8 @@ S   n
 S end
 S
 S fn main()
-S   hs: Handlers<Shape> = Handlers([radius]); circle_handlers(hs)
+S   hs: Handlers<Shape> = Handlers([radius])
+S   circle_handlers(hs)
 S end
 S
 S
@@ -257,765 +259,6 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 1259 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   xs = must NonEmptyList.option_from([Circle{r: 1}]); shapes(xs)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@8636a207
-A check main.nomi
-E 1
-N 0
-H bce9ec0aac2b9749f1e1d31a313ffe3bf9a54dda03a50f80ac93404f5bbe7c07
-S -- main.nomi 1269 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   c: Cell<NonNegativeInt> = Cell{get: fn -> 1, put: fn _ -> Unit}; cell(c)
-S end
-S
-S
-T --- stderr ---
-T error: argument 1: expected Cell<Int>, got Cell<NonNegativeInt>
-T   --> main.nomi:94:73
-T    |
-T 94 |   c: Cell<NonNegativeInt> = Cell{get: fn -> 1, put: fn _ -> Unit}; cell(c)
-T    |                                                                         ^
-T    = help: Cell<NonNegativeInt> does not convert to Cell<Int>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Int> from the value's parts
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@8d0dcf72
-A check main.nomi
-E 1
-N 0
-H 1e7f5f4e9dfac34e5d3c895137027a32a1134f9e6f0963e2280329b76824f55a
-S -- main.nomi 1255 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   ts: Takers<NonNegativeInt> = Takers([natural]); takers(ts)
-S end
-S
-S
-T --- stderr ---
-T error: argument 1: expected Takers<Int>, got Takers<NonNegativeInt>
-T   --> main.nomi:94:58
-T    |
-T 94 |   ts: Takers<NonNegativeInt> = Takers([natural]); takers(ts)
-T    |                                                          ^^
-T    = help: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@928c7a48
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 1259 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   ts: Takers<Int> = Takers([fn n: Int -> n]); natural_takers(ts)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@b3d88444
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 1235 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   s = Sink{take: radius}; circle_sink(s)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@b7a1e9a7
-A check main.nomi
-E 1
-N 0
-H 6b933669e8bea784605337e333e1afcfd5ea6ea7313f6a7bfb47e8856d837c87
-S -- main.nomi 1280 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   hs: Handlers<Circle> = Handlers([fn c: Circle -> Int.to_string(c.r)]); handlers(hs)
-S end
-S
-S
-T --- stderr ---
-T error: argument 1: expected Handlers<Shape>, got Handlers<Circle>
-T   --> main.nomi:94:83
-T    |
-T 94 |   hs: Handlers<Circle> = Handlers([fn c: Circle -> Int.to_string(c.r)]); handlers(hs)
-T    |                                                                                   ^^
-T    = help: Handlers<Circle> does not convert to Handlers<Shape>: Handlers's type parameter T is contravariant, since Handlers's inner type only takes a T, so it converts only where Shape converts to Circle
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@e29b2f59
-A check main.nomi
-E 1
-N 0
-H 20aa018e522c676670c4e44874b69325e78e59d44ded00d08786ab3997b581b4
-S -- main.nomi 1256 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S type Takers<T> List<(T) -> Int> end
-S
-S type Handlers<T> List<(T) -> String> end
-S
-S fn takers(_ts: Takers<Int>) end
-S
-S fn natural_takers(_ts: Takers<NonNegativeInt>) end
-S
-S fn handlers(_hs: Handlers<Shape>) end
-S
-S fn circle_handlers(_hs: Handlers<Circle>) end
-S
-S fn sink(_s: Sink<Shape>) end
-S
-S fn circle_sink(_s: Sink<Circle>) end
-S
-S fn cell(_c: Cell<Int>) end
-S
-S fn ids(_xs: Ids<Shape>) end
-S
-S fn shapes(_xs: NonEmptyList<Shape>) end
-S
-S fn natural(n: NonNegativeInt) -> Int
-S   n
-S end
-S
-S fn main()
-S   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; sink(s)
-S end
-S
-S
-T --- stderr ---
-T error: argument 1: expected Sink<Shape>, got Sink<Circle>
-T   --> main.nomi:94:60
-T    |
-T 94 |   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; sink(s)
-T    |                                                            ^
-T    = help: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle
-T
-C TestTypeArgumentVariance_ArgumentsConvertByVariance@e90226f2
-A check main.nomi
-E 1
-N 0
-H eec3a483deaa1e5a1ab7efc09edd545324e79009ddcbbfed8079774042ffe7eb
 S -- main.nomi 1260 --
 S struct Pt
 S   x: Int
@@ -1110,16 +353,783 @@ S   n
 S end
 S
 S fn main()
-S   ts: Takers<NonNegativeInt> = Takers([natural]); takers(_ts: ts)
+S   xs = must NonEmptyList.option_from([Circle{r: 1}])
+S   shapes(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@8636a207
+A check main.nomi
+E 1
+N 0
+H 2a9395c5aa49587523f91e15b6020d462997b5d6768e55d9bfc467d9a8a71f7e
+S -- main.nomi 1270 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   c: Cell<NonNegativeInt> = Cell{get: fn -> 1, put: fn _ -> Unit}
+S   cell(c)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Cell<Int>, got Cell<NonNegativeInt>
+T   --> main.nomi:95:8
+T    |
+T 95 |   cell(c)
+T    |        ^
+T    = help: Cell<NonNegativeInt> does not convert to Cell<Int>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Int> from the value's parts
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@8d0dcf72
+A check main.nomi
+E 1
+N 0
+H 8164c1e3e8478404f0b211b853025a2d7d2c265d0fdf7d35b633ab566470fee2
+S -- main.nomi 1256 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   ts: Takers<NonNegativeInt> = Takers([natural])
+S   takers(ts)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Takers<Int>, got Takers<NonNegativeInt>
+T   --> main.nomi:95:10
+T    |
+T 95 |   takers(ts)
+T    |          ^^
+T    = help: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@928c7a48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1260 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   ts: Takers<Int> = Takers([fn n: Int -> n])
+S   natural_takers(ts)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@b3d88444
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1236 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Sink{take: radius}
+S   circle_sink(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@b7a1e9a7
+A check main.nomi
+E 1
+N 0
+H 22f1d790e7f571a4f1340164c31107798f5c5473bb08eda808666879fb8d4a6d
+S -- main.nomi 1281 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   hs: Handlers<Circle> = Handlers([fn c: Circle -> Int.to_string(c.r)])
+S   handlers(hs)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Handlers<Shape>, got Handlers<Circle>
+T   --> main.nomi:95:12
+T    |
+T 95 |   handlers(hs)
+T    |            ^^
+T    = help: Handlers<Circle> does not convert to Handlers<Shape>: Handlers's type parameter T is contravariant, since Handlers's inner type only takes a T, so it converts only where Shape converts to Circle
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@e29b2f59
+A check main.nomi
+E 1
+N 0
+H 0eea8abd308fdf5fe1285f39f114dca664692d315589d562b674f17c8ea383ce
+S -- main.nomi 1257 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}
+S   sink(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Sink<Shape>, got Sink<Circle>
+T   --> main.nomi:95:8
+T    |
+T 95 |   sink(s)
+T    |        ^
+T    = help: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle
+T
+C TestTypeArgumentVariance_ArgumentsConvertByVariance@e90226f2
+A check main.nomi
+E 1
+N 0
+H bb64d2b74f8522983cf8372de53823e4f07a4d9c61701f09620ab5b0bd04824d
+S -- main.nomi 1261 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S type Takers<T> List<(T) -> Int> end
+S
+S type Handlers<T> List<(T) -> String> end
+S
+S fn takers(_ts: Takers<Int>) end
+S
+S fn natural_takers(_ts: Takers<NonNegativeInt>) end
+S
+S fn handlers(_hs: Handlers<Shape>) end
+S
+S fn circle_handlers(_hs: Handlers<Circle>) end
+S
+S fn sink(_s: Sink<Shape>) end
+S
+S fn circle_sink(_s: Sink<Circle>) end
+S
+S fn cell(_c: Cell<Int>) end
+S
+S fn ids(_xs: Ids<Shape>) end
+S
+S fn shapes(_xs: NonEmptyList<Shape>) end
+S
+S fn natural(n: NonNegativeInt) -> Int
+S   n
+S end
+S
+S fn main()
+S   ts: Takers<NonNegativeInt> = Takers([natural])
+S   takers(_ts: ts)
 S end
 S
 S
 T --- stderr ---
 T error: argument '_ts': expected Takers<Int>, got Takers<NonNegativeInt>
-T   --> main.nomi:94:63
+T   --> main.nomi:95:15
 T    |
-T 94 |   ts: Takers<NonNegativeInt> = Takers([natural]); takers(_ts: ts)
-T    |                                                               ^^
+T 95 |   takers(_ts: ts)
+T    |               ^^
 T    = help: Takers<NonNegativeInt> does not convert to Takers<Int>: Takers's type parameter T is contravariant, since Takers's inner type only takes a T, so it converts only where Int converts to NonNegativeInt
 T
 C TestTypeArgumentVariance_ContravariantIsRefused@2275d1ad
@@ -1214,7 +1224,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 937 --
+S -- main.nomi 939 --
 S struct Pt
 S   x: Int
 S end
@@ -1294,7 +1304,9 @@ S   xs
 S end
 S
 S fn main()
-S   s = Sink{take: shown}; u: Sink<Int> = s; dbg u.take(1)
+S   s = Sink{take: shown}
+S   u: Sink<Int> = s
+S   dbg u.take(1)
 S end
 S
 S
@@ -1394,7 +1406,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 973 --
+S -- main.nomi 974 --
 S struct Pt
 S   x: Int
 S end
@@ -1474,10 +1486,13 @@ S   xs
 S end
 S
 S fn main()
-S   a = [1]; b = ["x"]; c: List<Display> = case 1
+S   a = [1]
+S   b = ["x"]
+S   c: List<Display> = case 1
 S     1 -> a
 S     _ -> b
-S end; dbg Iter.count(c)
+S end
+S dbg Iter.count(c)
 S end
 S
 S
@@ -1488,7 +1503,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 949 --
+S -- main.nomi 951 --
 S struct Pt
 S   x: Int
 S end
@@ -1568,7 +1583,9 @@ S   xs
 S end
 S
 S fn main()
-S   fs = [number]; gs: List<(Int) -> Display> = fs; dbg Iter.count(gs)
+S   fs = [number]
+S   gs: List<(Int) -> Display> = fs
+S   dbg Iter.count(gs)
 S end
 S
 S
@@ -1579,7 +1596,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 962 --
+S -- main.nomi 965 --
 S struct Pt
 S   x: Int
 S end
@@ -1659,559 +1676,16 @@ S   xs
 S end
 S
 S fn main()
-S   a = [1]; b = ["x"]; c: List<Display> = if True then a else b; dbg Iter.count(c)
+S   a = [1]
+S   b = ["x"]
+S   c: List<Display> = if True then a else b
+S   dbg Iter.count(c)
 S end
 S
 S
 T ok main.nomi
 T
 C TestTypeArgumentVariance_CovariantConverts@1ae947a5
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 944 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   m = {1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@1eb8b2aa
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 952 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   x: Option<Int> = Some(1); y: Option<Display> = x; dbg Option.some?(y)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@1f26ce0a
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 956 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs: Vector<Int> = Vector[1]; ys: Vector<Display> = xs; dbg Iter.count(ys)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@23c97522
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 945 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [{n: 1}]; ys: List<{n: Display}> = xs; dbg Iter.count(ys)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@24f60760
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 947 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   b = Box{v: [1]}; c: Box<Display> = b; dbg Display.to_string(c.v)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@2f7012e8
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 964 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   x: Result<Int, String> = Ok(1); y: Result<Display, String> = x; dbg Result.ok?(y)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@3010a955
 A check main.nomi
 E 0
 N 0
@@ -2296,18 +1770,20 @@ S   xs
 S end
 S
 S fn main()
-S   xs: List<Int> = [1]; ys: List<Display> = xs; dbg Iter.count(ys)
+S   m = {1 => "a"}
+S   n: Map<Hashable, String> = m
+S   dbg Map.size(n)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@3497e972
+C TestTypeArgumentVariance_CovariantConverts@1eb8b2aa
 A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 955 --
+S -- main.nomi 954 --
 S struct Pt
 S   x: Int
 S end
@@ -2387,13 +1863,387 @@ S   xs
 S end
 S
 S fn main()
-S   fs = [shown]; gs: List<(Option<Int>) -> String> = fs; dbg Iter.count(gs)
+S   x: Option<Int> = Some(1)
+S   y: Option<Display> = x
+S   dbg Option.some?(y)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@34ada067
+C TestTypeArgumentVariance_CovariantConverts@1f26ce0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 958 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs: Vector<Int> = Vector[1]
+S   ys: Vector<Display> = xs
+S   dbg Iter.count(ys)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@23c97522
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 947 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [{n: 1}]
+S   ys: List<{n: Display}> = xs
+S   dbg Iter.count(ys)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@24f60760
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 949 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   b = Box{v: [1]}
+S   c: Box<Display> = b
+S   dbg Display.to_string(c.v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@2f7012e8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 966 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   x: Result<Int, String> = Ok(1)
+S   y: Result<Display, String> = x
+S   dbg Result.ok?(y)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@3010a955
 A check main.nomi
 E 0
 N 0
@@ -2478,559 +2328,15 @@ S   xs
 S end
 S
 S fn main()
-S   m = {"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)
+S   xs: List<Int> = [1]
+S   ys: List<Display> = xs
+S   dbg Iter.count(ys)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@4b8fe942
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 945 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   o = Opt.Has(Some(1)); p: Opt<Display> = o; dbg Iter.count([p])
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@5588789c
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 947 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   fs = [shown]; gs: List<(Int) -> String> = fs; dbg Iter.count(gs)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@5eaf2f69
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 912 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [1]; xs |> take() |> dbg
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@5ed52a5b
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 947 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [Pt{x: 1}]; g = Gallery{items: xs}; dbg Iter.count(g.items)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@6acd0267
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 941 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   x = Some([1]); y: Option<Display> = x; dbg Option.some?(y)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@7b73b9a4
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 906 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [1]; dbg take(xs:)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@7e3eaa9f
+C TestTypeArgumentVariance_CovariantConverts@3497e972
 A check main.nomi
 E 0
 N 0
@@ -3115,7 +2421,751 @@ S   xs
 S end
 S
 S fn main()
-S   xs = [("a", Pt{x: 1})]; ys: List<(String, Named)> = xs; dbg Iter.count(ys)
+S   fs = [shown]
+S   gs: List<(Option<Int>) -> String> = fs
+S   dbg Iter.count(gs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@34ada067
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 950 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   m = {"a" => Pt{x: 1}}
+S   n: Map<String, Named> = m
+S   dbg Map.size(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@4b8fe942
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 947 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   o = Opt.Has(Some(1))
+S   p: Opt<Display> = o
+S   dbg Iter.count([p])
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@5588789c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 949 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   fs = [shown]
+S   gs: List<(Int) -> String> = fs
+S   dbg Iter.count(gs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@5eaf2f69
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 913 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [1]
+S   xs |> take() |> dbg
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@5ed52a5b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 949 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [Pt{x: 1}]
+S   g = Gallery{items: xs}
+S   dbg Iter.count(g.items)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@6acd0267
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 943 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   x = Some([1])
+S   y: Option<Display> = x
+S   dbg Option.some?(y)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@7b73b9a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 907 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [1]
+S   dbg take(xs:)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@7e3eaa9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 959 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [("a", Pt{x: 1})]
+S   ys: List<(String, Named)> = xs
+S   dbg Iter.count(ys)
 S end
 S
 S
@@ -3217,7 +3267,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 948 --
+S -- main.nomi 950 --
 S struct Pt
 S   x: Int
 S end
@@ -3297,377 +3347,15 @@ S   xs
 S end
 S
 S fn main()
-S   bs = [Box{v: 1}]; cs: List<Box<Display>> = bs; dbg Iter.count(cs)
+S   bs = [Box{v: 1}]
+S   cs: List<Box<Display>> = bs
+S   dbg Iter.count(cs)
 S end
 S
 S
 T ok main.nomi
 T
 C TestTypeArgumentVariance_CovariantConverts@9e37c425
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 943 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   b = Box{v: Circle{r: 1}}; c: Box<Shape> = b; dbg radius(c.v)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@a88cb6c3
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 943 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [[1]]; ys: List<List<Display>> = xs; dbg Iter.count(ys)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@b6e77c4f
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 905 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs = [1]; dbg take(xs)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@c392eab2
-A check main.nomi
-E 0
-N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 948 --
-S struct Pt
-S   x: Int
-S end
-S
-S interface Named
-S   fn name(v: self) -> String
-S end
-S
-S impl Named for Pt
-S   fn name(_p: Pt) -> String
-S       "pt"
-S   end
-S end
-S
-S struct Box<T>
-S   v: T
-S end
-S
-S struct Sink<T>
-S   take: (T) -> String
-S end
-S
-S struct Cell<T>
-S   get: () -> T
-S   put: (T) -> Unit
-S end
-S
-S struct Circle
-S   r: Int
-S end
-S
-S type Ids<T> List<T> end
-S
-S type Handler<T> (T) -> T end
-S
-S type Taker<T> (T) -> String end
-S
-S enum Shape
-S   embeds Circle
-S   Dot
-S end
-S
-S fn radius(s: Shape) -> String
-S   case s
-S       .Circle{r:} -> Int.to_string(r)
-S       .Dot -> "0"
-S   end
-S end
-S
-S enum Opt<T>
-S   Has(T)
-S   Nothing
-S end
-S
-S fn number(i: Int) -> Int
-S     i
-S end
-S
-S fn shown(x: Display) -> String
-S     Display.to_string(x)
-S end
-S
-S fn float_str(f: Float) -> String
-S     Float.to_string(f)
-S end
-S
-S struct Gallery
-S   items: List<Named>
-S end
-S
-S fn take(xs: List<Display>) -> Int
-S   Iter.count(xs)
-S end
-S
-S fn widen(xs: List<Int>) -> List<Display>
-S   xs
-S end
-S
-S fn main()
-S   xs: Set<Int> = Set[1]; ys: Set<Hashable> = xs; dbg Iter.count(ys)
-S end
-S
-S
-T ok main.nomi
-T
-C TestTypeArgumentVariance_CovariantConverts@c3e60462
 A check main.nomi
 E 0
 N 0
@@ -3752,18 +3440,20 @@ S   xs
 S end
 S
 S fn main()
-S   f = fn -> [1]; g: () -> List<Display> = f; dbg Iter.count(g())
+S   b = Box{v: Circle{r: 1}}
+S   c: Box<Shape> = b
+S   dbg radius(c.v)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@d209046e
+C TestTypeArgumentVariance_CovariantConverts@a88cb6c3
 A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 952 --
+S -- main.nomi 945 --
 S struct Pt
 S   x: Int
 S end
@@ -3843,18 +3533,20 @@ S   xs
 S end
 S
 S fn main()
-S   s = Sink{take: radius}; u: Sink<Circle> = s; dbg u.take(Circle{r: 1})
+S   xs = [[1]]
+S   ys: List<List<Display>> = xs
+S   dbg Iter.count(ys)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@d2af89a7
+C TestTypeArgumentVariance_CovariantConverts@b6e77c4f
 A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 939 --
+S -- main.nomi 906 --
 S struct Pt
 S   x: Int
 S end
@@ -3934,13 +3626,14 @@ S   xs
 S end
 S
 S fn main()
-S   ids = Ids([Some(1)]); wide: Ids<Display> = ids; dbg wide
+S   xs = [1]
+S   dbg take(xs)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@dd0fa8c9
+C TestTypeArgumentVariance_CovariantConverts@c392eab2
 A check main.nomi
 E 0
 N 0
@@ -4025,18 +3718,20 @@ S   xs
 S end
 S
 S fn main()
-S   m = {Some(1) => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)
+S   xs: Set<Int> = Set[1]
+S   ys: Set<Hashable> = xs
+S   dbg Iter.count(ys)
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@e46ba2d7
+C TestTypeArgumentVariance_CovariantConverts@c3e60462
 A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 963 --
+S -- main.nomi 947 --
 S struct Pt
 S   x: Int
 S end
@@ -4116,13 +3811,108 @@ S   xs
 S end
 S
 S fn main()
-S   x: Result<Int, Pt> = Err(Pt{x: 1}); y: Result<Int, Named> = x; dbg Result.ok?(y)
+S   f = fn -> [1]
+S   g: () -> List<Display> = f
+S   dbg Iter.count(g())
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@e863f9f2
+C TestTypeArgumentVariance_CovariantConverts@d209046e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 954 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   s = Sink{take: radius}
+S   u: Sink<Circle> = s
+S   dbg u.take(Circle{r: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@d2af89a7
 A check main.nomi
 E 0
 N 0
@@ -4207,18 +3997,20 @@ S   xs
 S end
 S
 S fn main()
-S   xs = [Some(1)]; ys: List<Display> = xs; dbg Iter.count(ys)
+S   ids = Ids([Some(1)])
+S   wide: Ids<Display> = ids
+S   dbg wide
 S end
 S
 S
 T ok main.nomi
 T
-C TestTypeArgumentVariance_CovariantConverts@ed855f7d
+C TestTypeArgumentVariance_CovariantConverts@dd0fa8c9
 A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 925 --
+S -- main.nomi 952 --
 S struct Pt
 S   x: Int
 S end
@@ -4298,7 +4090,288 @@ S   xs
 S end
 S
 S fn main()
-S   t = Taker(shown); u: Taker<Int> = t; dbg u
+S   m = {Some(1) => "a"}
+S   n: Map<Hashable, String> = m
+S   dbg Map.size(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@e46ba2d7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 965 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   x: Result<Int, Pt> = Err(Pt{x: 1})
+S   y: Result<Int, Named> = x
+S   dbg Result.ok?(y)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@e863f9f2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 943 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   xs = [Some(1)]
+S   ys: List<Display> = xs
+S   dbg Iter.count(ys)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypeArgumentVariance_CovariantConverts@ed855f7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 927 --
+S struct Pt
+S   x: Int
+S end
+S
+S interface Named
+S   fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S   fn name(_p: Pt) -> String
+S       "pt"
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S struct Sink<T>
+S   take: (T) -> String
+S end
+S
+S struct Cell<T>
+S   get: () -> T
+S   put: (T) -> Unit
+S end
+S
+S struct Circle
+S   r: Int
+S end
+S
+S type Ids<T> List<T> end
+S
+S type Handler<T> (T) -> T end
+S
+S type Taker<T> (T) -> String end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S fn radius(s: Shape) -> String
+S   case s
+S       .Circle{r:} -> Int.to_string(r)
+S       .Dot -> "0"
+S   end
+S end
+S
+S enum Opt<T>
+S   Has(T)
+S   Nothing
+S end
+S
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn float_str(f: Float) -> String
+S     Float.to_string(f)
+S end
+S
+S struct Gallery
+S   items: List<Named>
+S end
+S
+S fn take(xs: List<Display>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn widen(xs: List<Int>) -> List<Display>
+S   xs
+S end
+S
+S fn main()
+S   t = Taker(shown)
+S   u: Taker<Int> = t
+S   dbg u
 S end
 S
 S
@@ -4494,7 +4567,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 553 --
+S -- main.nomi 554 --
 S interface Reply
 S   fn body(r: self) -> String
 S end
@@ -4532,7 +4605,8 @@ S     {"a" => page}
 S end
 S
 S fn main()
-S   ds: List<Display> = ["a"]; r = [1, 2] + ds
+S   ds: List<Display> = ["a"]
+S   r = [1, 2] + ds
 S   dbg r
 S end
 S
@@ -4693,8 +4767,8 @@ C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@23107312
 A check main.nomi
 E 1
 N 0
-H 53cf4a314c781ad1a2afd8ee8b4a5dd17aa4eda04afccadf09c8b1791ad60908
-S -- main.nomi 557 --
+H 047dc813a00ccb3b929d826dffa69ec35c509635d8ed5c113949fc1392404ea7
+S -- main.nomi 558 --
 S interface Reply
 S   fn body(r: self) -> String
 S end
@@ -4732,17 +4806,18 @@ S     {"a" => page}
 S end
 S
 S fn main()
-S   mine = [("b", page)]; r = [..mine, ..routes()]
+S   mine = [("b", page)]
+S   r = [..mine, ..routes()]
 S   dbg r
 S end
 S
 S
 T --- stderr ---
 T error: list spread element type mismatch: expected (String, (Int) -> Page), got (String, (Int) -> Reply)
-T   --> main.nomi:38:38
+T   --> main.nomi:39:16
 T    |
-T 38 |   mine = [("b", page)]; r = [..mine, ..routes()]
-T    |                                      ^^^^^^^^^^
+T 39 |   r = [..mine, ..routes()]
+T    |                ^^^^^^^^^^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
 C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@5b1a019e
@@ -4804,8 +4879,8 @@ C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@8ff0d597
 A check main.nomi
 E 1
 N 0
-H de1c6bc7eeca0db5a4b702df45614346ca8b86801d5bfc68fea034ab8b9ec5b8
-S -- main.nomi 552 --
+H 004822b2ad6121c82e586524ec819ddc3d9af35aeb52c086dc7fb64a7e549dd5
+S -- main.nomi 553 --
 S interface Reply
 S   fn body(r: self) -> String
 S end
@@ -4843,17 +4918,18 @@ S     {"a" => page}
 S end
 S
 S fn main()
-S   mine = [("b", page)]; r = mine + routes()
+S   mine = [("b", page)]
+S   r = mine + routes()
 S   dbg r
 S end
 S
 S
 T --- stderr ---
 T error: `+` needs two values of one type, and these are List<(String, (Int) -> Page)> and List<(String, (Int) -> Reply)>
-T   --> main.nomi:38:34
+T   --> main.nomi:39:12
 T    |
-T 38 |   mine = [("b", page)]; r = mine + routes()
-T    |                                  ^
+T 39 |   r = mine + routes()
+T    |            ^
 T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
 C TestTypeArgumentVariance_LiteralOperandMismatchIsRefused@948eaa1f
@@ -4970,8 +5046,8 @@ C TestTypeArgumentVariance_UnsoundConversionsAreRefused@07c7debf
 A check main.nomi
 E 1
 N 0
-H 954a635aaaff9075352fa65e79c4d0fc5dbf2fa91e566d9c1dfb7fc5c177cd25
-S -- main.nomi 820 --
+H a8b390e91695984afff12da1ce2f3c5ee3b787e350af0e606bcf86be8d68160d
+S -- main.nomi 822 --
 S struct Pt
 S   x: Int
 S end
@@ -5039,24 +5115,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   c = Cell{get: fn -> Circle{r: 1}, put: fn _ -> Unit}; d: Cell<Shape> = c; dbg d.get()
+S   c = Cell{get: fn -> Circle{r: 1}, put: fn _ -> Unit}
+S   d: Cell<Shape> = c
+S   dbg d.get()
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Cell<Shape>, got Cell<Circle>
-T   --> main.nomi:68:74
+T   --> main.nomi:69:20
 T    |
-T 68 |   c = Cell{get: fn -> Circle{r: 1}, put: fn _ -> Unit}; d: Cell<Shape> = c; dbg d.get()
-T    |                                                                          ^
+T 69 |   d: Cell<Shape> = c
+T    |                    ^
 T    = help: Cell<Circle> does not convert to Cell<Shape>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Shape> from the value's parts
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@1ef1a57f
 A check main.nomi
 E 1
 N 0
-H 1e83add9d9ede5a91db45f3dd1ebb53272ca414d946dbe2af94c53360ac83406
-S -- main.nomi 815 --
+H e4802cb335cd0899a91265b74680f8a9a0637d1230d83349ba9498c8cbacf3d1
+S -- main.nomi 817 --
 S struct Pt
 S   x: Int
 S end
@@ -5124,24 +5202,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   c = Cell{get: fn -> [1], put: fn _ -> Unit}; d: Cell<Iter<Int>> = c; dbg d.get()
+S   c = Cell{get: fn -> [1], put: fn _ -> Unit}
+S   d: Cell<Iter<Int>> = c
+S   dbg d.get()
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Cell<Iter<Int>>, got Cell<List<Int>>
-T   --> main.nomi:68:69
+T   --> main.nomi:69:24
 T    |
-T 68 |   c = Cell{get: fn -> [1], put: fn _ -> Unit}; d: Cell<Iter<Int>> = c; dbg d.get()
-T    |                                                                     ^
+T 69 |   d: Cell<Iter<Int>> = c
+T    |                        ^
 T    = help: Cell<List<Int>> does not convert to Cell<Iter<Int>>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Iter<Int>> from the value's parts
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@339cfd63
 A check main.nomi
 E 1
 N 0
-H 5ab70c6e2290f0c2cc9ba50c32e52eecabab4ea1f7d996313f35f4a7730b6c8e
-S -- main.nomi 787 --
+H 3ce606a537e44f8efd056d280119e68fd8c3cbad2a5bfd42c937a867d695264f
+S -- main.nomi 789 --
 S struct Pt
 S   x: Int
 S end
@@ -5209,24 +5289,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   xs = [1.5]; ys: List<Named> = xs; dbg Iter.count(ys)
+S   xs = [1.5]
+S   ys: List<Named> = xs
+S   dbg Iter.count(ys)
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected List<Named>, got List<Float>
-T   --> main.nomi:68:33
+T   --> main.nomi:69:21
 T    |
-T 68 |   xs = [1.5]; ys: List<Named> = xs; dbg Iter.count(ys)
-T    |                                 ^^
+T 69 |   ys: List<Named> = xs
+T    |                     ^^
 T    = help: List<Float> does not convert to List<Named>: Float does not implement Named
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@35da9ee8
 A check main.nomi
 E 1
 N 0
-H ee884966dcbac05bc4ad5050c2d073d174da4fb72e6b4c1793a5799957f11a41
-S -- main.nomi 794 --
+H 579b31aba8deecc6d72188ac95340ceb095b5f0acf25756ccf6c39b34d12745d
+S -- main.nomi 796 --
 S struct Pt
 S   x: Int
 S end
@@ -5294,24 +5376,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   h = Handler(fn x: Int -> x); d: Handler<Display> = h; dbg d
+S   h = Handler(fn x: Int -> x)
+S   d: Handler<Display> = h
+S   dbg d
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Handler<Display>, got Handler<Int>
-T   --> main.nomi:68:54
+T   --> main.nomi:69:25
 T    |
-T 68 |   h = Handler(fn x: Int -> x); d: Handler<Display> = h; dbg d
-T    |                                                      ^
+T 69 |   d: Handler<Display> = h
+T    |                         ^
 T    = help: Handler<Int> does not convert to Handler<Display>: Handler's type parameter T is invariant, since Handler's inner type both holds a T and takes one; build a new Handler<Display> from the value's parts
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@3cd66c57
 A check main.nomi
 E 1
 N 0
-H de0ac5582a7009e1a3bbce13d6ee9671bb60ddb3ff183c2cf1e0995d638a1568
-S -- main.nomi 829 --
+H cf8b1e75a6643aa776fa2235713e8a79b3cafa4534b729ebfa2abf6d9bb4be65
+S -- main.nomi 831 --
 S struct Pt
 S   x: Int
 S end
@@ -5379,23 +5463,25 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]; ds: List<Cell<Display>> = cs; dbg Iter.count(ds)
+S   cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]
+S   ds: List<Cell<Display>> = cs
+S   dbg Iter.count(ds)
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected List<Cell<Display>>, got List<Cell<Int>>
-T   --> main.nomi:68:75
+T   --> main.nomi:69:29
 T    |
-T 68 |   cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]; ds: List<Cell<Display>> = cs; dbg Iter.count(ds)
-T    |                                                                           ^^
+T 69 |   ds: List<Cell<Display>> = cs
+T    |                             ^^
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@713a2ac0
 A check main.nomi
 E 1
 N 0
-H 553d3701518171e419080c02a6f756735dfd68c377199ed47b33a6a750497a8b
-S -- main.nomi 823 --
+H b53654408beb94374ec3fd04b76f821044838083c2de6ceb9137f95905547368
+S -- main.nomi 825 --
 S struct Pt
 S   x: Int
 S end
@@ -5463,24 +5549,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; u: Sink<Shape> = s; dbg u.take(.Dot)
+S   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}
+S   u: Sink<Shape> = s
+S   dbg u.take(.Dot)
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Sink<Shape>, got Sink<Circle>
-T   --> main.nomi:68:72
+T   --> main.nomi:69:20
 T    |
-T 68 |   s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; u: Sink<Shape> = s; dbg u.take(.Dot)
-T    |                                                                        ^
+T 69 |   u: Sink<Shape> = s
+T    |                    ^
 T    = help: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@a255974a
 A check main.nomi
 E 1
 N 0
-H 36c71103231202469e5da191f1c48898e6b7add7333b898db4cb2dbfdab94dcc
-S -- main.nomi 799 --
+H f3b4e403adcd9fabc65345cdeb5a516746db28ec74f4b48ebb8c016aac22def3
+S -- main.nomi 801 --
 S struct Pt
 S   x: Int
 S end
@@ -5548,24 +5636,26 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   s = Sink{take: float_str}; u: Sink<Display> = s; dbg u.take(1.5)
+S   s = Sink{take: float_str}
+S   u: Sink<Display> = s
+S   dbg u.take(1.5)
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Sink<Display>, got Sink<Float>
-T   --> main.nomi:68:49
+T   --> main.nomi:69:22
 T    |
-T 68 |   s = Sink{take: float_str}; u: Sink<Display> = s; dbg u.take(1.5)
-T    |                                                 ^
+T 69 |   u: Sink<Display> = s
+T    |                      ^
 T    = help: Sink<Float> does not convert to Sink<Display>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Display converts to Float
 T
 C TestTypeArgumentVariance_UnsoundConversionsAreRefused@c3b16a75
 A check main.nomi
 E 1
 N 0
-H 9531770fe975db5eed36f0b64a0f7e0775c37be32cafd1b09b0c6918dd36ac28
-S -- main.nomi 811 --
+H d7cc03df60b5d5c677465252169eec2a621e4e6c414a76980f1a2eb2e2dcfbad
+S -- main.nomi 813 --
 S struct Pt
 S   x: Int
 S end
@@ -5633,15 +5723,17 @@ S     Float.to_string(f)
 S end
 S
 S fn main()
-S   c = Cell{get: fn -> 1, put: fn _ -> Unit}; d: Cell<Display> = c; dbg d.get()
+S   c = Cell{get: fn -> 1, put: fn _ -> Unit}
+S   d: Cell<Display> = c
+S   dbg d.get()
 S end
 S
 S
 T --- stderr ---
 T error: type mismatch: expected Cell<Display>, got Cell<Int>
-T   --> main.nomi:68:65
+T   --> main.nomi:69:22
 T    |
-T 68 |   c = Cell{get: fn -> 1, put: fn _ -> Unit}; d: Cell<Display> = c; dbg d.get()
-T    |                                                                 ^
+T 69 |   d: Cell<Display> = c
+T    |                      ^
 T    = help: Cell<Int> does not convert to Cell<Display>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Display> from the value's parts
 T

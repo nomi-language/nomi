@@ -5,9 +5,9 @@ use std::ops::{Deref, DerefMut};
 
 use crate::Value;
 
-/// The fields of a record, the captures of a function, or the operands of a
-/// sequence or an intrinsic. Most have four values or fewer, and those take
-/// no memory of their own.
+/// The captures of a function, the operands of a sequence or an intrinsic, or
+/// the values that a record is made from. Most have four values or fewer, and
+/// those take no memory of their own.
 #[derive(Clone, Default)]
 pub enum Values {
     #[default]
@@ -35,6 +35,31 @@ impl Values {
             4 => Values::Four([next(0)?, next(1)?, next(2)?, next(3)?]),
             _ => Values::Many((0..len).map(next).collect::<Result<_, E>>()?),
         })
+    }
+
+    /// Gives `take` each value, in order.
+    #[inline(always)]
+    pub fn each(self, mut take: impl FnMut(Value)) {
+        match self {
+            Values::None => {}
+            Values::One(values) => values.into_iter().for_each(take),
+            Values::Two([a, b]) => {
+                take(a);
+                take(b);
+            }
+            Values::Three([a, b, c]) => {
+                take(a);
+                take(b);
+                take(c);
+            }
+            Values::Four([a, b, c, d]) => {
+                take(a);
+                take(b);
+                take(c);
+                take(d);
+            }
+            Values::Many(values) => values.into_iter().for_each(take),
+        }
     }
 
     pub fn into_vec(self) -> Vec<Value> {
@@ -193,6 +218,9 @@ mod tests {
             assert_eq!(format!("{:?}", &*values), shown(ints(n)));
             assert_eq!(shown(values.clone()), shown(ints(n)));
             assert_eq!(shown(values.clone().into_vec()), shown(ints(n)));
+            let mut each = Vec::new();
+            values.clone().each(|value| each.push(value));
+            assert_eq!(shown(each), shown(ints(n)));
             let back = shown(values.into_iter().rev());
             assert_eq!(back, shown(ints(n).into_iter().rev()));
         }

@@ -43,8 +43,8 @@ pub(crate) fn all_cased(s: &str, in_case: fn(char) -> bool) -> bool {
     cased.peek().is_some() && cased.all(in_case)
 }
 
-/// `String.uppercase`: each code point's one-to-one uppercase, as Go's
-/// `unicode.ToUpper` has it. `ß` has none and stays.
+/// `String.uppercase`: each code point's one-to-one uppercase. `ß` has none and
+/// stays.
 pub(crate) fn uppercase(s: &str) -> String {
     s.chars().map(to_upper).collect()
 }
@@ -159,11 +159,6 @@ pub(crate) fn clusters(s: &str) -> Vec<&str> {
         text
     };
     graphemes(s.as_bytes()).map(cut).collect()
-}
-
-/// The String of these octets, which need not be UTF-8.
-pub(crate) fn utf8(octets: Vec<u8>) -> Result<String, Halt> {
-    String::from_utf8(octets).map_err(|_| Halt::unsupported("a String that is not UTF-8"))
 }
 
 /// The code point of a line that one of its octets is in, both from 1. An

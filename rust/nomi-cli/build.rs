@@ -63,7 +63,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(PathBuf::from)
             .ok_or(name.to_string())
     };
-    let repository = var("CARGO_MANIFEST_DIR")?.join("../..").canonicalize()?;
+    let own = var("CARGO_MANIFEST_DIR")?;
+    // `canonicalize` writes a path on Windows that not every program can have as
+    // its directory, and git runs in this one.
+    let repository = own.ancestors().nth(2).ok_or("no repository")?.to_path_buf();
     let mut out = String::new();
     for (name, dir, parts) in TABLES {
         writeln!(out, "pub const {name}: &[File] = &[")?;

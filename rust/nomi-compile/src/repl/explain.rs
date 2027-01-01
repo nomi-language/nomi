@@ -4,14 +4,32 @@
 use nomi_check::diagnostic::Severity;
 use nomi_check::render::Report;
 
-use super::file::{Origin, Source, PROBE};
+use super::file::{Origin, Source};
 
 const EARLIER: &str = " (an earlier input's declaration)";
 const TYPED: &str = "repl.nomi:";
 
-/// `all` of the file `module`, each on a line of its own with its hints.
-pub(super) fn reports(all: &[Report], module: &str) -> String {
+/// `all` of the file `module`, which is `source`, each on a line of its own
+/// with its hints.
+///
+/// What is wrong with a line that the session made is wrong for what the input
+/// says, whose own errors say so. Where the input has none, the first of them
+/// is an error of its last statement.
+pub(super) fn reports(all: &[Report], module: &str, source: &Source) -> String {
     let own = format!("{module}.nomi");
+    let is_made = |x: &&Report| {
+        let at = (x.pos.line as usize).checked_sub(1);
+        let origin = at.and_then(|x| source.origins.get(x));
+        x.path == own && origin == Some(&Origin::Made)
+    };
+    let (made, mut all): (Vec<&Report>, Vec<&Report>) = all.iter().partition(is_made);
+    let errors = |all: &[&Report]| all.iter().position(|x| x.severity == Severity::Error);
+    let moved = errors(&made).filter(|_| errors(&all).is_none()).map(|i| {
+        let mut moved = made[i].clone();
+        moved.pos = source.last;
+        moved
+    });
+    all.extend(&moved);
     let one = |x: &Report| {
         let (line, col) = (x.pos.line, x.pos.col);
         if x.path != own {
@@ -20,11 +38,11 @@ pub(super) fn reports(all: &[Report], module: &str) -> String {
         if x.severity != Severity::Error {
             return format!("line {line}, col {col}: warning: {}", x.message);
         }
-        let hints = x.hints.iter().filter(|_| !x.message.contains(PROBE));
-        let hints: String = hints.map(|x| format!("\n  help: {x}")).collect();
+        let hints = x.hints.iter().map(|x| format!("\n  help: {x}"));
+        let hints: String = hints.collect();
         format!("line {line}, col {col}: {}{hints}", x.message)
     };
-    all.iter().map(one).collect::<Vec<_>>().join("\n")
+    all.into_iter().map(one).collect::<Vec<_>>().join("\n")
 }
 
 /// What a check says of the file of the input `number`. `above` is how many
@@ -48,11 +66,7 @@ pub(super) fn ran(text: &str, number: u32) -> String {
 }
 
 fn named(text: &str, number: u32, line_of: &dyn Fn(u32, u32) -> u32) -> String {
-    // What is wrong with a name that the session made is wrong with the
-    // input's own too.
-    let kept = text.split('\n').filter(|x| !x.contains(PROBE));
-    let text = kept.collect::<Vec<_>>().join("\n");
-    numbered(&text, "repl_in", |input, rest| {
+    numbered(text, "repl_in", |input, rest| {
         if let Some(rest) = rest.strip_prefix(".nomi:") {
             let count = digits(rest);
             let line = line_of(input, rest[..count].parse().ok()?);

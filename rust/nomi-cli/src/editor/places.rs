@@ -1,11 +1,11 @@
-//! Where each editor reads its files, and what is there of Nomi's support.
-//! This command builds on Unix only, so the places are Unix's.
+//! Where each editor reads its files on each system, and what is there of
+//! Nomi's support.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use nomi_host::words;
-use nomi_project::files::joined;
+use nomi_host::{os, words};
+use nomi_project::files::{joined, slashed};
 
 /// The file that an install writes its version into.
 pub const MARKER: &str = "nomi-version";
@@ -39,7 +39,7 @@ pub fn read_if_there(path: &Path) -> Result<String, String> {
     match std::fs::read(path) {
         Ok(text) => Ok(String::from_utf8_lossy(&text).into_owned()),
         Err(why) if why.kind() == ErrorKind::NotFound => Ok(String::new()),
-        Err(why) => Err(format!("open {}: {}", path.display(), words(&why))),
+        Err(why) => Err(format!("open {}: {}", slashed(path), words(&why))),
     }
 }
 
@@ -48,45 +48,202 @@ pub fn is_there(path: &Path) -> bool {
     path.symlink_metadata().is_ok()
 }
 
-fn set(name: &str) -> Option<PathBuf> {
-    let value = std::env::var_os(name).filter(|x| !x.is_empty());
-    value.map(PathBuf::from)
+/// Where an editor has its files for a user.
+struct Place {
+    /// The variables that name the directory that it is in. The first that is
+    /// set does.
+    variables: &'static [&'static str],
+    /// The directory below the user's home that it is in when none is set. With
+    /// None, one of them has to be.
+    otherwise: Option<&'static str>,
+    /// The path from there.
+    path: &'static str,
 }
 
-fn home() -> Result<PathBuf, String> {
-    set("HOME").ok_or("$HOME is not defined".to_string())
+/// What a variable is set to, if it is.
+type Variables<'a> = &'a dyn Fn(&str) -> Option<PathBuf>;
+
+impl Place {
+    fn find(&self, set: Variables) -> Result<PathBuf, String> {
+        if let Some(dir) = self.variables.iter().find_map(|x| set(x)) {
+            return Ok(joined(&dir, self.path));
+        }
+        let Some(otherwise) = self.otherwise else {
+            let last = self.variables.last().unwrap_or(&"");
+            return Err(format!(
+                "{last} is not set, so the editor's directory is unknown"
+            ));
+        };
+        let home = set("HOME").ok_or("$HOME is not defined")?;
+        Ok(joined(&joined(&home, otherwise), self.path))
+    }
+
+    fn here(&self) -> Result<PathBuf, String> {
+        self.find(&|name| nomi_cache::set(name).map(PathBuf::from))
+    }
 }
 
-/// `path` below the directory that `variable` names, and else below
-/// `otherwise` of the home directory.
-fn under(variable: &str, otherwise: &str, path: &str) -> Result<PathBuf, String> {
-    let dir = match set(variable) {
-        Some(dir) => dir,
-        None => joined(&home()?, otherwise),
+/// Helix's configuration.
+fn helix_on(system: &str) -> Place {
+    let (variables, otherwise): (&[_], _) = match system {
+        "windows" => (&["APPDATA"], None),
+        _ => (&["XDG_CONFIG_HOME"], Some(".config")),
     };
-    Ok(joined(&dir, path))
+    Place {
+        variables,
+        otherwise,
+        path: "helix",
+    }
+}
+
+/// The package that Neovim loads when it starts, in its data.
+fn nvim_on(system: &str) -> Place {
+    match system {
+        "windows" => Place {
+            variables: &["XDG_DATA_HOME", "LOCALAPPDATA"],
+            otherwise: None,
+            path: "nvim-data/site/pack/nomi/start/nomi",
+        },
+        _ => Place {
+            variables: &["XDG_DATA_HOME"],
+            otherwise: Some(".local/share"),
+            path: "nvim/site/pack/nomi/start/nomi",
+        },
+    }
+}
+
+/// The extension of this name among those that Zed installed, in its data
+/// (`paths::data_dir` of its source).
+fn zed_on(system: &str) -> Place {
+    match system {
+        "darwin" => Place {
+            variables: &[],
+            otherwise: Some("Library/Application Support"),
+            path: "Zed/extensions/installed/nomi",
+        },
+        "windows" => Place {
+            variables: &["LOCALAPPDATA"],
+            otherwise: None,
+            path: "Zed/extensions/installed/nomi",
+        },
+        _ => Place {
+            variables: &["FLATPAK_XDG_DATA_HOME", "XDG_DATA_HOME"],
+            otherwise: Some(".local/share"),
+            path: "zed/extensions/installed/nomi",
+        },
+    }
 }
 
 pub fn helix() -> Result<PathBuf, String> {
-    under("XDG_CONFIG_HOME", ".config", "helix")
+    helix_on(os()).here()
 }
 
-/// The directory of the package that Neovim loads when it starts.
 pub fn nvim() -> Result<PathBuf, String> {
-    let package = "nvim/site/pack/nomi/start/nomi";
-    under("XDG_DATA_HOME", ".local/share", package)
+    nvim_on(os()).here()
 }
 
-/// Where Zed has the extension of this name.
 pub fn zed() -> Result<PathBuf, String> {
-    let installed = "extensions/installed/nomi";
-    if cfg!(target_os = "macos") {
-        let data = joined(&home()?, "Library/Application Support/Zed");
-        return Ok(data.join(installed));
+    zed_on(os()).here()
+}
+
+/// What Helix calls the parser that it builds.
+pub const HELIX_PARSER: &str = if cfg!(windows) { "nomi.dll" } else { "nomi.so" };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The place of each editor on `system`, where these variables are set, with
+    /// `/` between names on each.
+    fn places(system: &str, variables: &[(&str, &str)]) -> [Result<String, String>; 3] {
+        let set = |name: &str| {
+            let found = variables.iter().find(|x| x.0 == name);
+            found.map(|x| PathBuf::from(x.1))
+        };
+        [helix_on(system), nvim_on(system), zed_on(system)].map(|x| {
+            let names = x.find(&set)?;
+            Ok(slashed(&names))
+        })
     }
-    let variable = match set("FLATPAK_XDG_DATA_HOME") {
-        Some(_) => "FLATPAK_XDG_DATA_HOME",
-        None => "XDG_DATA_HOME",
-    };
-    under(variable, ".local/share", &format!("zed/{installed}"))
+
+    #[test]
+    fn each_system_has_its_places() {
+        const HOME: (&str, &str) = ("HOME", "/h");
+        const XDG: [(&str, &str); 2] = [("XDG_CONFIG_HOME", "/c"), ("XDG_DATA_HOME", "/d")];
+        const APP: [(&str, &str); 2] = [("APPDATA", "/r"), ("LOCALAPPDATA", "/l")];
+        const PACKAGE: &str = "site/pack/nomi/start/nomi";
+        const EXTENSION: &str = "extensions/installed/nomi";
+        let mac = "/h/Library/Application Support/Zed";
+        for (system, set, helix, nvim, zed) in [
+            (
+                "linux",
+                vec![HOME],
+                "/h/.config/helix",
+                "/h/.local/share/nvim",
+                "/h/.local/share/zed",
+            ),
+            (
+                "linux",
+                [&[HOME], &XDG[..]].concat(),
+                "/c/helix",
+                "/d/nvim",
+                "/d/zed",
+            ),
+            (
+                "linux",
+                vec![HOME, XDG[1], ("FLATPAK_XDG_DATA_HOME", "/f")],
+                "/h/.config/helix",
+                "/d/nvim",
+                "/f/zed",
+            ),
+            (
+                "darwin",
+                vec![HOME],
+                "/h/.config/helix",
+                "/h/.local/share/nvim",
+                mac,
+            ),
+            (
+                "darwin",
+                [&[HOME], &XDG[..]].concat(),
+                "/c/helix",
+                "/d/nvim",
+                mac,
+            ),
+            (
+                "windows",
+                [&[HOME], &APP[..]].concat(),
+                "/r/helix",
+                "/l/nvim-data",
+                "/l/Zed",
+            ),
+            (
+                "windows",
+                [&APP[..], &XDG[..]].concat(),
+                "/r/helix",
+                "/d/nvim-data",
+                "/l/Zed",
+            ),
+        ] {
+            let want = [
+                helix.to_string(),
+                format!("{nvim}/{PACKAGE}"),
+                format!("{zed}/{EXTENSION}"),
+            ];
+            assert_eq!(places(system, &set), want.map(Ok), "{system} {set:?}");
+        }
+    }
+
+    #[test]
+    fn a_place_that_is_not_known_is_an_error() {
+        let home = || Err("$HOME is not defined".to_string());
+        assert_eq!(places("darwin", &[]), [home(), home(), home()]);
+        let unset = ["APPDATA", "LOCALAPPDATA", "LOCALAPPDATA"];
+        let unset = unset.map(|x| {
+            Err(format!(
+                "{x} is not set, so the editor's directory is unknown"
+            ))
+        });
+        assert_eq!(places("windows", &[("HOME", "/h")]), unset);
+    }
 }

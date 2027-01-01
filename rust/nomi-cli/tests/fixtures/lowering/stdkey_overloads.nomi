@@ -1,28 +1,10 @@
-// Three stdlib families whose members share one spelling, and the one rung
-// that shares one implementation.
+// Functions of std that share one name, each selected by the types of its
+// arguments.
 //
-// `stdKey` carries the interface's type arguments, so eleven
-// `impl Add<X, NaiveDateTime>` blocks are eleven keys, and the call-site
-// spelling `calendar.NaiveDateTime.add` is an OVERLOAD SET selected by
-// the argument kinds.
-// Every line below is a routing
-// claim: the wrong member of a set is a WRONG ANSWER, not a slower right one.
+// `impl Add<X, NaiveDateTime>` is written eleven times, and each is
+// `NaiveDateTime.add`. Taking one for another gives a wrong answer and no error.
 //
-// Zero corpus programs reach any of it, so this fixture is the only guard.
-//
-// One line is rt code rather than a lowered body: `+ Duration` on a naive
-// value is `rt.NaiveDateTimePlusDuration`, so the absolute pinned text in
-// stdkey_test.go is the assertion there, and rt/calendar_test.go pins the
-// same rule at the representation level. Everything else below is a lowered
-// Nomi body.
-//
-// What is NOT here: the ten CIVIL rungs (`+ Months(1)` and its end-of-month
-// clamp, `+ Days(1)` and its DST divergence), whose operands
-// `Years`…`Nanoseconds` are plain std distincts with opaqueSpec rows. They
-// are exercised in testdata/calendar_civil_rungs.nomi and
-// pinned in calendar_civil_test.go, beside the representation-level pins in
-// rt/calendar_test.go (TestCalendarEndOfMonthClamping,
-// TestCalendarCivilAndPhysicalDivergeAcrossSpringForward).
+// The corpus has none of these. calendar_civil_rungs.nomi has the civil units.
 import
     std::calendar.{Error, NaiveDateTime}
     std::duration.Duration
@@ -31,43 +13,35 @@ import
 end
 
 fn run() -> Result<Unit, Error>
-    // --- `NaiveDateTime.add`: eleven declarations, one spelling ---------------
+    // --- `NaiveDateTime.add`: eleven declarations, one name -------------------
     //
-    // The 31st of January is the discriminating start. `+ Duration.hours(24)`
-    // is EXACT arithmetic and lands on February 1st; the civil `+ Months(1)`
-    // would clamp to February 28th. Routing to a civil sibling would therefore
-    // print a different date rather than fail, which is why the operand is a
-    // Duration and the date is a month end.
+    // From the 31st of January, `+ Duration.hours(24)` is exact and is February
+    // 1st. The civil `+ Months(1)` would be February 28th.
     start = NaiveDateTime"2011-01-31T12:00:00"
     io.print("op = " + NaiveDateTime.to_string(start + Duration.hours(24)))
 
-    // The same impl through the OTHER route into the overload set: the operator
-    // reaches it via byIface, an explicit qualified call via byType. Both must
-    // select the Duration member out of the eleven, so they are separate claims.
+    // The same impl, called by name.
     io.print("call = " + NaiveDateTime.to_string(NaiveDateTime.add(start, Duration.hours(24))))
 
-    // The leap-year variant, on the rung that lowers. Two hours past 23:00 on
-    // February 28th is the 29th in 2012 and March 1st in 2011, and the month
-    // length comes from rt's calendar computation rather than
-    // from a table the fixture wrote.
+    // In a leap year. Two hours past 23:00 on February 28th is the 29th in 2012
+    // and March 1st in 2011.
     leap = NaiveDateTime"2012-02-28T23:00:00"
     common = NaiveDateTime"2011-02-28T23:00:00"
     io.print("leap = " + NaiveDateTime.to_string(leap + Duration.hours(2)))
     io.print("common = " + NaiveDateTime.to_string(common + Duration.hours(2)))
 
-    // Negative, which borrows across the month boundary the other way.
+    // Negative, across the end of the month the other way.
     io.print("back = " + NaiveDateTime.to_string(start + Duration.hours(-24)))
 
-    // And the inverse, so a shift that lost the nanoseconds is visible.
+    // And back: the time between the two.
     io.print(
         "between = " + Duration.to_string(NaiveDateTime.between(start, start + Duration.hours(24)))
     )
 
-    // --- `Int.divide` by a subtype ----------------------------------------
+    // --- `Int.divide` with a subtype ------------------------------------------
     //
-    // `impl Divide<Int, Int> for Int` is an unbound `host fn`, and a
-    // `NonZeroInt` divisor is an Int, so it reaches the same function.
-    // Rounding is toward zero, which is the line that separates it from a floor.
+    // `impl Divide<Int, Int> for Int` takes a `NonZeroInt`, which is an Int. The
+    // result is rounded toward zero.
     case NonZeroInt.option_from(3)
         Some(nz) ->
             io.print("div = " + Int.to_string(Int.divide(10, nz)))
@@ -77,12 +51,7 @@ fn run() -> Result<Unit, Error>
             io.print("div = unreachable: 3 is not zero")
     end
 
-    // --- the operator impls that carry their instantiation ------------------
-    //
-    // `impl Add<Duration, Duration> for Duration` is keyed by its full
-    // instantiation, because two impls of one generic interface can both
-    // lower. These lines prove every caller resolves to the instantiated
-    // key; a stale caller would fail to lower.
+    // --- operators with one impl for a pair of types --------------------------
     d = Duration.hours(3)
     io.print("dur_add = " + Duration.to_string(d + Duration.minutes(30)))
     io.print("dur_sub = " + Duration.to_string(d - Duration.minutes(30)))
@@ -95,22 +64,6 @@ fn run() -> Result<Unit, Error>
         )
     )
 
-    // --- `Error.to_string`: three MODULES, one spelling, and NOT exercisable --
-    //
-    // Not a key collapse: the builtin key carries the module, so calendar's,
-    // json's and results' `impl Display for Error` never collided there. They
-    // collide in the CALL-SITE spelling, and the overload set resolves it — only
-    // calendar's `Error` has a representation, so it is the one selectable member
-    // and it became lowerable with this change (131 -> 134 lowerable std
-    // declarations, this being the third).
-    //
-    // There is no line here because the FRONT END cannot express the call.
-    // `Error.to_string(e)` with `std/calendar.Error` imported is refused
-    // `argument 1: expected Error, got Error` — the checker resolves the
-    // qualifier to a different module's `Error` and then reports a mismatch
-    // between two types with the same printed name. That is the same three-way
-    // clash one layer up, it is not this slice's, and writing the line anyway
-    // would refuse the whole fixture rather than one row.
     Ok(Unit)
 end
 

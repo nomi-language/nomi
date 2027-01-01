@@ -1,9 +1,10 @@
 //! std's `process/host`: programs the operating system runs, and the fake a
 //! test runs its starts against.
 //!
-//! A thread of its own moves what goes through each pipe to a program, and
-//! another waits for its end, since the standard library can only wait for one
-//! of them. Each wakes the tasks that wait for the program, which are parked
+//! A thread of its own moves what goes through each pipe to a program, since the
+//! standard library can only wait for one of them. What tells of its end is the
+//! system's own: a thread that waits for it on Unix, and a call that Windows
+//! makes. Each wakes the tasks that wait for the program, which are parked
 //! and look again. A program has one list of them (`ask::Waiting`), so a wake
 //! may be for another. A kill waits for the program to be gone, which it is at
 //! once.
@@ -11,15 +12,18 @@
 //! A signal goes to one program that has not been waited for, whose number is
 //! still its own, or to the group that a program leads, which may go on after
 //! it.
+//!
+//! All of this is written once, over a module for each kind of system (`unix`,
+//! `windows`, or `none` for a module in WebAssembly).
 
-#[cfg(unix)]
+#[cfg(not(target_family = "wasm"))]
 use std::{
     io::Write,
-    os::unix::process::{CommandExt, ExitStatusExt},
-    process::{Command, Stdio},
+    process::{ChildStderr, ChildStdin, ChildStdout, Stdio},
     sync::mpsc::channel,
 };
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::io::{Error, ErrorKind, Read};
 use std::process::ExitStatus;
@@ -31,19 +35,29 @@ use std::time::{Duration, Instant};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-#[cfg(unix)]
+#[cfg(not(target_family = "wasm"))]
 use crate::ask::Tells;
 use crate::ask::{begin, Operation, Outside, Turn, Waiting, Wants};
 use crate::asked::Asked;
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
 use crate::streams::{locked, Input, Much, ReadOp, Reader, Reading, CHUNK};
-#[cfg(not(unix))]
+#[cfg(target_family = "wasm")]
 use crate::system::platform;
-use crate::system::process_id;
+use crate::system::{arch, os, process_id};
 use crate::value::Answer;
 use crate::writers::{Sink, Standard, Then, Writer, Writing};
 use crate::{argument, fault, Acting, Context, Reply};
+use system::Process;
+
+#[cfg(test)]
+mod acts;
+#[cfg_attr(unix, path = "processes/unix.rs")]
+#[cfg_attr(windows, path = "processes/windows.rs")]
+#[cfg_attr(target_family = "wasm", path = "processes/none.rs")]
+mod system;
+#[cfg(any(windows, test))]
+mod windows_rules;
 
 /// How long a wait goes on for what goes through a program's pipes when the
 /// program is gone. Another that it started may hold them open.
@@ -81,7 +95,7 @@ struct Start {
     args: Vec<String>,
     /// What it adds to the environment.
     env: Value,
-    #[cfg(unix)]
+    #[cfg(not(target_family = "wasm"))]
     clear_env: bool,
     /// Where it runs, or "".
     dir: String,
@@ -107,7 +121,7 @@ impl Start {
             program: argument::<&str>(a, 0)?.into(),
             args: words(a, 1)?,
             env: argument::<&Value>(a, 2)?.clone(),
-            #[cfg(unix)]
+            #[cfg(not(target_family = "wasm"))]
             clear_env: argument(a, 3)?,
             dir: argument::<&str>(a, 4)?.to_owned(),
             stdin: match argument(a, 5)? {
@@ -133,7 +147,7 @@ impl Start {
     }
 
     /// What one of its streams is called in an error.
-    #[cfg(unix)]
+    #[cfg(not(target_family = "wasm"))]
     fn stream(&self, name: &str) -> String {
         format!("<{} {name}>", &*self.program)
     }
@@ -173,8 +187,8 @@ enum Run {
     /// ended it.
     Over(Did<[i64; 2]>),
     /// It goes on, which only one that `launch` starts does, and it starts none
-    /// but on Unix.
-    #[cfg_attr(not(unix), allow(dead_code))]
+    /// for a module in WebAssembly.
+    #[cfg_attr(target_family = "wasm", allow(dead_code))]
     Going(Box<Going>),
 }
 
@@ -186,7 +200,7 @@ impl Opaque for Child {
 
 /// A program the operating system runs.
 struct Going {
-    child: std::process::Child,
+    child: Process,
     /// What a wait moves of its output and its errors, and where to.
     flows: [Option<(Flow, Output)>; 2],
     /// What a wait gives it to read. A wait that does so has it.
@@ -206,34 +220,6 @@ impl Going {
     }
 }
 
-/// Waits on a thread for the program of this number to exit, and wakes those
-/// who wait for that. It is left to be waited for, since its number is its own
-/// until then.
-#[cfg(unix)]
-fn watch(id: u32, waiting: Shared<Waiting>) -> std::io::Result<()> {
-    use rustix::io::Errno;
-    use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
-    /// How long it is until another look at a program that is stopped, which
-    /// macOS answers for one that exits.
-    const STOPPED: Duration = Duration::from_millis(10);
-    let id = i32::try_from(id).ok().and_then(Pid::from_raw);
-    let id = id.ok_or(ErrorKind::InvalidInput)?;
-    thread::Builder::new().spawn(move || {
-        let how = WaitIdOptions::EXITED | WaitIdOptions::NOWAIT;
-        loop {
-            match waitid(WaitId::Pid(id), how) {
-                Ok(Some(status)) if status.exited() || status.killed() || status.dumped() => break,
-                Ok(_) => thread::sleep(STOPPED),
-                Err(Errno::INTR) => {}
-                // It has been waited for.
-                Err(_) => break,
-            }
-        }
-        waiting.wake_all();
-    })?;
-    Ok(())
-}
-
 /// What a program writes to a pipe, as a thread reads it.
 struct Flow {
     chunks: Receiver<std::io::Result<Vec<u8>>>,
@@ -243,7 +229,7 @@ struct Flow {
 }
 
 impl Flow {
-    #[cfg(unix)]
+    #[cfg(not(target_family = "wasm"))]
     fn new(
         mut pipe: impl Read + Send + 'static,
         waiting: &Shared<Waiting>,
@@ -327,7 +313,7 @@ struct Pipe {
 }
 
 impl Pipe {
-    #[cfg(unix)]
+    #[cfg(not(target_family = "wasm"))]
     fn new(
         name: String,
         mut pipe: impl Write + Send + 'static,
@@ -442,55 +428,56 @@ fn refused(program: &str, error: &Error) -> IoError {
     }
 }
 
-/// The file a program's name stands for. One without a slash is looked for in
+/// The file a program's name stands for. One that is no path is looked for in
 /// the directories of `PATH`.
-#[cfg(unix)]
-fn look_up(program: &str) -> Did<std::path::PathBuf> {
-    use std::os::unix::fs::PermissionsExt;
-    if program.contains('/') {
-        return Ok(program.into());
+#[cfg(not(target_family = "wasm"))]
+fn look_up(program: &str, dir: Option<&str>) -> Did<std::path::PathBuf> {
+    let missing = || IoError::at(At::NotFound, program);
+    if system::is_path(program) {
+        return system::at(program, dir).ok_or_else(missing);
     }
     let path = std::env::var_os("PATH").unwrap_or_default();
-    for dir in std::env::split_paths(&path) {
-        let file = dir.join(program);
-        let runs = file
-            .metadata()
-            .is_ok_and(|m| !m.is_dir() && m.permissions().mode() & 0o111 != 0);
-        if runs && !file.is_absolute() {
-            // Go runs nothing that it finds in the current directory.
-            return Err(IoError::other("process.start", program, "unknown"));
-        }
-        if runs {
-            return Ok(file);
-        }
+    let names = system::files_of(program);
+    let mut files =
+        std::env::split_paths(&path).flat_map(|dir| names.iter().map(move |name| dir.join(name)));
+    let file = files.find(|file| system::runs(file)).ok_or_else(missing)?;
+    match file.is_absolute() {
+        true => Ok(file),
+        // Nothing that is found in the current directory is run.
+        false => Err(IoError::other("process.start", program, "unknown")),
     }
-    Err(IoError::at(At::NotFound, program))
 }
 
-#[cfg(not(unix))]
+/// The file that the command `name` is, as a program is looked for that is to
+/// start.
+#[cfg(not(target_family = "wasm"))]
+pub fn command_file(name: &str) -> Option<std::path::PathBuf> {
+    let file = look_up(name, None).ok()?;
+    (file.is_absolute() && system::runs(&file)).then_some(file)
+}
+
+#[cfg(target_family = "wasm")]
 fn launch(_: &FileSystem, _: i64, _: &Start) -> Did<Child> {
-    match platform() {
-        Some(target) => {
-            let operation = "process.start";
-            Err(IoError::Unsupported { operation, target })
-        }
-        None => Err(Halt::unsupported("a program on this operating system").into()),
-    }
+    Err(IoError::Unsupported {
+        operation: "process.start".into(),
+        target: platform().unwrap_or("wasm").into(),
+    })
 }
 
-#[cfg(unix)]
+#[cfg(not(target_family = "wasm"))]
 fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     let program = &*start.program;
-    let mut command = Command::new(look_up(program)?);
-    command.arg0(program).args(&start.args);
-    if start.new_group {
-        command.process_group(0);
-    }
-    if let Some(dir) = files.working_dir(now, &start.dir) {
+    let dir = files.working_dir(now, &start.dir);
+    let file = look_up(program, dir.as_deref())?;
+    let mut command = system::command(file, program, start.new_group);
+    command.args(&start.args);
+    if let Some(dir) = dir {
         command.current_dir(dir);
     }
     if start.clear_env {
         command.env_clear();
+        let kept = system::KEPT.iter();
+        command.envs(kept.filter_map(|name| Some((name, std::env::var_os(name)?))));
     }
     if let Value::Map(env) = &start.env {
         for (name, value) in env.iter() {
@@ -509,7 +496,7 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     };
     command.stdout(piped(start.outputs[0]));
     command.stderr(piped(start.outputs[1]));
-    let mut child = command.spawn().map_err(|error| refused(program, &error))?;
+    let mut child = system::spawn(command).map_err(|error| refused(program, &error))?;
     let waiting = Shared::<Waiting>::default();
     let connected = connect(start, &mut child, &waiting);
     let (stdin, feed, mut flows) = connected.map_err(|error| {
@@ -543,18 +530,24 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     })
 }
 
-#[cfg(unix)]
-type Pipes = (Option<Pipe>, Option<Feed>, [Option<(Flow, Output)>; 2]);
+/// The ends of a program's pipes that this one has.
+#[cfg(not(target_family = "wasm"))]
+type Pipes = (Option<ChildStdin>, Option<ChildStdout>, Option<ChildStderr>);
+
+/// What goes through them: what the caller writes, what a `Reader` gives, and
+/// what the program writes.
+#[cfg(not(target_family = "wasm"))]
+type Connected = (Option<Pipe>, Option<Feed>, [Option<(Flow, Output)>; 2]);
 
 /// The threads of a program that has started, and its pipes.
-#[cfg(unix)]
+#[cfg(not(target_family = "wasm"))]
 fn connect(
     start: &Start,
-    child: &mut std::process::Child,
+    child: &mut Process,
     waiting: &Shared<Waiting>,
-) -> std::io::Result<Pipes> {
-    watch(child.id(), waiting.clone())?;
-    let stdin = child.stdin.take();
+) -> std::io::Result<Connected> {
+    let (stdin, stdout, stderr) = system::pipes(child)?;
+    system::watch(child, waiting.clone())?;
     let stdin = stdin.map(|pipe| Pipe::new(start.stream("stdin"), pipe, waiting));
     let mut stdin = stdin.transpose()?;
     let feed = start.reader().and_then(|from| {
@@ -563,8 +556,8 @@ fn connect(
         Some(Feed { from, to, reading })
     });
     let [out, err] = start.outputs;
-    let stdout = child.stdout.take().map(|x| Flow::new(x, waiting));
-    let stderr = child.stderr.take().map(|x| Flow::new(x, waiting));
+    let stdout = stdout.map(|x| Flow::new(x, waiting));
+    let stderr = stderr.map(|x| Flow::new(x, waiting));
     let (stdout, stderr) = (stdout.transpose()?, stderr.transpose()?);
     let flows = [stdout.map(|f| (f, out)), stderr.map(|f| (f, err))];
     Ok((stdin, feed, flows))
@@ -629,25 +622,12 @@ impl State {
                 if going.flows.iter().any(Option::is_some) && Instant::now() < until {
                     return Ok(goes_on(Some(until)));
                 }
-                Ok(ending(status))
+                Ok(system::ending(status))
             }
         };
         self.run = Run::Over(over.clone());
         Ok(Look::Over(over))
     }
-}
-
-#[cfg(unix)]
-fn ending(status: ExitStatus) -> [i64; 2] {
-    match status.signal() {
-        Some(signal) => [1, signal.into()],
-        None => [0, status.code().unwrap_or(-1).into()],
-    }
-}
-
-#[cfg(not(unix))]
-fn ending(status: ExitStatus) -> [i64; 2] {
-    [0, status.code().unwrap_or(-1).into()]
 }
 
 impl Child {
@@ -671,55 +651,37 @@ impl Child {
             true => "process.signal_group",
             false => "process.signal",
         };
+        let unsupported = |operation: String, target: String| {
+            let [operation, target] = [operation, target].map(Cow::Owned);
+            Err(IoError::Unsupported { operation, target })
+        };
         if group && !self.group {
             let target = "a child not started with new_group";
-            return Err(IoError::Unsupported { operation, target });
+            return unsupported(operation.into(), target.into());
+        }
+        let ended = || IoError::other(operation, &self.program, "ESRCH");
+        let id = self.real.ok_or_else(ended)?;
+        if !system::sends(name, group) {
+            return unsupported(
+                format!("{operation} {name}"),
+                format!("{}/{}", os(), arch()),
+            );
         }
         // It is not waited for in the middle of this, so its number stays its
         // own.
-        let state = locked(&self.state);
-        let goes_on = matches!(&state.run, Run::Going(going) if going.exited.is_none());
-        match self.real.filter(|_| group || goes_on) {
-            Some(id) => send(id, name, group)?
-                .map_err(|error| IoError::of(operation, &self.program, &error)),
-            None => Err(IoError::other(operation, &self.program, "ESRCH")),
-        }
+        let mut state = locked(&self.state);
+        let child = match &mut state.run {
+            Run::Going(going) if going.exited.is_none() => Some(&mut going.child),
+            _ if group => None,
+            _ => return Err(ended()),
+        };
+        system::send(child, id, name, group)?
+            .map_err(|error| IoError::of(operation, &self.program, &error))
     }
 }
 
+/// How a signal went, or that there is none of its name.
 type Sent = Result<std::io::Result<()>, Halt>;
-
-/// Sends a signal to a program, or to the group it leads.
-#[cfg(unix)]
-fn send(id: u32, name: &str, group: bool) -> Sent {
-    use rustix::process::{kill_process, kill_process_group, Pid, Signal};
-    let signal = match name {
-        "SIGTERM" => Signal::TERM,
-        "SIGINT" => Signal::INT,
-        "SIGHUP" => Signal::HUP,
-        "SIGKILL" => Signal::KILL,
-        "SIGUSR1" => Signal::USR1,
-        "SIGUSR2" => Signal::USR2,
-        "SIGSTOP" => Signal::STOP,
-        "SIGCONT" => Signal::CONT,
-        "SIGQUIT" => Signal::QUIT,
-        _ => return Err(Halt::malformed(format!("the signal {name}"))),
-    };
-    let id = i32::try_from(id).ok().and_then(Pid::from_raw);
-    // The first process is no child, and its number names every group.
-    let id = id.filter(|id| !id.is_init());
-    let id = id.ok_or_else(|| Halt::malformed("the number of a program"))?;
-    let sent = match group {
-        true => kill_process_group(id, signal),
-        false => kill_process(id, signal),
-    };
-    Ok(sent.map_err(Into::into))
-}
-
-#[cfg(not(unix))]
-fn send(_: u32, _: &str, _: bool) -> Sent {
-    Err(Halt::unsupported("a signal on this operating system"))
-}
 
 /// `Child.wait` in progress.
 struct Await {
@@ -1062,21 +1024,28 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
     })
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use std::slice::from_ref;
 
     use nomi_rt::Map;
 
+    use super::acts::{act, program, ACTS, HEADER};
     use super::*;
     use crate::testing::{shown, Caller};
 
-    /// The arguments of `start` for a script of the shell.
-    fn shell(script: &str, stdin: i64, input: &[u8], output: i64) -> Vec<Value> {
+    #[test]
+    fn acts() {
+        act();
+    }
+
+    /// The arguments of `start` for a program that takes these steps.
+    fn acting(steps: &str, stdin: i64, input: &[u8], output: i64) -> Vec<Value> {
+        let (program, args) = program("processes::tests::acts");
         vec![
-            "sh".answer(),
-            vec!["-c", script].answer(),
-            Value::Map(Map::default()),
+            program.answer(),
+            args.to_vec().answer(),
+            variables(&[(ACTS, steps)]),
             false.answer(),
             "".answer(),
             stdin.answer(),
@@ -1087,6 +1056,22 @@ mod tests {
         ]
     }
 
+    fn variables(all: &[(&str, &str)]) -> Value {
+        let env = all.iter().try_fold(Map::default(), |env, (name, value)| {
+            crate::json::put(env, name.answer(), value.answer())
+        });
+        Value::Map(env.unwrap_or_default())
+    }
+
+    /// The arguments of `start` for a script of the shell.
+    #[cfg(unix)]
+    fn shell(script: &str, stdin: i64, input: &[u8], output: i64) -> Vec<Value> {
+        let mut start = acting("", stdin, input, output);
+        start[0] = "sh".answer();
+        start[1] = vec!["-c", script].answer();
+        start
+    }
+
     fn bytes(octets: &[u8]) -> Value {
         Bytes::from(octets).answer()
     }
@@ -1095,16 +1080,21 @@ mod tests {
         matches!(value, Value::Bytes(held) if held[..] == *octets)
     }
 
+    /// Whether that is all that a program which takes steps has written.
+    fn wrote(value: &Value, octets: &[u8]) -> bool {
+        holds(value, &[HEADER.as_bytes(), octets].concat())
+    }
+
     #[test]
     fn what_a_program_reads_and_writes_is_longer_than_a_pipe() {
         let long = vec![b'x'; 1 << 20];
         let mut caller = Caller::default();
-        let start = shell("cat; echo no >&2; exit 3", 2, &long, 2);
+        let start = acting("copy;complain no;exit 3", 2, &long, 2);
         let child = caller.must("process/host.start", &start);
         let ended = caller.must("process/host.wait", from_ref(&child));
         assert_eq!(shown(&ended), "[0, 3]");
         let captured = caller.call("process/host.captured", &[child.clone(), 1i64.answer()]);
-        assert!(holds(&captured, &long));
+        assert!(wrote(&captured, &long));
         let captured = caller.call("process/host.captured", &[child, 2i64.answer()]);
         assert!(holds(&captured, b"no\n"));
     }
@@ -1112,12 +1102,14 @@ mod tests {
     #[test]
     fn what_a_program_wrote_ends_and_stays_at_its_end() {
         let mut caller = Caller::default();
-        let start = shell("printf 'one\\ntwo'", 0, b"", 3);
+        let start = acting("write one\ntwo", 0, b"", 3);
         let child = caller.must("process/host.start", &start);
         let stdout = [caller.call("process/host.child_stdout", from_ref(&child))];
-        for all in ["one\ntwo", "", ""] {
+        let read = caller.must("io.Reader.read_all", &stdout);
+        assert!(wrote(&read, b"one\ntwo"), "{read:?}");
+        for _ in 0..2 {
             let read = caller.must("io.Reader.read_all", &stdout);
-            assert!(holds(&read, all.as_bytes()), "{read:?}");
+            assert!(holds(&read, b""), "{read:?}");
         }
         caller.must("process/host.wait", &[child]);
         let line = caller.must("io.Reader.read_line", &stdout);
@@ -1128,7 +1120,7 @@ mod tests {
     #[test]
     fn a_read_that_waits_holds_up_no_write() {
         let mut caller = Caller::default();
-        let child = caller.must("process/host.start", &shell("cat", 3, b"", 3));
+        let child = caller.must("process/host.start", &acting("copy", 3, b"", 3));
         let stdin = caller.call("process/host.child_stdin", from_ref(&child));
         let stdout = caller.call("process/host.child_stdout", from_ref(&child));
         let read = caller.begin("io.Reader.read_all", &[stdout]);
@@ -1136,21 +1128,28 @@ mod tests {
         caller.must("io.Writer.write", &[stdin.clone(), bytes(b"one")]);
         caller.must("io.Writer.close", &[stdin]);
         let read = caller.finish(read);
-        assert!(matches!(answered(&read), Ok(Ok(octets)) if holds(octets, b"one")));
+        assert!(matches!(answered(&read), Ok(Ok(octets)) if wrote(octets, b"one")));
         let ended = caller.must("process/host.wait", &[child]);
         assert_eq!(shown(&ended), "[0, 0]");
     }
 
+    /// Windows ends it with the code 1, and has no other signal for it.
     #[test]
     fn a_program_that_is_killed_says_so() {
         let mut caller = Caller::default();
-        let child = caller.must("process/host.start", &shell("sleep 30", 0, b"", 0));
+        let start = acting("sleep 30000", 0, b"", 0);
+        let child = caller.must("process/host.start", &start);
         let signal = |name: &str| [child.clone(), name.answer(), false.answer()];
+        if cfg!(windows) {
+            let other = shown(&caller.call("process/host.signal", &signal("SIGTERM")));
+            let why = ["Unsupported", "process.signal SIGTERM", "windows/"];
+            assert!(why.iter().all(|x| other.contains(x)), "{other}");
+        }
         caller.must("process/host.signal", &signal("SIGKILL"));
         let ended = caller.must("process/host.wait", from_ref(&child));
-        assert_eq!(shown(&ended), "[1, 9]");
-        let late = caller.call("process/host.signal", &signal("SIGTERM"));
-        let late = shown(&late);
+        let killed = if cfg!(windows) { "[0, 1]" } else { "[1, 9]" };
+        assert_eq!(shown(&ended), killed);
+        let late = shown(&caller.call("process/host.signal", &signal("SIGKILL")));
         assert!(late.contains("ESRCH"), "{late}");
     }
 
@@ -1185,15 +1184,19 @@ mod tests {
     fn a_wait_looks_again_only_when_it_is_woken() {
         const MOST: usize = 10;
         let mut caller = Caller::default();
-        let child = caller.must("process/host.start", &shell("sleep 0.5", 0, b"", 0));
+        let child = caller.must("process/host.start", &acting("sleep 500", 0, b"", 0));
         let wait = caller.begin("process/host.wait", &[child]);
         let (ended, count) = looks(&mut caller, wait);
         assert!(shown(&ended).contains("[0, 0]"), "{ended:?}");
         assert!(count <= MOST, "it looked {count} times for the end");
 
-        let script = "sleep 0.5; echo one; sleep 0.5; cat >/dev/null";
-        let child = caller.must("process/host.start", &shell(script, 3, b"", 3));
+        let script = "sleep 500;say one;sleep 500;drain";
+        let child = caller.must("process/host.start", &acting(script, 3, b"", 3));
         let stdout = caller.call("process/host.child_stdout", from_ref(&child));
+        for line in HEADER.lines() {
+            let read = caller.must("io.Reader.read_line", from_ref(&stdout));
+            assert_eq!(shown(&read), shown(&Some(line).answer()));
+        }
         let read = caller.begin("io.Reader.read_line", &[stdout]);
         let (line, count) = looks(&mut caller, read);
         assert!(shown(&line).contains("one"), "{line:?}");
@@ -1210,14 +1213,15 @@ mod tests {
     #[test]
     fn all_that_a_program_writes_is_captured() {
         let mut caller = Caller::default();
-        let script = "head -c 5000000 /dev/zero";
-        let child = caller.must("process/host.start", &shell(script, 0, b"", 2));
+        let start = acting("zeros 5000000", 0, b"", 2);
+        let child = caller.must("process/host.start", &start);
         caller.must("process/host.wait", from_ref(&child));
         let captured = caller.call("process/host.captured", &[child, 1i64.answer()]);
-        assert!(holds(&captured, &vec![0; 5_000_000]));
+        assert!(wrote(&captured, &vec![0; 5_000_000]));
     }
 
     /// A program that is stopped has not ended.
+    #[cfg(unix)]
     #[test]
     fn a_program_that_is_stopped_is_waited_for() {
         let mut caller = Caller::default();
@@ -1234,6 +1238,7 @@ mod tests {
     }
 
     /// It is listed nowhere, and the program is gone and has been waited for.
+    #[cfg(unix)]
     #[test]
     fn a_wait_that_is_given_up_leaves_nothing() {
         use rustix::process::{test_kill_process, Pid};
@@ -1262,6 +1267,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_signal_reaches_a_program_or_its_group() {
         let mut caller = Caller::default();
@@ -1303,21 +1309,38 @@ mod tests {
     #[test]
     fn a_program_has_the_environment_and_the_directory_it_is_given() {
         let mut caller = Caller::default();
-        let mut start = shell("echo $NAME $HOME; pwd", 0, b"", 1);
-        let env = crate::json::put(Map::default(), "NAME".answer(), "é".answer());
-        start[2] = Value::Map(env.unwrap_or_default());
+        let mut start = acting("", 0, b"", 1);
+        let steps = "variable NAME;variable PATH;where";
+        start[2] = variables(&[(ACTS, steps), ("NAME", "é")]);
         start[3] = true.answer();
-        start[4] = "/".answer();
+        let dir = std::env::temp_dir().canonicalize().unwrap();
+        start[4] = dir.to_str().unwrap().answer();
         let child = caller.must("process/host.start", &start);
         caller.must("process/host.wait", &[child]);
-        assert_eq!(caller.printed, "é\n/\n".as_bytes());
+        let said = String::from_utf8(caller.printed).unwrap();
+        let said = said.strip_prefix(HEADER).unwrap();
+        let dir = dir.to_str().unwrap();
+        let dir = dir.strip_prefix(r"\\?\").unwrap_or(dir);
+        assert_eq!(said, format!("é\n\n{dir}\n"));
+    }
+
+    /// Windows runs a program by the ending of its file, which its name may be
+    /// without.
+    #[test]
+    fn a_program_is_found_on_the_path() {
+        for name in ["cargo", if cfg!(windows) { "cargo.exe" } else { "cargo" }] {
+            let file = command_file(name).unwrap();
+            assert!(file.is_absolute() && file.is_file(), "{file:?}");
+            assert_eq!(file.file_stem(), Some("cargo".as_ref()));
+        }
+        assert_eq!(command_file("no-program-has-this-name"), None);
     }
 
     #[test]
     fn a_program_that_is_not_there_is_not_found() {
         let mut caller = Caller::default();
         for name in ["no-program-has-this-name", "./no/such/file"] {
-            let mut start = shell("", 0, b"", 0);
+            let mut start = acting("", 0, b"", 0);
             start[0] = name.answer();
             let failed = caller.call("process/host.start", &start);
             let failed = shown(&failed);

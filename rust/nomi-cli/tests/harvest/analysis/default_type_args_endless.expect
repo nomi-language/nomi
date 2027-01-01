@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -48,7 +48,7 @@ C TestDefaultTypeArgs_EndlessDefaultsAcrossFiles@749153b8
 A check main.nomi
 E 1
 N 0
-H c477e9b1e0eb837f147cef9c975d58fffb4e4bc3b85052e2cad2710022a95aba
+H 66be029e4fa526d8dd58bd718f6417caa42043e50f519ab241ba00f4dfb5d220
 S -- boxes.nomi 70 --
 S import other.Other
 S
@@ -76,11 +76,11 @@ S end
 S
 S
 T --- stderr ---
-T error: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
-T  --> other.nomi:3:18
+T error: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
+T  --> boxes.nomi:3:16
 T   |
-T 3 | pub struct Other<U = Box>
-T   |                  ^
+T 3 | pub struct Box<T = Other>
+T   |                ^
 T
 C TestDefaultTypeArgs_EndlessDefaultsAreRefused@220406fc
 A check main.nomi

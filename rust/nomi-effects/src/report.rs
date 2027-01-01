@@ -5,6 +5,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use nomi_project::files::slashed;
 use nomi_project::manifest::{Effects, FILE};
 use nomi_project::Settings;
 use nomi_text::quote::quote;
@@ -260,10 +261,10 @@ impl Reach {
                 ErrorKind::NotFound => "no such file or directory".to_string(),
                 _ => x.to_string(),
             };
-            format!("open {}: {why}", path.display())
+            format!("open {}: {why}", slashed(&path))
         })?;
         let done = written(&path, &text, lists, host.settings);
-        let (edited, tables) = done.map_err(|x| format!("{}: {x}", path.display()))?;
+        let (edited, tables) = done.map_err(|x| format!("{}: {x}", slashed(&path)))?;
         (host.save)(&path, &edited)?;
         Ok(tables)
     }

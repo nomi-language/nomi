@@ -3,6 +3,7 @@
 
 use std::process::{Command, Stdio};
 
+use nomi_project::files::slashed;
 use serde_json::{json, Map, Value};
 
 use crate::arguments::Arguments;
@@ -81,7 +82,7 @@ pub fn tests_reaching(server: &Server, given: &Arguments) -> Result<Value, Strin
     if file.is_empty() || line <= 0 {
         return Err("tests_reaching needs a file and a line".to_string());
     }
-    let place = format!("{}:{line}", server.path(&file).display());
+    let place = format!("{}:{line}", slashed(&server.path(&file)));
     let path = path.unwrap_or(".".to_string());
     test(server, given, &path, &["--reaching", &place], true)
 }

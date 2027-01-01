@@ -9,6 +9,7 @@ use std::path::Path;
 
 use nomi_text::quote::quote;
 
+use crate::paths::slashed;
 use crate::problem::Problem;
 use crate::version::{self, compare, is_commit, is_hex, Id, Release};
 
@@ -36,7 +37,7 @@ pub(crate) fn load(dir: &Path) -> Result<Vec<Locked>, Problem> {
     let text = match fs::read(&path) {
         Ok(text) => text,
         Err(why) if why.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(why) => return Err(Problem::Other(format!("read {}: {why}", path.display()))),
+        Err(why) => return Err(Problem::Other(format!("read {}: {why}", slashed(&path)))),
     };
     parse(&String::from_utf8_lossy(&text)).map_err(|(line, message)| Problem::Manifest {
         path,

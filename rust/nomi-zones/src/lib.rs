@@ -2,7 +2,7 @@
 //! and std's `DateTime` over them.
 //!
 //! * [`Zone`] finds a zone by its name and answers its offset, abbreviation
-//!   and daylight saving flag at a second, as Go's `time.Location` does.
+//!   and daylight saving flag at a second.
 //! * [`DateTime`], [`parse`], [`in_zone`], [`from_instant_in`] and
 //!   [`with_zone`] are the host functions of `calendar.zoned_*` and
 //!   `DateTime`.

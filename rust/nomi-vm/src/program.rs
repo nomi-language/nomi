@@ -440,6 +440,11 @@ impl Program {
         self.types.instance(ty)
     }
 
+    /// The type that a value, or a box of one, is known by as `name`.
+    pub(crate) fn type_named(&self, name: &str) -> Option<ValTypeId> {
+        self.types.named(&self.image, &self.strings, name)
+    }
+
     /// What a temporary holds, as far as the compiler knows.
     pub(crate) fn temp_type(&self, func: &Func, temp: nomi_image::Temp) -> Option<ValTypeId> {
         func.types.get(temp.0 as usize).copied().flatten()
@@ -475,7 +480,7 @@ fn find<'a, T>(found: Option<Option<T>>, name: impl Fn() -> &'a Str) -> Result<T
 }
 
 /// The impl for a record's type: its instance's own, else the declaration's.
-pub(crate) fn impl_of(impls: &Impls, record: &Record) -> Option<SymbolId> {
+pub(crate) fn impl_of(impls: &Impls, record: Record) -> Option<SymbolId> {
     let desc = record.desc();
     let instance = match &*desc.inst {
         "" => None,
@@ -492,11 +497,12 @@ pub(crate) fn run_time_name(value: &Value) -> &str {
         Value::Float(_) => "Float",
         Value::Bool(_) => "Bool",
         Value::String(_) => "String",
-        Value::Record(r) => match r.desc().kind {
-            RecordKind::Struct | RecordKind::Distinct => &r.desc().name,
+        Value::Handle(handle) => handle.type_name(),
+        value => match value.as_record().map(Record::desc) {
+            Some(desc) if matches!(desc.kind, RecordKind::Struct | RecordKind::Distinct) => {
+                &desc.name
+            }
             _ => "",
         },
-        Value::Handle(handle) => handle.type_name(),
-        _ => "",
     }
 }

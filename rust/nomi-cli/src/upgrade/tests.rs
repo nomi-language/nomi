@@ -11,10 +11,14 @@ use release::Host;
 
 const OLD: &str = "v0.0.1 (aaaaaaaaaaaa)";
 
+/// A system of each way to name an executable and to replace one.
+const TARGETS: [&str; 2] = ["linux/amd64", "windows/amd64"];
+
 /// A `nomi` v0.0.1 in a directory of its own, with its engine beside it, and
 /// what an upgrade of it does.
 struct Case {
     dir: Temporary,
+    target: String,
     host: Host,
     kind: Kind,
     editors: Vec<(&'static str, String)>,
@@ -27,12 +31,18 @@ struct Case {
 
 impl Case {
     fn new(kind: Kind) -> Case {
+        Case::on(&host(), kind)
+    }
+
+    fn on(target: &str, kind: Kind) -> Case {
         let dir = Temporary::new(&std::env::temp_dir(), "upgrade").unwrap();
         for (name, text) in [("nomi", "old nomi"), ("nomi-engine", "old engine")] {
+            let name = format!("{name}{}", suffix(target));
             fs::write(dir.path().join(name), text).unwrap();
         }
         Case {
             dir,
+            target: target.to_string(),
             host: Host::new("v0.0.2"),
             kind,
             editors: vec![("nvim", OLD.to_string())],
@@ -42,21 +52,29 @@ impl Case {
         }
     }
 
+    /// What an executable is called on the system.
+    fn named(&self, name: &str) -> String {
+        format!("{name}{}", suffix(&self.target))
+    }
+
+    fn nomi(&self) -> PathBuf {
+        self.dir.path().join(self.named("nomi"))
+    }
+
     fn publish(&self, version: &str, right: bool) {
-        let end = format!("{}_{}", nomi_host::os(), nomi_host::arch());
-        let nomi = format!("nomi {version}");
-        let engine = format!("engine {version}");
+        let [nomi, engine] = ["nomi", "nomi-engine"].map(|x| self.named(x));
         let files = [
-            ("nomi", nomi.as_bytes()),
-            ("nomi-engine", engine.as_bytes()),
-            ("nomi-engine.wasm", &b"\0asm"[..]),
+            (&*nomi, format!("nomi {version}")),
+            (&*engine, format!("engine {version}")),
+            ("nomi-engine.wasm", "\0asm".to_string()),
         ];
+        let files = files.each_ref().map(|x| (x.0, x.1.as_bytes()));
+        let end = self.target.replace('/', "_");
         self.host.publish(version, &end, &files, right);
     }
 
     /// What `nomi upgrade` with the words `args` prints, and how it ends.
     fn upgrade(&self, args: &str) -> (String, Ended) {
-        let exe = self.dir.path().join("nomi");
         let write = |nomi: &Path, editor: &str| {
             let by = fs::read_to_string(nomi).unwrap();
             self.wrote.borrow_mut().push(format!("{editor} by {by}"));
@@ -67,7 +85,8 @@ impl Case {
             None => Holds::Version(x.clone()),
         };
         let installed = Installed {
-            exe,
+            exe: self.nomi(),
+            target: self.target.clone(),
             kind: self.kind,
             release: Some("v0.0.1".to_string()),
             name: "v0.0.1 (bbbbbbbbbbbb)".to_string(),
@@ -85,7 +104,7 @@ impl Case {
     }
 
     fn shown(&self) -> String {
-        self.dir.path().display().to_string()
+        slashed(self.dir.path())
     }
 
     /// Each file beside `nomi`, with its text.
@@ -100,9 +119,21 @@ impl Case {
         out
     }
 
+    /// Holds that the files are these, each with its text.
+    fn holds(&self, files: &[(&str, &str)]) {
+        let files = files
+            .iter()
+            .map(|(name, text)| match name.ends_with(".wasm") {
+                true => (name.to_string(), text.to_string()),
+                false => (self.named(name), text.to_string()),
+            });
+        let mut files: Vec<_> = files.collect();
+        files.sort();
+        assert_eq!(self.files(), files);
+    }
+
     fn is_as_it_was(&self) {
-        let old = [("nomi", "old nomi"), ("nomi-engine", "old engine")];
-        assert_eq!(self.files(), old.map(|x| (x.0.into(), x.1.into())));
+        self.holds(&[("nomi", "old nomi"), ("nomi-engine", "old engine")]);
     }
 }
 
@@ -110,37 +141,79 @@ impl Case {
 /// new `nomi` writes the editors' support.
 #[test]
 fn an_older_release_is_replaced_with_its_engines() {
-    let mut case = Case::new(Kind::Release);
-    case.editors
-        .push(("zed", "other: a dev extension".to_string()));
-    case.lists_vscode = true;
+    for target in TARGETS {
+        let mut case = Case::on(target, Kind::Release);
+        case.editors
+            .push(("zed", "other: a dev extension".to_string()));
+        case.lists_vscode = true;
+        case.publish("v0.0.2", true);
+        let (said, ended) = case.upgrade("");
+        assert_eq!(ended, Ok(0));
+        let nomi = case.named("nomi");
+        let want = format!(
+            "Upgraded nomi from v0.0.1 to v0.0.2 at <dir>/{nomi}\n\
+             zed: left alone (a dev extension)\n\
+             Rewrote nvim's Nomi support\n\
+             Rewrote vscode's Nomi support\n\
+             Restart your editor to load the new files.\n"
+        );
+        assert_eq!(said, want);
+        case.holds(&[
+            ("nomi", "nomi v0.0.2"),
+            ("nomi-engine", "engine v0.0.2"),
+            ("nomi-engine.wasm", "\0asm"),
+        ]);
+        let wrote = ["nvim by nomi v0.0.2", "vscode by nomi v0.0.2"];
+        assert_eq!(*case.wrote.borrow(), wrote);
+        #[cfg(unix)]
+        for (name, mode) in [
+            (nomi, 0o755),
+            (case.named("nomi-engine"), 0o755),
+            ("nomi-engine.wasm".to_string(), 0o644),
+        ] {
+            use std::os::unix::fs::PermissionsExt;
+            let of = fs::metadata(case.dir.path().join(&name)).unwrap();
+            assert_eq!(of.permissions().mode() & 0o777, mode, "{name}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "the test below starts it as a nomi"]
+fn a_nomi_that_reads_a_line() {
+    std::io::stdin().read_line(&mut String::new()).unwrap();
+}
+
+/// An executable that runs is replaced, as this command's own is. What Windows
+/// keeps of it goes with the next upgrade.
+#[test]
+fn a_nomi_that_runs_is_replaced() {
+    let case = Case::new(Kind::Release);
+    fs::copy(std::env::current_exe().unwrap(), case.nomi()).unwrap();
+    let mut runs = Command::new(case.nomi())
+        .args(["--ignored", "a_nomi_that_reads_a_line"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
     case.publish("v0.0.2", true);
     let (said, ended) = case.upgrade("");
-    assert_eq!(ended, Ok(0));
-    let want = "Upgraded nomi from v0.0.1 to v0.0.2 at <dir>/nomi\n\
-                zed: left alone (a dev extension)\n\
-                Rewrote nvim's Nomi support\n\
-                Rewrote vscode's Nomi support\n\
-                Restart your editor to load the new files.\n";
-    assert_eq!(said, want);
-    let files = [
-        ("nomi", "nomi v0.0.2"),
-        ("nomi-engine", "engine v0.0.2"),
+    let new = fs::read_to_string(case.nomi());
+    let old = case.dir.path().join("nomi.exe.old");
+    let is_kept = old.exists();
+    assert!(runs.try_wait().unwrap().is_none(), "it ended by itself");
+    drop(runs.stdin.take());
+    assert!(runs.wait().unwrap().success());
+    assert_eq!(ended, Ok(0), "{said}");
+    assert_eq!(new.unwrap(), "nomi v0.0.2");
+    assert_eq!(is_kept, cfg!(windows));
+    case.publish("v0.0.3", true);
+    assert_eq!(case.upgrade("v0.0.3").1, Ok(0));
+    case.holds(&[
+        ("nomi", "nomi v0.0.3"),
+        ("nomi-engine", "engine v0.0.3"),
         ("nomi-engine.wasm", "\0asm"),
-    ];
-    assert_eq!(case.files(), files.map(|x| (x.0.into(), x.1.into())));
-    let wrote = ["nvim by nomi v0.0.2", "vscode by nomi v0.0.2"];
-    assert_eq!(*case.wrote.borrow(), wrote);
-    #[cfg(unix)]
-    for (name, mode) in [
-        ("nomi", 0o755),
-        ("nomi-engine", 0o755),
-        ("nomi-engine.wasm", 0o644),
-    ] {
-        use std::os::unix::fs::PermissionsExt;
-        let of = fs::metadata(case.dir.path().join(name)).unwrap();
-        assert_eq!(of.permissions().mode() & 0o777, mode, "{name}");
-    }
+    ]);
 }
 
 #[test]
@@ -187,13 +260,18 @@ fn an_archive_that_is_not_the_releases_changes_nothing() {
 
 #[test]
 fn an_archive_with_no_nomi_changes_nothing() {
-    let case = Case::new(Kind::Release);
-    let end = format!("{}_{}", nomi_host::os(), nomi_host::arch());
-    let files = [("nomi-engine", &b"new"[..])];
-    case.host.publish("v0.0.2", &end, &files, true);
-    let why = case.upgrade("").1.unwrap_err();
-    assert!(why.ends_with(" holds no nomi"), "{why}");
-    case.is_as_it_was();
+    for (target, other, lacks) in [
+        ("linux/amd64", "nomi.exe", "linux/amd64 holds no nomi"),
+        ("windows/amd64", "nomi", "windows/amd64 holds no nomi.exe"),
+    ] {
+        let case = Case::on(target, Kind::Release);
+        let end = target.replace('/', "_");
+        let files = [(other, &b"new"[..])];
+        case.host.publish("v0.0.2", &end, &files, true);
+        let why = case.upgrade("").1.unwrap_err();
+        assert!(why.ends_with(lacks), "{why}");
+        case.is_as_it_was();
+    }
 }
 
 /// The latest release downloads nothing, and has its editors' support written
@@ -204,9 +282,12 @@ fn the_latest_release_only_writes_the_editors_support() {
     case.host = Host::new("v0.0.1");
     let (said, ended) = case.upgrade("");
     assert_eq!(ended, Ok(0));
-    let want = "nomi at <dir>/nomi is already the latest release, v0.0.1\n\
-                Rewrote nvim's Nomi support\n\
-                Restart your editor to load the new files.\n";
+    let nomi = case.named("nomi");
+    let want = format!(
+        "nomi at <dir>/{nomi} is already the latest release, v0.0.1\n\
+         Rewrote nvim's Nomi support\n\
+         Restart your editor to load the new files.\n"
+    );
     assert_eq!(said, want);
     assert_eq!(*case.wrote.borrow(), ["nvim by old nomi"]);
     assert_eq!(case.host.asked(), ["latest", "tag/v0.0.1"]);
@@ -214,7 +295,7 @@ fn the_latest_release_only_writes_the_editors_support() {
     case.editors = vec![("nvim", "v0.0.1 (bbbbbbbbbbbb)".to_string())];
     let (said, ended) = case.upgrade("v0.0.1");
     assert_eq!(ended, Ok(0));
-    assert_eq!(said, "nomi at <dir>/nomi is already v0.0.1\n");
+    assert_eq!(said, format!("nomi at <dir>/{nomi} is already v0.0.1\n"));
 }
 
 #[test]
@@ -226,11 +307,14 @@ fn a_check_changes_nothing() {
     case.lists_vscode = true;
     let (said, ended) = case.upgrade("--check");
     assert_eq!(ended, Ok(0));
-    let want = "This nomi is v0.0.1 (bbbbbbbbbbbb), at <dir>/nomi\n\
-                The latest release is v0.0.2\n\
-                nomi upgrade would install v0.0.2\n\
-                It would rewrite the Nomi support of nvim (from v0.0.1 (aaaaaaaaaaaa)) and vscode\n\
-                It would leave zed alone (a dev extension)\n";
+    let want = format!(
+        "This nomi is v0.0.1 (bbbbbbbbbbbb), at <dir>/{}\n\
+         The latest release is v0.0.2\n\
+         nomi upgrade would install v0.0.2\n\
+         It would rewrite the Nomi support of nvim (from v0.0.1 (aaaaaaaaaaaa)) and vscode\n\
+         It would leave zed alone (a dev extension)\n",
+        case.named("nomi")
+    );
     assert_eq!(said, want);
     assert_eq!(case.host.asked(), ["latest", "tag/v0.0.2"]);
     assert!(case.wrote.borrow().is_empty());
@@ -262,7 +346,9 @@ fn an_editor_that_fails_is_named() {
     case.publish("v0.0.2", true);
     case.broken = Some("no compiler");
     let (said, ended) = case.upgrade("");
-    assert_eq!(said, "Upgraded nomi from v0.0.1 to v0.0.2 at <dir>/nomi\n");
+    let nomi = case.named("nomi");
+    let want = format!("Upgraded nomi from v0.0.1 to v0.0.2 at <dir>/{nomi}\n");
+    assert_eq!(said, want);
     let want = "nomi v0.0.2 is installed; nomi upgrade: nvim: no compiler";
     assert_eq!(ended, Err(want.to_string()));
 }
@@ -291,17 +377,27 @@ fn who_updates_each_install() {
 /// When one file cannot be put in its place, those before it are put back.
 #[test]
 fn a_file_that_cannot_be_replaced_leaves_the_others() {
-    let case = Case::new(Kind::Release);
-    // A directory with something in it is no place for a file.
-    let taken = case.dir.path().join("taken");
-    fs::create_dir(&taken).unwrap();
-    fs::write(taken.join("x"), "").unwrap();
-    let files =
-        ["nomi", "nomi-engine", "nomi-new", "taken"].map(|x| (x.to_string(), b"new".to_vec()));
-    let why = replace_all(&case.dir.path().join("nomi"), files.to_vec()).unwrap_err();
-    assert!(why.starts_with("moving the new nomi to "), "{why}");
-    fs::remove_dir_all(taken).unwrap();
-    case.is_as_it_was();
+    for (target, starts) in [
+        ("linux/amd64", "moving the new nomi to <dir>/taken: "),
+        ("windows/amd64", "moving <dir>/taken to <dir>/taken.old: "),
+    ] {
+        let case = Case::on(target, Kind::Release);
+        // A directory with something in it is no place for a file, nor one that
+        // a file of another name can have.
+        let taken = ["taken", "taken.old"].map(|x| case.dir.path().join(x));
+        for dir in &taken {
+            fs::create_dir(dir).unwrap();
+            fs::write(dir.join("x"), "").unwrap();
+        }
+        let [nomi, engine] = ["nomi", "nomi-engine"].map(|x| case.named(x));
+        let files = [&*nomi, &*engine, "nomi-new", "taken"];
+        let files = files.map(|x| (x.to_string(), b"new".to_vec()));
+        let why = replace_all(&case.nomi(), target, files.to_vec()).unwrap_err();
+        let why = why.replace(&case.shown(), "<dir>");
+        assert!(why.starts_with(starts), "{why}");
+        taken.iter().for_each(|x| fs::remove_dir_all(x).unwrap());
+        case.is_as_it_was();
+    }
 }
 
 #[cfg(unix)]
@@ -312,7 +408,7 @@ fn a_directory_that_cannot_be_written_is_named() {
     let set = |mode| fs::set_permissions(case.dir.path(), fs::Permissions::from_mode(mode));
     set(0o555).unwrap();
     let files = vec![("nomi".to_string(), b"new".to_vec())];
-    let done = replace_all(&case.dir.path().join("nomi"), files);
+    let done = replace_all(&case.nomi(), &case.target, files);
     set(0o755).unwrap();
     let start = format!(
         "{}, the directory nomi is in, is not writable: ",

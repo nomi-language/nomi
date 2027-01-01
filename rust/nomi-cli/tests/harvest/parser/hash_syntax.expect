@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -121,14 +121,14 @@ C TestDeclarationOrLambda@edb72f0c
 A check main.nomi
 E 1
 N 0
-H e7cc8b6a617c6ab3b3fbe0aab810bf8210159d1a639f4db588368ea123f613a9
+H 2c745e22873d8db89adb827fab6922128020affc0867d371dff838e1837af39e
 S -- main.nomi 27 --
 S fn main()
 S     fn x -> x
 S end
 S
 T --- stderr ---
-T error: return type mismatch: expected Unit, got (_) -> Unit
+T error: return type mismatch: expected Unit, got (_) -> _
 T  --> main.nomi:2:5
 T   |
 T 2 |     fn x -> x
@@ -305,14 +305,14 @@ C TestOldSpellingsAreErrors@762aee6a
 A check main.nomi
 E 1
 N 0
-H 0f67802d3d0c18eff905dfd0ef3a4c6a7b125b205b2c32be8f399796372ad8f1
+H 6ef00b04dd308fa715506f4bcddd409a67c1b7fb605042c4ddb7a19b19515465
 S -- main.nomi 48 --
 S interface I
 S     fn name(value: self): String
 S end
 S
 T --- stderr ---
-T error: interface functions are newline- or semicolon-separated
+T error: interface functions are newline-separated
 T  --> main.nomi:2:25
 T   |
 T 2 |     fn name(value: self): String

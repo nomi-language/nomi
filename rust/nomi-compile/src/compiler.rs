@@ -12,13 +12,14 @@
 //! asked is blocked, and never passes or fails for it.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use nomi_check::diagnostic::{Diagnostic as Found, Problem};
 use nomi_check::program::Program;
 use nomi_host::{Compiler, Diagnostic, Hover, Project, Runs, Texts};
 use nomi_hover::{hover_at, At};
+use nomi_project::files::slashed;
 use nomi_project::{Manifest, Settings};
 use nomi_rt::Halt;
 use nomi_syntax::diagnostic::ParseError;
@@ -63,6 +64,7 @@ impl Compiler for Toolchain {
                 entry: UNNAMED,
                 files: &files,
                 manifest: None,
+                takes_broken: true,
             };
             diagnostics(of, false)
         })
@@ -104,6 +106,7 @@ impl Compiler for Toolchain {
                 entry: &entry,
                 files: &files,
                 manifest,
+                takes_broken: true,
             };
             diagnostics(of, true)
         })
@@ -164,6 +167,7 @@ impl Compiler for Toolchain {
                 entry: UNNAMED,
                 files: &files,
                 manifest: None,
+                takes_broken: true,
             };
             shown_at(of, pos)
         })
@@ -313,7 +317,9 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         entry: MAIN,
         files: &files,
         manifest: None,
+        takes_broken: true,
     };
+    // Only the first line is indented.
     let errors = |lines: String| Ok(Made::Errors(format!("analysis errors:\n  {lines}")));
     let loaded = match read(of)? {
         Ok(loaded) => loaded,
@@ -353,7 +359,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         return Ok(Made::Nothing);
     }
     let names = loaded.paths.iter().map(|(&file, at)| (file, shown(at)));
-    let root = loaded.root.display().to_string();
+    let root = slashed(&loaded.root);
     let names = names.collect();
     let setting = Setting {
         names: &names,
@@ -389,7 +395,8 @@ fn file(root: &str, entry: &str) -> Result<String, String> {
         return refused("entry point must omit .nomi");
     }
     let mut names = Vec::new();
-    for name in entry.split('/') {
+    let named = slashed(Path::new(entry));
+    for name in named.split('/') {
         match name {
             "" | "." => {}
             ".." if names.last().is_some_and(|x| *x != "..") => {
@@ -398,7 +405,12 @@ fn file(root: &str, entry: &str) -> Result<String, String> {
             name => names.push(name),
         }
     }
-    if names.is_empty() || names[0] == ".." || Path::new(entry).is_absolute() {
+    let mut parts = Path::new(entry).components();
+    let is_whole = matches!(
+        parts.next(),
+        Some(Component::RootDir | Component::Prefix(_))
+    );
+    if names.is_empty() || names[0] == ".." || is_whole {
         return refused("entry point must stay under the current project root");
     }
     if root.is_empty() {
@@ -407,7 +419,7 @@ fn file(root: &str, entry: &str) -> Result<String, String> {
     let path = PathBuf::from(root).join(format!("{}.nomi", names.join("/")));
     let read = std::fs::read(&path);
     let read =
-        read.map_err(|why| format!("open {}: {}", path.display(), nomi_host::words(&why)))?;
+        read.map_err(|why| format!("open {}: {}", slashed(&path), nomi_host::words(&why)))?;
     Ok(String::from_utf8_lossy(&read).into_owned())
 }
 
@@ -787,7 +799,9 @@ said 6
             run(disk.root(), "./a/../tool"),
             Ok("dbg line 10: App.at = Some(\"here\")\n".into())
         );
-        let absent = format!("open {}/no.nomi: no such file or directory", disk.root());
+        // 2 is a file that is not there, on every system.
+        let absent = nomi_host::words(&std::io::Error::from_raw_os_error(2));
+        let absent = format!("open {}/no.nomi: {absent}", slashed(&disk.0));
         assert_eq!(run(disk.root(), "no"), Err(absent));
         let outside = "entry point must stay under the current project root";
         for (entry, want) in [

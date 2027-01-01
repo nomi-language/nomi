@@ -1,14 +1,10 @@
-// `Fragment` is named NOWHERE in this file, and that is the whole fixture.
+// This file uses values of a type that it never names.
 //
-// Every value below has a `std/literals.Fragment<T>` type the CHECKER solved
-// off a sibling's signature, so `preludeAnchorsOf` — which builds an anchor
-// only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
-// the layout is the type's own Origin plus std's own validated declaration.
-// See preludeorigin.go.
+// Every value below is a `std/literals.Fragment<T>`, and the type comes from the
+// signatures of frag.nomi.
 //
-// Both instantiations are present because at `T = String` a `Fragment`'s two
-// payloads are the same type: a spec with them swapped is invisible there
-// and puts a String where an Int belongs at `T = Int`.
+// Both `Fragment<String>` and `Fragment<Int>` are here. In the first the two
+// payloads have one type, so taking one for the other shows only in the second.
 import
     std::io
     frag
@@ -25,8 +21,6 @@ fn main()
     io.print(frag.show_int(c))
     io.print(frag.show_int(d))
 
-    // A LIST of them, built here and handed back: importKind recurses through
-    // the container, so the element's anchor is resolved at this file's spelling
-    // rather than borrowed from the owner's.
+    // A list of them, built here and given to the other file.
     io.print(frag.join([a, b, frag.static_string("z")]))
 end

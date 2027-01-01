@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use nomi_image::{BlockId, Temp};
 use nomi_rt::Value;
 
-use crate::link::{Code, Exit, Frees, Link, Operand, Step, Steps, NOWHERE};
+use crate::link::{Code, Exit, Link, Operand, Step, Steps, NOWHERE};
 
 pub(crate) struct Folding {
     temps: Vec<Named>,
@@ -274,12 +274,12 @@ impl Folding {
         skip_empty(&mut blocks);
         let owns = |named: &Named| named.cell.filter(|_| !named.is_scalar);
         let owning = self.temps.iter().filter_map(owns).map(|cell| cell as u32);
-        let (params, others) = owning.partition(|&cell| cell as usize <= self.params);
         Code {
-            frees: Frees { params, others },
+            owns: owning.collect(),
             cells: self.cells,
             params: self.params,
             constants: self.constants,
+            fields: Vec::new(),
             blocks,
             boot: false,
             outside: false,

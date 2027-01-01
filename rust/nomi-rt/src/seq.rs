@@ -97,7 +97,7 @@ impl Seq {
 
 impl Drop for Seq {
     fn drop(&mut self) {
-        if self.operands.iter().any(Value::owns_more) {
+        if !self.operands.is_empty() {
             release(std::mem::take(&mut self.operands));
         }
     }

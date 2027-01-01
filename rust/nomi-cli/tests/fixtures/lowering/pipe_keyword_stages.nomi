@@ -1,52 +1,13 @@
 import std::io
 
-// Probe: `if` AND `case` AS PIPE STAGES.
+// `if` and `case` as stages of a pipe, each with a keyword that takes its own
+// condition or value (`x |> if c then a else b`, `x |> case v`) and without
+// (`x |> if then a else b`, `x |> case`).
 //
-// These are two refusal keys and ONE gap, and the gap is a PARSER fact rather
-// than a feature. parsePipeIfStage and parsePipeCaseStage
-// (parser/parser.go:1628, :1687) already desugar the keyword-prefixed spellings:
-//
-//	x |> if C then A else B     ->   (x |> C) |> ast.If{Cond: nil, …}
-//	x |> case V arms end         ->   (x |> V) |> ast.Case{Value: nil, …}
-//
-// so the builder only ever meets a BARE keyword node whose missing Cond/Value
-// IS the piped operand. The lowering is therefore the splice gen.pipeCall
-// already performs, one field over — and the bare spellings `x |> if then …` and
-// `x |> case … end` are the SAME node with no inner pipe in front of it.
-//
-// BOTH SPELLINGS OF BOTH KEYWORDS ARE HERE ON PURPOSE. The keyword-prefixed
-// form produces a two-node chain and the bare form a one-node chain, so a
-// lowering that spliced the whole pipe instead of its left operand passes one
-// and fails the other. Nothing in a fixture holding only the bare form could
-// see it.
-//
-// WHICH DERIVATIONS ARE LET DISAGREE HERE
-//
-//   - ONCE vs REPEATEDLY. `case` tests its scrutinee against every arm in turn,
-//     and the piped value is evaluated exactly once, before the arms are
-//     tried. Every scrutinee below
-//     comes from `loud`, which PRINTS — so a builder that spliced the operand
-//     NODE into each arm's test would print `eval …` two or three times where
-//     this prints it once. A literal scrutinee cannot show that.
-//   - THE PIPED VALUE'S POSITION. For `if` the piped value is the CONDITION and
-//     for `case` it is the SCRUTINEE; those are different fields of different
-//     nodes, so `mixed` runs an `if` stage and a `case` stage in ONE chain and
-//     a lowering that confused the two cannot pass both halves.
-//   - USING the piped value vs IGNORING it. `matched` binds the scrutinee's
-//     payload into the arm (`Some(n) -> n`); `ignored` answers from a `_` arm
-//     and from `if` bodies that never mention the condition. A stage whose value
-//     is dropped is where a builder can silently skip evaluating it.
-//   - ARM ORDER. `overlap` has a guarded arm BETWEEN two literal arms, so a
-//     lowering that hoisted the literal tests would answer the third arm where
-//     Nomi answers the second.
-//   - LAMBDA-SCOPED vs FUNCTION-SCOPED EARLY EXIT. A `return` inside a pipe
-//     stage body leaves the enclosing FUNCTION (`early`), and a `return` inside
-//     a pipe stage body that is itself inside a LAMBDA leaves the LAMBDA
-//     (`lambda_early`), which is observable because the caller keeps printing.
-//     `?` in the same two positions unwinds to the same two boundaries
-//     (`propagate`, `lambda_try`). Those four are the interaction this shape
-//     makes reachable for the first time, and getting one wrong is a wrong
-//     ANSWER rather than a refusal.
+// The piped value is computed once, however many arms are tried, so each comes
+// from a function that prints. `mixed` has both stages in one pipe. `overlap`
+// has an arm with a guard between two literals. A `return` or a `try` in a stage
+// leaves the function around it, or the lambda that the pipe is in.
 fn parse_id(s: String) -> Result<Int, String>
     case String.to_int(s)
         Some(id) -> Ok(id)
@@ -69,22 +30,19 @@ fn loud_bool?(tag: String, b: Bool) -> Bool
     b
 end
 
-// The keyword-prefixed `if`: the condition is itself a pipe stage, so this is a
-// two-node chain.
+// The condition is a stage of its own.
 fn label(n: Int) -> String
     n
     |> if Int.equal?(42) then "answer" else "other"
 end
 
-// The BARE `if`: one node, and the piped value is already the Bool.
+// The piped value is the Bool.
 fn yes_no(b: Bool) -> String
     b
     |> if then "yes" else "no"
 end
 
-// Multiline branches, and an `else if` — parsePipeIfStage routes the `else if`
-// through parseIf, which requires a condition, so the tail of the chain is an
-// ORDINARY `if` and only its head is a pipe stage.
+// Branches over several lines, and an `else if`, which has a condition of its own.
 fn size(n: Int) -> String
     n
     |> if Int.equal?(0) then
@@ -125,13 +83,8 @@ fn overlap(n: Int) -> String
     end
 end
 
-// An `if` stage and a `case` stage in ONE chain.
-//
-// The condition is a CALL rather than `n > 10`, and that is a language rule
-// rather than taste: the keyword form desugars the condition into a pipe stage
-// of its own, so `x |> if n > 10 then …` becomes `x |> (n > 10)` and evalPipe
-// rejects it at run time with "right side of |> must be a function call or
-// function reference". Measured on this fixture.
+// An `if` stage and a `case` stage in one pipe. The condition is a call, since it
+// is a stage too, and `x |> (n > 10)` calls nothing.
 fn big?(n: Int) -> Bool
     n > 10
 end
@@ -162,7 +115,7 @@ fn early(n: Int) -> String
     "tag=${tag}"
 end
 
-// `?` inside a pipe stage body unwinds to the FUNCTION's boundary.
+// A `try` in a stage leaves the function.
 fn propagate(s: String) -> Result<Int, String>
     doubled =
         s
@@ -174,10 +127,7 @@ fn propagate(s: String) -> Result<Int, String>
     Ok(doubled * 2)
 end
 
-// Rendered through a `case` rather than interpolated directly: a `Result` is
-// not a renderable value in this builder (`rendering a non-scalar value`), and
-// that is somebody else's gap — a fixture that tripped over it would fail for a
-// reason it is not about.
+// A Result as text.
 fn show(r: Result<Int, String>) -> String
     case r
         Ok(n)  -> "Ok(${n})"
@@ -221,10 +171,8 @@ fn main()
 
     io.print("lambda_early = ${words}")
 
-    // A pipe-valued binding whose stage is a keyword stage. One pipeline
-    // stage is recorded per cumulative prefix for this shape (the reason
-    // pipeStagesRecordable admits it), so `assert flag` on the
-    // bare name would print all three rows.
+    // A binding whose value is a pipe with such a stage. `assert` on the name
+    // alone shows each stage.
     flag =
         12
         |> if Int.equal?(12) then True else False

@@ -61,6 +61,7 @@ mod this;
 mod undetermined;
 mod unfit;
 mod unwrap;
+mod waits;
 
 use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
@@ -88,6 +89,7 @@ use crate::types::TypeKind;
 use self::answers::{Answers, Mark};
 use self::aside::{Patch, ReadPath};
 use self::syntax::is_literal;
+use self::waits::Wait;
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -285,13 +287,6 @@ enum OpenCall {
     Beside,
 }
 
-/// The names a pattern binds, whose types the rest of the body may decide.
-struct Bound {
-    locals: Vec<LocalId>,
-    /// Whether the pattern stands before `=`.
-    destructures: bool,
-}
-
 /// What a test, a pattern or a value proves of a local, for the rest of the
 /// scope around it.
 struct Narrowed {
@@ -308,6 +303,7 @@ struct Marks {
     steps: Mark,
     parts: Mark,
     labels: Mark,
+    waits: Mark,
 }
 
 /// A point that a trial goes back to.
@@ -366,8 +362,8 @@ struct Body<'a> {
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The values that an interface's function is called for.
     receivers: HashSet<NodeId>,
-    /// Every `must` and `try`, with which it is and what it gives.
-    unwraps: HashMap<NodeId, (&'static str, TypeId)>,
+    /// What is checked once a type it turns on is known.
+    waits: Answers<NodeId, Wait<'a>>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
     /// What the lambdas in a literal's items take, as far as the other items
@@ -378,7 +374,9 @@ struct Body<'a> {
     defined: Vec<LocalId>,
     /// The calls whose value a `_` takes.
     discarded: Vec<Site<'a>>,
-    bound: Vec<Bound>,
+    /// The names that the patterns of `if`s and arms bind, whose types the
+    /// rest of the body may decide.
+    bound: Vec<LocalId>,
     /// What the function returns, when that is known.
     ret: Ty,
     boundary: Boundary,
@@ -448,7 +446,7 @@ impl Body<'_> {
             steps: Answers::default(),
             ranges: HashMap::default(),
             receivers: HashSet::default(),
-            unwraps: HashMap::default(),
+            waits: Answers::default(),
             callbacks: HashMap::default(),
             peers: HashMap::default(),
             tested: HashMap::default(),
@@ -497,7 +495,7 @@ impl<'a> Body<'a> {
         self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
         self.receivers = std::mem::take(&mut other.receivers);
-        self.unwraps = std::mem::take(&mut other.unwraps);
+        self.waits = std::mem::take(&mut other.waits);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
@@ -572,10 +570,10 @@ impl<'a> Checker<'_, 'a> {
 
     fn finish(&mut self) {
         let file = self.file();
-        for bound in std::mem::take(&mut self.body.bound) {
-            for local in bound.locals {
-                self.undecided(local, bound.destructures);
-            }
+        self.settle_waits();
+        self.assume(None);
+        for local in std::mem::take(&mut self.body.bound) {
+            self.undecided(local);
         }
         self.undetermined();
         let (open, asked) = self.open_steps();
@@ -654,19 +652,18 @@ impl<'a> Checker<'_, 'a> {
         (calls, places)
     }
 
-    /// Reports a name a pattern bound whose type nothing in the body decided.
-    fn undecided(&mut self, local: LocalId, destructures: bool) {
+    /// Reports a name that the pattern of a test bound, where nothing in the
+    /// body decided its type.
+    fn undecided(&mut self, local: LocalId) {
         let of = &self.program().locals[local];
         let (name, pos) = (of.name, of.pos);
         let Some(ty) = of.ty.filter(|_| !is_discard(self.text(name))) else {
             return;
         };
-        let ty = self.resolved(ty);
-        let how = match (matches!(self.kind(ty), TypeKind::Var(_)), destructures) {
-            (true, _) => Undecided::Alone,
-            (false, true) if self.wholly_open(ty) => Undecided::Destructured,
-            _ => return,
-        };
+        if !self.is_var(ty) {
+            return;
+        }
+        let how = Undecided::Alone;
         let found = Diagnostic::new(self.file(), pos, Problem::Undecided { name, how });
         if !self
             .late
@@ -677,34 +674,16 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Whether nothing of `ty` is known but the type at its head.
-    fn wholly_open(&mut self, ty: TypeId) -> bool {
-        let ty = self.resolved(ty);
-        let is_var = |x: &TypeId| matches!(self.kind(*x), TypeKind::Var(_));
-        match self.kind(ty) {
-            TypeKind::Var(_) => true,
-            TypeKind::Tuple(items) => !items.is_empty() && items.iter().all(is_var),
-            TypeKind::Named(_, args) => !args.is_empty() && args.iter().all(is_var),
-            _ => false,
-        }
-    }
-
-    /// [`Checker::pattern`], whose names are reported when the body ends
-    /// without a type for them.
-    fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
-        let before = self.body.defined.len();
-        self.bound_once(pattern);
-        self.pattern(pattern, ty);
+    /// The names that patterns bound since `before`, a length of
+    /// `Body::defined`, each once.
+    fn bound_since(&self, before: usize) -> Vec<LocalId> {
         let mut locals: Vec<LocalId> = Vec::new();
         for &local in &self.body.defined[before..] {
             if !locals.contains(&local) {
                 locals.push(local);
             }
         }
-        self.body.bound.push(Bound {
-            locals,
-            destructures,
-        });
+        locals
     }
 
     /// The body that what is being checked leaves. None where nothing does,
@@ -775,6 +754,7 @@ impl<'a> Checker<'_, 'a> {
             steps: self.body.steps.mark(),
             parts: self.body.parts.mark(),
             labels: self.body.labels.mark(),
+            waits: self.body.waits.mark(),
         }
     }
 
@@ -795,6 +775,7 @@ impl<'a> Checker<'_, 'a> {
         self.body.steps.back_to(point.marks.steps);
         self.body.parts.back_to(point.marks.parts);
         self.body.labels.back_to(point.marks.labels);
+        self.body.waits.back_to(point.marks.waits);
         self.program().diagnostics.truncate(point.problems);
     }
 

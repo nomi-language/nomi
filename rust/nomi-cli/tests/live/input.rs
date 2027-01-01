@@ -1,8 +1,8 @@
 //! Standard input that comes a piece at a time, ends, or is closed.
 
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
-use crate::child::{directory, nomi, settled, Child};
+use crate::child::{directory, nomi, Child};
 
 /// A line is the program's as it comes, and one that nothing ends is the last.
 #[test]
@@ -46,15 +46,16 @@ end
     assert_eq!(ran.status.code(), Some(0));
 }
 
-/// It has no descriptor for one at all.
+/// It has no descriptor for one at all, which a shell of Unix can start it with.
+#[cfg(unix)]
 #[test]
 fn a_program_whose_input_is_closed_is_at_its_end() {
     let program = "import std::io\n\nfn main()\n    io.print(\"${io.read_line()}\")\nend\n";
     let dir = directory("closed-input", &[("main.nomi", program)]);
-    let mut shell = Command::new("/bin/sh");
+    let mut shell = std::process::Command::new("/bin/sh");
     let line = r#"exec "$0" run main.nomi <&-"#;
     shell.args(["-c", line, env!("CARGO_BIN_EXE_nomi-rs")]);
-    let mut child = Child::start(settled(shell, &dir));
+    let mut child = Child::start(crate::child::settled(shell, &dir));
     child.says("Ok(None)");
     child.exits(0);
 }

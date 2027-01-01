@@ -2860,8 +2860,8 @@ outgoing_calls
 |9:4-9:8 =>
 |  {"at":"5:4-5:8","calls":["15:9-15:13"],"detail":"(p: {id: Int}) -> Int","kind":12,"name":"show","range":"5:1-7:4"}
 |  {"at":"<std>/io.nomi:297:13-297:18","calls":["10:8-10:13","11:8-11:13","14:8-14:13","17:8-17:13","18:8-18:13","20:8-20:13","21:8-21:13","23:8-23:13"],"detail":"extern (value: T) -> Unit","kind":12,"name":"print","range":"297:1-297:56"}
-|  {"at":"<std>/iter.nomi:796:17-796:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"796:5-796:55"}
-|  {"at":"<std>/iter.nomi:968:12-968:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"968:5-970:8"}
+|  {"at":"<std>/iter.nomi:794:17-794:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"794:5-794:55"}
+|  {"at":"<std>/iter.nomi:966:12-966:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"966:5-968:8"}
 |  {"at":"<std>/strings.nomi:395:17-395:21","calls":["18:78-18:82"],"detail":"extern (parts: Iter<String>, separator: String) -> String","kind":6,"name":"join","range":"395:5-395:76"}
 |  {"at":"<std>/strings.nomi:532:12-532:20","calls":["22:24-22:32"],"detail":"(s: String, re: Regex<C>) -> Option<C>","kind":6,"name":"captures","range":"532:5-537:8"}
 |  {"at":"routes.nomi:6:8-6:12","calls":["16:16-16:20"],"detail":"(n: Int) -> {id: Int, label: String}","kind":12,"name":"make","range":"6:1-8:4"}
@@ -3028,8 +3028,8 @@ outgoing_calls
 |9:4-9:8 =>
 |  {"at":"5:4-5:8","calls":["15:9-15:13"],"detail":"(p: {id: Int}) -> Int","kind":12,"name":"show","range":"5:1-7:4"}
 |  {"at":"<std>/io.nomi:297:13-297:18","calls":["10:8-10:13","11:8-11:13","14:8-14:13","17:8-17:13","18:8-18:13","20:8-20:13","21:8-21:13","23:8-23:13"],"detail":"extern (value: T) -> Unit","kind":12,"name":"print","range":"297:1-297:56"}
-|  {"at":"<std>/iter.nomi:796:17-796:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"796:5-796:55"}
-|  {"at":"<std>/iter.nomi:968:12-968:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"968:5-970:8"}
+|  {"at":"<std>/iter.nomi:794:17-794:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"794:5-794:55"}
+|  {"at":"<std>/iter.nomi:966:12-966:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"966:5-968:8"}
 |  {"at":"<std>/strings.nomi:395:17-395:21","calls":["18:78-18:82"],"detail":"extern (parts: Iter<String>, separator: String) -> String","kind":6,"name":"join","range":"395:5-395:76"}
 |  {"at":"<std>/strings.nomi:532:12-532:20","calls":["22:24-22:32"],"detail":"(s: String, re: Regex<C>) -> Option<C>","kind":6,"name":"captures","range":"532:5-537:8"}
 |  {"at":"routes.nomi:6:8-6:12","calls":["16:16-16:20"],"detail":"(n: Int) -> {id: Int, label: String}","kind":12,"name":"make","range":"6:1-8:4"}
@@ -3275,8 +3275,8 @@ outgoing_calls
 |9:4-9:8 =>
 |  {"at":"5:4-5:8","calls":["15:9-15:13"],"detail":"(p: {id: Int}) -> Int","kind":12,"name":"show","range":"5:1-7:4"}
 |  {"at":"<std>/io.nomi:297:13-297:18","calls":["10:8-10:13","11:8-11:13","14:8-14:13","17:8-17:13","18:8-18:13","20:8-20:13","21:8-21:13","23:8-23:13"],"detail":"extern (value: T) -> Unit","kind":12,"name":"print","range":"297:1-297:56"}
-|  {"at":"<std>/iter.nomi:796:17-796:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"796:5-796:55"}
-|  {"at":"<std>/iter.nomi:968:12-968:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"968:5-970:8"}
+|  {"at":"<std>/iter.nomi:794:17-794:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"794:5-794:55"}
+|  {"at":"<std>/iter.nomi:966:12-966:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"966:5-968:8"}
 |  {"at":"<std>/strings.nomi:395:17-395:21","calls":["18:78-18:82"],"detail":"extern (parts: Iter<String>, separator: String) -> String","kind":6,"name":"join","range":"395:5-395:76"}
 |  {"at":"<std>/strings.nomi:532:12-532:20","calls":["22:24-22:32"],"detail":"(s: String, re: Regex<C>) -> Option<C>","kind":6,"name":"captures","range":"532:5-537:8"}
 |  {"at":"routes.nomi:6:8-6:12","calls":["16:16-16:20"],"detail":"(n: Int) -> {id: Int, label: String}","kind":12,"name":"make","range":"6:1-8:4"}
@@ -3389,8 +3389,8 @@ outgoing_calls
 |9:4-9:8 =>
 |  {"at":"5:4-5:8","calls":["15:9-15:13"],"detail":"(p: {id: Int}) -> Int","kind":12,"name":"show","range":"5:1-7:4"}
 |  {"at":"<std>/io.nomi:297:13-297:18","calls":["10:8-10:13","11:8-11:13","14:8-14:13","17:8-17:13","18:8-18:13","20:8-20:13","21:8-21:13","23:8-23:13"],"detail":"extern (value: T) -> Unit","kind":12,"name":"print","range":"297:1-297:56"}
-|  {"at":"<std>/iter.nomi:796:17-796:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"796:5-796:55"}
-|  {"at":"<std>/iter.nomi:968:12-968:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"968:5-970:8"}
+|  {"at":"<std>/iter.nomi:794:17-794:24","calls":["18:58-18:65"],"detail":"extern (source: Iter<T>) -> List<T>","kind":6,"name":"to_list","range":"794:5-794:55"}
+|  {"at":"<std>/iter.nomi:966:12-966:15","calls":["18:30-18:33"],"detail":"(source: Iter<T>, f: (T) -> U) -> Iter<U>","kind":6,"name":"map","range":"966:5-968:8"}
 |  {"at":"<std>/strings.nomi:395:17-395:21","calls":["18:78-18:82"],"detail":"extern (parts: Iter<String>, separator: String) -> String","kind":6,"name":"join","range":"395:5-395:76"}
 |  {"at":"<std>/strings.nomi:532:12-532:20","calls":["22:24-22:32"],"detail":"(s: String, re: Regex<C>) -> Option<C>","kind":6,"name":"captures","range":"532:5-537:8"}
 |  {"at":"routes.nomi:6:8-6:12","calls":["16:16-16:20"],"detail":"(n: Int) -> {id: Int, label: String}","kind":12,"name":"make","range":"6:1-8:4"}
@@ -5456,7 +5456,7 @@ implementation
 |  "<std>/locale.nomi:404:8-404:15"
 |  "<std>/maps.nomi:211:8-211:15"
 |  "<std>/phrase.nomi:297:8-297:15"
-|  "<std>/phrase.nomi:560:8-560:15"
+|  "<std>/phrase.nomi:561:8-561:15"
 |  "<std>/picture.nomi:128:8-128:13"
 |  "<std>/picture.nomi:151:8-151:13"
 |  "<std>/picture.nomi:167:8-167:13"
@@ -5561,7 +5561,7 @@ implementation
 |  "<std>/locale.nomi:404:8-404:15"
 |  "<std>/maps.nomi:211:8-211:15"
 |  "<std>/phrase.nomi:297:8-297:15"
-|  "<std>/phrase.nomi:560:8-560:15"
+|  "<std>/phrase.nomi:561:8-561:15"
 |  "<std>/picture.nomi:128:8-128:13"
 |  "<std>/picture.nomi:151:8-151:13"
 |  "<std>/picture.nomi:167:8-167:13"
@@ -6103,10 +6103,10 @@ implementation
 |  "<std>/http.nomi:1882:8-1882:17"
 |  "<std>/http.nomi:293:8-293:17"
 |  "<std>/http.nomi:3086:8-3086:17"
-|  "<std>/http.nomi:3459:8-3459:17"
-|  "<std>/http.nomi:3768:8-3768:17"
-|  "<std>/http.nomi:5453:8-5453:17"
-|  "<std>/http.nomi:5515:8-5515:17"
+|  "<std>/http.nomi:3458:8-3458:17"
+|  "<std>/http.nomi:3769:8-3769:17"
+|  "<std>/http.nomi:5454:8-5454:17"
+|  "<std>/http.nomi:5516:8-5516:17"
 |  "<std>/http.nomi:677:8-677:17"
 |  "<std>/int.nomi:559:13-559:22"
 |  "<std>/io.nomi:189:8-189:17"
@@ -6159,10 +6159,10 @@ implementation
 |  "<std>/signatures.nomi:341:8-341:17"
 |  "<std>/signatures.nomi:353:8-353:17"
 |  "<std>/signatures.nomi:67:8-67:17"
-|  "<std>/sql.nomi:1005:8-1005:17"
+|  "<std>/sql.nomi:1003:8-1003:17"
 |  "<std>/sql.nomi:285:8-285:17"
-|  "<std>/sql.nomi:838:8-838:17"
-|  "<std>/sql.nomi:940:8-940:17"
+|  "<std>/sql.nomi:836:8-836:17"
+|  "<std>/sql.nomi:938:8-938:17"
 |  "<std>/sql/testing.nomi:423:8-423:17"
 |  "<std>/storage.nomi:124:8-124:17"
 |  "<std>/storage/testing.nomi:203:8-203:17"
@@ -38456,7 +38456,7 @@ source
 |end
 |
 hints
-|{"range":"1:1-6:1"} => [{"at":"4:6","kind":1,"label":": Regex<Unit>"}]
+|{"range":"1:1-6:1"} => [{"at":"4:6","kind":1,"label":": Regex<List<Option<String>>>"}]
 |
 == snippets lsp/TestLoweringDiagnostics_RelatedInAnotherFileIsUTF16/01
 source
@@ -40547,7 +40547,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"app\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestOrphanImplInAFileTwoEntriesReachIsPublishedOnce/02
@@ -40654,7 +40653,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"app\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestOrphanImplInAnotherModuleIsPublishedOnItsFile/01
@@ -40714,7 +40712,6 @@ source
 |
 diagnostics
 |document =>
-|  {"message":"duplicate impl: `Display` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments","range":"5:1-5:5","severity":1,"source":"nomi-type"}
 |  {"message":"orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"fx\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package","range":"6:8-6:17","severity":1,"source":"nomi-type"}
 |
 == snippets lsp/TestParseDiagnostics_AnAmpersandCarriesItsCode/01

@@ -1,0 +1,19 @@
+// A server of the files of the directory that it runs in.
+import
+    std::http.{self, Listener, Server}
+    std::io
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn main()
+    listener = must http.listen(Server{address: "127.0.0.1:0"})
+    io.print(Listener.address(listener))
+    http.serve(listener, http.file_server("."), App.web)
+end

@@ -501,7 +501,7 @@ mod tests {
     }
 
     #[test]
-    fn a_string_as_go_writes_it() {
+    fn a_quoted_string_escapes_markup() {
         assert_eq!(
             quoted("a <b> & \"c\"\t"),
             r#""a \u003cb\u003e \u0026 \"c\"\t""#

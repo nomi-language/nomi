@@ -17,6 +17,7 @@ use nomi_lsp::position::{Lines, Position};
 use nomi_lsp::rpc;
 use nomi_lsp::server::Server;
 use nomi_lsp::uri;
+use nomi_project::files::{real, slashed};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -49,7 +50,7 @@ const LIMIT: Duration = Duration::from_secs(120);
 
 fn repository() -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    root.canonicalize().unwrap_or(root)
+    real(&root).unwrap_or(root)
 }
 
 fn text(x: &Value) -> String {
@@ -70,7 +71,7 @@ fn opened(
     let base = text(&program["base"]);
     let root = match base.is_empty() {
         true => temp.to_path_buf(),
-        false => repository().join(&base).canonicalize()?,
+        false => real(&repository().join(&base))?,
     };
     if base.is_empty() {
         fs::create_dir_all(temp)?;
@@ -314,7 +315,7 @@ impl Names {
                 let mut out = x.clone();
                 out["range"] = range(&x["range"]);
                 let message = x["message"].as_str().unwrap_or_default();
-                let root = format!("{}/", self.root.display());
+                let root = format!("{}/", slashed(&self.root));
                 out["message"] = message.replace(&root, "").into();
                 if let Some(related) = x["relatedInformation"].as_array() {
                     out["related"] = related.iter().map(|x| self.related(path, x)).collect();
@@ -377,10 +378,10 @@ impl Names {
             (repository, "<root>/"),
         ] {
             if let Ok(below) = path.strip_prefix(root) {
-                return format!("{name}{}", below.display());
+                return format!("{name}{}", slashed(below));
             }
         }
-        path.display().to_string()
+        slashed(&path)
     }
 }
 

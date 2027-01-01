@@ -86,12 +86,15 @@ fn the_engine_of_another_system_is_looked_for_in_order() {
     let at = |place: &str| dir.path().join(place).join(&below).join("nomi-engine");
     let read = |places: &Places| Engine::of(target, false).read_from(places);
     // An engine of this system, beside the command, is none for the other.
-    put(&dir.path().join("bin/nomi-engine"), &engine(&host(), "own"));
+    let own = Engine::of(&host(), false);
+    put(
+        &dir.path().join("bin").join(&own.file),
+        &engine(&host(), "own"),
+    );
     for place in ["cache/nomi-vm/v0.0.2", "bin/engines", "named"] {
         put(&at(place), &engine(target, place));
         assert_eq!(text(read(&places)), place);
     }
-    let own = Engine::of(&host(), false);
     assert_eq!(text(own.read_from(&places)), "own");
 }
 
@@ -106,7 +109,7 @@ fn an_engine_for_another_system_than_asked_for_is_refused() {
         put(&path, octets);
         Engine::of(other(), false).read_from(&places).unwrap_err()
     };
-    let shown = path.display();
+    let shown = slashed(&path);
     let wrong = read(&engine("windows/amd64", ""));
     let want = format!("{shown} is built for windows/amd64, not {}", other());
     assert_eq!(wrong, want);
@@ -141,29 +144,36 @@ fn a_file_says_what_it_is_for() {
 /// asks for nothing.
 #[test]
 fn an_engine_is_downloaded_once() {
-    let dir = scratch();
-    let target = other();
-    let host = Host::new("v0.0.2");
-    let below = target.replace('/', "_");
-    let engines = [
-        ("nomi-engine", engine(target, "plain")),
-        ("nomi-engine-compiler", engine(target, "compiler")),
-    ];
-    let engines = engines.each_ref().map(|x| (x.0, &*x.1));
-    host.publish("v0.0.2", &format!("{below}_engines"), &engines, true);
-    let places = places(dir.path(), &host.url);
-    let read = |compiles| text(Engine::of(target, compiles).read_from(&places));
-    assert_eq!(read(false), "plain");
-    let asked = [
-        "download/v0.0.2/nomi_v0.0.2_checksums.txt".to_string(),
-        format!("download/v0.0.2/nomi_v0.0.2_{below}_engines.tar.gz"),
-    ];
-    assert_eq!(host.asked(), asked);
-    assert_eq!(read(true), "compiler");
-    assert_eq!(read(false), "plain");
-    assert_eq!(host.asked(), asked);
-    let kept = dir.path().join("cache/nomi-vm/v0.0.2").join(below);
-    assert!(runs(&kept.join("nomi-engine")));
+    let own = super::host();
+    for target in SYSTEMS.into_iter().filter(|x| *x != own) {
+        let dir = scratch();
+        let host = Host::new("v0.0.2");
+        let below = target.replace('/', "_");
+        // As scripts/release.sh names them.
+        let [plain, compiler] = match target {
+            "windows/amd64" => ["nomi-engine.exe", "nomi-engine-compiler.exe"],
+            _ => ["nomi-engine", "nomi-engine-compiler"],
+        };
+        let engines = [
+            (plain, engine(target, "plain")),
+            (compiler, engine(target, "compiler")),
+        ];
+        let engines = engines.each_ref().map(|x| (x.0, &*x.1));
+        host.publish("v0.0.2", &format!("{below}_engines"), &engines, true);
+        let places = places(dir.path(), &host.url);
+        let read = |compiles| text(Engine::of(target, compiles).read_from(&places));
+        assert_eq!(read(false), "plain");
+        let asked = [
+            "download/v0.0.2/nomi_v0.0.2_checksums.txt".to_string(),
+            format!("download/v0.0.2/nomi_v0.0.2_{below}_engines.tar.gz"),
+        ];
+        assert_eq!(host.asked(), asked);
+        assert_eq!(read(true), "compiler");
+        assert_eq!(read(false), "plain");
+        assert_eq!(host.asked(), asked);
+        let kept = dir.path().join("cache/nomi-vm/v0.0.2").join(below);
+        assert!(runs(&kept.join(plain)));
+    }
 }
 
 /// Nothing is kept of an archive that is not the one of the release.
@@ -192,7 +202,7 @@ fn an_engine_that_is_nowhere_is_named() {
     let below = target.replace('/', "_");
     let of = |places: &Places| {
         let why = Engine::of(target, false).read_from(places).unwrap_err();
-        let shown = dir.path().display();
+        let shown = slashed(dir.path());
         assert!(
             why.starts_with(&format!("no nomi-engine for {target}, which ")),
             "{why}"

@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -884,8 +884,8 @@ C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@4a656f22
 A check main.nomi
 E 1
 N 0
-H 62b003cefc0b9775c46d75ffd14424fc2fe933460e29ac0b36db5b7d8623e1b3
-S -- main.nomi 470 --
+H 09b6d13775a81a226e2091eced041e3a13ad72ccf58ef3a7ed488c5e9fa36a8a
+S -- main.nomi 481 --
 S import
 S   std::actors.Actor
 S   std::tasks.Task
@@ -908,7 +908,7 @@ S fn start(scope: ConcurrentScope) -> String
 S   kept = App.work
 S   _ = Task.spawn(kept, fn -> Unit)
 S   _ = Task.spawn(scope, fn -> Unit)
-S   s = Task.spawn(App.work, fn -> Err(1))
+S   s = Task.spawn(App.work, fn -> Err<Unit, Int>(1))
 S   Task.inspect(s)
 S end
 S
@@ -916,7 +916,7 @@ T --- stderr ---
 T error: Task bound to 's' is never awaited or canceled: line 24 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
 T   --> main.nomi:23:3
 T    |
-T 23 |   s = Task.spawn(App.work, fn -> Err(1))
+T 23 |   s = Task.spawn(App.work, fn -> Err<Unit, Int>(1))
 T    |   ^
 T
 C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@926c1551

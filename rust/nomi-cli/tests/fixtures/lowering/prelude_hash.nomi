@@ -32,7 +32,7 @@ fn main()
     io.print("ok str:       ${Result.hash(Ok("bad")) == Result.hash(Ok("bad"))}")
     io.print("ok vs err:    ${Result.hash(Ok("bad")) == Result.hash(Err("bad"))}")
     io.print("none:         ${Option.hash(None) == Option.hash(None)}")
-    big = Err(9223372036854775807)
+    big = Err<Int, Int>(9223372036854775807)
     io.print("err big:      ${Result.hash(big) == Result.hash(big)}")
 
     // The payload routes through `Hashable.hash`, in BOTH variant positions.

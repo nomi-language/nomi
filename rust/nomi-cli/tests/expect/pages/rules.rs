@@ -82,7 +82,7 @@ fn has_main(source: &str) -> bool {
 }
 
 /// Whether `glob`, in which `*` and `?` stand for what has no `/`, is one of
-/// `name` (Go's `path.Match`, but for its classes, which no page has).
+/// `name`.
 pub fn matches(glob: &str, name: &str) -> bool {
     let part = |c: char| match c {
         '*' => "[^/]*".to_string(),

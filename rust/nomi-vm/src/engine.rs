@@ -2,8 +2,8 @@
 //!
 //! `nomi-engine run <image> [args]` runs a program's image as `nomi run`
 //! does: over this process's standard streams, environment, working directory
-//! and clock. The arguments are the program's. SIGINT and SIGTERM shut the
-//! program down.
+//! and clock. The arguments are the program's. SIGINT and SIGTERM, or Ctrl-C and
+//! the end of a console on Windows, shut the program down.
 //!
 //! `nomi-engine debug <image> [args]` runs a program's image, or its tests,
 //! for a debugger, which talks to it over file descriptors 3 and 4

@@ -271,11 +271,9 @@ test "a `\${...}` in a query's SQL is a problem that suggests `@name`"
 end
 
 test "SQLite's error is a problem at the token it names"
-    rejected = Err(QueryError{message: "no such column: nmae", offset: 11})
-
     problems = problems_of(
         "-- query: q() -> User\nSELECT id,\n       nmae FROM users;\n",
-        [rejected],
+        [Err(QueryError{message: "no such column: nmae", offset: 11})],
     )
 
     assert messages(problems) == ["no such column: nmae"]

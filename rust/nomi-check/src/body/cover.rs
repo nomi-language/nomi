@@ -853,8 +853,14 @@ impl<'a> Checker<'_, 'a> {
         if let Binds::Tests(with) | Binds::Either(with) = binds {
             self.shadows_once(pattern, with);
         }
-        let destructures = matches!(binds, Binds::Destructures | Binds::Either(_));
-        self.binding_pattern(pattern, ty, destructures);
+        let defined = self.body.defined.len();
+        self.bound_once(pattern);
+        self.pattern(pattern, ty);
+        if matches!(binds, Binds::Tests(_) | Binds::Always) {
+            // The rest of the body may decide their types.
+            let locals = self.bound_since(defined);
+            self.body.bound.extend(locals);
+        }
         let judged = self.is_judged(before, ty);
         judged.then(|| self.always(pattern, ty))
     }

@@ -1,5 +1,5 @@
 //! One request of `http/host`'s client on its way over a connection, and the
-//! response that comes back (Go's `persistConn` in net/http/transport.go).
+//! response that comes back.
 //!
 //! Both go on at once, since a server may answer a request it has not read
 //! all of. Whoever waits for the response, or reads its body, sends what is
@@ -55,7 +55,6 @@ pub(crate) enum Lost {
     /// The server says that it did not look at the request.
     Refused(String),
     Failed(String),
-    Halted(Halt),
 }
 
 /// A request on its way over either version of HTTP.
@@ -305,11 +304,11 @@ impl Flight {
         loop {
             let held = &self.inbox.held;
             if held.is_empty() && self.inbox.ended {
-                // Go says no more of it than that.
+                // No more is said of it than that.
                 return Err(Lost::Early(broke.unwrap_or_else(|| "EOF".to_owned())));
             }
             let within = &held[..held.len().min(self.most)];
-            // Go looks no further than that.
+            // No more than that is looked at.
             let ended = self.inbox.ended && within.len() == held.len();
             let (response, count) = match read_response(within, ended, method) {
                 Ok(Some(found)) => found,
@@ -344,9 +343,9 @@ impl Flight {
                 }
             }
             if self.trace.is_on() {
-                // Go counts anew when a tracer is told.
+                // The count starts anew when a tracer is told.
                 self.most = self.room;
-                let headers = flat(&response.head.headers).map_err(Lost::Halted)?;
+                let headers = flat(&response.head.headers);
                 let mut event = vec!["Informational".to_owned(), response.status.to_string()];
                 event.extend(headers);
                 self.trace.with(|| vec![event]);
@@ -411,7 +410,7 @@ impl Arriving {
             let done = match zipped.step() {
                 Step::Need => match self.came(cx, answer.take())? {
                     Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
-                    // Go takes nothing at all for a whole body.
+                    // Nothing at all is taken for a whole body.
                     Turn::Done(Ok(octets)) if octets.is_empty() && self.starts => Ok(octets),
                     Turn::Done(came) => {
                         self.starts = false;
@@ -483,7 +482,7 @@ impl Arriving {
     }
 
     /// What came after it, once it is read.
-    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
+    pub(crate) fn trailers(&self) -> Vec<String> {
         match &self.from {
             From::One(_, body) => body.trailers(),
             From::Two(flight) => flight.trailers(),

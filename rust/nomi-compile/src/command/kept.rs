@@ -18,7 +18,7 @@ use std::sync::Arc;
 use nomi_cache::artifacts::{build, root, Record};
 use nomi_cache::hex;
 use nomi_crypto::sha256;
-use nomi_project::files::nomi_files;
+use nomi_project::files::{nomi_files, slashed};
 
 use crate::load::{Basis, Loaded, Question};
 
@@ -56,7 +56,7 @@ impl Known {
         root()?;
         let key = key(&build()?, loaded)?;
         let entry = &loaded.paths[&loaded.sources.entry?];
-        let record = Record::of(KIND, &key, entry.display().to_string())?;
+        let record = Record::of(KIND, &key, slashed(entry))?;
         let was = record.read().and_then(|x| read(&x));
         Some(Known {
             record,
@@ -186,8 +186,9 @@ fn read(record: &[u8]) -> Result<(Found, String), String> {
             return Err(UNREADABLE.to_string());
         };
         let of = Question::ALL.into_iter().find(|x| x.text() == of);
-        if of.ok_or(UNREADABLE)?.answer(Path::new(path)) != sum {
-            return Err(format!("{path} changed"));
+        let path = Path::new(path);
+        if of.ok_or(UNREADABLE)?.answer(path) != sum {
+            return Err(format!("{} changed", slashed(path)));
         }
     }
     Ok((found, asked.to_string()))
@@ -234,7 +235,7 @@ mod tests {
         // The disk's answer is another.
         all[2].2 = all[0].2.clone();
         let text = written(Found::Check, &lines(&all).unwrap_or_default());
-        let changed = format!("{} changed", all[2].1.display());
+        let changed = format!("{} changed", slashed(&all[2].1));
         assert_eq!(read(text.as_bytes()), Err(changed));
         // A path that a line cannot hold.
         all[0].1 = PathBuf::from("a\nb");

@@ -764,10 +764,11 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.in_body(env, |c| {
             let place = Closed::Once(c.name_of(decl));
             let ty = c.closed_to(place, |c| c.expr(&x.value));
-            c.decided(node.head.pos, &x.name, ty);
+            let name = c.intern(&x.name);
+            c.decided(node.head.pos, name, ty, &x.value, false);
             let ty = c.once_range_type(&x.value, ty?);
             // What is reported to be open is known to no use of it.
-            if c.wholly_open(ty) {
+            if c.open(ty) {
                 let ty = c.resolved(ty);
                 return Some(c.program().types.map(ty, &mut |types, x| {
                     matches!(types.kind(x), TypeKind::Var(_)).then(|| types.unknown())
@@ -1064,7 +1065,8 @@ impl<'a> Checker<'_, 'a> {
     /// to a `Bool`. A file's are checked after its declarations.
     fn rule_of(&mut self, file: FileId, node: &'a Node) {
         let rule = match &node.kind {
-            NodeKind::StructDef(x) => &x.rule,
+            // One with type parameters takes no rule.
+            NodeKind::StructDef(x) if x.type_params.is_empty() => &x.rule,
             NodeKind::TypeDef(x) => &x.rule,
             _ => return,
         };

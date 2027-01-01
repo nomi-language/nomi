@@ -18,6 +18,7 @@ mod zed;
 
 use nomi_cache::version::is_release;
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
+use nomi_project::files::slashed;
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
@@ -148,7 +149,7 @@ fn described(name: &str, found: Result<Found, String>) -> Vec<String> {
             "installed from another version ({version}); run `nomi editor install {name}` again"
         ),
     };
-    vec![first, dir.display().to_string()]
+    vec![first, slashed(&dir)]
 }
 
 /// Installs for each editor that has some support, also one that `nomi` did

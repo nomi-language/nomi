@@ -16,14 +16,11 @@ of that tag holding the archives `scripts/release.sh` builds:
 | `nomi_<version>_wasip1_wasm_engines.tar.gz` | the three modules: `nomi-engine.wasm`, `nomi_engine_reactor.wasm` and `nomi-engine-web.wasm` |
 | `nomi_<version>_checksums.txt` | the SHA-256 of every archive |
 
-The four platforms are darwin/arm64, darwin/amd64, linux/amd64 and
-linux/arm64, so a release has 9 archives. `nomi build`, `nomi upgrade` and
-`scripts/install.sh` check a download against the checksums file, and the
-Homebrew formula is rendered from it.
-
-No release has a build for Windows. [Feature status](feature-status.md#platforms)
-says what is missing there, and `scripts/install.ps1` says that there is none
-and stops.
+The five platforms are darwin/arm64, darwin/amd64, linux/amd64, linux/arm64
+and windows/amd64, so a release has 11 archives. The executables of Windows end
+in `.exe`, and its archives are `.tar.gz` as the others are. `nomi build`, `nomi
+upgrade` and the install scripts check a download against the checksums file,
+and the Homebrew formula is rendered from it.
 
 The binaries are not signed and not notarized.
 
@@ -79,7 +76,7 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    The site at nomi-lang.org is built from `release`, not from `main`, so
    its pages describe what the newest release installs. A change to the
    docs alone reaches the site with the next release. Cloudflare builds
-   `main` as a preview, at the preview address its dashboard shows.
+   no other branch: its previews are off.
 3. **The tag, when step 2 could not make it.** In a clean checkout of the
    new `main` commit:
 
@@ -110,6 +107,7 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    $ scripts/release.sh v0.0.1 parts aarch64-apple-darwin x86_64-apple-darwin
    $ scripts/release.sh v0.0.1 x86_64-unknown-linux-musl     # on Linux, amd64
    $ scripts/release.sh v0.0.1 aarch64-unknown-linux-musl    # on Linux, arm64
+   $ scripts/release.sh v0.0.1 x86_64-pc-windows-msvc        # on Windows, in Git Bash
    $ scripts/release.sh v0.0.1 checksums
    $ gh release create v0.0.1 --generate-notes dist/*.tar.gz dist/nomi_v0.0.1_checksums.txt
    ```
@@ -126,7 +124,13 @@ package under `lib/`: a release `nomi` takes them at its own version, so
 
    It must name `v0.0.1` and run `nomi --version`, and leave `nomi`, its two
    engines and the three modules in the directory. `NOMI_NO_MODIFY_PATH=1`
-   keeps the scratch directory out of your shell profile.
+   keeps the scratch directory out of your shell profile. On Windows, from a
+   checkout in PowerShell, the same leaves your user `PATH` as it is:
+
+   ```console
+   PS> $env:NOMI_NO_MODIFY_PATH=1; $env:NOMI_INSTALL_DIR="$env:TEMP\nomi-check"
+   PS> Get-Content -Raw scripts\install.ps1 | iex
+   ```
 6. **The Homebrew formula.** The tap is the repository
    `nomi-language/homebrew-nomi`, which `brew install
    nomi-language/nomi/nomi` reads. The release workflow's last step pushes

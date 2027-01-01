@@ -12,6 +12,26 @@ use nomi_image::Temp;
 
 use crate::link::Operand;
 
+/// The function's call of itself.
+pub(crate) struct Again {
+    pub(crate) moves: Box<[Move]>,
+    /// The cells to free what they hold: those that do when the arguments are
+    /// read, but for the parameters, which hold the next values.
+    pub(crate) frees: Box<[u32]>,
+}
+
+impl Again {
+    /// What a call with these arguments does, when these cells hold something
+    /// to free after the arguments are read.
+    pub(crate) fn new(args: &[Temp], holding: &[u32]) -> Again {
+        let others = holding.iter().filter(|&&cell| cell as usize > args.len());
+        Again {
+            moves: moves(args),
+            frees: others.copied().collect(),
+        }
+    }
+}
+
 /// One parameter's next value.
 pub(crate) struct Move {
     pub(crate) from: Temp,
@@ -26,13 +46,14 @@ const SPARE: Temp = Temp::NONE;
 fn cell(operand: Temp) -> Option<u32> {
     match Operand::of(operand) {
         Operand::Cell(at) | Operand::Last(at) => Some(at as u32),
-        Operand::Constant(_) => None,
+        // No call of the function itself has a field (`fields.rs`).
+        Operand::Constant(_) | Operand::Field(_) => None,
     }
 }
 
 /// The moves that give the parameters these arguments. Nothing of the frame
 /// is read after them but the parameters.
-pub(crate) fn moves(args: &[Temp]) -> Box<[Move]> {
+fn moves(args: &[Temp]) -> Box<[Move]> {
     let (kept, mut left): (Vec<_>, Vec<_>) = args
         .iter()
         .zip(1..)
@@ -88,6 +109,7 @@ mod tests {
                 Operand::Constant(_) => "c".to_owned(),
                 Operand::Cell(at) => at.to_string(),
                 Operand::Last(at) => format!("{at}!"),
+                Operand::Field(at) => format!("field {at}"),
             };
             format!("{}<{from}", m.to)
         });

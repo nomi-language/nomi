@@ -195,7 +195,10 @@ impl<'a> Checker<'_, 'a> {
                     guarded: false,
                 };
                 self.shadows_once(&x.pattern, with);
-                self.binding_pattern(&x.pattern, ty, true);
+                let defined = self.body.defined.len();
+                self.bound_once(&x.pattern);
+                self.pattern(&x.pattern, ty);
+                self.all_decided(defined, &x.value);
                 self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
                 Some(self.unit())
@@ -526,7 +529,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let ty = {
             let at = x.target.head.id;
-            self.field_access((at, None), &target.object, &target.field, false)
+            self.field_access(at, None, (&target.object, &target.field), false)
         };
         let ty = ty.ty;
         let have = self.expr_wanting(&x.value, ty);

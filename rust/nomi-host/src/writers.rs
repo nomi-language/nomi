@@ -474,7 +474,7 @@ impl Writing {
             (Some(To::Encoded(encoded)), Ok(())) => encoded.send(cx, &[], Then::Close)?,
             (Some(To::Encoded(encoded)), Err(error)) => match encoded.coder {
                 Coder::Compressed(_) => Turn::Done(Err(error)),
-                // Go writes the last chunk all the same.
+                // The last chunk is written all the same.
                 Coder::Chunked => match encoded.send(cx, &[], Then::Close)? {
                     Turn::Wait(wants) => Turn::Wait(wants),
                     Turn::Done(_) => Turn::Done(Err(error)),

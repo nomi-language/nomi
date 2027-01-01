@@ -16,6 +16,7 @@ use nomi_compile::lines;
 use nomi_compile::std::locale_data;
 use nomi_effects::report::Mode;
 use nomi_effects::{dependency, report, Reach};
+use nomi_project::files::{real, slashed};
 use nomi_project::Settings;
 use nomi_vm::Json;
 
@@ -184,7 +185,7 @@ impl<'j> Project<'j> {
     /// `text` with nothing in it that can differ between two runs. `ways` is of
     /// the walks that it tells of.
     fn settled(&self, text: &str, ways: &[Ways]) -> String {
-        let text = plain(&text.replace(&*self.tree.to_string_lossy(), "$TREE"));
+        let text = plain(&text.replace(&slashed(&self.tree), "$TREE"));
         let text = settled(&text, ways);
         // Why a body does not lower is each builder's to say.
         let mut out = String::new();
@@ -255,7 +256,7 @@ impl<'j> Project<'j> {
         let failed = failed.next().map(|x| {
             let at = self.tree.join(string(x.1, "file"));
             let why = string(x.1, "failed");
-            format!("{} does not check: {why}", at.display())
+            format!("{} does not check: {why}", slashed(&at))
         });
         let failed = failed.or_else(|| read.iter().find_map(|x| x.as_ref().err().cloned()));
         let mut reach = Reach::default();
@@ -434,7 +435,7 @@ fn write_projects(to: &Path) {
 
 #[test]
 fn the_reports_are_those_of_the_cases() {
-    let own = std::env::temp_dir().canonicalize().unwrap();
+    let own = real(&std::env::temp_dir()).unwrap();
     let own = own.join(format!("nomi-effects-{}", std::process::id()));
     write_projects(&own);
     let file = read_text(json::committed("reports.txt"));

@@ -6,7 +6,7 @@ use nomi_image::Pos;
 use nomi_rt::{Fault, Halt, Shared, Step, Value};
 
 use crate::native::{Cx, Native, Next};
-use crate::scope::{Callee, Runs, Scope, Within};
+use crate::scope::{Callee, Runs, Scope};
 use crate::task::{Event, Wait, What};
 use crate::world::locked;
 
@@ -87,7 +87,8 @@ impl Native for Read {
         let scope = Scope::new(cx.world.app()).unkept();
         let callee = Callee {
             runs: Runs::Func(initializer),
-            within: Within::Scope(scope),
+            scope: Some(scope),
+            shielded: false,
         };
         Ok(Step::Call(callee, Vec::new()))
     }

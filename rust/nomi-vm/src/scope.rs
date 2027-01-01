@@ -15,23 +15,16 @@ use crate::task::Request;
 #[derive(Clone)]
 pub(crate) struct Scope {
     /// The application struct, or `None` before the boot has answered it.
-    app: Option<Shared<Record>>,
+    app: Option<Shared<Value>>,
     /// Whether a function value made here keeps them. One made in the boot
     /// or by a module-level binding's initializer does not: it reads those of
     /// the call that calls it.
     keeps: bool,
-    /// The call is part of a deferred one, so the cancel of its task does not
-    /// stop it.
-    pub(crate) shielded: bool,
 }
 
 impl Scope {
-    pub(crate) fn new(app: Option<Shared<Record>>) -> Scope {
-        Scope {
-            app,
-            keeps: true,
-            shielded: false,
-        }
+    pub(crate) fn new(app: Option<Shared<Value>>) -> Scope {
+        Scope { app, keeps: true }
     }
 
     /// This scope, in the boot or an initializer.
@@ -42,23 +35,26 @@ impl Scope {
         }
     }
 
-    /// This scope, shielded from the cancel of its task or not.
-    pub(crate) fn shielded_when(self, shielded: bool) -> Scope {
-        Scope { shielded, ..self }
-    }
-
     /// The app fields that are in force.
-    pub(crate) fn app(&self) -> Option<Shared<Record>> {
+    pub(crate) fn app(&self) -> Option<Shared<Value>> {
         self.app.clone()
     }
 
+    /// Whether these app fields are in force, and not others like them.
+    #[inline(always)]
+    pub(crate) fn has(&self, app: &Shared<Value>) -> bool {
+        let own = self.app.as_ref();
+        own.is_some_and(|own| Shared::ptr_eq(own, app))
+    }
+
     /// The app fields a function value made here keeps.
-    pub(crate) fn kept(&self) -> Option<Shared<Record>> {
+    pub(crate) fn kept(&self) -> Option<Shared<Value>> {
         self.app.clone().filter(|_| self.keeps)
     }
 
     pub(crate) fn field(&self, name: &str) -> Result<Value, Halt> {
-        let field = self.app.as_ref().and_then(|app| app.field_named(name));
+        let app = self.app.as_ref().and_then(|app| app.as_record());
+        let field = app.and_then(|app| app.field_named(name));
         let missing = || {
             let what = format!("{name} is not published; the program's boot has not run");
             Halt::malformed(what)
@@ -69,7 +65,7 @@ impl Scope {
     /// Replaces a field for the rest of the call.
     pub(crate) fn replace(&mut self, name: &str, value: Value) -> Result<(), Halt> {
         let field = self.app.as_mut().and_then(|app| {
-            let (layout, fields) = Record::to_change(app);
+            let (layout, fields) = Record::to_change(Shared::make_mut(app))?;
             fields.get_mut(layout.index_of(name)?)
         });
         match field {
@@ -81,7 +77,7 @@ impl Scope {
 
     /// The app fields as a value, which [`Scope::restore`] takes.
     pub(crate) fn save(&self) -> Value {
-        self.app.clone().map_or(Value::Unit, Value::Record)
+        self.app.as_deref().cloned().unwrap_or_default()
     }
 
     /// Goes back to the app fields that were saved.
@@ -90,7 +86,7 @@ impl Scope {
             // The start of a `concurrent` block, which replaces none.
             Value::Handle(_) => return Ok(()),
             Value::Unit => None,
-            Value::Record(app) => Some(app.clone()),
+            app if app.as_record().is_some() => Some(Shared::new(app.clone())),
             other => {
                 return Err(Halt::malformed(format!(
                     "{other:?} where app fields belong"
@@ -103,49 +99,64 @@ impl Scope {
     /// Turns into the scope of a call that takes its place, of a boot or of a
     /// function that kept these app fields.
     #[inline(always)]
-    pub(crate) fn become_call(&mut self, kept: Option<Shared<Record>>, boot: bool) {
+    pub(crate) fn become_call(&mut self, kept: Option<Shared<Value>>, boot: bool) {
         if kept.is_some() {
             self.app = kept;
         }
         self.keeps &= !boot;
     }
+}
 
-    /// The scope of a call made from this one, of a function that kept these
-    /// app fields.
+/// The scopes of the calls that stand on each other, the innermost's last. A
+/// call that has its caller's app fields adds none: `scoped` of its frame
+/// says whether it did.
+#[derive(Default)]
+pub(crate) struct Scopes(Vec<Scope>);
+
+impl Scopes {
+    /// The scope of the innermost call.
     #[inline(always)]
-    pub(crate) fn of_call(self, within: Within, kept: Option<Shared<Record>>) -> Scope {
-        let mut scope = match within {
-            Within::Caller => self,
-            Within::Shielded => self.shielded_when(true),
-            Within::Scope(scope) => Scope {
-                shielded: scope.shielded || self.shielded,
-                ..scope
-            },
-        };
-        if kept.is_some() {
-            scope.app = kept;
-        }
-        scope
+    pub(crate) fn innermost(&self) -> Option<&Scope> {
+        self.0.last()
     }
-}
 
-/// Which app fields a call has, unless it is of a function value that kept
-/// others.
-pub(crate) enum Within {
-    /// Its caller's.
-    Caller,
-    /// Its caller's, in a call that no cancel of the task stops.
-    Shielded,
-    Scope(Scope),
-}
+    /// The scope of the innermost call, for that call alone to change.
+    pub(crate) fn own(&mut self, scoped: &mut bool) -> Result<&mut Scope, Halt> {
+        if !*scoped {
+            self.0.extend(self.0.last().cloned());
+            *scoped = true;
+        }
+        let none = || Halt::malformed("a call that has no app fields to change");
+        self.0.last_mut().ok_or_else(none)
+    }
 
-impl Within {
-    /// Whether the cancel of the task does not stop the call.
-    pub(crate) fn shielded(&self) -> bool {
-        match self {
-            Within::Caller => false,
-            Within::Shielded => true,
-            Within::Scope(scope) => scope.shielded,
+    /// Adds the scope of a call that starts. Answers whether it has its own.
+    #[inline(always)]
+    pub(crate) fn add(&mut self, scope: Option<Scope>) -> bool {
+        match scope {
+            Some(scope) => {
+                self.0.push(scope);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Takes away the scope of a call that ends.
+    #[inline(always)]
+    pub(crate) fn end(&mut self, scoped: bool) {
+        if scoped {
+            self.0.pop();
+        }
+    }
+
+    /// The scope of each call, the innermost first. It is asked of each in
+    /// turn whether it has its own.
+    pub(crate) fn by_call<'a>(&'a self) -> impl FnMut(bool) -> Option<&'a Scope> {
+        let mut left = self.0.iter().rev().peekable();
+        move |scoped| match scoped {
+            true => left.next(),
+            false => left.peek().copied(),
         }
     }
 }
@@ -153,7 +164,11 @@ impl Within {
 /// Something to call.
 pub(crate) struct Callee {
     pub(crate) runs: Runs,
-    pub(crate) within: Within,
+    /// The app fields it has unless it is a function value that kept others,
+    /// or `None` for its caller's.
+    pub(crate) scope: Option<Scope>,
+    /// The cancel of the task does not stop it.
+    pub(crate) shielded: bool,
 }
 
 /// What a call runs.
@@ -180,7 +195,8 @@ impl From<Runs> for Callee {
     fn from(runs: Runs) -> Callee {
         Callee {
             runs,
-            within: Within::Caller,
+            scope: None,
+            shielded: false,
         }
     }
 }

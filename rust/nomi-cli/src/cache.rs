@@ -17,9 +17,12 @@ use nomi_cache::{
 };
 use nomi_compile::command::Ended;
 use nomi_project::cache;
+use nomi_project::files::{joined, slashed};
 use nomi_project::packages::command::columns;
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json, Standard};
+
+use crate::system::home;
 
 pub const USAGE: &str = "usage: nomi cache [clean|prune [packages|artifacts|runners|std]]
 
@@ -73,7 +76,7 @@ const CACHES: &[Cache] = &[
         name: "std",
         variable: "NOMI_STD_CACHE_ROOT",
         dir: || {
-            let home = || Some(set("HOME")?.join(".cache/nomi"));
+            let home = || Some(joined(&home()?, ".cache/nomi"));
             let base = set("NOMI_STD_CACHE_ROOT").or_else(home);
             let base = base.unwrap_or_else(|| std::env::temp_dir().join("nomi-cache"));
             Ok(Some(base.join("std")))
@@ -159,7 +162,7 @@ impl Cache {
     }
 
     fn row(&self, dir: &Path, came: String) -> Vec<String> {
-        vec![self.name.to_string(), dir.display().to_string(), came]
+        vec![self.name.to_string(), slashed(dir), came]
     }
 }
 
@@ -198,7 +201,7 @@ fn directories(verb: &str, chosen: &[&Cache]) -> Result<Vec<Option<PathBuf>>, St
         let Some(foreign) = foreign else {
             return Ok(dir);
         };
-        let (named, foreign) = (named.display(), foreign.display());
+        let (named, foreign) = (slashed(named), slashed(&foreign));
         Err(format!("nomi cache {verb}: {named} holds {foreign}, which the {name} cache does not write, so {variable} may name a directory that is not the cache. Nothing was removed"))
     };
     chosen.iter().map(find).collect()

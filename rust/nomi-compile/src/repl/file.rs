@@ -2,11 +2,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use nomi_syntax::token::Pos;
+
 use super::input::{Decl, Input, Kind};
 use super::{module, Meaning, Retired};
 
-/// What the input's last expression is bound to.
-pub(super) const VALUE: &str = "nomi_repl_value";
+/// What a `case` over the input's last expression names it. A binding would
+/// settle its whole type, and who types `Ok(1)` binds nothing.
+const VALUE: &str = "nomi_repl_value";
+/// The same where its type is asked and nothing reads it. So a type that
+/// nothing fixes is an error of the expression and not of the name.
+pub(super) const ASKED: &str = "_nomi_repl_value";
 /// What each name that it binds is bound to, for its type to be asked.
 pub(super) const PROBE: &str = "nomi_repl_probe_";
 const IO: &str = "nomi_repl_io";
@@ -95,6 +101,8 @@ pub(super) struct Source {
     pub lines: BTreeMap<u32, u32>,
     /// The files that it imports.
     pub imports: BTreeSet<u32>,
+    /// Where the input's last statement starts.
+    pub last: Pos,
 }
 
 /// The numbers of the files that `ty` names a type of.
@@ -267,15 +275,21 @@ impl Source {
         let last = input.statements.len();
         for (i, x) in input.statements.iter().enumerate() {
             let is_value = i + 1 == last && input.ends_in_a_value;
-            let is_bound = is_value && (plan.probes || plan.shows);
-            if is_bound {
-                self.made(&format!("{VALUE} ="));
+            let is_named = is_value && (plan.probes || plan.shows);
+            if is_named {
+                self.made("case (");
             }
+            let blank = &x.text[..x.text.len() - x.text.trim_start().len()];
+            let above = self.origins.len() + blank.matches('\n').count();
+            let indent = blank.len() - blank.rfind('\n').map_or(0, |x| x + 1);
+            self.last = Pos::new(above as u32 + 1, indent as u32 + 1);
             self.add(&x.text, Origin::Typed(x.first));
-            if is_bound && plan.probes {
-                self.made(&format!("_ = {VALUE}"));
-            } else if is_bound {
-                self.made(&format!("{IO}.inspect({VALUE})"));
+            if is_named {
+                let (name, used) = match plan.probes {
+                    true => (ASKED, "Unit".to_string()),
+                    false => (VALUE, format!("{IO}.inspect({VALUE})")),
+                };
+                self.made(&format!(")\n{name} ->\n{used}\nend"));
             }
         }
         for x in &plan.stores {

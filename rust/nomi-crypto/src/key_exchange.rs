@@ -112,7 +112,7 @@ fn x25519(data: &[u8], refusal: &str) -> Result<[u8; 32], String> {
 }
 
 /// A private scalar of exactly the order's length. `SecretKey::from_slice`
-/// pads a shorter one, which Go refuses.
+/// pads a shorter one, which is refused here.
 pub(crate) fn secret<C: CurveArithmetic>(data: &[u8]) -> Result<SecretKey<C>, String> {
     let bytes = data.try_into().map_err(|_| BAD_PRIVATE.to_string())?;
     SecretKey::<C>::from_bytes(bytes).map_err(|_| BAD_PRIVATE.to_string())

@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -695,7 +695,7 @@ C TestSeededHash_CompileTimeChecksDoNotReadAHash@b6cb6a7a
 A run main.nomi
 E 1
 N 0
-H e904429f8e6243fb929407b9f16ceaa9620f86a8ab3f80354dc7f104855c5e58
+H 1fa47a26b99fb42ae8504fb8354f7e452e700420d384b1ad1798aece4bdb9e9f
 S -- main.nomi 628 --
 S import
 S     std::checksum
@@ -722,10 +722,7 @@ T --- stderr ---
 T error: 3 is not an EvenCrc: `fn n ->
 T     s = String.to_bytes(Int.to_string(n))
 T     streamed = Hasher.new(Algorithm.Sha256) |> Hasher.update(s) |> Hasher.finish()
-T
-T     Int.remainder(checksum.crc32(s), 2) == 0
-T         and hash.digest(Algorithm.Sha256, s) == hash.sha256(s)
-T         and streamed == hash.sha256(s)
+T     Int.remainder(checksum.crc32(s), 2) == 0 and hash.digest(Algorithm.Sha256, s) == hash.sha256(s) and streamed == hash.sha256(s)
 T         and Bytes.length(hash.hmac(Algorithm.Blake2s256, s, s)) == 32
 T end` is false
 T   --> main.nomi:17:18

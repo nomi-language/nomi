@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -660,9 +660,9 @@ T   |   ^^
 T
 C TestUndeterminedTypeArgs_FixedByALaterUse@d175ffcf
 A check main.nomi
-E 0
+E 1
 N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+H 82bafc27a36c06724b485e0e403c8af236a8467424cece37db7bf801d54e8cbc
 S -- main.nomi 97 --
 S fn main()
 S   r = (Option.collect([None]), 1)
@@ -672,7 +672,12 @@ S   Unit
 S end
 S
 S
-T ok main.nomi
+T --- stderr ---
+T error: binding 'r' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`r: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   r = (Option.collect([None]), 1)
+T   |   ^
 T
 C TestUndeterminedTypeArgs_Rejected@0760ec16
 A check main.nomi

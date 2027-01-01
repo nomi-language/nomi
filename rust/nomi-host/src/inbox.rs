@@ -7,7 +7,7 @@
 use std::io::ErrorKind;
 use std::task::Waker;
 
-use nomi_rt::{Halt, Shared};
+use nomi_rt::Shared;
 
 use crate::ask::{Outside, Turn, Wants};
 use crate::connection::{Line, Put, Way};
@@ -63,7 +63,7 @@ pub(crate) trait Arrives: Send {
     /// end. `waker` is of whoever waits for them.
     fn chunk(&mut self, name: &str, waker: &Waker) -> Turn<Did<Option<Vec<u8>>>>;
 
-    fn trailers(&self) -> Result<Vec<String>, Halt>;
+    fn trailers(&self) -> Vec<String>;
 
     /// Whether the other end is gone, as far as can be told.
     fn is_left(&mut self) -> bool;
@@ -87,7 +87,7 @@ pub(crate) struct Body {
     /// by what the connection serves next.
     closed: bool,
     /// Whether the message has none. Such a body stays at its end when it is
-    /// closed (Go's `http.NoBody`).
+    /// closed.
     absent: bool,
     /// What the other end waits for before it sends the body.
     invites: Option<Put>,
@@ -235,10 +235,10 @@ impl Arrives for Body {
         })
     }
 
-    fn trailers(&self) -> Result<Vec<String>, Halt> {
+    fn trailers(&self) -> Vec<String> {
         match self.stands {
             Stands::Read => flat(self.framing.trailers()),
-            _ => Ok(Vec::new()),
+            _ => Vec::new(),
         }
     }
 

@@ -228,6 +228,10 @@ impl Problem {
                     text(name)
                 )
             }
+            Problem::UntypedValue { value } => format!(
+                "give it a type where it is made, as in `v: T = {value}`, and read the member of \
+                 `v`"
+            ),
             Problem::NameCase {
                 what: "type parameter",
                 case: Case::Pascal,

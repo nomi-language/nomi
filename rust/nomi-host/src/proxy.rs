@@ -1,7 +1,5 @@
 //! The proxies a client goes through: which one a request takes, and how one
-//! is asked for a connection to somewhere else (golang.org/x/net's
-//! http/httpproxy and internal/socks, and `dialConn` of Go's
-//! net/http/transport.go).
+//! is asked for a connection to somewhere else.
 
 use std::io::ErrorKind;
 use std::net::IpAddr;
@@ -20,7 +18,7 @@ use crate::inbox::Inbox;
 use crate::reply::drop_header;
 use crate::url::Url;
 
-/// How long Go gives a proxy to answer a CONNECT.
+/// How long a proxy has to answer a CONNECT.
 const ANSWERS: i64 = 60_000_000_000;
 
 /// What a client says of its proxy.
@@ -75,13 +73,13 @@ impl Named {
 
     fn proxy(&self, url: &Url, host: &str, port: &str) -> Result<Option<Shared<Url>>, String> {
         let proxy = match &url.scheme[..] {
-            b"https" => &self.https,
-            b"http" if self.http.is_some() && self.is_cgi => {
+            "https" => &self.https,
+            "http" if self.http.is_some() && self.is_cgi => {
                 let why = "refusing to use HTTP_PROXY value in CGI environment; \
                            see golang.org/s/cgihttpproxy";
                 return Err(why.into());
             }
-            b"http" => &self.http,
+            "http" => &self.http,
             _ => &None,
         };
         let is_used = proxy.is_some() && !is_excepted(&self.except, host, port);
@@ -94,7 +92,7 @@ fn named(proxy: &str) -> Option<Shared<Url>> {
     if proxy.is_empty() {
         return None;
     }
-    let parse = |url: &str| Url::parse(url.as_bytes(), false).ok();
+    let parse = |url: &str| Url::parse(url, false).ok();
     let is_whole = |url: &Url| !url.scheme.is_empty() && !url.host.is_empty();
     let url = match parse(proxy) {
         Some(url) if is_whole(&url) => Some(url),
@@ -156,7 +154,7 @@ fn is_within(ip: IpAddr, net: IpAddr, bits: u32) -> bool {
         IpAddr::V4(ip) => (u128::from(ip.to_bits()) << 96, true),
         IpAddr::V6(ip) => (ip.to_bits(), false),
     };
-    // Go takes the one for the other here too.
+    // A net of IPv4 that IPv6 carries is one of IPv4.
     let (net, bits) = match (net.to_canonical(), net.is_ipv4()) {
         (v4 @ IpAddr::V4(_), false) if bits >= 96 => (v4, bits - 96),
         _ => (net, bits),
@@ -166,14 +164,14 @@ fn is_within(ip: IpAddr, net: IpAddr, bits: u32) -> bool {
 }
 
 pub(crate) fn is_socks(proxy: &Url) -> bool {
-    matches!(&proxy.scheme[..], b"socks5" | b"socks5h")
+    matches!(&proxy.scheme[..], "socks5" | "socks5h")
 }
 
 /// The header that says who asks, of the user in a URL.
 pub(crate) fn basic(url: &Url) -> Option<String> {
     let (name, password) = url.user.as_ref()?;
     let password = password.as_deref().unwrap_or_default();
-    let who = base64_encode(&[name, password].join(&b':'), true);
+    let who = base64_encode(format!("{name}:{password}").as_bytes(), true);
     Some(format!("Basic {who}"))
 }
 
@@ -223,7 +221,7 @@ impl Tunnel {
         }
         let headers: Vec<&str> = headers.iter().map(String::as_str).collect();
         let mut url = Url::default();
-        url.opaque = to.as_bytes().to_vec();
+        url.opaque = to.to_owned();
         let out = Outgoing {
             method: "CONNECT",
             headers: &headers,
@@ -289,7 +287,7 @@ impl Tunnel {
                         Err(error) => Some(Closed::of(line, "read", &error)),
                     };
                     let within = &inbox.held[..inbox.held.len().min(*most)];
-                    // Go sees no more than that.
+                    // No more than that is looked at.
                     let ended = inbox.ended || within.len() == *most;
                     let opened = match read_response(within, ended, "CONNECT") {
                         Ok(None) => continue,
@@ -332,7 +330,7 @@ impl Tunnel {
 struct Socks {
     host: String,
     port: String,
-    user: Option<(Vec<u8>, Option<Vec<u8>>)>,
+    user: Option<(String, Option<String>)>,
     step: Step,
     /// How many octets the proxy answers next.
     need: usize,
@@ -394,7 +392,7 @@ impl Socks {
         }
     }
 
-    /// Go's words for why it failed.
+    /// Why it failed, in words.
     fn says(&self, line: &Line, why: &str) -> String {
         let (host, port) = (&self.host, &self.port);
         let ends = match (self.port(), host.contains(':')) {
@@ -424,7 +422,8 @@ impl Socks {
                         let (Ok(named @ 1..), Ok(length)) = lengths else {
                             return Err("invalid username/password".to_owned());
                         };
-                        let octets = [&[1, named], &name[..], &[length], password].concat();
+                        let octets =
+                            [&[1, named], name.as_bytes(), &[length], password.as_bytes()].concat();
                         (self.step, self.need) = (Step::Knows, 2);
                         Ok(Next::Sends(octets))
                     }
@@ -530,7 +529,7 @@ mod tests {
 
     #[test]
     fn a_variable_names_a_proxy_by_url_or_host() {
-        let url = |proxy: &str| named(proxy).map(|url| String::from_utf8(url.format()).unwrap());
+        let url = |proxy: &str| named(proxy).map(|url| url.format());
         assert_eq!(url("a.com:3128").unwrap(), "http://a.com:3128");
         assert_eq!(url("socks5://a.com").unwrap(), "socks5://a.com");
         assert_eq!(url(""), None);
@@ -539,7 +538,7 @@ mod tests {
             is_cgi: true,
             ..Named::default()
         };
-        let to = Url::parse(b"http://b.com/", false).ok().unwrap();
+        let to = Url::parse("http://b.com/", false).unwrap();
         let why = http.proxy(&to, "b.com", "80").err().unwrap();
         assert!(why.starts_with("refusing to use HTTP_PROXY"), "{why}");
     }

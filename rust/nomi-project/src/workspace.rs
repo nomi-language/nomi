@@ -11,7 +11,7 @@ use nomi_text::quote::quote;
 
 use crate::layout::{self, Run};
 use crate::manifest::{self, Manifest, Needs};
-use crate::paths::{absolute, below, clean, from_to, is_same};
+use crate::paths::{absolute, below, clean, from_to, is_same, slashed};
 use crate::problem::{listed, Problem, Reached};
 use crate::schema::{Document, WORKSPACE};
 use crate::{lock, Settings};
@@ -277,7 +277,7 @@ impl Workspace {
         let Some((member, lock)) = { locks }.find(|x| x.1.is_file()) else {
             return Ok(());
         };
-        let (lock, root) = (lock.display(), self.root.display());
+        let (lock, root) = (slashed(&lock), slashed(&self.root));
         let member = from_to(&self.root, member);
         Err(Problem::Other(format!("{lock}: {member} is a member of the workspace at {root}, whose nomi.lock locks every member's packages; delete this nomi.lock, and `nomi fetch` writes the workspace's")))
     }

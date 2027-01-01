@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use nomi_check::diagnostic::{Diagnostic, Edit, Severity};
 use nomi_check::render::Report;
 use nomi_host::is_colored;
+use nomi_project::files::slashed;
 use nomi_syntax::token::Pos;
 use nomi_text::color::{painted, GREEN};
 use nomi_text::quote::quote;
@@ -301,9 +302,9 @@ fn in_records(path: &str, found: Result<Checks, Unmade>, hints: bool) -> Ended {
         records.files += 1;
         record(vec![
             ("type", "file".into()),
-            ("file", helper.display().to_string().into()),
+            ("file", slashed(helper).into()),
             ("status", "ok".into()),
-            ("through", by.display().to_string().into()),
+            ("through", slashed(by).into()),
         ]);
     }
     records.summary();
@@ -332,7 +333,7 @@ impl Records {
     /// The program in `file`, and why it does not pass.
     fn file(&mut self, file: &Path, why: Option<&Unmade>) {
         self.files += 1;
-        let file: Json = file.display().to_string().into();
+        let file: Json = slashed(file).into();
         match why {
             None => {}
             Some(Unmade::Errors(all)) => all.iter().for_each(|x| self.diagnostic(x)),

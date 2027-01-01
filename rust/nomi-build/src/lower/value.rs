@@ -1802,22 +1802,7 @@ impl Builder<'_> {
                 };
                 seen.push(ty);
                 let inside = t.args_of(*decl, args);
-                let of: Vec<Ty> = match &t.decl(*decl).shape {
-                    Shape::Struct(fields) => fields.iter().map(|f| f.ty).collect(),
-                    Shape::Enum(all) => {
-                        let mut of = Vec::new();
-                        for v in all {
-                            match &v.payload {
-                                Payload::None => {}
-                                Payload::Value { ty, .. } | Payload::Embedded(ty) => of.push(*ty),
-                                Payload::Fields(fields) => of.extend(fields.iter().map(|f| f.ty)),
-                            }
-                        }
-                        of
-                    }
-                    Shape::Wrapper { inner, .. } => inner.iter().copied().collect(),
-                    _ => Vec::new(),
-                };
+                let of = t.decl(*decl).shape.parts();
                 of.into_iter()
                     .map(|p| t.plain(t.substitute(p, &inside)))
                     .collect()

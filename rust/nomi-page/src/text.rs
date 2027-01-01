@@ -29,7 +29,11 @@ pub fn value(of: &Value) -> String {
         Value::Float(x) => format_float(*x),
         Value::String(s) => quote(s.as_bytes()),
         Value::List(list) => format!("[{}]", joined(list.iter().map(value).collect())),
-        Value::Record(record) => {
+        other => {
+            let Some(record) = other.as_record() else {
+                // No step and no voice holds another kind.
+                return other.kind().to_string();
+            };
             let fields = record.fields().iter().map(value);
             let desc = record.desc();
             let (name, shape) = match record.variant_desc() {
@@ -52,7 +56,5 @@ pub fn value(of: &Value) -> String {
                 }
             }
         }
-        // No step and no voice holds another kind.
-        other => other.kind().to_string(),
     }
 }

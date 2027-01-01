@@ -1,7 +1,7 @@
 //! All that a cache or a project has written to a disk. A file is replaced whole, so that no
 //! reader sees a part of one, and a directory is made beside its place.
 
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{Result, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -68,6 +68,29 @@ fn set_mode(path: &Path, mode: Mode) -> Result<()> {
     let mut now = fs::metadata(path)?.permissions();
     now.set_readonly(mode.0 & 0o200 == 0);
     fs::set_permissions(path, now)
+}
+
+/// Sets when the file or the directory at `path` was last changed.
+pub fn set_modified(path: &Path, time: SystemTime) -> Result<()> {
+    to_set_times(path)?.set_modified(time)
+}
+
+#[cfg(not(windows))]
+fn to_set_times(path: &Path) -> Result<File> {
+    File::open(path)
+}
+
+/// Windows sets no time through a file that was opened to be read, and opens a
+/// directory only when it is asked to.
+#[cfg(windows)]
+fn to_set_times(path: &Path) -> Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    OpenOptions::new()
+        .access_mode(FILE_WRITE_ATTRIBUTES)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)
 }
 
 /// A directory that goes with what is in it when this does, unless it was

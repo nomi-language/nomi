@@ -3,12 +3,12 @@
 use std::borrow::Cow;
 use std::fs;
 use std::io;
-use std::os::fd::AsFd;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use nomi_compile::command::say;
 use nomi_host::words;
+use nomi_project::files::{joined, slashed};
 use nomi_vm::Standard;
 
 use super::places::{is_there, MARKER};
@@ -55,7 +55,7 @@ impl Plan {
         files: impl Iterator<Item = (&'static str, &'static [u8])>,
         dir: &Path,
     ) {
-        files.for_each(|x| self.write(dir.join(x.0), x.1));
+        files.for_each(|x| self.write(joined(dir, x.0), x.1));
     }
 
     /// Writes the version into the marker in `dir`.
@@ -108,26 +108,28 @@ impl Plan {
         for step in all.steps {
             match step {
                 Step::Write(path, _) if options.is_dry => {
-                    tell(&format!("would write {}", path.display()));
+                    tell(&format!("would write {}", slashed(&path)));
                 }
                 Step::Remove(path) if options.is_dry => {
-                    tell(&format!("would remove {}", path.display()));
+                    tell(&format!("would remove {}", slashed(&path)));
                 }
                 Step::Run(line, _) if options.is_dry => tell(&format!("would run {line}")),
                 Step::Write(path, text) => {
                     let dir = path.parent().unwrap_or(&path);
                     fs::create_dir_all(dir).map_err(|x| failed("mkdir", dir, &x))?;
                     fs::write(&path, text).map_err(|x| failed("open", &path, &x))?;
-                    tell(&format!("wrote {}", path.display()));
+                    tell(&format!("wrote {}", slashed(&path)));
                 }
                 Step::Remove(path) => {
                     let is_dir = path.symlink_metadata().is_ok_and(|x| x.is_dir());
                     let removed = match is_dir {
                         true => fs::remove_dir_all(&path),
-                        false => fs::remove_file(&path),
+                        // Windows removes a link to a directory as a directory.
+                        false => fs::remove_file(&path)
+                            .or_else(|why| fs::remove_dir(&path).map_err(|_| why)),
                     };
                     removed.map_err(|x| failed("remove", &path, &x))?;
-                    tell(&format!("removed {}", path.display()));
+                    tell(&format!("removed {}", slashed(&path)));
                 }
                 Step::Run(line, run) => {
                     tell(&format!("run {line}"));
@@ -143,7 +145,7 @@ impl Plan {
 }
 
 pub fn failed(what: &str, path: &Path, why: &io::Error) -> String {
-    format!("{what} {}: {}", path.display(), words(why))
+    format!("{what} {}: {}", slashed(path), words(why))
 }
 
 fn shown(program: &Path, args: &[String]) -> String {
@@ -155,10 +157,8 @@ fn shown(program: &Path, args: &[String]) -> String {
 /// `config` as the directory of configurations when it is given.
 pub fn command(program: &Path, args: &[String], config: Option<&Path>) -> Planned {
     let failed = |why: String| format!("{}: {why}", shown(program, args));
-    let output = io::stdout().as_fd().try_clone_to_owned();
-    let output = output.map_err(|why| failed(words(&why)))?;
     let mut command = Command::new(program);
-    command.args(args).stdin(Stdio::null()).stderr(output);
+    command.args(args).stdin(Stdio::null()).stderr(io::stdout());
     command.envs(config.map(|x| ("XDG_CONFIG_HOME", x)));
     // A `nomi` started by `cargo run` carries cargo's variables, and `hx` looks
     // for its runtime directory under `CARGO_MANIFEST_DIR` when that is set.

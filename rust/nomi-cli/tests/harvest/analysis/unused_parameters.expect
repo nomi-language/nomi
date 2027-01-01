@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -161,9 +161,10 @@ C TestUnusedParameterBodies@4ecc448e
 A check main.nomi
 E 1
 N 0
-H de79af7c0b40c8120b8b83edfe3a7a9cf456b3e024bfafba8786553d027f659c
+H 3fdb8a264e808ce9fd9ce3ba87f3162ae348aff96635c26e11c891f72fa3d5e5
 S -- main.nomi 85 --
-S struct Thing end impl Thing
+S struct Thing end
+S impl Thing
 S     fn answer(value: Thing) -> Int
 S         42
 S     end
@@ -171,17 +172,17 @@ S end
 S
 T --- stderr ---
 T error: parameter 'value' is never read
-T  --> main.nomi:2:15
+T  --> main.nomi:3:15
 T   |
-T 2 |     fn answer(value: Thing) -> Int
+T 3 |     fn answer(value: Thing) -> Int
 T   |               ^^^^^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
 T error: `Thing` is a type, and `impl Thing` takes an interface: write these functions in the body of `Thing`'s declaration, before its `end`
-T  --> main.nomi:1:18
+T  --> main.nomi:2:1
 T   |
-T 1 | struct Thing end impl Thing
-T   |                  ^^^^
+T 2 | impl Thing
+T   | ^^^^
 T
 C TestUnusedParameterBodies@c3e04b6b
 A check main.nomi

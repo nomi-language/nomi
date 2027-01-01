@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -2379,7 +2379,7 @@ C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2234141
 A check main.nomi
 E 1
 N 0
-H 31655bf60c25a980bbdcb01df376e1ad5b39cb7ec65e51afbb5de910cf0c6f72
+H de6f9500bff035d889229ca1cd59c240b8a97d188d34a6912ad9479f2b38c784
 S -- main.nomi 257 --
 S struct Span
 S     low: Int
@@ -2418,11 +2418,11 @@ T 18 |     r = {low: n, high: 3}
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-T error: missing field 'high' of Amount.Span
-T   --> main.nomi:19:17
+T error: missing field 'high' of Span
+T   --> main.nomi:19:22
 T    |
 T 19 |     _a = Amount.Span({low: 1})
-T    |                 ^^^^
+T    |                      ^
 T
 C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@2773ae57
 A check main.nomi
@@ -2625,7 +2625,7 @@ C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3b54ec9
 A check main.nomi
 E 1
 N 0
-H 39d525d64461ba0429bbb09c6ed73b80d7643eae56b0ba0b12d9baf57d3a9bba
+H 9d8c682d9a6435fa06d4bda0fc65a9da053cda512bb39e88098a4a868bf2bc20
 S -- main.nomi 261 --
 S struct Span
 S     low: Int
@@ -2664,11 +2664,11 @@ T 18 |     r = {low: n, high: 3}
 T    |     ^
 T    = help: prefix it with '_' if the value is intentionally ignored
 T
-T error: missing field 'high' of Amount.Span
-T   --> main.nomi:19:29
+T error: missing field 'high' of Span
+T   --> main.nomi:19:10
 T    |
 T 19 |     _a = {low: 1} |> Amount.Span()
-T    |                             ^^^^
+T    |          ^
 T
 C TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses@3f330233
 A check main.nomi

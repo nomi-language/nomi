@@ -1096,6 +1096,29 @@ fn a_catalog_and_a_place_beside() {
     );
 }
 
+/// A catalog that no Nomi file reads says so at its first line.
+#[test]
+fn a_catalog_that_nothing_reads_says_so() {
+    let cart = "/// Greets.\npub phrase greeting(name: String) `Hello, {$name}!`\n";
+    let catalog = "[greeting]\nsource = '''Hello, {$name}!'''\ntext = '''Hej, {$name}!'''\n";
+    let manifest = "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
+    let folder = Folder::new(
+        "unread",
+        &[
+            ("cart.nomi", cart),
+            ("locales/pl/cart.toml", catalog),
+            ("locales/pl/gone.toml", catalog),
+            ("locales/de/cart.toml", catalog),
+            ("nomi.toml", manifest),
+        ],
+    );
+    let at_cart = folder.uri("cart.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&at_cart, cart);
+    session.settles(&folder.uri("locales/de/cart.toml"), &[(0, "locales")]);
+    session.settles(&folder.uri("locales/pl/gone.toml"), &[(0, "gone.nomi")]);
+}
+
 /// The fixes that the document at `uri` gets at the line `line` for what was
 /// taken last.
 fn fixes(session: &mut Session, uri: &str, line: u32) -> Vec<Value> {

@@ -20,6 +20,6 @@ fn main()
 
     late = Client.get(quick, must Url.parse("https://SILENT/"))
     io.print("silent ${Result.map(late, fn _ -> "answered")}")
-    page = Client.get(quick, must Url.parse("https://PLAIN/"))
+    page = Client.get(Client.new(), must Url.parse("https://PLAIN/"))
     io.print("https ${Result.map(page, fn _ -> "answered")}")
 end

@@ -2,9 +2,9 @@
 //! count, cut and walk by.
 //!
 //! The boundary rule is that of github.com/rivo/uniseg: UAX #29 of Unicode
-//! 15.0, ported from its state machine (graphemerules.go) with the properties
-//! of its table. Unicode 15.1 added a rule (GB9c) that keeps an Indic conjunct
-//! in one cluster. uniseg has no such rule, so `क्ष` is two clusters here.
+//! 15.0, ported from its state machine with the properties of its table.
+//! Unicode 15.1 added a rule (GB9c) that keeps an Indic conjunct in one
+//! cluster. uniseg has no such rule, so `क्ष` is two clusters here.
 
 use std::ops::Range;
 
@@ -413,7 +413,7 @@ mod tests {
         }
     }
 
-    /// uniseg's Unicode 15.0 rules end a cluster after a virama.
+    /// The rules of Unicode 15.0 end a cluster after a virama.
     #[test]
     fn an_indic_conjunct_is_two_clusters() {
         assert_eq!(length("क्ष".as_bytes()), 2);

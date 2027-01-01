@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -72,9 +72,9 @@ T    | ^^^^
 T
 C TestAppFields_ReadThroughAStdlibFunction@708d737e
 A check main.nomi
-E 0
+E 1
 N 0
-H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+H 7d092a112a980cd93864b6687813086f051df2f3d62a5ddbd20c61261cd58f7f
 S -- main.nomi 471 --
 S
 S struct App
@@ -103,7 +103,12 @@ S     assert Iter.count(Bag{items: [1]}) == 1
 S end
 S
 S
-T ok main.nomi
+T --- stderr ---
+T error: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
+T   --> main.nomi:23:1
+T    |
+T 23 | test "default"
+T    | ^^^^
 T
 C TestAppFields_ReadThroughMutuallyRecursiveLambdas@0891d2ed
 A check main.nomi

@@ -1,5 +1,6 @@
 //! `io.Error`: how a file, a stream or another program's stream fails.
 
+use std::borrow::Cow;
 use std::io::{Error, ErrorKind};
 
 use nomi_rt::{Halt, Str, Value};
@@ -75,8 +76,8 @@ pub(crate) enum IoError {
         offset: usize,
     },
     Unsupported {
-        operation: &'static str,
-        target: &'static str,
+        operation: Cow<'static, str>,
+        target: Cow<'static, str>,
     },
     /// The code is the operating system's name for what went wrong.
     Other {
@@ -175,9 +176,10 @@ impl IoError {
             IoError::InvalidText { path, offset } => {
                 ERROR.make("InvalidText", vec![Value::String(path), offset.answer()])
             }
-            IoError::Unsupported { operation, target } => {
-                ERROR.make("Unsupported", vec![operation.answer(), target.answer()])
-            }
+            IoError::Unsupported { operation, target } => ERROR.make(
+                "Unsupported",
+                vec![(&*operation).answer(), (&*target).answer()],
+            ),
             IoError::Other {
                 operation,
                 path,
@@ -213,11 +215,25 @@ pub(crate) fn reply<T: Answer>(did: Did<T>) -> Result<Reply, Halt> {
 
 /// The codes of a process, and of a system, with as many open files as it may
 /// have.
-const TOO_MANY: [i32; 2] = if WASI { [33, 41] } else { [24, 23] };
+const TOO_MANY: [i32; 2] = if WASI {
+    [33, 41]
+} else if WINDOWS {
+    // The second is of sockets.
+    [4, 10024]
+} else {
+    [24, 23]
+};
 
 /// The names of the codes that are no other variant. Linux numbers four of
-/// them otherwise than macOS and the BSDs do, and WASI each.
-const CODES: &[(i32, &str)] = if WASI { &OF_WASI } else { &OF_UNIX };
+/// them otherwise than macOS and the BSDs do, and WASI each. Windows has codes
+/// of its own, and the name of one is what Unix calls the same failure.
+const CODES: &[(i32, &str)] = if WASI {
+    &OF_WASI
+} else if WINDOWS {
+    &OF_WINDOWS
+} else {
+    &OF_UNIX
+};
 
 const OF_UNIX: [(i32, &str); 14] = [
     (3, "ESRCH"),
@@ -253,10 +269,37 @@ const OF_WASI: [(i32, &str); 14] = [
     (58, "ENOTSUP"),
 ];
 
+const OF_WINDOWS: [(i32, &str); 18] = [
+    (6, "EBADF"),
+    (17, "EXDEV"),
+    (23, "EIO"),
+    // Another program has the file open and does not share it.
+    (32, "EBUSY"),
+    // Another handle has a lock on what is read or written.
+    (33, "EBUSY"),
+    (50, "ENOTSUP"),
+    (87, "EINVAL"),
+    // A name that no file can have, such as `a?`.
+    (123, "EINVAL"),
+    (131, "EINVAL"),
+    (161, "EINVAL"),
+    (170, "EBUSY"),
+    (206, "ENAMETOOLONG"),
+    (223, "EFBIG"),
+    (1117, "EIO"),
+    (1142, "EMLINK"),
+    (1921, "ELOOP"),
+    // What is no link is read as one.
+    (4390, "EINVAL"),
+    (10004, "EINTR"),
+];
+
 const WASI: bool = cfg!(target_os = "wasi");
 const LINUX: bool = cfg!(target_os = "linux");
+const WINDOWS: bool = cfg!(windows);
 
-fn code_name(error: &Error) -> String {
+/// What Unix calls the failure.
+pub(crate) fn code_name(error: &Error) -> String {
     let Some(code) = error.raw_os_error() else {
         return "unknown".to_owned();
     };
@@ -289,22 +332,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_code_is_the_variant_or_the_name_go_gives_it() {
+    fn a_code_is_the_variant_or_the_errnos_name() {
         let of = |code| {
             let error = IoError::of("open", "a", &Error::from_raw_os_error(code));
             format!("{:?}", error.value().unwrap())
         };
-        assert_eq!(of(2), of_kind("NotFound"));
-        assert_eq!(of(1), of_kind("PermissionDenied"));
-        assert_eq!(of(20), of_kind("NotADirectory"));
+        let kinds: &[(i32, &str)] = match WINDOWS {
+            true => &[
+                (2, "NotFound"),
+                (3, "NotFound"),
+                (5, "PermissionDenied"),
+                (80, "AlreadyExists"),
+                (183, "AlreadyExists"),
+                (112, "NoSpace"),
+                (19, "ReadOnly"),
+                (145, "DirectoryNotEmpty"),
+                (267, "NotADirectory"),
+                (336, "IsADirectory"),
+            ],
+            false => &[
+                (2, "NotFound"),
+                (1, "PermissionDenied"),
+                (20, "NotADirectory"),
+            ],
+        };
+        for &(code, kind) in kinds {
+            assert_eq!(of(code), of_kind(kind), "{code}");
+        }
         let named = |code| match IoError::of("open", "a", &Error::from_raw_os_error(code)) {
             IoError::Other { code, .. } => code.to_string(),
             other => format!("{other:?}"),
         };
-        assert_eq!(named(22), "EINVAL");
-        assert_eq!(named(CODES[12].0), "ELOOP");
+        for &(code, name) in CODES {
+            assert_eq!(named(code), name);
+        }
         assert_eq!(named(9999), "errno 9999");
-        assert_eq!(named(24), "Bare(TooManyOpen)");
+        assert_eq!(named(TOO_MANY[0]), "Bare(TooManyOpen)");
+        if WINDOWS {
+            assert_eq!(named(109), "Bare(BrokenPipe)");
+            assert_eq!(named(232), "Bare(BrokenPipe)");
+        }
     }
 
     fn of_kind(kind: &str) -> String {

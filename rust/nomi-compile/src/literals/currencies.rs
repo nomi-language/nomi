@@ -6,6 +6,7 @@ use std::path::Path;
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Severity;
 use nomi_check::render::Report;
+use nomi_project::files::slashed;
 use nomi_project::{files, Manifest, Settings};
 use nomi_syntax::ast::*;
 use nomi_syntax::token::Pos;
@@ -79,7 +80,7 @@ impl Pass<'_, '_> {
         let own = Path::new(self.setting.root);
         Some(Listed {
             currencies: manifest.custom_currencies,
-            toml: at.strip_prefix(own).unwrap_or(&at).display().to_string(),
+            toml: slashed(at.strip_prefix(own).unwrap_or(&at)),
         })
     }
 

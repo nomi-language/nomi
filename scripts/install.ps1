@@ -2,23 +2,19 @@
 #
 #	irm https://nomi-lang.org/install.ps1 | iex
 #
-# No Windows build is published yet, so on Windows it says that and fails
-# before it downloads or writes anything (the Fail in the middle of
-# Install-Nomi, which goes when scripts/release.sh builds one). The rest of
-# this comment says what it does with a release that has one.
-#
 # The site serves this file: scripts/build-tour-wasm.sh copies it to
 # tour/public/install.ps1, which is not committed, so this file is the one
 # source. scripts/install.sh installs on macOS and Linux and takes the same
 # variables.
 #
-# It downloads the release's archive for Windows on amd64, checks its SHA-256
-# against the checksums file the release publishes, and puts what it holds in
-# %USERPROFILE%\.nomi\bin: nomi.exe, and the engines that it looks for
-# beside itself. On arm64 Windows it installs the amd64 build,
-# which Windows runs under emulation; on 32-bit Windows it refuses. It needs
-# the tar.exe that Windows 10 has since version 1803, and
-# no administrator and no change to the execution policy, and runs in
+# It downloads the release's archive for Windows on amd64,
+# nomi_<version>_windows_amd64.tar.gz, checks its SHA-256 against the
+# checksums file the release publishes, and puts what it holds in
+# %USERPROFILE%\.nomi\bin: nomi.exe, and the engines and WebAssembly modules
+# that nomi.exe looks for beside itself. On arm64 Windows it installs the
+# amd64 build, which Windows runs under emulation; on 32-bit Windows it
+# refuses. It needs the tar.exe that Windows 10 has since version 1803. It
+# needs no administrator and no change to the execution policy, and runs in
 # Windows PowerShell 5.1 and PowerShell 7. When the directory is not on
 # PATH, it adds it to the front of the user PATH in the registry (a rerun
 # adds nothing) and to this window's PATH, so `nomi` works in the same
@@ -26,10 +22,10 @@
 #
 # Run again, it replaces each file, a running nomi.exe too: Windows cannot
 # write over a running executable but can rename it, so the old file becomes
-# nomi.exe.old, which the next run of this script removes. It prints the new
-# `nomi --version`, which names
-# each editor whose Nomi support is from another version. Outside replace
-# mode it rewrites no editor's files.
+# nomi.exe.old, which the next run of this script or of `nomi upgrade`
+# removes. It prints the new `nomi --version`, which names each editor whose
+# Nomi support is from another version. Outside replace mode it rewrites no
+# editor's files.
 #
 # When the window's PATH finds another nomi.exe before this one, it says
 # which file that is, what it is and what removes it (Find-OtherNomi).
@@ -50,7 +46,9 @@
 #	                       the editors from this one
 #	NOMI_INSTALL_BASE_URL  the releases root, in place of
 #	                       https://github.com/nomi-language/nomi/releases;
-#	                       for tests
+#	                       for tests. With NOMI_VERSION set, a server of
+#	                       plain files will do, which has the archive and the
+#	                       checksums in download/<version>/ below the root
 #	NOMI_INSTALL_OS        stands in for [Environment]::OSVersion.Platform,
 #	                       which is Win32NT on Windows; for tests
 #	NOMI_INSTALL_ARCH      stands in for the processor architecture (AMD64,
@@ -332,8 +330,6 @@ function Install-Nomi {
 	if ($os -ne 'Win32NT') {
 		Fail "this script installs on Windows, and found $os. On macOS and Linux, run: curl -fsSL https://nomi-lang.org/install.sh | sh"
 	}
-	# scripts/release.sh names what must compile before a release has a build.
-	Fail "no Windows build of nomi is published yet. Nothing was downloaded or installed. See $installPage"
 	$arch = $env:NOMI_INSTALL_ARCH
 	if (-not $arch) {
 		# A 32-bit PowerShell on 64-bit Windows sees x86 here and the

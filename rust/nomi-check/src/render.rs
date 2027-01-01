@@ -103,12 +103,11 @@ impl Report {
         let file = path(x.file);
         let (text, path_of) = match &x.catalog {
             None => (&*sources[x.file].text, file),
-            Some(locale) => {
+            Some(catalog) => {
                 let inside = format!("{}.nomi", sources.in_package(x.file));
                 let root = file.strip_suffix(&*inside).unwrap_or_default();
-                let text = sources.catalog_text(x.file, locale).unwrap_or_default();
-                let catalog = sources.catalog_path(x.file, locale);
-                (text, root.to_string() + &catalog)
+                let text = sources.catalog_at(x.file, catalog).unwrap_or_default();
+                (text, root.to_string() + catalog)
             }
         };
         let related = x.related.iter().map(|x| Place {

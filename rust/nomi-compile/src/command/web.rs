@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use nomi_effects::{class_uses, Class};
 use nomi_host::is_colored;
+use nomi_project::files::slashed;
 use nomi_project::{files as projects, manifest};
 use nomi_vm::section_length;
 
@@ -131,7 +132,7 @@ pub(super) fn build(entry: &Path, folder: Option<&str>, out: &Path, allowed: &[S
         }
     };
     if out.exists() && !out.is_dir() {
-        let out = out.display();
+        let out = slashed(out);
         return Err(format!(
             "nomi build: --web writes a folder, and {out} is a file"
         ));

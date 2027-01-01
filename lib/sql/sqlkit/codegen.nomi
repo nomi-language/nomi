@@ -100,9 +100,7 @@ end
 
 // text as `//` comment lines of at most 76 characters of text each.
 fn wrap(text: String) -> String
-    (lines, last) = Iter.reduce(String.split(text, " "), ([], ""), fn acc, word ->
-        (lines, line) = acc
-
+    (lines, last) = Iter.reduce(String.split(text, " "), ([], ""), fn (lines, line), word ->
         if line == "" then
             (lines, word)
         else if String.length(line) + 1 + String.length(word) > 76 then
@@ -794,9 +792,7 @@ end
 fn generated(r: Resolver, text: String) -> (String, List<(String, String)>)
     solid = sqltext.tokens(text) |> Iter.to_vector()
 
-    (parts, imports) = Iter.reduce(Iter.with_index(solid), ([], []), fn acc, (i, t) ->
-        (parts, imports) = acc
-
+    (parts, imports) = Iter.reduce(Iter.with_index(solid), ([], []), fn (parts, imports), (i, t) ->
         module =
             if Iter.contains?(r.schema, t.text) then
                 Some(r.schema_module)
@@ -1305,9 +1301,7 @@ fn fields_of(
         [],
         [],
         [],
-    ), fn acc, (position, column) ->
-        (fields, imports, problems, seen) = acc
-
+    ), fn (fields, imports, problems, seen), (position, column) ->
         at =
             fn message: String, hints: List<String> ->
                 item = if one_item_per_column then Vector.get(items, position) else None

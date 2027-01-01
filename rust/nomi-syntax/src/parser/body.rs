@@ -26,8 +26,8 @@ impl<'t> Parser<'t> {
             return Ok(());
         }
         let next = self.peek();
-        fail(
-            next.pos,
+        message::refused(
+            next,
             format!(
                 "unexpected {}: {what} starts on the line after its header and ends at `end`",
                 message::shown(next)
@@ -194,7 +194,7 @@ impl<'t> Parser<'t> {
                 return false;
             }
             return match t.kind {
-                T::Newline | T::Semicolon | T::Comment | T::BlankLine => continue,
+                T::Newline | T::Comment | T::BlankLine => continue,
                 T::End | T::DocComment | T::TestPrompt | T::Eof => false,
                 T::Fn => {
                     let after = rest.get(i + 2).unwrap_or(&END);

@@ -39,6 +39,7 @@ mod packages;
 mod phrases;
 mod repl;
 mod start;
+mod system;
 mod tool;
 mod types;
 mod upgrade;

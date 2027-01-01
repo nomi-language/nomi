@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -422,7 +422,7 @@ C TestJsonRejectsTuplesAndMapsWithOtherKeys@e422dfbe
 A check main.nomi
 E 1
 N 0
-H 9fdc8608c7d355b50acc2d2b97da7d0324dd037511da8cb35d90e120bf2b4bca
+H be833625be943529f9f4f9717befe445841aa2410b991275130a89bafd160d68
 S -- main.nomi 426 --
 S import std::json.{FromJson, Json, ToJson}
 S
@@ -459,7 +459,7 @@ S derive ToJson for W
 S
 S
 T --- stderr ---
-T error: no impl of `ToJson` for `Map<Pt, Int>` (required via `derive ToJson for W`, field `a`)
+T error: no impl of `ToJson` for `Map<(Int, Int), Int>` (required via `derive ToJson for W`, field `a`)
 T   --> main.nomi:29:3
 T    |
 T 29 |   a: List<Map<Pt, Int>>

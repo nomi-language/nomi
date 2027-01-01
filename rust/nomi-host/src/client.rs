@@ -1,16 +1,14 @@
 //! `http/host`'s client: the connections it keeps, the redirects it follows,
-//! and what a program reads of a response (Go's net/http, client.go and
-//! transport.go).
+//! and what a program reads of a response.
 //!
 //! It speaks HTTP/1.1 over TCP or a Unix socket, and over TLS on top of either
 //! (`tls`), where it offers HTTP/2 (`http2`) too. Without TLS it speaks HTTP/2
 //! when the program lets it speak nothing else. To a proxy it speaks HTTP/1.1
-//! alone, where Go takes HTTP/2 from one that it reaches over TLS. A `pool` has
-//! its connections between two requests and those that requests share, and
-//! `proxy` those that a proxy opens. A body that the server compressed because
-//! Go's client asks for that is decompressed as it is read. A connection that
-//! has waited too long for its next request closes when the client is next
-//! used.
+//! alone. A `pool` has its connections between two requests and those that
+//! requests share, and `proxy` those that a proxy opens. A body that the server
+//! compressed because the client asks for that is decompressed as it is read. A
+//! connection that has waited too long for its next request closes when the
+//! client is next used.
 
 use std::sync::{Mutex, OnceLock};
 use std::thread::{park, park_timeout};
@@ -26,8 +24,8 @@ use crate::flight::{Arriving, Flight, Flown, Lost, Rest, Shape};
 use crate::get::Page;
 use crate::http::{canonical_key, is_token};
 use crate::http1::{
-    asks_for_gzip, chunk, flat, rarely_has_body, request_head, text, unsendable, with_agent,
-    Encoding, Outgoing, Response, UNKNOWN_SCHEME,
+    asks_for_gzip, chunk, flat, rarely_has_body, request_head, unsendable, with_agent, Encoding,
+    Outgoing, Response, UNKNOWN_SCHEME,
 };
 use crate::http2::{self, Session};
 use crate::io_error::{Did, IoError};
@@ -43,7 +41,7 @@ use crate::url::Url;
 use crate::value::{Answer, Arg, Tried};
 use crate::{argument, fault, Acting, Context, Reply};
 
-/// How long Go waits for a connection.
+/// How long a connection may take to open.
 const DIALS: i64 = 30_000_000_000;
 
 /// The most that the head of a response takes unless the program says.
@@ -56,14 +54,14 @@ const PASSED: usize = 2 << 10;
 /// The most that is dropped of a body nobody reads, for the same reason.
 const DROPPED: u64 = 256 << 10;
 
-/// How much Go holds back of a request whose body it has. One that turns out
+/// How much is held back of a request whose body is there. One that turns out
 /// wrong within that never reaches the server.
 const HELD: usize = 4096;
 
 /// The name of a response's body in its errors.
 const RESPONSE: &str = "<response>";
 
-/// What Go says before why it did not get to a proxy.
+/// What comes before why a proxy was not reached.
 const TO_PROXY: &str = "proxyconnect tcp: ";
 
 /// The name and the fields of an `http.Error`.
@@ -164,24 +162,23 @@ struct Hop {
 }
 
 fn is_https(url: &Url) -> bool {
-    url.scheme == b"https"
+    url.scheme == "https"
 }
 
 /// The host and the port that a connection for a URL goes to.
-fn address(url: &Url) -> Result<(String, String), Halt> {
+fn address(url: &Url) -> (String, String) {
     let (host, port) = url.host_and_port();
-    let (host, port) = (text(host)?, text(port)?);
     let host = match host.contains(':') {
         true => format!("[{host}]"),
-        false => host,
+        false => host.to_owned(),
     };
-    let port = match (&*port, &url.scheme[..]) {
-        ("", b"https") => "443".to_owned(),
-        ("", b"http") => "80".to_owned(),
-        ("", b"socks5" | b"socks5h") => "1080".to_owned(),
+    let port = match (port, &*url.scheme) {
+        ("", "https") => "443",
+        ("", "http") => "80",
+        ("", "socks5" | "socks5h") => "1080",
         _ => port,
     };
-    Ok((host, port))
+    (host, port.to_owned())
 }
 
 /// The first header of the name, or nothing.
@@ -213,22 +210,21 @@ impl Hop {
     }
 
     /// Why it is not sent, if it is not. `own` is where the program sent its
-    /// request.
-    fn is_wrong(&self, own: &Url) -> Result<Option<Parts>, Halt> {
+    /// request, which is the URL that an error names, also after a redirect.
+    fn is_wrong(&self, own: &Url) -> Option<Parts> {
         let (headers, trailers) = (borrowed(&self.headers), borrowed(&self.trailers));
         let why = unsendable(&self.url, &self.outgoing(&headers, &trailers));
         why.map(|why| match why.starts_with(UNKNOWN_SCHEME) {
-            true => Ok(parts(["InvalidUrl", &text(&own.format())?, &why])),
-            false => Ok(parts(["Protocol", &why])),
+            true => parts(["InvalidUrl", &own.format(), &why]),
+            false => parts(["Protocol", &why]),
         })
-        .transpose()
     }
 
     /// The address that a jar knows it by.
     fn site(&self) -> Url {
         let mut site = self.url.clone();
         if !self.host.is_empty() {
-            site.host = self.host.clone().into_bytes();
+            site.host = self.host.clone();
         }
         site
     }
@@ -306,7 +302,7 @@ fn borrowed(texts: &[String]) -> Vec<&str> {
 
 /// Whether the headers that say who asks may go to `there` too.
 fn shares(here: &Url, there: &Url) -> bool {
-    let name = |url: &Url| String::from_utf8_lossy(url.host_and_port().0).to_ascii_lowercase();
+    let name = |url: &Url| url.host_and_port().0.to_ascii_lowercase();
     let (here, there) = (name(here), name(there));
     let is_under = || {
         let rest = there.strip_suffix(&here);
@@ -316,7 +312,7 @@ fn shares(here: &Url, there: &Url) -> bool {
 }
 
 /// What a handshake that failed is to a program. With `to_proxy` it was with
-/// the proxy, which Go says first.
+/// the proxy, which is said first.
 fn unshaken(broke: &Broke, to_proxy: bool) -> Parts {
     let says = || match to_proxy {
         true => format!("{TO_PROXY}{}", broke.text()),
@@ -407,10 +403,10 @@ impl Send {
     }
 
     /// The host that the server is told.
-    fn host(&self) -> Result<String, Halt> {
+    fn host(&self) -> String {
         match &*self.hop.host {
-            "" => text(&self.hop.url.host),
-            host => Ok(host.to_owned()),
+            "" => self.hop.url.host.clone(),
+            host => host.to_owned(),
         }
     }
 
@@ -440,7 +436,7 @@ impl Send {
         let (hop, options) = (&self.hop, &self.client.transport.options);
         let headers = self.headers();
         let (headers, trailers) = (borrowed(&headers), borrowed(&hop.trailers));
-        let host = self.host()?;
+        let host = self.host();
         let asks = http2::Asks {
             method: &hop.method,
             url: &hop.url,
@@ -526,7 +522,7 @@ impl Send {
             _ => false,
         };
         let first_goes_ahead = out.frame(has_body);
-        let host = self.host()?;
+        let host = self.host();
         let mut head = match request_head(&hop.url, &host, &out, via.is_some(), &extra)? {
             Ok(head) => {
                 self.trace.head(&head);
@@ -539,7 +535,7 @@ impl Send {
             (Content::Octets(octets), None) => {
                 match out.whole(octets, usize::from(first_goes_ahead)) {
                     Ok(octets) => Rest::Octets(octets),
-                    // Go sends a long one as far as it goes.
+                    // A long one is sent as far as it goes.
                     Err(why) => match head.len() + octets.len() > HELD {
                         false => return Ok(self.unsent(&why)),
                         true => {
@@ -577,7 +573,7 @@ impl Send {
             return self.fly(line, is_old, None);
         };
         let from = Chunks::of(from.clone());
-        // Go looks whether there is a body where there is rarely one.
+        // Whether there is a body is looked at where there is rarely one.
         if rarely_has_body(&self.hop.method) && self.hop.length() < 0 {
             return Ok(Go::On(At::Looks(line, is_old, from)));
         }
@@ -589,14 +585,14 @@ impl Send {
             [kind, ..] if kind == "Timeout" => too_late(),
             [kind, name, why, ..] if kind == "Dns" => parts(["Dns", name, why]),
             _ if self.via.is_some() => parts(["Protocol", &format!("{TO_PROXY}{}", refusal.text)]),
-            _ => parts(["Connect", &text(&self.own.url.host)?, &refusal.text]),
+            _ => parts(["Connect", &self.own.url.host, &refusal.text]),
         })
     }
 
     /// Which connections can carry it.
     fn place(&self) -> Result<String, Halt> {
-        let scheme = text(&self.hop.url.scheme)?;
-        let (host, port) = address(&self.hop.url)?;
+        let scheme = &self.hop.url.scheme;
+        let (host, port) = address(&self.hop.url);
         let mut there = format!("{scheme}://{host}:{port}");
         if self.upgrades() && is_https(&self.hop.url) {
             // It is not to share a connection of HTTP/2.
@@ -606,9 +602,9 @@ impl Send {
             None => there,
             // One to a proxy that speaks HTTP carries a request to anywhere.
             Some(via) if !is_socks(via) && !is_https(&self.hop.url) => {
-                format!("{}|{scheme}", text(&via.format())?)
+                format!("{}|{scheme}", via.format())
             }
-            Some(via) => format!("{}|{there}", text(&via.format())?),
+            Some(via) => format!("{}|{there}", via.format()),
         })
     }
 
@@ -630,7 +626,7 @@ impl Send {
         let Some(via) = self.via.clone() else {
             return self.ready(line);
         };
-        let (host, port) = address(&self.hop.url)?;
+        let (host, port) = address(&self.hop.url);
         if is_socks(&via) {
             let tunnel = Tunnel::socks(line, &via, &host, &port);
             return Ok(Go::On(At::Tunnels(Box::new(tunnel))));
@@ -669,7 +665,7 @@ impl Send {
             None => options.is_bare_http2,
         };
         if is_http2 {
-            let session = Shared::new(Session::new(line, &options.http2));
+            let session = Shared::new(Session::new(line, &options.http2)?);
             let pool = &self.client.transport.pool;
             return self.join(pool.share(&self.place()?, session));
         }
@@ -694,8 +690,8 @@ impl Send {
             return self.through(line);
         }
         line.close();
-        let said = text(&response.said)?;
-        let why = said
+        let why = response
+            .said
             .split_once(' ')
             .map_or("unknown status code", |(_, why)| why);
         Ok(Go::Done(Err(parts(["Protocol", why]))))
@@ -710,11 +706,11 @@ impl Send {
             line.until(Way::Read, until);
             line.until(Way::Write, until);
         }
-        let (host, _) = address(if first { self.there() } else { &self.hop.url })?;
+        let (host, _) = address(if first { self.there() } else { &self.hop.url });
         self.trace.event(&["TlsStart"]);
         let protocols = match first && self.via.is_some() {
             true => client.tls.http_protocols(true, false),
-            // Go names none for a WebSocket.
+            // A WebSocket names none.
             false if self.upgrades() => Vec::new(),
             false => {
                 let options = &client.options;
@@ -730,7 +726,7 @@ impl Send {
     /// What comes after the head of a response.
     fn arrived(&mut self, flight: Flown, response: Response, place: String) -> Result<Go, Halt> {
         let (status, head) = (response.status, &response.head);
-        let mut headers = flat(&head.headers)?;
+        let mut headers = flat(&head.headers);
         let is_zipped = {
             let (sent, trailers) = (borrowed(&self.hop.headers), borrowed(&self.hop.trailers));
             let asked = self.client.transport.options.asks_for_gzip
@@ -750,7 +746,7 @@ impl Send {
             is_zipped,
             chunked: head.chunked,
             closes: head.closes,
-            url: text(&self.hop.url.format())?,
+            url: self.hop.url.format(),
             read: OnceLock::new(),
             tls: tls::state(flight.line()),
             client: self.client.transport.clone(),
@@ -807,7 +803,7 @@ impl Send {
     /// The request that a redirect to `location` asks for.
     fn next(&mut self, method: String, location: &str) -> Result<Result<Hop, Parts>, Halt> {
         let (own, last) = (&self.own, &self.hop);
-        let to = match Url::parse(location.as_bytes(), false) {
+        let to = match Url::parse(location, false) {
             Ok(to) => to,
             Err(why) => {
                 let at = nomi_text::quote::quote(location.as_bytes());
@@ -816,7 +812,7 @@ impl Send {
             }
         };
         let url = last.url.resolve(&to);
-        let has_own_host = !last.host.is_empty() && last.host.as_bytes() != last.url.host;
+        let has_own_host = !last.host.is_empty() && last.host != last.url.host;
         let host = match has_own_host && to.scheme.is_empty() {
             true => last.host.clone(),
             false => String::new(),
@@ -841,12 +837,12 @@ impl Send {
         for name in who.chain(what.iter().filter(|_| self.drops)) {
             drop_header(&mut headers, name);
         }
-        let is_less = last.url.scheme == b"https" && url.scheme == b"http";
+        let is_less = last.url.scheme == "https" && url.scheme == "http";
         if !is_less && first(&headers, "Referer").is_empty() {
             let mut from = last.url.clone();
             from.user = None;
             drop_header(&mut headers, "Referer");
-            headers.extend(["Referer".to_owned(), text(&from.format())?]);
+            headers.extend(["Referer".to_owned(), from.format()]);
         }
         Ok(Ok(Hop {
             method,
@@ -867,20 +863,20 @@ impl Send {
         let waker = &cx.waker();
         Ok(match at {
             At::Starts => {
-                if let Some(why) = self.hop.is_wrong(&self.own.url)? {
+                if let Some(why) = self.hop.is_wrong(&self.own.url) {
                     return Ok(Go::Done(Err(why)));
                 }
                 let options = &self.client.transport.options;
                 self.via = None;
                 if options.unix_socket.is_empty() {
-                    let (host, port) = address(&self.hop.url)?;
+                    let (host, port) = address(&self.hop.url);
                     let bare = host.trim_start_matches('[').trim_end_matches(']');
                     match options.proxy.of(&self.hop.url, bare, &port) {
                         Ok(via) => self.via = via,
                         Err(why) => return Ok(Go::Done(Err(parts(["Protocol", &why])))),
                     }
                 }
-                let (host, port) = address(self.there())?;
+                let (host, port) = address(self.there());
                 self.trace
                     .event(&["GetConnection", &format!("{host}:{port}")]);
                 Go::On(At::Finds(None))
@@ -900,7 +896,7 @@ impl Send {
                     }
                     Found::Room(seat) => self.seat = seat,
                 }
-                let (host, port) = address(self.there())?;
+                let (host, port) = address(self.there());
                 let (network, address) = match &*self.client.transport.options.unix_socket {
                     "" => ("tcp", format!("{host}:{port}")),
                     path => ("unix", path.to_owned()),
@@ -954,9 +950,9 @@ impl Send {
                         return self.judged(line, &response);
                     };
                     let args = vec![
-                        text(&via.format())?.answer(),
+                        via.format().answer(),
                         response.status.answer(),
-                        flat(&response.head.headers)?.answer(),
+                        flat(&response.head.headers).answer(),
                     ];
                     let call = Wants::Call(looks.clone(), args);
                     Go::Wait(At::Judges(line, Box::new(response)), call)
@@ -1000,7 +996,6 @@ impl Send {
                     Err(Lost::Early(_)) if is_old && self.hop.is_replayable() => {
                         return Ok(Go::On(At::Starts));
                     }
-                    Err(Lost::Halted(halt)) => return Err(halt),
                     Err(Lost::Unsent(why)) => return Ok(self.again(why, true)),
                     Err(Lost::Refused(why)) => return Ok(self.again(why, false)),
                     Err(Lost::Early(why) | Lost::Failed(why)) => {
@@ -1144,7 +1139,7 @@ impl Operation for Send {
 struct Exchange {
     status: i64,
     /// The status as the server said it, its reason too.
-    said: Vec<u8>,
+    said: String,
     version: (i64, i64),
     headers: Vec<String>,
     /// How long its body is, or -1 when that is not known.
@@ -1195,7 +1190,7 @@ impl Exchange {
             arriving.drain(DROPPED);
         }
         // Trailers that are no text are dropped.
-        *locked(&self.trailers) = arriving.trailers().unwrap_or_default();
+        *locked(&self.trailers) = arriving.trailers();
         if let Some(line) = arriving.home() {
             match self.client.pool.keep(&self.place, line) {
                 Ok(()) => self.trace.event(&["PutIdleConnection", ""]),
@@ -1266,9 +1261,7 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
                 let at = nomi_text::quote::quote(url.as_bytes());
                 let wrong =
                     |why| fault(format!("http: the proxy URL is invalid: parse {at}: {why}"));
-                Proxy::Given(Shared::new(
-                    Url::parse(url.as_bytes(), false).map_err(wrong)?,
-                ))
+                Proxy::Given(Shared::new(Url::parse(url, false).map_err(wrong)?))
             }
             _ => Proxy::None,
         },
@@ -1338,9 +1331,9 @@ fn default_client() -> Shared<Client> {
 
 /// The URL that a request names.
 fn asked(target: &str) -> Result<Url, Parts> {
-    let url = Url::parse(target.as_bytes(), false);
+    let url = Url::parse(target, false);
     let mut url = url.map_err(|why| parts(["InvalidUrl", target, &why]))?;
-    if url.host.ends_with(b":") {
+    if url.host.ends_with(':') {
         url.host.pop();
     }
     Ok(url)
@@ -1380,7 +1373,7 @@ pub(crate) fn get(
             Turn::Done(done) => {
                 return Ok(done.map(|exchange| Page {
                     code: u16::try_from(exchange.status).unwrap_or(0),
-                    status: String::from_utf8_lossy(&exchange.said).into_owned(),
+                    status: exchange.said.clone(),
                     url: exchange.url.clone(),
                     body: exchange.read.get().map_or(Vec::new(), |x| x.to_vec()),
                 }))
@@ -1879,7 +1872,7 @@ mod tests {
 
     #[test]
     fn only_a_host_under_the_first_is_told_who_asks() {
-        let url = |text: &str| Url::parse(text.as_bytes(), false).ok().unwrap();
+        let url = |text: &str| Url::parse(text, false).unwrap();
         let says = |here, there| shares(&url(here), &url(there));
         assert!(says("http://a.b/", "http://x.a.b:80/"));
         assert!(says("http://a.b:1/", "http://A.b:2/"));

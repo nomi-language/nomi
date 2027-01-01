@@ -161,6 +161,11 @@ impl<'a> Checker<'_, 'a> {
         if self.is_refused(want) || self.is_refused(have) {
             return;
         }
+        // Whether it implements an interface may turn on a part that was refused.
+        let asks = self.program().as_interface(want).is_some();
+        if asks && self.program().holds_unknown(have) {
+            return;
+        }
         let (what, at) = (what.into(), at.into());
         let help = self.unfit(&what, at.node, want, have);
         let (want, have) = (self.told(want), self.told(have));
@@ -568,6 +573,13 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             }
             let (a, b) = (a.clone(), b.clone());
+            if self.would(Mode::Assign, want, have) {
+                return Some(
+                    "a type parameter takes a function of exactly its type; pass a lambda of that \
+                     type instead"
+                        .into(),
+                );
+            }
             let params = b.params.iter().copied().zip(a.params.iter().copied());
             let mut pairs = [(a.ret, b.ret)].into_iter().chain(params);
             let why = pairs.find_map(|(x, y)| self.unimplemented(x, y))?;
@@ -703,6 +715,9 @@ impl<'a> Checker<'_, 'a> {
         else {
             return None;
         };
+        if matches!(ungrouped(node).kind, NodeKind::Lambda(_)) {
+            return None;
+        }
         let (takes, all) = (want.params.len(), have.params.len());
         let mut defaults = have.defaults as usize;
         if let (0, Some(Found::Decl(of))) = (defaults, self.named_value(ungrouped(node))) {

@@ -5,6 +5,11 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["net", "wasmtime"]
+net = ["nomi-host/net", "nomi-vm/net"]
+wasmtime = ["nomi-host/wasmtime", "nomi-vm/wasmtime"]
+
 [dependencies]
 nomi-build = { path = "../nomi-build" }
 nomi-cache = { path = "../nomi-cache" }
@@ -12,7 +17,7 @@ nomi-check = { path = "../nomi-check" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-effects = { path = "../nomi-effects" }
 nomi-format = { path = "../nomi-format" }
-nomi-host = { path = "../nomi-host" }
+nomi-host = { path = "../nomi-host", default-features = false }
 nomi-hover = { path = "../nomi-hover" }
 nomi-image = { path = "../nomi-image" }
 nomi-locale = { path = "../nomi-locale" }
@@ -24,4 +29,4 @@ nomi-report = { path = "../nomi-report" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }
-nomi-vm = { path = "../nomi-vm" }
+nomi-vm = { path = "../nomi-vm", default-features = false }

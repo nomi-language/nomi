@@ -1,10 +1,14 @@
 //! How a request gets the checked program that it reads.
 //!
 //! It asks the checker, on the channel that the edits go on, so the program is
-//! of every edit that the client sent before the request. It waits for that at
-//! most [`Reader::wait`] and then takes the last program with the file, which
-//! is of an earlier text. An answer that edits the text must not be from that
-//! one ([`At::is_current`]).
+//! of every edit that the client sent before the request. After
+//! [`Reader::wait`] it takes the last program with the file, which is of an
+//! earlier text. Where there is none, as for a file that was just opened, or
+//! where the answer edits the text ([`Reader::takes_older`]), it waits for the
+//! check however long that takes. So no answer is empty because the check was
+//! slow. The program can be of a later text too, when the client edits after
+//! it asked, and an answer that edits must not be from that one
+//! ([`At::is_current`]).
 
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
@@ -53,6 +57,8 @@ pub struct Reader {
     pub views: Arc<Views>,
     pub library: Arc<Library>,
     pub wait: Duration,
+    /// Whether the last program with the file will do after that long.
+    pub takes_older: bool,
 }
 
 impl Reader {
@@ -90,10 +96,12 @@ impl Reader {
         }
         let (answer, answers) = channel();
         self.ask(path, reads, answer);
-        match answers.recv_timeout(self.wait) {
-            Ok(parts) => parts.into_iter().next().map(|x| x.view),
-            Err(_) => self.views.with(path),
+        let first = |parts: Vec<Part>| parts.into_iter().next().map(|x| x.view);
+        if let Ok(parts) = answers.recv_timeout(self.wait) {
+            return first(parts);
         }
+        let older = self.takes_older.then(|| self.views.with(path)).flatten();
+        older.or_else(|| first(answers.recv().unwrap_or_default()))
     }
 
     /// The programs with every file of the project of the file at `path` that

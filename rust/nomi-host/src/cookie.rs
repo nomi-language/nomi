@@ -1,11 +1,11 @@
-//! The cookies of std's `http/host`, as Go's `net/http` reads and writes them.
+//! The cookies of std's `http/host`, read and written.
 
 use nomi_num::Int;
 use nomi_text::quote;
 use nomi_zones::civil::Naive;
 
-use crate::gotime;
 use crate::http::{is_token, trim, write_date};
+use crate::layout;
 use crate::value::Tried;
 
 /// How many cookies one header may name.
@@ -19,7 +19,7 @@ pub(crate) struct Cookie<'a> {
     pub(crate) quoted: bool,
     pub(crate) path: &'a str,
     pub(crate) domain: &'a str,
-    /// Never the moment Go has for none.
+    /// Never the start of year 1, which stands for none.
     pub(crate) expires: Option<Naive>,
     pub(crate) raw_expires: &'a str,
     /// Below 0 for a cookie to delete, and 0 for no age.
@@ -42,7 +42,7 @@ impl<'a> Cookie<'a> {
             quoted: is_true(2),
             path: part(3),
             domain: part(4),
-            expires: Int::parse(part(5)).and_then(|nanos| some_time(gotime::instant(&nanos))),
+            expires: Int::parse(part(5)).and_then(|nanos| some_time(layout::instant(&nanos))),
             raw_expires: part(6),
             max_age: Int::parse(part(7)).map_or(0, |n| n.saturated()),
             secure: is_true(8),
@@ -193,8 +193,8 @@ fn set_attribute<'a>(cookie: &mut Cookie<'a>, part: &'a str) -> bool {
         },
         "expires" => {
             cookie.raw_expires = value;
-            let layouts = [gotime::RFC_1123, gotime::COOKIE];
-            let at = gotime::read_any(&layouts, value).ok();
+            let layouts = [layout::RFC_1123, layout::COOKIE];
+            let at = layout::read_any(&layouts, value).ok();
             let read = at.is_some();
             cookie.expires = at.and_then(some_time);
             return read;
@@ -328,7 +328,7 @@ fn can_expire(at: &Naive) -> bool {
 }
 
 fn some_time(at: Naive) -> Option<Naive> {
-    (!gotime::is_zero(&at)).then_some(at)
+    (!layout::is_zero(&at)).then_some(at)
 }
 
 /// Whether a cookie may name this domain: a host's name, with a dot before it

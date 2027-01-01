@@ -18,6 +18,7 @@ use nomi_cache::{
 };
 
 use crate::manifest;
+use crate::paths::slashed;
 use crate::version::Release;
 
 /// The variable that names the cache's directory.
@@ -136,7 +137,7 @@ impl Place {
 
     /// The commit that the list names, and the entries.
     fn read(&self) -> Result<(String, Vec<Entry>), String> {
-        let at = self.list.display();
+        let at = slashed(&self.list);
         let text = fs::read(&self.list).map_err(|why| format!("open {at}: {why}"))?;
         let text = String::from_utf8_lossy(&text);
         let mut commit = "";
@@ -158,7 +159,8 @@ impl Place {
     }
 }
 
-/// Looks for `package`.
+/// Looks for `package`. Its hash is of the list of sums, and the files are not
+/// held to that list.
 pub(crate) fn look(cache: &Path, package: &Release) -> Result<Held, String> {
     let place = Place::of(cache, &package.id.repo, &package.version);
     let tree = fs::symlink_metadata(&place.tree).map(|x| x.is_dir());
@@ -207,11 +209,11 @@ pub(crate) fn install(
         let sum = sum.as_deref().unwrap_or("link");
         list.push_str(&format!("{sum} {path}\n"));
     }
-    let said = |why| format!("write {}: {why}", place.list.display());
+    let said = |why| format!("write {}: {why}", slashed(&place.list));
     disk::replace(&place.list, list.as_bytes(), PRIVATE).map_err(said)?;
     match fs::rename(made, &place.tree) {
         Err(why) if !place.tree.is_dir() => {
-            Err(format!("rename to {}: {why}", place.tree.display()))
+            Err(format!("rename to {}: {why}", slashed(&place.tree)))
         }
         _ => Ok(()),
     }
@@ -231,7 +233,7 @@ fn remove_incomplete(cache: &Path, package: &Release) -> Result<(), String> {
     // Windows refuses the rename for as long as another process reads a file
     // of the tree.
     let until = Instant::now() + Duration::from_secs(2);
-    let failed = |why| format!("remove {}: {why}", place.tree.display());
+    let failed = |why| format!("remove {}: {why}", slashed(&place.tree));
     loop {
         let why = match fs::rename(&place.tree, &aside) {
             Ok(()) => return disk::remove_tree(&aside).map_err(failed),
@@ -304,7 +306,6 @@ fn escape(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs::File;
     use std::time::SystemTime;
 
     use nomi_cache::disk::Temporary;
@@ -327,15 +328,15 @@ mod tests {
         let (stale, fresh) = (make("x@v1.0.0")?, make("x@v1.1.0")?);
         let (left, now) = (make(".tmp-x@v1.0.0-1")?, make(".tmp-x@v1.0.0-2")?);
         for path in [&stale, &left] {
-            File::open(path)?.set_modified(old)?;
+            disk::set_modified(path, old)?;
         }
         prune(cache);
         let there = || [&stale, &fresh, &left, &now].map(|x| x.exists());
         assert_eq!(there(), [false, true, false, true]);
-        File::open(&fresh)?.set_modified(old)?;
+        disk::set_modified(&fresh, old)?;
         prune(cache);
         assert!(fresh.exists(), "it was pruned a moment ago");
-        File::open(cache.join(MARK))?.set_modified(old)?;
+        disk::set_modified(&cache.join(MARK), old)?;
         prune(cache);
         assert_eq!(there(), [false, false, false, true]);
         Ok(())

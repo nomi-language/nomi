@@ -1,10 +1,5 @@
-// `Option<T>` end to end: declaration (in std), all of its construction
-// spellings, `case` matching, and use as a parameter, a return and a field
-// type.
-//
-// Every line here is written to be observable. The transcript this pins is in
-// prelude_test.go, spelled out rather than compared, because the
-// representation `Option` lowers to lives in rt and is implemented once.
+// `Option<T>`: every way to construct one, `case` over it, and its use as a
+// parameter, a result and a field. Every line is printed.
 import std::io
 
 struct Box
@@ -15,8 +10,7 @@ fn pick(flag: Bool) -> Option<Int>
     if flag then Some(7) else None
 end
 
-// The qualified spelling of both constructors, which is a different AST shape
-// from the bare one: `Option.Some(x)` is a call through a field access.
+// The constructors with the type's name.
 fn pick_qualified(flag: Bool) -> Option<String>
     if flag then Option.Some("yes") else Option.None
 end
@@ -37,9 +31,7 @@ fn describe(m: Option<String>) -> String
     end
 end
 
-// Nesting: `Option<Option<Int>>` is two instantiations, and the inner one is a
-// payload of the outer. A representation that flattened them would answer the
-// same for `Some(None)` and `None`.
+// `Option<Option<Int>>`: `Some(None)` and `None` are two values.
 fn depth(m: Option<Option<Int>>) -> String
     case m
         Some(inner) ->
@@ -83,14 +75,12 @@ fn main() -> Unit
     io.print(is_one(Some(2)))
     io.print(is_one(None))
 
-    // An annotated binding is the third position a bare `None` is discharged at,
-    // after an argument and a return.
+    // A bare `None` gets its type from an annotation here, and above from a
+    // parameter and a result.
     held: Option<String> = None
     io.print(describe(held))
 
-    // An Option of a Float, so the payload is a kind whose equality is not IEEE's.
-    // Nothing here compares two Options — that is refused — but the payload has
-    // to survive being carried and read back.
+    // An Option of a Float, read back.
     f: Option<Float> = Some(0.5)
 
     case f
@@ -98,13 +88,7 @@ fn main() -> Unit
         None    -> io.print("no float")
     end
 
-    // A NaN payload, carried and read back. `==` on an Option is REFUSED
-    // (`equality on a named type`) because it dispatches
-    // to `impl Equatable for Option<T>`, which recurses into T's own
-    // Equatable, so no bare structural `==` on the record is lowered, and a NaN
-    // inside one cannot be compared by IEEE rules where Nomi's are reflexive.
-    // What this pins is the other half: the payload survives the round trip
-    // through the tagged struct unchanged.
+    // An Option of NaN, read back.
     n: Option<Float> = Some(0.0 / 0.0)
 
     case n
@@ -112,7 +96,7 @@ fn main() -> Unit
         None    -> io.print("no nan")
     end
 
-    // An Option of a List, the other kind a bare `==` gets wrong. Same reason.
+    // An Option of a List.
     xs: Option<List<Int>> = Some([1, 2, 3])
 
     case xs

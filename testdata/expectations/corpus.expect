@@ -10,8 +10,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is its case count, each `subtests` row a case.
-records 768
-declared-cases 4424
+records 769
+declared-cases 4432
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1780,6 +1780,21 @@ T   arm done
 T   after
 T ok <root>/tests/09-functions-and-control-flow/nested_statements_test.nomi :: a setup binding whose every arm returns / the setup's value is the returned one
 T test result: ok. 13 passed, 0 failed
+T
+C 09-functions-and-control-flow/open_member_access_test.nomi
+E 0
+N 7
+H 7d491d5e49bcbbfacc3a96a82b1819f83d87f2a23b44a6c1cca9d3e0c7ea132a
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of the state is what the callback makes it
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: what reads the field prints it
+T   None
+T   Some(1)
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of a field, and a call of a field
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field of a generic struct, and one that every variant has
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: operators on fields
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: a field that is shown as an interface
+T ok <root>/tests/09-functions-and-control-flow/open_member_access_test.nomi :: an operator gives what its impl says
+T test result: ok. 7 passed, 0 failed
 T
 C 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi
 E 0
@@ -4496,7 +4511,7 @@ T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 20
-H 0729e6af6e32d361e6a4db6488e35cd63524bb4b69afdf8b87b14e1ff7b2e9a1
+H ed919bde02380323ed4043e8df22950469e66715d63c7ab221ba4ab1e94bc4eb
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / every Ok answers in the order of the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / the first Err to finish answers, not the first in the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / an Err cancels the tasks still running and waits for them
@@ -4519,7 +4534,7 @@ T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / cancelin
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / a job that traps is run again on the interval
 T test result: ok. 20 passed, 0 failed
 T --- stderr ---
-T nomi: a `Task.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
+T nomi: a `Task.every` run trapped: line 312: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
 T
 C 16-concurrency/task_map_default_test.nomi
 E 0
@@ -4997,8 +5012,8 @@ T test result: ok. 11 passed, 0 failed
 T
 C 19-locales/shop/loaded_catalog_test.nomi
 E 0
-N 7
-H 325de108b084df7bd2fe5c74c052d179c1da5f916f2116a48733b217e70df75f
+N 8
+H fd0c004b6af985fa886c1fb19c8179a04bb3c421faca645bea8312228a041923
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a loaded translation comes before the compiled one
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the first catalog that translates a phrase gives its text
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a rejected entry is never used: the phrase keeps its compiled text
@@ -5006,7 +5021,8 @@ T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: an entry is reject
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a noun's entry is checked as the compiler checks it
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: loaded nouns and phrases agree with the program's
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a catalog names what the program has, in a locale it lists
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the program is what the tests of this file reach
+T test result: ok. 8 passed, 0 failed
 T
 C 19-locales/shop/locale_load_test.nomi
 E 0

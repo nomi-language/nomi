@@ -3,8 +3,9 @@
 //! Linking settles what does not change between two runs of an instruction:
 //! the function a call reaches, a constant's value, how a construction builds
 //! its record, and where each operand stands. An operand is still a [`Temp`]
-//! in linked code, and says one of three things ([`Operand`]): a constant of
-//! the function's, a cell of its frame, or a cell that nothing reads after.
+//! in linked code, and says one of four things ([`Operand`]): a constant of
+//! the function's, a cell of its frame, a cell that nothing reads after, or a
+//! field of a record (`fields.rs`).
 //!
 //! An instruction that only gives a value another name is not stepped. What
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
@@ -35,14 +36,16 @@ use nomi_rt::{
     Values, OPTION,
 };
 
-use crate::again::{self, Move};
+use crate::again::Again;
 use crate::arith::Quick;
 use crate::compare;
 use crate::debug;
+use crate::ends;
+use crate::fields;
 use crate::fold::Folding;
 use crate::frame::Temps;
 use crate::function;
-use crate::intrinsics::{self, Finds, Intrinsic, BLOCK_END};
+use crate::intrinsics::{self, read_with, Finds, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
 use crate::parts::{Pattern, Projection};
@@ -58,8 +61,13 @@ pub(crate) struct Code {
     /// parameter, then the others.
     pub(crate) cells: usize,
     pub(crate) params: usize,
-    pub(crate) frees: Frees,
+    /// The cells of a type that has something to free. Those of an Int, a
+    /// Float, a Bool or a Byte are not among them: the next frame to use one
+    /// writes over what is there, and a big Int's digits are freed then.
+    pub(crate) owns: Vec<u32>,
     pub(crate) constants: Vec<Value>,
+    /// The fields that its operands read where they stand.
+    pub(crate) fields: Vec<Projection>,
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
@@ -84,14 +92,6 @@ pub(crate) struct Seen {
     pub(crate) kept: Option<usize>,
 }
 
-/// The cells that a frame looks at when it ends, to free what they hold. A
-/// cell of an Int, a Float, a Bool or a Byte is not among them: the next frame
-/// to use it writes over what is there, and a big Int's digits are freed then.
-pub(crate) struct Frees {
-    pub(crate) params: Vec<u32>,
-    pub(crate) others: Vec<u32>,
-}
-
 /// One block.
 pub(crate) struct Steps {
     pub(crate) steps: Vec<Step>,
@@ -113,8 +113,9 @@ pub(crate) enum Exit {
     Jump(BlockId),
     /// Goes to the first on True and to the second on False.
     Branch(Test, BlockId, BlockId),
-    /// Returns the value, or Unit without one.
-    Return(Option<Temp>, Ctl),
+    /// Returns the value, or Unit without one, and frees what these cells
+    /// hold (`ends.rs`).
+    Return(Option<Temp>, Ctl, Box<[u32]>),
     Missing,
 }
 
@@ -143,8 +144,15 @@ impl Search {
     /// step loop has no more to keep in registers.
     #[inline(never)]
     pub(crate) fn run(&self, temps: &mut Temps<'_>, dst: Temp) -> Result<(), Halt> {
-        let mut args = temps.all(&self.args)?;
-        temps.hold(dst, (self.finds)(&mut args)?)
+        let found = match self.finds {
+            Finds::Reads(reads) => {
+                let found = read_with(reads, &self.args, |&arg| temps.get(arg));
+                self.args.iter().for_each(|&arg| temps.end(arg));
+                found
+            }
+            Finds::Takes(takes) => takes(temps.all(&self.args)?),
+        };
+        temps.hold(dst, found?)
     }
 }
 
@@ -154,6 +162,9 @@ pub(crate) enum Operand {
     Cell(usize),
     /// A cell that nothing reads after this.
     Last(usize),
+    /// A field of a record that another operand names, by its place among
+    /// [`Code::fields`].
+    Field(usize),
 }
 
 const CONSTANT: u32 = 1 << 31;
@@ -166,15 +177,20 @@ impl Operand {
     #[inline(always)]
     pub(crate) fn of(temp: Temp) -> Operand {
         let at = (temp.0 & !(CONSTANT | LAST)) as usize;
-        match temp.0 {
-            n if n & CONSTANT != 0 => Operand::Constant(at),
-            n if n & LAST != 0 => Operand::Last(at),
-            _ => Operand::Cell(at),
+        match (temp.0 & CONSTANT != 0, temp.0 & LAST != 0) {
+            (false, false) => Operand::Cell(at),
+            (false, true) => Operand::Last(at),
+            (true, false) => Operand::Constant(at),
+            (true, true) => Operand::Field(at),
         }
     }
 
     pub(crate) fn constant(at: usize) -> Temp {
         Temp(at as u32 | CONSTANT)
+    }
+
+    pub(crate) fn field(at: usize) -> Temp {
+        Temp(at as u32 | CONSTANT | LAST)
     }
 
     /// The last read of the cell that `temp` names.
@@ -199,9 +215,12 @@ pub(crate) struct Calling {
     pub(crate) target: Target,
     pub(crate) call: Call,
     pub(crate) tail: bool,
-    /// What it moves when it is a function's own call of itself, and replaces
+    /// The cells that hold something to free when it replaces the frame
+    /// (`ends.rs`).
+    pub(crate) frees: Box<[u32]>,
+    /// What it does when it is a function's own call of itself, and replaces
     /// the frame.
-    pub(crate) again: Option<Box<[Move]>>,
+    pub(crate) again: Option<Again>,
 }
 
 /// A `defer`.
@@ -298,7 +317,7 @@ impl Code {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
                     Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
                     Some(Term::Return(ret)) => {
-                        Exit::Return(ret.has_val.then_some(ret.val), ret.ctl)
+                        Exit::Return(ret.has_val.then_some(ret.val), ret.ctl, Box::default())
                     }
                     None => Exit::Missing,
                 },
@@ -323,6 +342,7 @@ impl Code {
         if marks.is_some() {
             live::mark(program, &mut code.blocks, code.cells, true);
             debug::keep(program, func, &mut code, seen);
+            ends::settle(&mut code);
             return Ok(code);
         }
         let faults = func.blocks.iter().any(|block| block.fault.is_some());
@@ -330,7 +350,11 @@ impl Code {
             let needed = live::mark(program, &mut code.blocks, code.cells, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
+            fields::settle(&mut code, id);
+            ends::settle(&mut code);
             code.settle_loops(id);
+        } else {
+            ends::settle(&mut code);
         }
         Ok(code)
     }
@@ -345,7 +369,8 @@ impl Code {
             let itself = matches!(calling.target, Target::Direct(func) if func == id);
             let fits = calling.call.args.len() == self.params;
             if itself && calling.tail && fits && !self.reads_unwritten {
-                calling.again = Some(again::moves(&calling.call.args));
+                let again = Again::new(&calling.call.args, &calling.frees);
+                calling.again = Some(again);
             }
         }
     }
@@ -474,8 +499,8 @@ impl Exit {
             Exit::Branch(Test::Is(cond) | Test::Found(cond), _, _) => see(cond),
             Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
             Exit::Branch(Test::Match(m), _, _) => matched(&mut m.question, see),
-            Exit::Return(Some(value), _) => see(value),
-            Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
+            Exit::Return(Some(value), ..) => see(value),
+            Exit::Return(None, ..) | Exit::Jump(_) | Exit::Missing => {}
         }
     }
 
@@ -556,6 +581,50 @@ impl Link {
         )
     }
 
+    /// Whether running it takes each operand out of a cell that nothing reads
+    /// after. One that does not only looks at some of them, and what it looked
+    /// at stays in its cell.
+    pub(crate) fn takes(&self) -> bool {
+        match self {
+            Link::Move(_)
+            | Link::Proj(..)
+            | Link::Make(_)
+            | Link::Function(_)
+            | Link::Call(_)
+            | Link::Search(_)
+            | Link::Defer(_)
+            | Link::Iter(_)
+            | Link::Replace(..) => true,
+            Link::Value(_)
+            | Link::Arith(..)
+            | Link::Compare(_)
+            | Link::Not(_)
+            | Link::Concat(_)
+            | Link::Match(_)
+            | Link::Keeping(_)
+            | Link::RunDefer(..)
+            | Link::CtlRead(..)
+            | Link::Render(..)
+            | Link::Binding(..)
+            | Link::AppField(_)
+            | Link::Save
+            | Link::Restore(_)
+            | Link::Embedded(_)
+            | Link::Try(_)
+            | Link::Record(_)
+            | Link::Assert(_)
+            | Link::Subtests(_)
+            | Link::NoMatch
+            | Link::Todo(_)
+            | Link::Unreachable(_)
+            | Link::Stop(_)
+            | Link::Mark(_)
+            | Link::Keep(_)
+            | Link::Tap(_)
+            | Link::Leaves(_) => false,
+        }
+    }
+
     /// The record that it takes a field out of.
     pub(crate) fn takes_part_of(&self) -> Option<Temp> {
         match self {
@@ -564,11 +633,26 @@ impl Link {
         }
     }
 
+    /// The record that it reads a field of and leaves as it is, when the
+    /// record's static type settles which field that is.
+    pub(crate) fn reads_field_of(&self) -> Option<Temp> {
+        match self {
+            Link::Proj(reading, false) if reading.is_settled() => {
+                let subject = reading.proj.subj;
+                let stays = !matches!(Operand::of(subject), Operand::Last(_));
+                stays.then_some(subject)
+            }
+            _ => None,
+        }
+    }
+
     /// What it makes a tuple of.
     pub(crate) fn slots(&self) -> Option<&[Temp]> {
         match self {
             Link::Make(plan) => match &**plan {
-                Plan::Record { desc, fields, .. } if desc.kind == RecordKind::Tuple => Some(fields),
+                Plan::Record { shape, fields } if shape.desc().kind == RecordKind::Tuple => {
+                    Some(fields)
+                }
                 _ => None,
             },
             _ => None,
@@ -766,6 +850,7 @@ fn link(
             target: target(program, call)?,
             call: call.clone(),
             tail: tail(call),
+            frees: Box::default(),
             again: None,
         })),
         Instr::Defer(defer) => Link::Defer(Box::new(Deferring {
@@ -779,6 +864,7 @@ fn link(
                 target: target(program, &defer.call)?,
                 call: defer.call.clone(),
                 tail: false,
+                frees: Box::default(),
                 again: None,
             },
         })),
@@ -859,9 +945,7 @@ fn constant(program: &Program, c: &Const) -> Result<Link, Halt> {
 pub(crate) fn marker(program: &Program, sym: nomi_image::SymbolId) -> Result<Value, Halt> {
     let desc = Shared::new(TypeDesc::marker(program.symbol(sym).clone()));
     let marker = Record::new(desc, Vec::new());
-    marker
-        .map(Value::from)
-        .ok_or_else(|| Halt::malformed("a marker with fields"))
+    marker.ok_or_else(|| Halt::malformed("a marker with fields"))
 }
 
 fn target(program: &Program, call: &Call) -> Result<Target, Halt> {

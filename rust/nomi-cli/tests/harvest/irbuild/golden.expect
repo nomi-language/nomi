@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -233,7 +233,7 @@ A run prelude_hash.nomi
 E 0
 N 0
 H 15f42d356f78e55daf1db015a9346af5eded53b119bc73e8dc614322a1d8276a
-S -- prelude_hash.nomi 2184 --
+S -- prelude_hash.nomi 2194 --
 S // `Option.hash` / `Result.hash`: the DERIVED Hashable of the two prelude
 S // enums, which writes no function and is the hash a Map key of the type
 S // takes. Which Int it gives is not specified, so every row prints a
@@ -268,7 +268,7 @@ S     io.print("some other:   ${Option.hash(Some(4)) == Option.hash(Some(5))}")
 S     io.print("ok str:       ${Result.hash(Ok("bad")) == Result.hash(Ok("bad"))}")
 S     io.print("ok vs err:    ${Result.hash(Ok("bad")) == Result.hash(Err("bad"))}")
 S     io.print("none:         ${Option.hash(None) == Option.hash(None)}")
-S     big = Err(9223372036854775807)
+S     big = Err<Int, Int>(9223372036854775807)
 S     io.print("err big:      ${Result.hash(big) == Result.hash(big)}")
 S
 S     // The payload routes through `Hashable.hash`, in BOTH variant positions.
@@ -7562,7 +7562,7 @@ A run main.nomi
 E 0
 N 0
 H d69d433f0016650b9615ffb5ff816c37cfa21aeeeabf9398ec2847cb1459a539
-S -- main.nomi 1582 --
+S -- main.nomi 1588 --
 S // A payload-free variant of a user generic enum where no expected type names
 S // the instance: a list or tuple element, an `if` branch, an operand of `==`.
 S // The checker records the instance it solved at each site, and the builder
@@ -7610,9 +7610,8 @@ S     io.print("boxes = ${Iter.count(boxes)}")
 S     io.print("equal lists = ${boxes == [Box.Empty, Box.Full(2), Box.Empty]}")
 S     io.print("empty == full = ${Box.Empty == Box.Full(5)}")
 S     io.print("picked = ${filled(pick(True))}, ${filled(pick(False))}")
-S     pair = (Box.Empty, Box.Full("p"))
-S     io.print(value_or_box(pair.first))
-S     io.print("pair full = ${pair.second == Box.Full("p")}")
+S     io.print(value_or_box((Box.Empty, Box.Full("p")).first))
+S     io.print("pair full = ${(Box.Empty, Box.Full("p")).second == Box.Full("p")}")
 S
 S     io.print(value_or(Tree.Leaf, "none"))
 S     io.print(value_or(tree.Tree.Leaf, "qualified none"))
@@ -16508,7 +16507,7 @@ A run tuple_coerce_and_pattern.nomi
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
-S -- tuple_coerce_and_pattern.nomi 3965 --
+S -- tuple_coerce_and_pattern.nomi 3942 --
 S // Two gaps that turned out to be one shape each, and the answers that pin them.
 S //
 S // # `untyped:` — an UNTYPED LITERAL nested inside a tuple
@@ -16558,9 +16557,7 @@ S     io.print("untyped: argument ${take_pair((7, []))}")
 S
 S     // Position 3: an `Iter.reduce` SEED, which is where this was found. The
 S     // accumulator is (Int, List<Int>) and the seed is written (0, []).
-S     taken = Iter.reduce([10, 20, 30, 40], (0, []), fn state, x ->
-S         (count, acc) = state
-S
+S     taken = Iter.reduce([10, 20, 30, 40], (0, []), fn (count, acc), x ->
 S         if count >= 2 then
 S             break (count, acc)
 S         else
@@ -28341,15 +28338,15 @@ C TestIRGolden_RecordsMatchTheVM@df643617
 A run prelude_unsolved.nomi
 E 0
 N 0
-H 58f20684a245511867d7ea73db08b167710fcac18642f63119db5bb803c476b7
-S -- prelude_unsolved.nomi 6496 --
+H 9aed771fcd641fabfca925ae62930429a53fc986176ac283bc826e0d22d4ef3b
+S -- prelude_unsolved.nomi 6065 --
 S import std::io
 S
 S // A prelude constructor whose instantiation the checker left HALF solved.
 S //
 S // `Ok(v)` names T and says nothing about E; `Err(e)` names E and says nothing
-S // about T. So a `Result` built by one constructor and never given a second
-S // source of information reaches the builder as `Result<Int, ?7>` or
+S // about T. So a `Result` built by one constructor, bound to no name and never
+S // given a second source of information, reaches the builder as `Result<Int, ?7>` or
 S // `Result<?11, String>` — well typed, with one type argument no part of the
 S // program ever names.
 S //
@@ -28383,8 +28380,9 @@ S // since its `Err`-open sites are the minority.
 S //
 S // # IDENTITY
 S //
-S // `first` and `second` are two independent `Ok(4)` sites, so two independent
-S // projections of the same instantiation, and they are compared to EACH OTHER.
+S // `Result.equal?(Ok(4), Ok(4))` has two independent `Ok(4)` sites, so two
+S // independent projections of the same instantiation, and they are compared to
+S // EACH OTHER.
 S // If the two defaulted holes were interned separately there would be no type at
 S // which the comparison could happen, so the interning rule is under test here
 S // and not merely the printing.
@@ -28402,32 +28400,26 @@ S end
 S
 S fn main()
 S     // --- hole at index 1: E open, from Ok ------------------------------------
-S     first = Ok(4)
-S     second = Ok(4)
-S
 S     io.print(
-S         "ok arm = ${case first
+S         "ok arm = ${case Ok(4)
 S             Ok(n)  -> n
 S             Err(_) -> -1
 S         end}"
 S     )
 S
-S     io.print("ok equal = ${Result.equal?(first, second)}")
-S     io.print("ok differs = ${Result.equal?(first, Ok(5))}")
+S     io.print("ok equal = ${Result.equal?(Ok(4), Ok(4))}")
+S     io.print("ok differs = ${Result.equal?(Ok(4), Ok(5))}")
 S
 S     // --- hole at index 0: T open, from Err -----------------------------------
-S     bad = Err("bad")
-S     worse = Err("bad")
-S
 S     io.print(
-S         "err arm = ${case bad
+S         "err arm = ${case Err("bad")
 S             Ok(_)  -> "unexpected"
 S             Err(e) -> e
 S         end}"
 S     )
 S
-S     io.print("err equal = ${Result.equal?(bad, worse)}")
-S     io.print("err differs = ${Result.equal?(bad, Err("other"))}")
+S     io.print("err equal = ${Result.equal?(Err("bad"), Err("bad"))}")
+S     io.print("err differs = ${Result.equal?(Err("bad"), Err("other"))}")
 S
 S     // --- the boundary: a sibling position supplies the missing half ----------
 S     // Nothing is open here, and it must keep working exactly as it does today.
@@ -28438,10 +28430,8 @@ S     // `Some(Ok(42))` is `Option<Result<Int, ?>>`. In the corpus this reports
 S     // TWICE: once as the constructor's own refusal, and once as the enclosing
 S     // `Some`'s `non-scalar type argument`, because projecting the inner type
 S     // answered kindInvalid. One gap under two key names.
-S     nested = Some(Ok(42))
-S
 S     io.print(
-S         "nested = ${case nested
+S         "nested = ${case Some(Ok(42))
 S             Some(Ok(n))  -> n
 S             Some(Err(_)) -> -1
 S             None         -> 0
@@ -28450,10 +28440,8 @@ S     )
 S
 S     // The Err side of the same nesting, so index 0 is covered under a
 S     // constructor too and not only at the top level.
-S     nested_err = Some(Err("deep"))
-S
 S     io.print(
-S         "nested_err = ${case nested_err
+S         "nested_err = ${case Some(Err("deep"))
 S             Some(Ok(_))  -> "unexpected"
 S             Some(Err(e)) -> e
 S             None         -> "none"
@@ -28474,7 +28462,7 @@ S     // is gone and the refusal it named has no witness; see
 S     // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable.
 S     //
 S     // Their printed output would be the same either way, so the check that
-S     // matters for these three is that each LOWERS: a defaulted hole in a
+S     // matters for these is that each LOWERS: a defaulted hole in a
 S     // declared slot would be a kind mismatch in the builder.
 S     annotated: Result<Int, String> = Ok(11)
 S
@@ -28493,18 +28481,6 @@ S             Ok(_)  -> "unexpected"
 S             Err(e) -> e
 S         end}"
 S     )
-S
-S     // A DECLARED slot fed from a hole-carrying LOCAL rather than from a literal
-S     // constructor. The coercion has to reach the binding's value, not just an
-S     // argument written in place.
-S     moved: Result<Int, String> = first
-S
-S     io.print(
-S         "moved = ${case moved
-S             Ok(n)  -> n
-S             Err(_) -> -1
-S         end}"
-S     )
 S end
 S
 S
@@ -28519,7 +28495,6 @@ T nested = 42
 T nested_err = deep
 T annotated = 11
 T annotated_err = no
-T moved = 4
 T
 C TestIRGolden_RecordsMatchTheVM@e12db536
 A test --all --timeout 0 tests_lambda_boundary.nomi

@@ -267,13 +267,10 @@ impl Declaring<'_> {
         param: &WrittenParam,
         ty: &TypeExpr,
     ) -> Option<TypeId> {
-        match &ty.kind {
-            Written::SimpleType(x) if param.type_only => {
-                if self.variant_param(env, ty.head.pos, &x.name) {
-                    return None;
-                }
+        if let Written::SimpleType(x) = &ty.kind {
+            if param.type_only && self.variant_param(env, ty.head.pos, &x.name) {
+                return None;
             }
-            _ => {}
         }
         self.resolve(env, ty, Bare::Filled)
     }

@@ -5,15 +5,13 @@
 //! are its text in quotes ([`text`] says how a value is written), and the first
 //! line names the locales. This test requires every case to agree.
 //!
-//! A case can answer a String that is not UTF-8 (`s?`), which none here can be,
-//! so the function has to answer that it does not support it.
-//!
 //! The second test runs the scripts of file operations of `cases/files.txt`,
 //! which are written in the same way, each on a disk's directory or a sandbox
-//! of its own. Their answers are those of macOS, and [`on_linux`] has the ones
-//! that Linux gives otherwise.
+//! of its own. Their answers are those of macOS, and [`on`] has the ones that
+//! Linux and Windows give otherwise, or says that Windows has no such answer.
 
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::task::Waker;
 
 use nomi_host::{
@@ -35,9 +33,6 @@ mod programs;
 /// The seed that the hashes of the cases are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
 
-/// A String that is not UTF-8.
-const NOT_TEXT: &str = "s?";
-
 #[test]
 fn every_case_agrees() {
     let file = json::cases("calls.txt");
@@ -45,7 +40,7 @@ fn every_case_agrees() {
     std::env::set_var("NOMI_HASH_SEED", SEED);
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
-    let (mut failures, mut refused) = (BTreeMap::new(), 0);
+    let mut failures = BTreeMap::new();
     let mut program = Program::default();
     for (number, line) in file.lines().enumerate() {
         if line.starts_with(r#"{"locales":["#) {
@@ -58,10 +53,6 @@ fn every_case_agrees() {
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         let got = match host.call(&mut program, &args) {
-            Err(Halt::Unsupported(_)) if case.want.iter().any(|w| w.contains(NOT_TEXT)) => {
-                refused += 1;
-                case.want.clone()
-            }
             Ok(Reply::Value(value)) => Ok(text(&value)),
             Ok(Reply::Ask(_)) => Err("a function that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
@@ -95,7 +86,6 @@ fn every_case_agrees() {
         total - failures.len(),
         functions.len()
     );
-    println!("{refused} of them are of a String that is not UTF-8, which is refused");
     for (prefix, count) in &counts {
         println!("  {prefix}: {count}");
     }
@@ -140,31 +130,51 @@ fn every_script_of_file_operations_agrees() {
     let base = std::env::temp_dir().join(format!("nomi-files-{}", std::process::id()));
     std::fs::create_dir_all(&base).expect("a directory for the scripts");
     let base = base.canonicalize().expect("that directory");
+    // Windows answers its own form of a path, and a program gets one with `/`.
+    let base = base.to_str().expect("a path that is text");
+    let base = match cfg!(windows) {
+        true => PathBuf::from(base.trim_start_matches(r"\\?\").replace('\\', "/")),
+        false => PathBuf::from(base),
+    };
     let temp = base.join("tmp");
     std::fs::create_dir_all(&temp).expect("a temporary directory");
-    std::env::set_var("TMPDIR", &temp);
+    // Windows has the second.
+    for name in ["TMPDIR", "TMP"] {
+        std::env::set_var(name, &temp);
+    }
 
-    let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
     let (mut total, mut failures, mut scripts) = (0, BTreeMap::new(), 0);
     let mut refused: BTreeMap<String, usize> = BTreeMap::new();
+    // How many operations Windows is not asked for, or may refuse, by reason and
+    // function.
+    let mut unmade: BTreeMap<&str, BTreeMap<String, usize>> = BTreeMap::new();
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     let mut program = Program::default();
     let mut kept: Vec<Value> = Vec::new();
+    // The directory that each of those keeps in its place on Windows.
+    let mut held: Vec<Option<PathBuf>> = Vec::new();
     // The names a script has for its directories, and what they are here.
     let mut names: Vec<(String, String)> = Vec::new();
     let mut script = String::new();
     let mut skipping = false;
+    // Whether the script read something since it last set a file's times.
+    let mut has_read = false;
     for (number, line) in file.lines().enumerate() {
         if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
             scripts += 1;
             script = format!("{} {scripts}", kind.trim_end_matches("\"}"));
-            (kept, skipping) = (Vec::new(), false);
-            let temp = temp.to_str().expect("a path that is text");
+            (kept, held) = (Vec::new(), Vec::new());
+            (skipping, has_read) = (false, false);
+            let temp = &temp
+                .to_str()
+                .expect("a path that is text")
+                .replace('\\', "/");
             names = vec![(hex("/TMP"), hex(temp))];
             if script.starts_with("disk") {
                 let root = base.join(scripts.to_string()).join("in/root");
                 std::fs::create_dir_all(&root).expect("the script's directory");
-                let root = root.to_str().expect("a path that is text").to_owned();
+                let root = root.to_str().expect("a path that is text");
+                let root = root.replace('\\', "/");
                 names.push((hex("/ROOT"), hex(&root)));
                 program.files = Some(FileSystem::disk(Some(root)));
             }
@@ -180,11 +190,15 @@ fn every_script_of_file_operations_agrees() {
         });
         let case = Case::read(&ours).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let theirs = Case::read(&line).expect("the same line");
-        let is_linux = cfg!(target_os = "linux") && script.starts_with("disk");
-        let want = match is_linux {
-            true => on_linux(&theirs),
-            false => theirs.want,
+        let is_other = cfg!(not(target_os = "macos")) && script.starts_with("disk");
+        let want = match is_other {
+            true => on(std::env::consts::OS, &theirs, has_read),
+            false => Some(theirs.want.clone()),
         };
+        let reads = ["read", "list", "copy"]
+            .iter()
+            .any(|x| case.name.contains(x));
+        has_read = !case.name.ends_with("set_times") && (has_read || reads);
         let args: Vec<Value> = case
             .args
             .iter()
@@ -193,6 +207,24 @@ fn every_script_of_file_operations_agrees() {
                 None => Reader::value(text).unwrap_or_else(|| panic!("line {}", number + 1)),
             })
             .collect();
+        // What an operation that Windows is not asked for changed has not changed.
+        let has_changed = |r: &Result<String, String>| r.as_ref().is_ok_and(|x| is_change(x));
+        let changes = has_changed(&theirs.want);
+        let elsewhere = match cfg!(windows) && is_other {
+            true => why_found_elsewhere(&case.name, &args),
+            false => None,
+        };
+        // What the path in a link leads elsewhere is asked for, since most of it
+        // agrees all the same, and it is left out only when it does not.
+        let (want, unasked) = match want {
+            None => (theirs.want, Some(NOT_THERE)),
+            Some(want) => (want, elsewhere.filter(|why| *why != DOTS_OF_LINK)),
+        };
+        if let Some(why) = unasked {
+            *unmade.entry(why).or_default().entry(case.name).or_default() += 1;
+            skipping = changes;
+            continue;
+        }
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         total += 1;
         let mut reply = host.call(&mut program, &args);
@@ -213,7 +245,7 @@ fn every_script_of_file_operations_agrees() {
             Err(Halt::Unsupported(what)) => {
                 *refused.entry(what.to_string()).or_default() += 1;
                 // What was to change has not.
-                skipping = want.is_ok_and(|want| want == "rresults.Result#Ok(u)");
+                skipping = changes;
                 continue;
             }
             Err(other) => Err(format!("{other:?}")),
@@ -223,12 +255,33 @@ fn every_script_of_file_operations_agrees() {
                 .iter()
                 .fold(text, |text, (theirs, ours)| text.replace(ours, theirs));
             match case.name.ends_with("metadata") {
-                true if is_linux => of_any_directory(&steady_metadata(&text)),
+                true if is_other => of_any_disk(&steady_metadata(&text), has_read),
                 true => steady_metadata(&text),
                 false => text,
             }
         };
         let got = got.map(steady);
+        let held_there = || {
+            let is_held = changes && is_of_what_is_held(&case.name, &args, &got, &held);
+            is_held.then_some(HELD)
+        };
+        let otherwise = match cfg!(windows) && is_other && got != want {
+            true => held_there().or(elsewhere),
+            false => None,
+        };
+        if let Some(why) = otherwise {
+            *unmade.entry(why).or_default().entry(case.name).or_default() += 1;
+            // One of the two has changed what the other has not.
+            skipping = changes || has_changed(&got);
+            continue;
+        }
+        if kept.len() > held.len() {
+            held.push(directory_kept(&case.name, &args));
+        }
+        if ["close", "discard"].iter().any(|x| case.name.ends_with(x)) {
+            let slot = case.args[0].strip_prefix('@').expect("a handle");
+            held[slot.parse::<usize>().expect("a number")] = None;
+        }
         if let Some(error) = want
             .as_ref()
             .ok()
@@ -255,6 +308,11 @@ fn every_script_of_file_operations_agrees() {
     println!("{total} operations of {scripts} scripts, {differ} of which differ");
     println!("  errors: {kinds:?}");
     println!("  not supported: {refused:?}");
+    for (why, functions) in &unmade {
+        println!("  not compared, {why}: {functions:?}");
+    }
+    // Windows keeps a directory that a handle of a script is in.
+    drop((kept, program));
     remove(&base);
     assert!(total > 0, "the file holds no scripts");
     if !json::write("files.txt", &file, &failures) {
@@ -265,7 +323,7 @@ fn every_script_of_file_operations_agrees() {
 /// An answer's text, or its number when it is kept: a handle, or a name made
 /// up at random.
 fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
-    let variant = |r: &&Shared<Record>| r.variant_of(RESULT).is_some();
+    let variant = |r: &Record| r.variant_of(RESULT).is_some();
     let held = match value.as_variant().filter(variant) {
         Some(record) if record.variant_of(RESULT) == Some("Err") => None,
         Some(record) => record.payload(),
@@ -281,39 +339,320 @@ fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
     }
 }
 
-/// What Linux answers a call that macOS answers as its case has it. std::fs
-/// reads no time of creation there, a symlink has every permission, the group
-/// with the number 0 has another name, and what may not be moved (`.`) is busy.
-fn on_linux(case: &Case) -> Result<String, String> {
-    let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
-    let text = case.want.clone()?;
+fn hex(text: &str) -> String {
+    text.bytes().map(|b| format!("{b:02x}")).collect()
+}
+
+/// What `system` answers a call that macOS answers as its case has it, or
+/// `None` when it is not one to ask of it. A read since a file's times were set
+/// is `has_read`.
+fn on(system: &str, case: &Case, has_read: bool) -> Option<Result<String, String>> {
+    let text = match &case.want {
+        Ok(text) => text,
+        fault => return Some(fault.clone()),
+    };
+    let text = match system {
+        "linux" => Some(on_linux(case, text)),
+        "windows" => on_windows(case, text),
+        _ => return Some(Ok(text.clone())),
+    }?;
+    Some(Ok(match case.name.ends_with("metadata") {
+        true => of_any_disk(&text, has_read),
+        false => text,
+    }))
+}
+
+/// std::fs reads no time of creation on Linux, a symlink has every permission
+/// there, the group with the number 0 has another name, and what may not be
+/// moved (`.`) is busy.
+fn on_linux(case: &Case, text: &str) -> String {
     if case.name.ends_with("owner_name") {
-        return Ok(text.replace(&hex("wheel"), &hex("root")));
+        return text.replace(&hex("wheel"), &hex("root"));
     }
     if case.name.ends_with("rename") {
         // A sandbox's own path is its `.`.
         let itself = [".", "/ROOT/site"].map(|path| format!("s{}", hex(path)));
-        return Ok(match itself.contains(&case.args[1]) {
+        return match itself.contains(&case.args[1]) {
             true => text.replace(&hex("EINVAL"), &hex("EBUSY")),
-            false => text,
-        });
+            false => text.to_owned(),
+        };
     }
     if !case.name.ends_with("metadata") {
-        return Ok(text);
+        return text.to_owned();
     }
-    let text = of_any_directory(&text);
-    Ok(with_fields(&text, |kind, n, field| match n {
+    with_fields(text, |kind, n, field| match n {
         3 if kind == LINK => "roption.Option#Some(i511)".to_owned(),
-        6 => "roption.Option#None()".to_owned(),
+        6 => NONE.to_owned(),
         _ => field.to_owned(),
-    }))
+    })
 }
 
-/// The text of metadata without what a file system makes up for a directory:
-/// its size, and how many names it has.
-fn of_any_directory(text: &str) -> String {
+/// On Windows a file has no owner, its one permission is that it is read-only,
+/// a time is kept in hundreds of nanoseconds, and nothing says when a file was
+/// last changed. No part of a file is locked, and the codes of the system are
+/// others.
+///
+/// Two kinds of operation are not asked of it ([`NOT_THERE`]). One is refused on
+/// Unix for a permission that Windows has not. The other locks a whole file, which there
+/// keeps another handle's reads and writes out too, and which a script does
+/// with the locks on parts that it could not take.
+fn on_windows(case: &Case, text: &str) -> Option<String> {
+    let name = case.name.rsplit(['.', '/']).next().unwrap_or_default();
+    let is_error = |kind: &str| text.contains(&format!("rio.Error#{kind}("));
+    Some(match name {
+        "owner_name" => NONE.to_owned(),
+        "lock" if text.contains("#Err(") => text.to_owned(),
+        "lock" => {
+            // A length that no file has is up to its end.
+            let is_whole = case.args[2] == "i0" && matches!(&*case.args[3], "i0" | PAST_I64);
+            match &*case.args[1] {
+                "i0" if is_whole => text.to_owned(),
+                _ if is_whole => return None,
+                _ => format!(
+                    "rresults.Result#Err(rio.Error#Unsupported(s{},s{}))",
+                    hex("fs.lock on a part of a file"),
+                    hex("windows"),
+                ),
+            }
+        }
+        // A directory gets no second name on any system.
+        "create_link" => text.to_owned(),
+        _ if is_error("PermissionDenied") && case.name.starts_with("fs/host.") => return None,
+        "metadata" | "link_metadata" => with_fields(text, |kind, n, field| {
+            let number = field.strip_prefix("roption.Option#Some(i");
+            let number = number.and_then(|x| x.strip_suffix(')')?.parse::<i64>().ok());
+            match (n, number) {
+                (2 | 4, Some(at)) => format!("roption.Option#Some(i{})", at - at.rem_euclid(100)),
+                (3, Some(mode)) => {
+                    let all = if kind == DIRECTORY { 0o111 } else { 0 };
+                    let mode = match kind == LINK || mode & 0o200 != 0 {
+                        true => 0o666 | all,
+                        false => 0o444 | all,
+                    };
+                    format!("roption.Option#Some(i{mode})")
+                }
+                // macOS says that a file is no younger than its last change.
+                (6, _) => "roption.Option#Some(~)".to_owned(),
+                (5 | 10 | 11, _) => NONE.to_owned(),
+                _ => field.to_owned(),
+            }
+        }),
+        _ => text.to_owned(),
+    })
+}
+
+/// Whether an operation that answers `text` has made, changed or opened
+/// something.
+fn is_change(text: &str) -> bool {
+    text == "rresults.Result#Ok(u)" || text.starts_with('@')
+}
+
+/// Why an operation is not compared on Windows.
+const NOT_THERE: &str = "a permission or a lock that Windows has not";
+const DOTS: &str = "a `..` after a link or a missing name";
+const DOTS_OF_LINK: &str = "the same in the path that a link holds";
+const MADE_BEFORE: &str = "a link that was made before the directory it leads to";
+const HELD: &str = "a directory that an open handle is in";
+
+/// The operations whose last name is not followed when it is a link. One of them
+/// does when it makes the directories above too, `create_dir`: a link to a
+/// directory is one that is there.
+const OF_LINKS: [&str; 8] = [
+    "link_metadata",
+    "read_link",
+    "remove",
+    "remove_all",
+    "rename",
+    "create_symlink",
+    "create_link",
+    "create_dir",
+];
+
+/// The directory of the files that a call is handed, and its paths.
+fn paths_of<'a>(name: &str, args: &'a [Value]) -> Option<(PathBuf, Vec<&'a str>)> {
+    let (files, paths) = args.split_first()?;
+    if !name.starts_with("fs/host.") || !matches!(files, Value::Handle(_)) {
+        return None;
+    }
+    let here = find("fs/host.current_dir")?.call(&mut Program::default(), &args[..1]);
+    let Ok(Reply::Value(here)) = here else {
+        return None;
+    };
+    let Value::String(here) = here.as_variant()?.payload()? else {
+        return None;
+    };
+    // The target of a link is no path that it finds.
+    let most = if name.ends_with("symlink") { 1 } else { 2 };
+    let paths = paths.iter().take(most).filter_map(|path| match path {
+        Value::String(path) => Some(&**path),
+        _ => None,
+    });
+    Some((PathBuf::from(&**here), paths.collect()))
+}
+
+/// The directory that Windows lets nobody move or remove while the handle that
+/// a call answered is open: that of a `Dir`, or the one that a file is in.
+fn directory_kept(name: &str, args: &[Value]) -> Option<PathBuf> {
+    let (here, paths) = paths_of(name, args)?;
+    let path = here.join(paths.first()?);
+    match std::fs::canonicalize(&path) {
+        Ok(path) if path.is_dir() => Some(path),
+        Ok(path) => Some(path.parent()?.to_owned()),
+        // It has its name once it is closed.
+        Err(_) => std::fs::canonicalize(path.parent()?).ok(),
+    }
+}
+
+/// Whether a failure is Windows' refusal to move or remove a directory that a
+/// handle is in, as an operation that did is answered elsewhere.
+fn is_of_what_is_held(
+    name: &str,
+    args: &[Value],
+    got: &Result<String, String>,
+    held: &[Option<PathBuf>],
+) -> bool {
+    let refused = [
+        format!("s{})", hex("EBUSY")),
+        "PermissionDenied(".to_owned(),
+    ];
+    let is_refused = |got: &String| refused.iter().any(|x| got.contains(x));
+    let moves = ["rename", "remove", "remove_all"].map(|x| format!("fs/host.{x}"));
+    if !moves.iter().any(|x| x == name) || !got.as_ref().is_ok_and(is_refused) {
+        return false;
+    }
+    let moved = paths_of(name, args).and_then(|(here, paths)| Some(here.join(paths.first()?)));
+    let moved = moved.filter(|path| std::fs::symlink_metadata(path).is_ok_and(|x| x.is_dir()));
+    let moved = moved.and_then(|path| std::fs::canonicalize(path).ok());
+    moved.is_some_and(|moved| held.iter().flatten().any(|x| x.starts_with(&moved)))
+}
+
+/// Why the names of a call lead to another place on Windows than on Unix, or
+/// `None` when they lead to the same. Windows takes the name before a `..` off
+/// whatever it is, in a path and in the one that a link holds, where Unix leaves
+/// the directory that a link leads to, and looks for the name. And a link that
+/// was made before the directory it leads to is one to a file on Windows, which
+/// leads nowhere.
+fn why_found_elsewhere(name: &str, args: &[Value]) -> Option<&'static str> {
+    let (here, paths) = paths_of(name, args)?;
+    let has_parents =
+        name.ends_with("create_dir") && matches!(args.last(), Some(Value::Bool(true)));
+    let follows = has_parents || !OF_LINKS.iter().any(|x| name.ends_with(x));
+    let whys = paths.iter();
+    let whys = whys.filter_map(|path| why_elsewhere(&here, path, follows, 0));
+    // One that is of the path itself goes before one that is of a link's.
+    whys.min_by_key(|why| *why == DOTS_OF_LINK)
+}
+
+/// `links` is how many links led to `path`.
+fn why_elsewhere(here: &Path, path: &str, follows: bool, links: usize) -> Option<&'static str> {
+    // An absolute path takes the place of the directory.
+    let (mut at, names) = match path.rsplit_once(":/") {
+        Some((drive, names)) => (PathBuf::from(format!("{drive}:/")), names),
+        None if path.starts_with('/') => (PathBuf::from("/"), path),
+        None => (here.to_owned(), path),
+    };
+    let is_name = |name: &&str| !matches!(*name, "" | ".");
+    let mut names = names.split('/').filter(is_name).peekable();
+    let mut of_link = None;
+    while let Some(name) = names.next() {
+        if name == ".." {
+            let found = std::fs::symlink_metadata(&at);
+            if !found.is_ok_and(|found| found.is_dir()) {
+                return Some(if links == 0 { DOTS } else { DOTS_OF_LINK });
+            }
+            at.pop();
+            continue;
+        }
+        at.push(name);
+        if leads_to_directory(&at) && !at.is_dir() {
+            return Some(MADE_BEFORE);
+        }
+        let is_followed = follows || names.peek().is_some() || path.ends_with('/');
+        // A search gives up after as many.
+        if !is_followed || links > 8 {
+            continue;
+        }
+        let Ok(target) = std::fs::read_link(&at) else {
+            continue;
+        };
+        let target = target.to_string_lossy().replace('\\', "/");
+        let above = at.parent().unwrap_or(&at);
+        match why_elsewhere(above, &target, true, links + 1) {
+            Some(why) if why != DOTS_OF_LINK => return Some(why),
+            why => of_link = of_link.or(why),
+        }
+    }
+    of_link
+}
+
+/// Whether the path that a link holds is that of a directory.
+fn leads_to_directory(link: &Path) -> bool {
+    let target = std::fs::read_link(link).ok();
+    let target = target.and_then(|target| Some(link.parent()?.join(target)));
+    target.is_some_and(|target| target.is_dir())
+}
+
+/// A name before a `..` is a link or missing, in a path or behind a link.
+#[test]
+fn a_path_that_windows_reads_otherwise_is_known() {
+    let dir = std::env::temp_dir().join(format!("nomi-elsewhere-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("site/d")).unwrap();
+    std::fs::create_dir_all(dir.join("out")).unwrap();
+    std::fs::write(dir.join("site/a"), "").unwrap();
+    let files = FileSystem::disk(Some(dir.to_str().unwrap().to_owned()));
+    let mut program = Program {
+        files: Some(files),
+        ..Program::default()
+    };
+    let mut call = |name: &str, args: &[&str]| {
+        let here = find("fs/host.here").unwrap().call(&mut program, &[]);
+        let Ok(Reply::Value(here)) = here else {
+            panic!("no files");
+        };
+        let args = args.iter().map(|x| Value::string((*x).to_owned()));
+        // With the directories above it.
+        let parents = (name == "fs/host.create_dir").then_some(Value::Bool(true));
+        let args = std::iter::once(here).chain(args).chain(parents);
+        let args: Vec<Value> = args.collect();
+        let why = why_found_elsewhere(name, &args);
+        let done = find(name).unwrap().call(&mut program, &args);
+        assert!(matches!(done, Ok(Reply::Value(_))), "{name}");
+        why
+    };
+    for (name, args, want) in [
+        ("create_symlink", &["site/in", "d/../a"][..], None),
+        ("create_symlink", &["site/round", "round"], None),
+        ("open", &["site/in"], None),
+        ("open", &["site/round"], None),
+        ("open", &["site/d/../a"], None),
+        ("open", &["site/none/../a"], Some(DOTS)),
+        ("remove_all", &["site/d"], None),
+        ("open", &["site/in"], Some(DOTS_OF_LINK)),
+        ("create_symlink", &["site/d", "../out"], None),
+        ("open", &["site/d/../a"], Some(DOTS)),
+        ("open", &["site/in"], Some(DOTS_OF_LINK)),
+        ("create_dir", &["site/in"], Some(DOTS_OF_LINK)),
+        ("open", &["site/in/../a"], Some(DOTS)),
+        ("rename", &["site/in/b", "site/d/../a"], Some(DOTS)),
+        ("read_link", &["site/in"], None),
+        ("remove", &["site/in/"], Some(DOTS_OF_LINK)),
+        ("rename", &["site/a", "site/in/b"], Some(DOTS_OF_LINK)),
+        ("link_metadata", &["site/d/b"], None),
+    ] {
+        let name = format!("fs/host.{name}");
+        assert_eq!(call(&name, args), want, "{name}({args:?})");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The text of metadata without what a disk makes up for a directory, which is
+/// its size and how many names it has, and without the time of a read when there
+/// was one, which a disk may not note (std::fs, `Metadata.accessed`).
+fn of_any_disk(text: &str, has_read: bool) -> String {
     with_fields(text, |kind, n, field| match (kind, n) {
         (DIRECTORY, 1 | 7) => "roption.Option#Some(~)".to_owned(),
+        (_, 4) if has_read => "roption.Option#Some(~)".to_owned(),
         _ => field.to_owned(),
     })
 }
@@ -321,6 +660,10 @@ fn of_any_directory(text: &str) -> String {
 /// The first field of the metadata of a directory, and of a symlink.
 const DIRECTORY: &str = "roption.Option#Some(i1)";
 const LINK: &str = "roption.Option#Some(i2)";
+const NONE: &str = "roption.Option#None()";
+
+/// A number past i64, which the scripts ask for.
+const PAST_I64: &str = "i18446744073709551616";
 
 /// The text of a file's metadata with each field as `of` has it, which is given
 /// the first one, the field's number and its text.
@@ -336,20 +679,26 @@ fn with_fields(text: &str, of: impl Fn(&str, usize, &str) -> String) -> String {
     format!("{ok}{}{end}", fields.join(","))
 }
 
-/// The answers are of a run on Linux.
+/// The answers are of a run on Linux, and of the rules for Windows
+/// ([`on_windows`]).
 #[test]
-fn what_linux_answers_is_known_from_what_macos_does() {
+fn what_each_system_answers_is_known_from_what_macos_does() {
     let some = |x: &str| format!("roption.Option#Some({x})");
     let metadata = |fields: [&str; 12]| {
         let fields = fields.map(|x| match x {
-            "" => "roption.Option#None()".to_owned(),
+            "" => NONE.to_owned(),
             x => some(x),
         });
         format!("rresults.Result#Ok([{}])", fields.join(","))
     };
-    let answer = |name: &str, args: &str, want: &str| {
+    let of_system = |system: &str, name: &str, args: &str, want: &str| {
         let line = format!(r#"{{"name":"fs/host.{name}","args":[{args}],"want":"{want}"}}"#);
-        on_linux(&Case::read(&in_digits(&line)).unwrap()).unwrap()
+        on(system, &Case::read(&in_digits(&line)).unwrap(), false).map(Result::unwrap)
+    };
+    let answer = |name: &str, args: &str, want: &str| {
+        let macos = of_system("macos", name, args, want).unwrap();
+        assert_eq!(macos, json::in_hexadecimal(want));
+        of_system("linux", name, args, want).unwrap()
     };
     let of = |kind, size, mode, made, names| {
         metadata([
@@ -373,7 +722,17 @@ fn what_linux_answers_is_known_from_what_macos_does() {
         assert_eq!(answer("link_metadata", r#""@0","s'd'""#, &macos), linux);
     }
     let directory = of("i1", "i4096", "i493", "", "i2");
-    assert_eq!(of_any_directory(&directory), of("i1", "~", "i493", "", "~"));
+    assert_eq!(
+        of_any_disk(&directory, false),
+        of("i1", "~", "i493", "", "~")
+    );
+    let read = |at| {
+        metadata([
+            "i0", "i6", "~", "i420", at, "~", "", "i1", "~", "~", "~", "~",
+        ])
+    };
+    assert_eq!(of_any_disk(&read("i-1"), false), read("i-1"));
+    assert_eq!(of_any_disk(&read("i-1"), true), read("~"));
 
     let group = |name: &str| some(&format!("s'{name}'"));
     let named = answer("owner_name", r#""@0","i0","ttrue""#, &group("wheel"));
@@ -386,6 +745,82 @@ fn what_linux_answers_is_known_from_what_macos_does() {
         let moved = answer("rename", &args, &failed("EINVAL"));
         assert_eq!(moved, json::in_hexadecimal(&failed(code)), "{from}");
     }
+
+    let windows = |name: &str, args: &str, want: &str| of_system("windows", name, args, want);
+    let owned = |fields: [&str; 6], mode, changed, owner| {
+        let [kind, size, modified, accessed, made, names] = fields;
+        metadata([
+            kind, size, modified, mode, accessed, changed, made, names, "~", "~", owner, owner,
+        ])
+    };
+    for (fields, mode, want, mode_there) in [
+        (
+            ["i0", "i6", "i-1", "i123", "i-1", "i1"],
+            "i420",
+            ["i0", "i6", "i-100", "i100", "~", "i1"],
+            "i438",
+        ),
+        (
+            ["i0", "i6", "~", "~", "~", "i2"],
+            "i256",
+            ["i0", "i6", "~", "~", "~", "i2"],
+            "i292",
+        ),
+        (
+            ["i1", "i64", "~", "~", "~", "i3"],
+            "i448",
+            ["i1", "~", "~", "~", "~", "~"],
+            "i511",
+        ),
+        (
+            ["i2", "i9", "~", "~", "~", "i1"],
+            "i493",
+            ["i2", "i9", "~", "~", "~", "i1"],
+            "i438",
+        ),
+    ] {
+        let there = windows("metadata", r#""@0","s'a'""#, &owned(fields, mode, "~", "~"));
+        assert_eq!(there, Some(owned(want, mode_there, "", "")));
+    }
+    let name = windows("owner_name", r#""@0","i0","ttrue""#, &group("wheel"));
+    assert_eq!(name.as_deref(), Some(NONE));
+    let refused = "rresults.Result#Err(rio.Error#PermissionDenied(s'a'))";
+    assert_eq!(windows("remove", r#""@0","s'a'""#, refused), None);
+    let taken = "rresults.Result#Ok(ttrue)";
+    let part =
+        "rresults.Result#Err(rio.Error#Unsupported(s'fs.lock on a part of a file',s'windows'))";
+    for (args, want) in [
+        (r#""@1","i2","i0","i0""#, None),
+        (r#""@1","i0","i0","i0""#, Some(taken)),
+        (r#""@1","i2","i0","i5""#, Some(part)),
+        (r#""@1","i0","i5","i0""#, Some(part)),
+    ] {
+        let there = windows("lock", args, taken);
+        assert_eq!(there, want.map(json::in_hexadecimal), "{args}");
+    }
+    let there = windows("lock", r#""@1","i2","i0","i5""#, refused);
+    assert_eq!(there, Some(json::in_hexadecimal(refused)));
+}
+
+/// Few operations of the scripts are not asked of Windows by what they are.
+#[test]
+fn windows_is_asked_for_most_operations() {
+    let file = json::cases("files.txt");
+    let (mut all, mut unasked) = (0, 0);
+    let mut is_disk = false;
+    for line in file.lines() {
+        if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
+            is_disk = kind.starts_with("disk");
+            continue;
+        }
+        if is_disk {
+            let case = Case::read(&in_digits(line)).unwrap();
+            all += 1;
+            unasked += usize::from(on("windows", &case, false).is_none());
+        }
+    }
+    println!("{unasked} of {all} operations are not asked of Windows");
+    assert!(unasked > 0 && unasked * 50 < all);
 }
 
 /// The text of a file's metadata, with what differs between runs made one.
@@ -425,10 +860,13 @@ fn readable(line: &str) -> String {
 }
 
 /// Removes a directory whose own modes may forbid it.
-fn remove(dir: &std::path::Path) {
-    let mut chmod = std::process::Command::new("chmod");
-    let done = chmod.args(["-R", "u+rwx"]).arg(dir).status();
-    assert!(done.is_ok_and(|status| status.success()), "chmod");
+fn remove(dir: &Path) {
+    // On Windows what is read-only is removed as it is.
+    if cfg!(unix) {
+        let mut chmod = std::process::Command::new("chmod");
+        let done = chmod.args(["-R", "u+rwx"]).arg(dir).status();
+        assert!(done.is_ok_and(|status| status.success()), "chmod");
+    }
     std::fs::remove_dir_all(dir).expect("the scripts' directories are removed");
 }
 
@@ -696,13 +1134,13 @@ fn record(name: &str, names: Option<Layout>, fields: Vec<Value>) -> Option<Value
             }
         };
         let desc = TypeDesc::enumeration(name.into(), none, vec![variant]);
-        return Record::variant(Shared::new(desc), 0, fields).map(Value::from);
+        return Record::variant(Shared::new(desc), 0, fields);
     }
     let desc = match names {
         Some(layout) => TypeDesc::structure(name.into(), none, layout),
         None => TypeDesc::distinct(name.into(), none, false),
     };
-    Record::new(Shared::new(desc), fields).map(Value::from)
+    Record::new(Shared::new(desc), fields)
 }
 
 /// A Map whose keys are Strings, which no impl takes part in.
@@ -744,7 +1182,15 @@ fn text(value: &Value) -> String {
             let entries: Vec<String> = map.iter().map(entry).collect();
             format!("{{{}}}", entries.join(","))
         }
-        Value::Record(record) => {
+        Value::Handle(handle) => {
+            let name = handle.type_name();
+            let seen = made(observer(name), std::slice::from_ref(value));
+            format!("h{name}({})", seen.as_ref().map_or_else(String::new, text))
+        }
+        other => {
+            let Some(record) = other.as_record() else {
+                return format!("{other:?}");
+            };
             let mut name = record.desc().name.to_string();
             if record.desc().kind == RecordKind::Enum {
                 name.push('#');
@@ -758,11 +1204,5 @@ fn text(value: &Value) -> String {
             }
             format!("r{name}({})", fields.join(","))
         }
-        Value::Handle(handle) => {
-            let name = handle.type_name();
-            let seen = made(observer(name), std::slice::from_ref(value));
-            format!("h{name}({})", seen.as_ref().map_or_else(String::new, text))
-        }
-        other => format!("{other:?}"),
     }
 }

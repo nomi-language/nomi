@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nomi_project::files::{joined, slashed};
+
 use super::files::{GRAMMAR, ZED, ZED_WASM};
 use super::places::{self, is_there, marker, Found, Holds, MARKER};
 use super::plan::{Plan, Planned};
@@ -31,7 +33,7 @@ fn owner(dir: &Path) -> Owner {
         Err(_) => Owner::Nobody,
         Ok(x) if x.is_symlink() => {
             let to = std::fs::read_link(dir).unwrap_or_default();
-            Owner::Developer(to.display().to_string())
+            Owner::Developer(slashed(&to))
         }
         Ok(_) if is_there(&dir.join(MARKER)) => Owner::Nomi,
         Ok(_) => Owner::Other,
@@ -66,7 +68,7 @@ fn install_at(plan: &mut Plan, dir: PathBuf, wasm: &'static [u8]) -> Planned {
     plan.write_all(ZED.iter().map(|x| (x.path, x.held)), &dir);
     let grammar = GRAMMAR.iter().find(|x| x.path == "tree-sitter-nomi.wasm");
     if let Some(grammar) = grammar {
-        plan.write(dir.join("grammars/nomi.wasm"), grammar.held);
+        plan.write(joined(&dir, "grammars/nomi.wasm"), grammar.held);
     }
     plan.write(dir.join("extension.wasm"), wasm);
     plan.mark(&dir);
@@ -78,7 +80,7 @@ const RESTART: &str = "Restart Zed to load the change.";
 
 pub fn uninstall(plan: &mut Plan) -> Planned {
     let dir = places::zed()?;
-    plan.nothing = format!("Zed has no Nomi extension in {}", dir.display());
+    plan.nothing = format!("Zed has no Nomi extension in {}", slashed(&dir));
     refuse(&dir, owner(&dir), "Uninstall it on Zed's extensions page.")?;
     if is_there(&dir) {
         plan.remove(dir);
@@ -90,7 +92,7 @@ pub fn uninstall(plan: &mut Plan) -> Planned {
 /// The refusal of what is in `dir` when it is its `owner`'s and not Nomi's, with
 /// what to do `instead`.
 fn refuse(dir: &Path, owner: Owner, instead: &str) -> Planned {
-    let shown = dir.display();
+    let shown = slashed(dir);
     match owner {
         Owner::Nobody | Owner::Nomi => Ok(()),
         Owner::Developer(to) => Err(format!(
@@ -120,9 +122,10 @@ mod tests {
         let before = fs::read_link(&dir).ok();
         let mut plan = Plan::default();
         plan.options.is_forced = is_forced;
-        let shown = home.path().display().to_string();
+        let shown = slashed(home.path());
         let to = dir.clone();
-        install_at(&mut plan, to, b"code").map_err(|x| x.replace(&shown, "<home>"))?;
+        let as_shown = |x: String| x.replace(&shown, "<home>");
+        install_at(&mut plan, to, b"code").map_err(as_shown)?;
         plan.take()?;
         // A link is replaced, and what it led to is left.
         assert!(before.is_none_or(|x| x.join("extension.toml").exists()));
@@ -176,7 +179,7 @@ mod tests {
         fn link(dir: &Path) {
             let checkout = dir.with_file_name("checkout");
             with_extension(&checkout);
-            std::os::unix::fs::symlink(checkout, dir).unwrap();
+            crate::system::link_directory(checkout, dir).unwrap();
         }
         let linked = "<home>/nomi is a dev extension, a link to <home>/checkout, which nomi \
                       leaves alone.\n";

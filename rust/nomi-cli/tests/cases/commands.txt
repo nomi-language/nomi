@@ -2996,7 +2996,7 @@ does
 |nomi: background task trapped: line 139: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 |nomi: background task trapped: line 139: `NonZeroInt.option_from(n - store.crash_at)` found nothing
 |nomi: background task trapped: line 299: `Iter.find([1], fn n -> n > 5)` found nothing
-|nomi: a `Task.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
+|nomi: a `Task.every` run trapped: line 312: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
 |
 |(status Some(0))
 |
@@ -15149,18 +15149,6 @@ does
 does
 |
 |(stderr)
-|error: duplicate impl: `Debug` is implemented for `List` by modules <project entry>, std/lists; a type implements an interface once at each set of type arguments
-| --> dist/starts/orphans.nomi:9:1
-|  |
-|9 | impl Debug for List<Int>
-|  | ^^^^
-|
-|error: duplicate impl: `Debug` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-| --> dist/starts/orphans.nomi:3:1
-|  |
-|3 | impl Debug for Bool
-|  | ^^^^
-|
 |error: orphan impl: `Debug` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 | --> dist/starts/orphans.nomi:4:8
 |  |
@@ -15179,18 +15167,6 @@ does
 does
 |
 |(stderr)
-|error: duplicate impl: `Debug` is implemented for `List` by modules <project entry>, std/lists; a type implements an interface once at each set of type arguments
-| --> dist/starts/orphans.nomi:9:1
-|  |
-|9 | impl Debug for List<Int>
-|  | ^^^^
-|
-|error: duplicate impl: `Debug` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-| --> dist/starts/orphans.nomi:3:1
-|  |
-|3 | impl Debug for Bool
-|  | ^^^^
-|
 |error: orphan impl: `Debug` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>/dist/starts" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 | --> dist/starts/orphans.nomi:4:8
 |  |

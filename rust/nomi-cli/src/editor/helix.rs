@@ -2,14 +2,15 @@
 //! `languages.toml`. Its own command `hx` builds the grammar.
 
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use nomi_compile::command::on_path;
+use nomi_host::command_file;
+use nomi_project::files::{joined, slashed};
 
 use super::files::{below, GRAMMAR, HELIX};
-use super::places::{self, marker, read_if_there, Found};
+use super::places::{self, marker, read_if_there, Found, HELIX_PARSER};
 use super::plan::{command, failed, Plan, Planned};
+use crate::system::{link_directory, ANYONE_LINKS};
 
 /// The lines around what an install writes in `languages.toml`. It changes
 /// nothing else in the file.
@@ -31,11 +32,11 @@ struct Places {
 
 fn places() -> Result<Places, String> {
     let config = places::helix()?;
-    let grammars = config.join("runtime/grammars");
+    let grammars = joined(&config, "runtime/grammars");
     Ok(Places {
         languages: config.join("languages.toml"),
-        queries: config.join(QUERIES),
-        grammar: grammars.join("sources/nomi"),
+        queries: joined(&config, QUERIES),
+        grammar: joined(&grammars, "sources/nomi"),
         grammars,
         config,
     })
@@ -50,7 +51,7 @@ pub fn find() -> Result<Found, String> {
 
 pub fn install(plan: &mut Plan) -> Planned {
     let at = places()?;
-    let of_file = |why: String| format!("{}: {why}", at.languages.display());
+    let of_file = |why: String| format!("{}: {why}", slashed(&at.languages));
     let languages = read_if_there(&at.languages)?;
     let languages = with_block(&languages, &at.grammar).map_err(of_file)?;
     remove_own(plan, &at);
@@ -58,7 +59,7 @@ pub fn install(plan: &mut Plan) -> Planned {
     plan.write_all(below(GRAMMAR, "src"), &at.grammar.join("src"));
     plan.mark(&at.grammar);
     plan.write(at.languages.clone(), languages.into_bytes());
-    let Some(hx) = on_path(Path::new("hx")).filter(|x| x.is_absolute()) else {
+    let Some(hx) = command_file("hx") else {
         plan.undone = Some(
             "hx is not on PATH, so Nomi's grammar is not built; the rest is installed.\nInstall \
              Helix, then run `nomi editor install helix` again."
@@ -66,11 +67,7 @@ pub fn install(plan: &mut Plan) -> Planned {
         );
         return Ok(());
     };
-    let own = hx.clone();
-    plan.run_as(
-        "hx --grammar build, building only Nomi's grammar".to_string(),
-        move || build(&own, &at),
-    );
+    build(plan, hx.clone(), at);
     plan.run(hx, ["--health", "nomi"].map(String::from).to_vec());
     Ok(())
 }
@@ -91,13 +88,22 @@ fn remove_own(plan: &mut Plan, at: &Places) {
 /// build every grammar that Helix knows, and fail when one does. So it gets
 /// one of its own, whose `use-grammars` names Nomi and whose directories are
 /// links to the user's, where the parser lands.
-fn build(hx: &Path, at: &Places) -> Planned {
+///
+/// Helix reads no `XDG_CONFIG_HOME` on Windows, and not every user can make a
+/// link there, so there it does build every grammar.
+fn build(plan: &mut Plan, hx: PathBuf, at: Places) {
+    let args = ["--grammar", "build"].map(String::from);
+    if !ANYONE_LINKS {
+        return plan.run(hx, args.to_vec());
+    }
+    let shown = "hx --grammar build, building only Nomi's grammar".to_string();
+    plan.run_as(shown, move || build_alone(&hx, &args, &at));
+}
+
+fn build_alone(hx: &Path, args: &[String], at: &Places) -> Planned {
     let dir = std::env::temp_dir().join(format!("nomi-helix-{}", std::process::id()));
     fs::create_dir(&dir).map_err(|x| failed("mkdir", &dir, &x))?;
-    let built = configure(&dir, at).and_then(|()| {
-        let args = ["--grammar", "build"].map(String::from);
-        command(hx, &args, Some(&dir))
-    });
+    let built = configure(&dir, at).and_then(|()| command(hx, args, Some(&dir)));
     // What is left is in the system's directory for such files.
     _ = fs::remove_dir_all(&dir);
     built
@@ -108,7 +114,7 @@ fn configure(dir: &Path, at: &Places) -> Planned {
     fs::create_dir_all(&runtime).map_err(|x| failed("mkdir", &runtime, &x))?;
     for (to, name) in [(&at.grammars, "grammars"), (&at.queries, "queries")] {
         let link = runtime.join(name);
-        symlink(to, &link).map_err(|x| failed("symlink", &link, &x))?;
+        link_directory(to, &link).map_err(|x| failed("symlink", &link, &x))?;
     }
     let languages = read_if_there(&at.languages)?;
     let other = |x: &&str| {
@@ -125,12 +131,12 @@ fn configure(dir: &Path, at: &Places) -> Planned {
 
 pub fn uninstall(plan: &mut Plan) -> Planned {
     let at = places()?;
-    plan.nothing = format!("Helix has no Nomi support in {}", at.config.display());
+    plan.nothing = format!("Helix has no Nomi support in {}", slashed(&at.config));
     remove_own(plan, &at);
-    plan.remove_if_there(at.grammars.join("nomi.so"));
+    plan.remove_if_there(at.grammars.join(HELIX_PARSER));
     let languages = read_if_there(&at.languages)?;
     let without = without_block(&languages);
-    let without = without.map_err(|why| format!("{}: {why}", at.languages.display()))?;
+    let without = without.map_err(|why| format!("{}: {why}", slashed(&at.languages)))?;
     if let Some(without) = without {
         plan.write(at.languages, without.into_bytes());
     }
@@ -201,8 +207,7 @@ fn line_at(text: &str, marker: &str, from: usize) -> Option<usize> {
 fn entry(grammar: &Path) -> Result<String, String> {
     let own = HELIX.iter().find(|x| x.path == "languages.toml");
     let text = String::from_utf8_lossy(own.map_or(&[][..], |x| x.held));
-    let path = grammar.display().to_string();
-    let path = path.replace('\\', "\\\\").replace('"', "\\\"");
+    let path = slashed(grammar).replace('\\', "\\\\").replace('"', "\\\"");
     let source = format!("source = {{ path = \"{path}\" }}");
     let is_source = |x: &str| x.starts_with("source = { ");
     if !text.lines().any(is_source) {

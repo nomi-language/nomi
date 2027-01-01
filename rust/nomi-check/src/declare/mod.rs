@@ -28,6 +28,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, Id, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
+use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
 use crate::rules::Nodes;
@@ -154,6 +155,30 @@ pub(crate) struct Rest {
 }
 
 impl<'a> Declaring<'a> {
+    /// The type of std with the name of the host type `decl`, when the prelude
+    /// has that name: a declaration of another with it does not count. Or
+    /// `decl`.
+    pub(crate) fn stands_for(&self, decl: DeclId) -> DeclId {
+        let program = &self.program;
+        let of = &program.decls[decl];
+        let reserved = program
+            .prelude
+            .is_some_and(|x| program.scopes[x].names.contains_key(&of.name));
+        let taken = of.kind == DeclKind::HostType && reserved;
+        let std = taken.then(|| self.std_named(of.name)).flatten();
+        std.unwrap_or(decl)
+    }
+
+    pub(crate) fn std_named(&self, name: Name) -> Option<DeclId> {
+        let program = &self.program;
+        let sources = self.sources;
+        let mut std = sources.ids().filter(|&x| sources.is_std(x));
+        std.find_map(|file| {
+            let found = program.module_scope(file).names.get(&name)?.target.decl()?;
+            program.decls[found].kind.is_type().then_some(found)
+        })
+    }
+
     /// The stage over `program`, where it was when [`Declaring::leave`] gave
     /// the program back, or at its start.
     pub(crate) fn over(sources: &'a Sources, mut program: Program) -> Declaring<'a> {
@@ -460,7 +485,7 @@ impl<'a> Declaring<'a> {
 
     /// Notes the names nothing declares, of the errors from `before`, for the
     /// `option_from` that the type `decl` is given. Each is said again at the
-    /// type's name (rust/go-defects.md).
+    /// type's name.
     fn said_again(&mut self, decl: DeclId, before: usize) {
         let made = match self.node(decl).map(|x| &x.kind) {
             Some(NodeKind::TypeDef(x)) => {

@@ -1,24 +1,22 @@
-//! std's `http/host.Mux`: Go's `net/http.ServeMux`, which patterns it takes,
-//! which of them a request matches, and what it answers for one that none
-//! does (net/http's pattern.go, routing_tree.go and server.go).
+//! std's `http/host.Mux`: which patterns it takes, which of them a request
+//! matches, and what it answers for one that none does.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nomi_rt::{Halt, Opaque, Shared};
+use nomi_rt::{Bytes, Halt, Opaque, Shared};
 use nomi_text::{codepoint, quote};
 
 use crate::http::{answer_redirect, is_token, split_address, status_text};
-use crate::text::utf8;
 use crate::url::{unescaped_segment, Url};
 use crate::value::Tried;
 use crate::{class, path, text_tables};
 
-/// What `net/http` answers itself.
+/// What the router answers itself.
 pub(crate) struct Answered {
     pub(crate) status: i64,
     /// By their canonical names.
     pub(crate) headers: BTreeMap<String, Vec<String>>,
-    pub(crate) body: Vec<u8>,
+    pub(crate) body: Bytes,
 }
 
 impl Answered {
@@ -26,7 +24,7 @@ impl Answered {
         Answered {
             status,
             headers: BTreeMap::new(),
-            body: Vec::new(),
+            body: Bytes::from(&[][..]),
         }
     }
 
@@ -46,29 +44,31 @@ impl Answered {
         self.headers.remove("Content-Length");
         self.set("Content-Type", "text/plain; charset=utf-8");
         self.set("X-Content-Type-Options", "nosniff");
-        self.body = format!("{why}\n").into();
+        self.body = Bytes::from(format!("{why}\n").as_bytes());
         self
     }
 
-    /// `answer`, the status, the body, and its headers' names and values.
-    pub(crate) fn flat(self) -> Result<Vec<String>, Halt> {
-        let mut out = vec!["answer".into(), self.status.to_string(), utf8(self.body)?];
+    /// `answer`, the status, and its headers' names and values, beside the
+    /// body.
+    pub(crate) fn flat(self) -> Flat {
+        let mut out = vec!["answer".into(), self.status.to_string()];
         for (name, values) in self.headers {
             for value in values {
                 out.extend([name.clone(), value]);
             }
         }
-        Ok(out)
+        (out, self.body)
     }
 }
 
+/// An answer as it crosses to a program.
+pub(crate) type Flat = (Vec<String>, Bytes);
+
 /// What is answered for a request whose URL does not read.
-pub(crate) fn bad_target() -> Vec<String> {
-    vec![
-        "answer".into(),
-        "400".into(),
-        "invalid request URL\n".into(),
-    ]
+pub(crate) fn bad_target() -> Flat {
+    let mut answer = Answered::new(400);
+    answer.body = Bytes::from(&b"invalid request URL\n"[..]);
+    answer.flat()
 }
 
 /// A part of a pattern's path.
@@ -76,7 +76,7 @@ pub(crate) fn bad_target() -> Vec<String> {
 enum Segment {
     /// This, or the end of a path with a slash: `{$}` is the literal `/`,
     /// which no part of a path is but one that is escaped.
-    Literal(Vec<u8>),
+    Literal(String),
     Wild(String),
     /// What is left of the path. A pattern that ends with a slash has one
     /// without a name.
@@ -128,7 +128,7 @@ impl Segment {
             (Multi(_), Multi(_)) | (Wild(_), Wild(_)) => Same,
             (Multi(_), _) => More,
             (_, Multi(_)) => Fewer,
-            (Wild(_), Literal(end)) | (Literal(end), Wild(_)) if end == b"/" => Disjoint,
+            (Wild(_), Literal(end)) | (Literal(end), Wild(_)) if end == "/" => Disjoint,
             (Wild(_), _) => More,
             (_, Wild(_)) => Fewer,
             (Literal(one), Literal(other)) if one == other => Same,
@@ -136,19 +136,19 @@ impl Segment {
         }
     }
 
-    /// What Go keeps of it: a literal, or a wildcard's name.
-    fn word(&self) -> &[u8] {
+    /// What is kept of it: a literal, or a wildcard's name.
+    fn word(&self) -> &str {
         match self {
             Segment::Literal(literal) => literal,
-            Segment::Wild(name) | Segment::Multi(name) => name.as_bytes(),
+            Segment::Wild(name) | Segment::Multi(name) => name,
         }
     }
 
     /// Writes a part of a path that it matches.
-    fn write(&self, out: &mut Vec<u8>) {
-        out.push(b'/');
-        if !matches!(self, Segment::Multi(_)) && self.word() != b"/" {
-            out.extend(self.word());
+    fn write(&self, out: &mut String) {
+        out.push('/');
+        if !matches!(self, Segment::Multi(_)) && self.word() != "/" {
+            out.push_str(self.word());
         }
     }
 }
@@ -229,9 +229,9 @@ impl Pattern {
         Some(match (methods, paths) {
             _ if relation == Same => format!("{one} matches the same requests as {two}"),
             (_, Overlap) => {
-                let both = quote::quote(&self.path(other, false));
-                let ones = quote::quote(&self.path(other, true));
-                let twos = quote::quote(&other.path(self, true));
+                let both = quote::quote(self.path(other, false).as_bytes());
+                let ones = quote::quote(self.path(other, true).as_bytes());
+                let twos = quote::quote(other.path(self, true).as_bytes());
                 format!(
                     "{one} and {two} both match some paths, like {both}.\n\
                      But neither is more specific than the other.\n\
@@ -250,27 +250,27 @@ impl Pattern {
 
     /// A path that this pattern matches: one that `other` does too, or one
     /// that it does not when it is to be `only` this one's.
-    fn path(&self, other: &Pattern, only: bool) -> Vec<u8> {
+    fn path(&self, other: &Pattern, only: bool) -> String {
         use Segment::{Literal, Multi, Wild};
-        let mut out = Vec::new();
+        let mut out = String::new();
         for (one, two) in self.segments.iter().zip(&other.segments) {
             match (one, two) {
                 (Multi(_) | Wild(_), _) if !only => two.write(&mut out),
                 (Multi(_), Multi(_)) => {
-                    out.push(b'/');
+                    out.push('/');
                     return out;
                 }
                 (Multi(name), _) => {
-                    out.push(b'/');
-                    if two.word() == b"/" {
-                        out.extend(if name.is_empty() { "x" } else { name }.bytes());
+                    out.push('/');
+                    if two.word() == "/" {
+                        out.push_str(if name.is_empty() { "x" } else { name });
                     }
                     return out;
                 }
-                (Wild(name), Literal(literal)) if name.as_bytes() == literal => {
-                    out.push(b'/');
-                    out.extend(literal);
-                    out.push(b'x');
+                (Wild(name), Literal(literal)) if name == literal => {
+                    out.push('/');
+                    out.push_str(literal);
+                    out.push('x');
                 }
                 _ => one.write(&mut out),
             }
@@ -291,7 +291,7 @@ fn read_segment<'a>(
         return Ok(Segment::Multi(String::new()));
     }
     let Some(at) = segment.find('{') else {
-        return Ok(Segment::Literal(unescaped_segment(segment.as_bytes())));
+        return Ok(Segment::Literal(unescaped_segment(segment)));
     };
     if at != 0 {
         return Err("bad wildcard segment (must start with '{')".into());
@@ -301,7 +301,7 @@ fn read_segment<'a>(
         .ok_or("bad wildcard segment (must end with '}')")?;
     if name == "$" {
         return if last {
-            Ok(Segment::Literal(b"/".into()))
+            Ok(Segment::Literal("/".into()))
         } else {
             Err("{$} not at end".into())
         };
@@ -342,7 +342,7 @@ fn clean_path(path: &str) -> String {
     }
 }
 
-/// Why Go's router refuses `pattern`, or nothing.
+/// Why `pattern` is refused, or nothing.
 pub(crate) fn check_pattern(pattern: &str) -> String {
     read(pattern).err().unwrap_or_default()
 }
@@ -359,7 +359,7 @@ fn read(pattern: &str) -> Result<Pattern, String> {
 struct Node {
     /// The pattern that ends here, by its place in the router.
     pattern: Option<usize>,
-    children: BTreeMap<Vec<u8>, Node>,
+    children: BTreeMap<String, Node>,
     /// What a wildcard leads to, or no method, or no host.
     any: Option<Box<Node>>,
     /// The pattern whose last wildcard takes what is left here.
@@ -367,23 +367,23 @@ struct Node {
 }
 
 /// A pattern a path matches, and what its wildcards stand for.
-type Match = (usize, Vec<Vec<u8>>);
+type Match = (usize, Vec<String>);
 
 impl Node {
-    fn child(&mut self, key: &[u8]) -> &mut Node {
+    fn child(&mut self, key: &str) -> &mut Node {
         match key {
-            b"" => self.any.get_or_insert_default(),
+            "" => self.any.get_or_insert_default(),
             key => self.children.entry(key.into()).or_default(),
         }
     }
 
     fn add(&mut self, index: usize, pattern: &Pattern) {
-        let hosted = self.child(pattern.host.as_bytes());
-        let mut node = hosted.child(pattern.method.as_bytes());
+        let hosted = self.child(&pattern.host);
+        let mut node = hosted.child(&pattern.method);
         for segment in &pattern.segments {
             node = match segment {
                 Segment::Literal(literal) => node.child(literal),
-                Segment::Wild(_) => node.child(b""),
+                Segment::Wild(_) => node.child(""),
                 Segment::Multi(_) => {
                     node.multi = Some(index);
                     return;
@@ -393,15 +393,15 @@ impl Node {
         node.pattern = Some(index);
     }
 
-    fn find(&self, key: &[u8]) -> Option<&Node> {
+    fn find(&self, key: &str) -> Option<&Node> {
         match key {
-            b"" => self.any.as_deref(),
+            "" => self.any.as_deref(),
             key => self.children.get(key),
         }
     }
 
     /// The most specific pattern that a path matches from here on.
-    fn path(&self, path: &[u8], values: &mut Vec<Vec<u8>>, of: &[Pattern]) -> Option<usize> {
+    fn path(&self, path: &str, values: &mut Vec<String>, of: &[Pattern]) -> Option<usize> {
         if path.is_empty() {
             return self.pattern;
         }
@@ -410,7 +410,7 @@ impl Node {
         if let Some(found) = literal.and_then(|n| n.path(rest, values, of)) {
             return Some(found);
         }
-        if first != b"/" {
+        if first != "/" {
             values.push(first);
             let found = self.any.as_ref().and_then(|n| n.path(rest, values, of));
             if found.is_some() {
@@ -421,17 +421,17 @@ impl Node {
         let multi = self.multi?;
         if let Some(Segment::Multi(name)) = of[multi].segments.last() {
             if !name.is_empty() {
-                values.push(unescaped_segment(&path[1..]));
+                values.push(unescaped_segment(path.strip_prefix('/').unwrap_or(path)));
             }
         }
         Some(multi)
     }
 
     /// Those of its methods that have a pattern a path matches.
-    fn methods(&self, path: &[u8], of: &[Pattern], found: &mut BTreeSet<String>) {
+    fn methods(&self, path: &str, of: &[Pattern], found: &mut BTreeSet<String>) {
         for (method, node) in &self.children {
             if node.path(path, &mut Vec::new(), of).is_some() {
-                found.insert(String::from_utf8_lossy(method).into_owned());
+                found.insert(method.clone());
             }
         }
     }
@@ -439,13 +439,13 @@ impl Node {
 
 /// The first part of a path that is not empty, unescaped, and what follows
 /// it.
-fn first_segment(path: &[u8]) -> (Vec<u8>, &[u8]) {
-    if path == b"/" {
-        return (b"/".into(), b"");
+fn first_segment(path: &str) -> (String, &str) {
+    if path == "/" {
+        return ("/".into(), "");
     }
-    let path = &path[1..];
-    let end = path.iter().position(|&b| b == b'/').unwrap_or(path.len());
-    (unescaped_segment(&path[..end]), &path[end..])
+    let path = path.strip_prefix('/').unwrap_or(path);
+    let (first, rest) = path.split_at(path.find('/').unwrap_or(path.len()));
+    (unescaped_segment(first), rest)
 }
 
 /// std's `Mux`.
@@ -490,8 +490,8 @@ impl Mux {
         Ok(())
     }
 
-    /// The patterns that may conflict with one, in the order Go looks at them,
-    /// since it names the first that does: those that end in a wildcard for
+    /// The patterns that may conflict with one, in the order they are looked at,
+    /// since the first that does is named: those that end in a wildcard for
     /// the rest, and then those that agree with it, or have a wildcard, at the
     /// literal part where the fewest do.
     fn beside(&self, pattern: &Pattern) -> Vec<&Pattern> {
@@ -502,7 +502,7 @@ impl Mux {
             others.iter().filter(there).copied().collect()
         };
         let last = pattern.segments.last();
-        let ends = |segment: &Segment| segment == &Segment::Literal(b"/".into());
+        let ends = |segment: &Segment| segment == &Segment::Literal("/".into());
         if last.is_some_and(ends) {
             found.extend(at(pattern.segments.len() - 1, &ends));
             return found;
@@ -524,7 +524,7 @@ impl Mux {
     /// Where the patterns of a host begin, and then those of every host.
     fn hosts(&self, host: &str) -> impl Iterator<Item = &Node> {
         let hosted = Some(host).filter(|host| !host.is_empty());
-        let hosted = hosted.and_then(|host| self.tree.find(host.as_bytes()));
+        let hosted = hosted.and_then(|host| self.tree.find(host));
         [hosted, self.tree.any.as_deref()].into_iter().flatten()
     }
 
@@ -533,8 +533,8 @@ impl Mux {
         for host in self.hosts(host) {
             for method in methods {
                 let mut values = Vec::new();
-                let node = host.find(method.as_bytes());
-                let found = node.and_then(|n| n.path(path.as_bytes(), &mut values, &self.patterns));
+                let node = host.find(method);
+                let found = node.and_then(|n| n.path(path, &mut values, &self.patterns));
                 if let Some(found) = found {
                     return Some((found, values));
                 }
@@ -566,27 +566,21 @@ impl Mux {
     }
 
     /// What there is for a request: `match`, the pattern's place, the pattern
-    /// and what its wildcards stand for, or `answer` and what the router
+    /// and what its wildcards stand for, with no body, or what the router
     /// answers itself.
-    pub(crate) fn route(
-        &self,
-        method: &str,
-        host: &str,
-        target: &str,
-    ) -> Result<Vec<String>, Halt> {
-        let Ok(url) = Url::parse(target.as_bytes(), false) else {
+    pub(crate) fn route(&self, method: &str, host: &str, target: &str) -> Result<Flat, Halt> {
+        let Ok(url) = Url::parse(target, false) else {
             return Ok(bad_target());
         };
         let connects = method == "CONNECT";
-        // No pattern has a host that is not UTF-8, so one is as good as none.
-        let placed = String::from_utf8(url.host.clone()).unwrap_or_default();
-        let host = if host.is_empty() { &placed } else { host };
-        if url.request_uri() == b"*" {
+        let placed = &*url.host;
+        let host = if host.is_empty() { placed } else { host };
+        if url.request_uri() == "*" {
             let mut answer = Answered::new(400);
             answer.set("Connection", "close");
-            return answer.flat();
+            return Ok(answer.flat());
         }
-        let escaped = utf8(url.escaped_path())?;
+        let escaped = url.escaped_path();
         let path = if connects {
             escaped.clone()
         } else {
@@ -596,13 +590,14 @@ impl Mux {
             Ok((name, _)) if !connects && host.contains(':') => name,
             _ => host,
         };
-        // Go looks at the URL's host for all but the match of a CONNECT.
-        let asked = if connects { &placed } else { named };
+        // All but the match of a CONNECT is by the URL's host.
+        let asked = if connects { placed } else { named };
         let slashed = self.wants_slash(asked, method, &path);
         if slashed || path != escaped {
             let to = path + if slashed { "/" } else { "" };
-            let to = utf8(Url::of_path(&to, &url.raw_query).format())?;
-            return answer_redirect(method, target, Vec::new(), &to, &307i64.into());
+            let to = Url::of_path(&to, &url.raw_query).format();
+            let status = 307i64.into();
+            return Ok(answer_redirect(method, target, Vec::new(), &to, &status));
         }
         if let Some((index, values)) = self.find(named, method, &path) {
             let pattern = &self.patterns[index];
@@ -611,17 +606,19 @@ impl Mux {
                 Segment::Wild(name) | Segment::Multi(name) => Some(name),
                 Segment::Literal(_) => None,
             });
+            // An empty part of a CONNECT's path matches and has no value, so there
+            // can be fewer values than names.
             for (name, value) in names.filter(|name| !name.is_empty()).zip(values) {
-                out.extend([name.clone(), utf8(value)?]);
+                out.extend([name.clone(), value]);
             }
-            return Ok(out);
+            return Ok((out, Bytes::from(&[][..])));
         }
         let mut allowed = BTreeSet::new();
         for host in self.hosts(asked) {
             for end in ["", "/"] {
                 if end.is_empty() || !path.ends_with('/') {
                     let path = format!("{path}{end}");
-                    host.methods(path.as_bytes(), &self.patterns, &mut allowed);
+                    host.methods(&path, &self.patterns, &mut allowed);
                 }
             }
         }
@@ -629,11 +626,11 @@ impl Mux {
             allowed.insert("HEAD".into());
         }
         if allowed.is_empty() {
-            return Answered::new(404).error(404, "404 page not found").flat();
+            return Ok(Answered::new(404).error(404, "404 page not found").flat());
         }
         let mut answer = Answered::new(405);
         let allowed: Vec<String> = allowed.into_iter().collect();
         answer.set("Allow", allowed.join(", "));
-        answer.error(405, status_text(405)).flat()
+        Ok(answer.error(405, status_text(405)).flat())
     }
 }

@@ -242,8 +242,8 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
             (Stage::Elements(items), none())
         }
         (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), none()),
-        (SeqKind::Members, [Value::Record(set)]) => {
-            let items = members(set).ok_or_else(malformed)?;
+        (SeqKind::Members, [set]) => {
+            let items = set.as_record().and_then(members).ok_or_else(malformed)?;
             (Stage::Members(items.clone(), 0), none())
         }
         (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), none()),
@@ -363,6 +363,15 @@ impl Pipeline {
             turns: 0,
             resting: None,
             debug: None,
+        }
+    }
+
+    /// The sequence, before it is asked for an element. It is let go then: an
+    /// element that the run has gone past is freed when nothing else holds it.
+    pub(crate) fn sequence(&self) -> Result<&Value, Halt> {
+        match &self.root {
+            Input::Later(seq) => Ok(seq),
+            _ => Err(wrong("that is open already")),
         }
     }
 
@@ -681,11 +690,10 @@ impl Pipeline {
                     _ => code + 1,
                 };
                 let given = next.clone();
-                let Value::Record(record) = next else {
-                    return Err(wrong("of no Codepoint"));
-                };
-                if let [codepoint] = Record::to_change(record).1 {
-                    *codepoint = Value::Int(after.into());
+                match Record::to_change(next) {
+                    Some((_, [codepoint])) => *codepoint = Value::Int(after.into()),
+                    Some(_) => {}
+                    None => return Err(wrong("of no Codepoint")),
                 }
                 Some(given)
             }

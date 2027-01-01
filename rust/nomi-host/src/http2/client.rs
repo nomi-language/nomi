@@ -1,5 +1,5 @@
 //! The client's side: a connection that many requests share, and one of them
-//! on its way (Go's `ClientConn` and `clientStream`).
+//! on its way.
 
 use std::future::Future;
 use std::io::{Error, ErrorKind};
@@ -22,7 +22,7 @@ use crate::ask::{Outside, Turn, Waiting, Wants};
 use crate::connection::Line;
 use crate::flight::Lost;
 use crate::http::{canonical_key, headers, status_text};
-use crate::http1::{flat, host_header, is_framing, text, Framing, Head, Response};
+use crate::http1::{flat, host_header, is_framing, Framing, Head, Response};
 use crate::mime::Block;
 use crate::streams::{locked, Chunks, CHUNK};
 use crate::trace::Trace;
@@ -66,7 +66,7 @@ enum Started {
 }
 
 impl Session {
-    pub(crate) fn new(line: Shared<Line>, limits: &Limits) -> Session {
+    pub(crate) fn new(line: Shared<Line>, limits: &Limits) -> Result<Session, Halt> {
         let heard = Heard::new();
         let io = Io::new(&line, &heard, limits);
         let waiting = Shared::<Waiting>::default();
@@ -78,7 +78,7 @@ impl Session {
             .initial_connection_window_size(limits.connection)
             .initial_window_size(limits.stream)
             .max_header_list_size(limits.head);
-        Session {
+        Ok(Session {
             line,
             limits: limits.clone(),
             heard,
@@ -90,7 +90,7 @@ impl Session {
             waker: Waker::from(waiting.clone()),
             waiting,
             room: OnceLock::new(),
-        }
+        })
     }
 
     /// When it is to be looked at though nothing came.
@@ -163,7 +163,7 @@ impl Session {
         }
         let most = match &*locked(&self.runs) {
             Runs::Open(_, connection, _) => connection.max_concurrent_send_streams(),
-            // What Go takes a server to allow that has said nothing.
+            // What a server is taken to allow that has said nothing.
             _ => 100,
         };
         self.open.load(Ordering::Relaxed) < most
@@ -311,8 +311,8 @@ impl Asks<'_> {
             Ok(host) => host,
             Err(_) => return Ok(Err("invalid Host header".to_owned())),
         };
-        let scheme = text(&self.url.scheme)?;
-        let mut path = text(&self.url.request_uri())?;
+        let scheme = &self.url.scheme;
+        let mut path = self.url.request_uri();
         let is_path = |path: &str| path.starts_with('/') || path == "*";
         if !is_path(&path) {
             if let Some(rest) = path.strip_prefix(&format!("{scheme}://{host}")) {
@@ -369,7 +369,7 @@ impl Asks<'_> {
         }
         let mut uri = Uri::builder().authority(&*host);
         if !is_tunnel {
-            uri = uri.scheme(&*scheme).path_and_query(&*path);
+            uri = uri.scheme(&**scheme).path_and_query(&*path);
         }
         let mut request = Request::new(());
         *request.uri_mut() = match uri.build() {
@@ -387,7 +387,7 @@ impl Asks<'_> {
             trace.event(&["WroteHeader", ":method", self.method]);
             if !is_tunnel {
                 trace.event(&["WroteHeader", ":path", &path]);
-                trace.event(&["WroteHeader", ":scheme", &scheme]);
+                trace.event(&["WroteHeader", ":scheme", scheme]);
             }
             for (name, value) in &sent {
                 trace.event(&["WroteHeader", name, value]);
@@ -638,7 +638,7 @@ impl Flight {
                 self.trace.event(&["Continue"]);
             }
             if self.trace.is_on() {
-                let given = flat(&block(ahead.headers())).map_err(Lost::Halted)?;
+                let given = flat(&block(ahead.headers()).map_err(Lost::Failed)?);
                 let mut event = vec!["Informational".to_owned(), status.to_string()];
                 event.extend(given);
                 self.trace.with(|| vec![event]);
@@ -653,7 +653,7 @@ impl Flight {
         self.trace.event(&["FirstResponseByte"]);
         let (parts, from) = came.into_parts();
         let ends = from.is_end_stream();
-        let mut given = block(&parts.headers);
+        let mut given = block(&parts.headers).map_err(Lost::Failed)?;
         given.retain(|(name, _)| name != "Trailer");
         let has_none = !given.iter().any(|(name, _)| name == "Content-Length");
         let length = match length(&given) {
@@ -671,7 +671,7 @@ impl Flight {
         }
         Ok(Some(Response {
             status,
-            said: format!("{status} {}", status_text(status)).into_bytes(),
+            said: format!("{status} {}", status_text(status)),
             head: Head {
                 version: (2, 0),
                 headers: given,
@@ -728,8 +728,13 @@ impl Flight {
                 Poll::Ready(None) => match look(&self.session.waker, |cx| from.poll_trailers(cx)) {
                     Poll::Pending => return Err(ErrorKind::WouldBlock.into()),
                     Poll::Ready(Ok(after)) => {
-                        self.after = after.as_ref().map(block).unwrap_or_default();
-                        self.is_read = true;
+                        match after.as_ref().map(block).transpose() {
+                            Ok(after) => {
+                                self.after = after.unwrap_or_default();
+                                self.is_read = true;
+                            }
+                            Err(why) => self.broke = Some((ErrorKind::InvalidData, why)),
+                        }
                         continue;
                     }
                     Poll::Ready(Err(error)) => error,
@@ -746,7 +751,7 @@ impl Flight {
     }
 
     /// What came after the body, once that is read.
-    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
+    pub(crate) fn trailers(&self) -> Vec<String> {
         flat(&self.after)
     }
 }

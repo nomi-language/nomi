@@ -80,7 +80,7 @@ fn a_string_reads_as_a_float() {
 }
 
 #[test]
-fn a_float_has_go_layout() {
+fn a_float_is_written_with_a_point_or_an_exponent() {
     for (x, want) in [
         (f64::NAN, "NaN"),
         (f64::INFINITY, "+Inf"),

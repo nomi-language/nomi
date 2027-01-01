@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use nomi_check::render::Report;
 use nomi_host::words;
+use nomi_project::files::slashed;
 pub use nomi_project::files::{starts_with, whole};
 use nomi_project::{files, Manifest, Settings, Workspace};
 use nomi_syntax::ast::Node;
@@ -23,9 +24,9 @@ use crate::std::locale_data;
 /// The directories that no test, and no program to check, is looked for in.
 const NO_TESTS: &[&str] = &[".git", "node_modules", "dist", ".astro"];
 
-/// Why the system did not do `what` to `path`, in Go's words.
+/// Why the system did not do `what` to `path`.
 pub fn refusal(what: &str, path: &Path, why: &io::Error) -> String {
-    let (path, said) = (path.display(), words(why));
+    let (path, said) = (slashed(path), words(why));
     match why.kind() {
         ErrorKind::NotFound => format!("{path}: {said}"),
         _ => format!("{what} {path}: {said}"),
@@ -134,7 +135,7 @@ fn no_nomi(path: &str) -> String {
 fn entry_point(cmd: &str, usage: &str, dir: &Path) -> Result<PathBuf, String> {
     let settings = Settings::of_command(locale_data);
     let said = |x: nomi_project::Problem| x.to_string();
-    let shown_dir = dir.display();
+    let shown_dir = slashed(dir);
     // A message names what is in `.` without it.
     let dir = dir.strip_prefix(".").unwrap_or(dir);
     if let Some(members) = members(dir)? {
@@ -165,7 +166,7 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
     if !kind.is_dir() {
         return match is_nomi(path) {
             true => Ok(vec![whole(path)]),
-            false => Err(no_nomi(&path.display().to_string()).into()),
+            false => Err(no_nomi(&slashed(path)).into()),
         };
     }
     if let Some(found) = in_workspace(path, &mut tests)? {
@@ -182,8 +183,8 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
     Ok(out)
 }
 
-/// Puts `files` in Go's order, which is that of the whole paths' texts:
-/// `a-b/x.nomi` comes before `a/x.nomi`. A `PathBuf` compares name by name.
+/// Puts `files` in the order of the whole paths' texts: `a-b/x.nomi` comes
+/// before `a/x.nomi`. A `PathBuf` compares name by name.
 pub fn in_order(files: &mut [PathBuf]) {
     files.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
 }
@@ -243,7 +244,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
                 is_file: true,
                 ..Checks::default()
             }),
-            false => Err(no_nomi(&path.display().to_string()).into()),
+            false => Err(no_nomi(&slashed(path)).into()),
         };
     }
     let mut through = BTreeMap::<OsString, Vec<PathBuf>>::new();

@@ -36,7 +36,7 @@ fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
 }
 
 #[test]
-fn errors_say_what_go_says() {
+fn errors_have_a_place_and_these_words() {
     let cases: &[(&str, &[&str])] = &[
         (
             "fn a() end\n\nfn a() end\n",
@@ -261,6 +261,73 @@ fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     });
     let means = used.next().map(|x| x.1.means);
     assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
+}
+
+/// A list says once that its bare variants have no enum, and still says that
+/// one stands where another type is asked for.
+#[test]
+fn a_variant_where_a_number_is_asked_for_is_refused() {
+    let size = "enum Size\n    Small\n    Large\nend\n\n";
+    let list = "    _ = [(.Small, 1), (.Large, Int.abs(.Red))]\n";
+    let found = errors(&format!("{size}fn main()\n{list}end\n"));
+    assert_eq!(
+        found,
+        [
+            "7:11 .Small requires a determinable enum type at this position; annotate the \
+             binding or qualify the variant",
+            "7:40 .Red resolves only to enum variants, but the expected type at this position \
+             is Int",
+        ]
+    );
+}
+
+/// An import of a subtype is used where a call of its rule proves it, unless
+/// the rule's own file names the subtype.
+#[test]
+fn an_import_that_a_call_of_a_rule_needs() {
+    let checks = "pub fn email?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub fn checked?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub subtype Checked String\n    when checked?\nend\n";
+    let mail = "import checks\n\npub subtype Email String\n    when checks.email?\nend\n\n\
+                pub fn send(to: Email) -> String\n    to\nend\n";
+    let main = |import: &str, call: &str| {
+        let text = format!(
+            "import checks\nimport mail\nimport {import}\n\nfn main()\n    s = \"a\"\n    \
+             if checks.{call}(s) then\n        _ = mail.send(s)\n    end\nend\n"
+        );
+        errors_beside(&[("checks", checks), ("mail", mail)], &text)
+    };
+    assert_eq!(main("mail.{Email}", "email?"), [""; 0]);
+    let unused = main("checks.{Checked}", "checked?");
+    assert!(
+        unused
+            .iter()
+            .any(|x| x.starts_with("3:") && x.contains("'Checked' is unused")),
+        "{unused:?}"
+    );
+}
+
+/// The groups of a `Regex` are a struct when each has a name that a field can
+/// have, and those of a pattern that is none are not known.
+#[test]
+fn a_regex_has_the_type_of_its_groups() {
+    for (pattern, want) in [
+        (
+            r"(?P<key>\w+)=(?<n>\d+)?",
+            "{key: String, n: Option<String>}",
+        ),
+        (r"(?P<Key>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<fn>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<1st>\w+)=(?P<value>\w+)", "(String, String)"),
+        ("(?P<a>x)(?P<a>y)", "(String, String)"),
+        ("(?P<a>x)(y)|z", "(Option<String>, Option<String>)"),
+        ("(", "List<Option<String>>"),
+    ] {
+        let text =
+            format!("import std::regex.Regex\n\nfn main()\n    _: Int = Regex`{pattern}`\nend\n");
+        let want = format!("4:19 type mismatch: expected Int, got Regex<{want}>");
+        assert_eq!(errors(&text), [want]);
+    }
 }
 
 /// The errors of a function whose body is `body`, below some declarations.
@@ -668,4 +735,722 @@ end
          is checked, so this one is already a Url: remove the `try`",
     ];
     assert_eq!(found.collect::<Vec<_>>(), want);
+}
+
+/// An impl that its package does not get to write has that one error, though
+/// std has the impl too.
+#[test]
+fn an_orphan_is_not_a_duplicate_too() {
+    let text = "impl Display for Int
+    fn to_string(_n: Int) -> String
+        \"x\"
+    end
+end
+";
+    let orphan = "orphan impl: `Display` (declared in package \"std\") for `Int` (declared in \
+                  package \"std\") cannot be implemented in package";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with(&format!("2:8 {orphan}")), "{found:?}");
+}
+
+/// A host type with a name of the prelude is refused, and the name still means
+/// the prelude's.
+#[test]
+fn a_host_type_does_not_take_the_name_of_true() {
+    let text = "host type True end
+
+fn same?() -> Bool
+    True == True
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("1:11 orphan impl: `Debug`"),
+        "{found:?}"
+    );
+}
+
+/// The left operand of an operator's function called by name is what the type
+/// argument names.
+#[test]
+fn an_operators_type_argument_names_its_left_operand() {
+    let text = "fn bound() -> Float
+    i = 1
+    Add.add<Float>(i, 2.0)
+end
+
+fn literals() -> Float
+    Add.add<Float>(1, 2)
+end
+";
+    assert_eq!(errors(text), ["3:20 argument 1: expected Float, got Int"]);
+}
+
+/// A type that was refused has its error, and what the program does with it
+/// adds none.
+#[test]
+fn a_refused_type_is_one_error() {
+    let of_operator = "type Day Int end
+
+impl Add<Int, Dya> for Day
+    fn add(lhs: Day, _rhs: Int) -> Day
+        lhs
+    end
+end
+
+fn main()
+    day = Day(10) + 4
+    dbg day
+end
+";
+    let of_part = "struct Changes
+    email: Nope
+end
+
+fn label(x: Display) -> String
+    \"${x}\"
+end
+
+fn main()
+    _ = label(Changes{email: 1})
+end
+";
+    let of_rule = "struct Box<T>
+    value: T
+    count: Int
+    when count >= 0
+end
+";
+    let rule = "a validated struct takes no type parameters: `Box`'s rule is checked on values of \
+                one struct; a generic subtype narrows a type, `subtype Box<T> ...` with a `when` \
+                rule";
+    assert_eq!(errors(of_operator), ["3:15 unknown type \"Dya\""]);
+    assert_eq!(errors(of_part), ["2:12 unknown type \"Nope\""]);
+    assert_eq!(errors(of_rule), [format!("1:12 {rule}")]);
+}
+
+/// A use that asks for an impl more than once says so once, where it is.
+#[test]
+fn a_lacking_impl_is_asked_for_once_at_a_place() {
+    let text = "interface Named
+    fn name(x: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    unit: P
+end
+
+impl Equatable for Measure<P> where P: Named
+    fn equal?(_a: Measure<P>, _b: Measure<P>) -> Bool
+        True
+    end
+end
+
+impl Hashable for Measure<P> where P: Named
+    fn hash(_m: Measure<P>) -> Int
+        1
+    end
+end
+
+fn same?<T>(x: T) -> Bool where T: Equatable
+    x == x
+end
+
+fn main()
+    m = Measure{unit: Bare{n: 0}}
+    _ = m in Set[m]
+    _ = same?(([m], 1))
+end
+";
+    let program = checked(&[], text);
+    let found: Vec<_> = program.diagnostics.iter().collect();
+    assert_eq!(found.len(), 1, "{:?}", errors(text));
+    let message = found[0].problem.message(&program);
+    assert_eq!(
+        message,
+        "no impl of `Named` for `Bare` (required by a `where` bound)"
+    );
+    let at = |x: nomi_syntax::token::Pos| (x.line, x.col);
+    let beside: Vec<_> = found[0].related.iter().map(|x| at(x.pos)).collect();
+    assert_eq!((at(found[0].pos), &beside[..]), ((31, 14), &[(32, 9)][..]));
+}
+
+/// A function that fits where it is asked for does not fit where another
+/// argument fixed the type parameter.
+#[test]
+fn a_type_parameter_takes_a_function_of_exactly_its_type() {
+    let text = "fn shown(x: Display) -> String
+    Display.to_string(x)
+end
+
+fn float_str(x: Float) -> String
+    Float.to_string(x)
+end
+
+fn pick<T>(c: Bool, a: T, b: T) -> T
+    if c then a else b
+end
+
+fn main()
+    _ = pick(True, float_str, shown)
+end
+";
+    let program = checked(&[], text);
+    let found = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{message}; {}", x.help.join("; "))
+    });
+    let want = [
+        "argument 3: expected (Float) -> String, got (Display) -> String; a type parameter takes \
+         a function of exactly its type; pass a lambda of that type instead",
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), want);
+}
+
+/// The value a pipe passes is the first argument, so a type argument says
+/// what a literal there is, and refuses a value of another type.
+#[test]
+fn a_type_argument_says_what_a_piped_literal_is() {
+    let text = "fn kept<T>(x: T) -> T
+    x
+end
+
+fn literals() -> Float
+    (1 |> Add.add<Float>(2)) + (1 |> kept<Float>()) + ((1 + 1) |> kept<Float>())
+end
+
+fn bound() -> Float
+    i = 1
+    a = i |> Add.add<Float>(2.0)
+    b = i |> kept<Float>()
+    a + b
+end
+";
+    let want = [
+        "11:9 argument 1: expected Float, got Int",
+        "12:14 `kept` takes a Float as its first argument, but the pipe passes an Int",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// The type that an operator interface's function is called through is its
+/// left operand's, in a call and in a pipe.
+#[test]
+fn a_type_says_what_the_left_operand_is() {
+    let text = "struct V
+    x: Int
+end
+
+impl Multiply<Int, V> for V
+    fn multiply(lhs: V, rhs: Int) -> V
+        V{x: lhs.x * rhs}
+    end
+end
+
+fn doubled<T>(x: T) -> T
+where
+    T: Add<T, T>
+    T.add(1, x)
+end
+
+fn main()
+    i = 1
+    f = 1.5
+    v = V{x: 1}
+    _ = (Float.add(i, 2), i |> Float.add(2))
+    _ = (Int.divide(f, 2), f |> Int.divide(2))
+    _ = (String.add(1, 2), 1 |> String.add(2))
+    _ = (List.add(1, [2]), V.multiply(2, v), Int.remainder(f, 2))
+    _ = Decimal.divide(1, i)
+    _ = Int.add(f, bogus)
+end
+";
+    let want = [
+        "14:11 argument 1: expected T, got Int",
+        "21:20 argument 1: expected Float, got Int",
+        "21:27 argument 1: expected Float, got Int",
+        "22:21 argument 1: expected Int, got Float",
+        "22:28 argument 1: expected Int, got Float",
+        "23:21 argument 1: expected String, got Int",
+        "23:28 argument 1: expected String, got Int",
+        "24:19 argument 1: expected List<_>, got Int",
+        "24:39 argument 1: expected V, got Int",
+        "24:60 argument 1: expected Int, got Float",
+        "25:27 argument 2: expected NonZeroDecimal, got Int",
+        "26:17 argument 1: expected Int, got Float",
+        "26:20 undefined variable 'bogus'",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// The type that any interface's function is called through is the one that the
+/// call is for, whether the function is of one of several impls, of the
+/// interface's default, or of an impl that the compiler makes. So is the one
+/// that a type argument names.
+#[test]
+fn a_type_says_what_an_interfaces_function_is_called_for() {
+    let text = "interface Shape
+    fn area(of: self) -> Int
+    fn twice(of: self) -> Int
+        area(of) * 2
+    end
+end
+
+struct Square
+    side: Int
+end
+
+impl Shape for Square
+    fn area(of: Square) -> Int
+        of.side * of.side
+    end
+end
+
+struct Line
+    length: Int
+end
+
+impl Shape for Line
+    fn area(of: Line) -> Int
+        of.length * 0
+    end
+end
+
+struct Box<T>
+    value: T
+end
+
+impl Shape for Box<Int>
+    fn area(of: Box<Int>) -> Int
+        of.value
+    end
+end
+
+fn same<T>(x: T) -> T
+    x
+end
+
+fn main()
+    xs = [1]
+    square = Square{side: 2}
+    shape: Shape = square
+    _ = (String.contains?([1], 1), xs |> String.contains?(1))
+    _ = (Bool.hash(1), Option.inspect(xs), Option.equal?(xs, xs))
+    _ = (Line.twice(square), square |> Line.twice())
+    _ = (Line.twice(shape), Box.twice(shape), Line.twice<Square>(square))
+    _ = (Shape.twice<Line>(shape), same<Line>(shape))
+    _ = (Square.twice(square), Shape.twice(shape), Box.twice(Box{value: 1}))
+    _ = (Option.equal?(Some(1), None), Option.equal?(None, Some(1)))
+    figure: Figure = Figure.Dot
+    _ = (Option.equal?(Some(square), Some(figure)), same<Square>(figure))
+end
+
+enum Figure
+    embeds Square
+    Dot
+end
+
+derive Equatable for Square
+derive Equatable for Figure
+";
+    let want = [
+        "46:27 argument 1: expected String, got List<Int>",
+        "46:42 `String.contains?` takes a String as its first argument, but the pipe passes a \
+         List<Int>",
+        "47:20 argument 1: expected Bool, got Int",
+        "47:39 argument 1: expected Option<_>, got List<Int>",
+        "47:58 argument 1: expected Option<_>, got List<Int>",
+        "47:62 argument 2: expected Option<_>, got List<Int>",
+        "48:21 argument 1: expected Line, got Square",
+        "48:40 `Line.twice` takes a Line as its first argument, but the pipe passes a Square",
+        "49:21 argument 1: expected Line, got Shape",
+        "49:39 argument 1: expected Box<_>, got Shape",
+        "49:47 expected 0 type argument(s), got 1",
+        "50:28 argument 1: expected Line, got Shape",
+        "50:47 argument 1: expected Line, got Shape",
+        "54:66 argument 1: expected Square, got Figure",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// `todo` is of whatever type its place has: here the one that the call is
+/// through or that its type argument names.
+#[test]
+fn todo_is_what_the_function_is_called_for() {
+    let text = "fn main()
+    _ = (Float.add(todo, 1), todo |> Float.add(1), Add.add<Float>(todo, 1))
+    _ = (String.contains?(todo, \"a\"), Int.divide(todo, 2), Float.add(1, todo))
+    _ = Float.add(todo, \"a\")
+    _ = Add.add(todo, 1)
+end
+";
+    let want = [
+        "4:25 argument 2: expected Float, got String",
+        "5:9 no matching Add impl for Infallible + Int",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+const OPEN: &str = "struct Box<T>
+    value: Option<T>
+end
+
+fn read<T>() -> (Box<T>, Bool)
+    (Box{value: None}, True)
+end
+
+fn needs(_box: Box<Int>) end
+
+fn counted(_n: Int) end
+
+";
+
+fn errors_of_bindings(text: &str) -> Vec<String> {
+    let lines = OPEN.lines().count() as u32;
+    let program = checked(&[], &format!("{OPEN}{text}"));
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{}:{} {message}", x.pos.line - lines, x.pos.col)
+    });
+    errors.collect()
+}
+
+fn open_by_pattern(at: &str, name: &str) -> String {
+    format!(
+        "{at} binding '{name}' type is not locally determined: it has unsolved type parameter(s) \
+         — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)"
+    )
+}
+
+/// The statement that binds a name settles its type, and a later use does
+/// not, whether a name or a pattern stands before the `=`.
+#[test]
+fn a_binding_settles_the_types_of_its_names() {
+    let found = errors_of_bindings(
+        "fn f()
+    a = None
+    _: Option<Int> = a
+    (b, _) = (None, 1)
+    _: Option<Int> = b
+    (box, _) = read()
+    needs(box)
+    Box{value:} = Box{value: None}
+    _: Option<Int> = value
+end
+
+test \"g\"
+    assert (box, _) = read()
+    needs(box)
+    Ok(xs) = Ok([]) else
+        return
+    end
+    _: List<Int> = xs
+    Ok(z) = Option.to_result(None, \"none\") else
+        return
+    end
+    _: Int = z
+    Iter.reduce([1], ([], 0), fn acc, x ->
+        (kept, n) = acc
+        ([x, ..kept], n)
+    end)
+end
+",
+    );
+    let value = "binding 'a' type is not locally determined: it has unsolved type parameter(s) — \
+                 add an annotation (`a: T = …`) or a type argument (`f<T>(…)`)";
+    let alone = "the type of 'z' is not determined: nothing fixes the type the pattern binds it \
+                 to — annotate the matched value (`v: T = …`) or give a call a type argument \
+                 (`f<T>(…)`)";
+    let want = [
+        format!("2:5 {value}"),
+        open_by_pattern("4:6", "b"),
+        open_by_pattern("6:6", "box"),
+        open_by_pattern("8:9", "value"),
+        open_by_pattern("13:13", "box"),
+        open_by_pattern("15:8", "xs"),
+        format!("19:8 {alone}"),
+        open_by_pattern("24:10", "kept"),
+    ];
+    assert_eq!(found, want);
+}
+
+/// What the statement says is enough: a type argument, an annotation, and
+/// what an `else` stands in with. The arms of a `case` and an `if` bind a
+/// name to whatever is known, and the pattern of a lambda's parameter to what
+/// the whole call settles.
+#[test]
+fn what_settles_the_type_of_a_name_that_a_pattern_binds() {
+    let found = errors_of_bindings(
+        "fn f() -> Int
+    (box, _) = read<Int>()
+    needs(box)
+    none: Option<Int> = None
+    (a, _) = (none, 1)
+    Ok(z) = Option.to_result(None, \"none\") else 0
+    (half, _) = (1, 2)
+    if Some(b) = Some(None) then
+        _ = b
+    end
+    case Option.to_result(None, \"none\")
+        Ok(n) -> counted(n)
+        Err(_) -> Unit
+    end
+    (kept, _) = Iter.reduce([1], ([], 0), fn (kept, n), x -> ([x, ..kept], n))
+    z + Iter.count(kept) + half + Option.with_default(a, 0)
+end
+",
+    );
+    assert_eq!(found, Vec::<String>::new());
+}
+
+fn open_binding(at: &str, name: &str) -> String {
+    format!(
+        "{at} binding '{name}' type is not locally determined: it has unsolved type parameter(s) \
+         — add an annotation (`{name}: T = …`) or a type argument (`f<T>(…)`)"
+    )
+}
+
+/// The whole type has to be known, and not only its head, whatever a later
+/// line makes of the name.
+#[test]
+fn a_binding_settles_every_part_of_its_type() {
+    let found = errors_of_bindings(
+        "fn takes(_r: Result<Int, String>) end
+
+fn f()
+    x = Ok(42)
+    takes(x)
+    n = Some(Ok(42))
+    why = fn s: String -> Err(s)
+    pair = (None, 1)
+    (a, _) = (Ok(1), 2)
+    Ok(b) = Ok(Err(1)) else
+        return
+    end
+    Iter.each([1], fn i ->
+        inner = Err(i)
+        _ = inner
+    end)
+    _ = (n, why, pair, a, b)
+end
+
+once kept = Ok(42)
+",
+    );
+    let want = [
+        open_binding("4:5", "x"),
+        open_binding("6:5", "n"),
+        open_binding("7:5", "why"),
+        open_binding("8:5", "pair"),
+        open_by_pattern("9:6", "a"),
+        open_by_pattern("10:8", "b"),
+        open_binding("14:9", "inner"),
+        open_binding("20:6", "kept"),
+    ];
+    assert_eq!(found, want);
+}
+
+/// What stands on the line settles it: a type argument, an annotation,
+/// another arm, what an `else` gives. A value that no name is bound to, a
+/// lambda's parameter, and a name that an arm or an `if` binds may have a type
+/// with a part that nothing says.
+#[test]
+fn what_settles_every_part_of_a_type() {
+    let found = errors_of_bindings(
+        "fn takes(_r: Result<Int, String>) end
+
+fn gives() -> Result<Int, String>
+    x = Ok<Int, String>(42)
+    y: Result<Int, String> = Ok(42)
+    z = if counting?() then Ok(1) else Err(\"no\")
+    w = case x
+        Ok(n)  -> Ok(n + 1)
+        Err(e) -> Err(e)
+    end
+    Ok(v) = Ok(None) else Some(1)
+    _ = Ok(42)
+    takes(Ok(42))
+    _ = (y, z, w, v)
+    Ok(42)
+end
+
+fn counting?() -> Bool
+    True
+end
+
+fn g()
+    dbg Ok(42)
+    _ = case {\"a\" => None}
+        m -> Map.size(m)
+    end
+    if Some(b) = Some(Ok(1)) then dbg b
+    Iter.each([Ok(1)], fn r -> dbg r)
+end
+",
+    );
+    assert_eq!(found, Vec::<String>::new());
+}
+
+/// What an error in the value leaves open is not a second error.
+#[test]
+fn an_error_in_a_value_is_the_one_reported() {
+    let found = errors_of_bindings(
+        "fn f()
+    x = Ok(bogus)
+    g = fn _n: Nope -> 1
+    (a, _) = (Some(bogus), 1)
+    _ = (x, g, a)
+end
+
+once kept = [bogus]
+",
+    );
+    let want = [
+        "2:12 undefined variable 'bogus'",
+        "3:16 unknown type \"Nope\"",
+        "4:20 undefined variable 'bogus'",
+        "8:14 undefined variable 'bogus'",
+    ];
+    assert_eq!(found, want);
+}
+
+const ITEMS: &str = "struct Size
+    width: Int
+end
+
+struct Item
+    name: String
+    count: Int
+    size: Size
+end
+
+subtype Port Int
+    when fn p -> p > 0
+end
+
+fn take_port(p: Port) -> Int
+    p
+end
+
+";
+
+/// The errors where a fold reads `read` of its state, `q`, which is an `Item`
+/// once the callback has said so, in a file of `ITEMS`.
+fn errors_of_state(read: &str) -> Vec<String> {
+    let lines = ITEMS.lines().count() as u32;
+    let text = format!(
+        "{ITEMS}fn total(items: List<Item>) -> Int
+    Iter.reduce(items, (None, 0), fn (found, n), item ->
+        (Some(item), n + Option.with_default(Option.map(found, fn q -> {read}), 0))
+    end).second
+end
+"
+    );
+    let program = checked(&[], &text);
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{} {message}", x.pos.line - lines)
+    });
+    errors.collect()
+}
+
+/// A member of a value whose type is open is checked once it is known.
+#[test]
+fn a_member_waits_for_the_type_of_its_value() {
+    for read in [
+        "q.count",
+        "q.size.width",
+        "q.count + q.size.width * 2",
+        "q.count / 2",
+        "if q.name == \"a\" then q.count else 0",
+        "case q.count\n            0 -> 1\n            c -> c\n        end",
+    ] {
+        assert_eq!(errors_of_state(read), Vec::<String>::new(), "{read}");
+    }
+}
+
+#[test]
+fn what_waited_is_held_to_what_its_value_has() {
+    let cases = [
+        ("q.nope", "3 struct 'Item' has no field 'nope'"),
+        ("q.size.nope", "3 struct 'Size' has no field 'nope'"),
+        ("q.name", "3 type mismatch: expected Int, got String"),
+        (
+            "q.count + q.name",
+            "3 `+` needs two values of one type, and these are Int and String",
+        ),
+        (
+            "q.count / 0",
+            "3 division by zero: the divisor is the literal 0",
+        ),
+        (
+            "take_port(q.count)",
+            "3 type mismatch: expected Port, got Int",
+        ),
+        ("q.to_string()", "3 struct 'Item' has no field 'to_string'"),
+    ];
+    for (read, want) in cases {
+        assert_eq!(errors_of_state(read), [want], "{read}");
+    }
+}
+
+/// A member of a value whose type nothing decides is an error at the member,
+/// and one for all that hangs on it.
+#[test]
+fn a_member_of_what_nothing_decides_is_an_error() {
+    let cases = [
+        (
+            "fn a() -> Int\n    run(fn q -> q.a.b + q.c)\nend\n",
+            "2:17 cannot infer type for parameter q",
+        ),
+        (
+            "fn a() -> Int\n    _ = make().x\n    1\nend\n",
+            "2:9 cannot infer type for `make()`",
+        ),
+    ];
+    let given = "fn make<T>() -> T
+    todo
+end
+
+fn run<T>(f: (T) -> T) -> Int
+    _ = f
+    1
+end
+";
+    for (text, want) in cases {
+        let found = errors(&format!("{text}\n{given}"));
+        assert_eq!(found, [want], "{text}");
+    }
+}
+
+/// An operator on operands that nothing decides is of `Int`s by the end of the
+/// statement that it is in.
+#[test]
+fn an_operator_waits_for_its_operands() {
+    let text = "fn twice<T>(f: (T, T) -> T) -> (T) -> T
+    fn a -> f(a, a)
+end
+
+fn a() -> Int
+    g = twice(fn a, b -> a + b + 1)
+    g(2)
+end
+
+fn b(port: Port) -> Option<Int>
+    Iter.reduce([port], (None, None), fn (found, _), p ->
+        (Some(p), Option.map(found, fn q -> q + q))
+    end).second
+end
+
+subtype Port Int
+    when fn p -> p > 0
+end
+";
+    assert_eq!(errors(text), Vec::<String>::new());
 }

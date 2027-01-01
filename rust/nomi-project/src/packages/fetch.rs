@@ -12,6 +12,7 @@ use crate::cache::{self, Held, Place};
 use crate::graph::{self, Graph, Main, Selection};
 use crate::lock::{self, Locked};
 use crate::manifest::{Needs, Requirement};
+use crate::paths::slashed;
 use crate::problem::Problem;
 use crate::version::{is_commit, Release};
 use crate::workspace::Workspace;
@@ -142,7 +143,7 @@ impl<'a> Fetcher<'a> {
             Err(_) if is_empty && !path.exists() => return Ok(()),
             _ => {}
         }
-        let failed = |why| format!("write {}: {why}", path.display());
+        let failed = |why| format!("write {}: {why}", slashed(&path));
         disk::replace(&path, text.as_bytes(), SHARED).map_err(failed)
     }
 
@@ -171,7 +172,7 @@ impl<'a> Fetcher<'a> {
             Held::NoDirectory => return Err(graph::no_directory(package)),
             Held::Nothing | Held::Incomplete => {
                 let place = Place::of(cache, &package.id.repo, &package.version);
-                let tree = place.tree.display();
+                let tree = slashed(&place.tree);
                 return Err(format!("fetched {package}, and the package cache still does not hold it whole at {tree}"));
             }
         };
@@ -221,7 +222,7 @@ impl<'a> Fetcher<'a> {
         let place = Place::of(cache, repo, version);
         let (dir, name) = place.parent();
         let made = Temporary::new(dir, &name);
-        let made = made.map_err(|why| format!("write {}: {why}", dir.display()))?;
+        let made = made.map_err(|why| format!("write {}: {why}", slashed(dir)))?;
         let entries = archive.extract(made.path());
         let entries = entries.map_err(|why| format!("extracting {repo} at {version}: {why}"))?;
         for locked in &self.lock {

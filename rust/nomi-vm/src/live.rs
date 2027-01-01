@@ -35,7 +35,8 @@
 //! image format has such edges and the compiler makes none.
 //!
 //! A step that only looks at an operand leaves it in the cell, marked or not,
-//! and there it stays until the cell is written again or the call ends.
+//! and there it stays until the cell is written again or the call ends
+//! (`ends.rs`).
 
 use std::collections::HashMap;
 
@@ -48,20 +49,20 @@ use crate::program::Program;
 
 /// A set of cells, and of fields of the records in them.
 #[derive(Clone, PartialEq, Eq)]
-struct Places(Vec<u64>);
+pub(crate) struct Places(Vec<u64>);
 
 impl Places {
-    fn none(places: usize) -> Places {
+    pub(crate) fn none(places: usize) -> Places {
         Places(vec![0; places.div_ceil(64)])
     }
 
-    fn has(&self, place: usize) -> bool {
+    pub(crate) fn has(&self, place: usize) -> bool {
         let word = self.0.get(place / 64).copied().unwrap_or_default();
         word & (1 << (place % 64)) != 0
     }
 
     /// Adds a place. Answers whether it is new.
-    fn add(&mut self, place: usize) -> bool {
+    pub(crate) fn add(&mut self, place: usize) -> bool {
         let Some(word) = self.0.get_mut(place / 64) else {
             return false;
         };
@@ -71,16 +72,28 @@ impl Places {
         new
     }
 
-    fn remove(&mut self, place: usize) {
+    pub(crate) fn remove(&mut self, place: usize) {
         if let Some(word) = self.0.get_mut(place / 64) {
             *word &= !(1 << (place % 64));
         }
     }
 
-    fn add_all(&mut self, others: &Places) {
+    /// Adds others. Answers whether any of them is new.
+    pub(crate) fn add_all(&mut self, others: &Places) -> bool {
+        let mut new = false;
         for (word, other) in self.0.iter_mut().zip(&others.0) {
+            new |= other & !*word != 0;
             *word |= other;
         }
+        new
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.0.len() * 64).filter(|&place| self.has(place))
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.0.fill(0);
     }
 }
 
@@ -96,7 +109,7 @@ fn cell(operand: Temp) -> Option<usize> {
 fn update(link: &Link) -> Option<(usize, &[Change])> {
     let Link::Make(plan) = link else { return None };
     match &**plan {
-        Plan::Update(base, changes) => Some((cell(*base)?, changes)),
+        Plan::Update(base, changes, _) => Some((cell(*base)?, changes)),
         _ => None,
     }
 }
@@ -194,12 +207,12 @@ struct Reads<'a> {
 
 impl Reads<'_> {
     /// Adds what `reader` reads: each cell and every field of the record in
-    /// it. Of the last operand it reads none of the fields in `spared`.
-    fn read<R>(&mut self, reader: &mut R, operands: impl Fn(&mut R, &mut See), mut spared: &[Str]) {
+    /// it. Of the first operand it reads none of the fields in `spared`.
+    fn read<R>(&mut self, reader: &mut R, operands: impl Fn(&mut R, &mut See), spared: &[Str]) {
         let mut reads = Vec::new();
         operands(reader, &mut |operand| reads.push((cell(*operand), false)));
-        for (cell, is_last) in reads.iter_mut().rev() {
-            let spared = std::mem::take(&mut spared);
+        for (at, (cell, is_last)) in reads.iter_mut().enumerate().rev() {
+            let spared = if at == 0 { spared } else { &[] };
             let Some(cell) = *cell else { continue };
             *is_last = self.needed.add(cell);
             for (name, place) in self.fields.of(cell) {
@@ -222,7 +235,7 @@ impl Reads<'_> {
     /// Adds what a step reads.
     fn link(&mut self, link: &mut Link) {
         let Some((record, field)) = self.fields.read(self.program, link) else {
-            // An update reads the record last.
+            // An update reads the record first.
             let names =
                 |changes: &[Change]| changes.iter().map(|c| c.name.clone()).collect::<Vec<_>>();
             let spared = update(link).map(|(_, changes)| names(changes));
@@ -233,7 +246,7 @@ impl Reads<'_> {
         let of_field = field.is_some_and(|field| self.needed.add(field));
         if let (Link::Proj(reading, takes), true) = (link, self.marks) {
             // The last read of the record takes the record itself.
-            *takes = of_field && !of_record;
+            *takes = of_field && !of_record && !reading.is_scalar;
             if of_record {
                 reading.proj.subj = Operand::last(reading.proj.subj);
             }
@@ -247,7 +260,7 @@ impl Reads<'_> {
         self.read(&mut block.exit, exit, &[]);
         for step in block.steps.iter_mut().rev() {
             if step.link.ends_the_run() {
-                self.needed.0.fill(0);
+                self.needed.clear();
             }
             if let Some(written) = cell(step.dst) {
                 self.needed.remove(written);

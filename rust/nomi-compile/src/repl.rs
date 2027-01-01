@@ -44,6 +44,7 @@ use nomi_check::known::Item;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
+use nomi_project::files::slashed;
 use nomi_syntax::complete::is_complete;
 use nomi_syntax::highlight;
 use nomi_syntax::token::Pos;
@@ -230,7 +231,7 @@ impl Session {
                 let above = |n: u32| self.files.get(&n).map_or(0, |x| x.above);
                 match why {
                     Failed::Checked(all) => {
-                        let text = explain::reports(&all, &module(number));
+                        let text = explain::reports(&all, &module(number), &source);
                         self.say(&explain::checked(&text, number, &source, &above));
                     }
                     Failed::Ran(text) => self.say(&explain::ran(&text, number)),
@@ -262,7 +263,7 @@ impl Session {
             found.and_then(|x| x.ty)
         };
         plan.probes = false;
-        let value = local(file::VALUE);
+        let value = local(file::ASKED);
         plan.shows = input.ends_in_a_value && !value.is_some_and(|x| is(&program, x, Item::Unit));
         let mut notes: Vec<(String, &'static str)> = Vec::new();
         for (i, name) in input.bound.iter().enumerate() {
@@ -316,7 +317,7 @@ impl Session {
             all.collect::<Vec<&Diagnostic>>(),
             &names,
         );
-        let root = self.root.display().to_string();
+        let root = slashed(&self.root);
         let setting = Setting {
             names: &names,
             paths: &names,
@@ -326,7 +327,7 @@ impl Session {
         let (_, built) = made(&sources, program, setting)?;
         if !warnings.is_empty() {
             let above = |n: u32| self.files.get(&n).map_or(0, |x| x.above);
-            let text = explain::reports(&warnings, &module(number));
+            let text = explain::reports(&warnings, &module(number), source);
             self.say(&explain::checked(&text, number, source, &above));
         }
         let mut files = Vec::new();

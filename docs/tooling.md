@@ -1726,8 +1726,7 @@ directory's.
 **Targets.** `--target` picks the platform: `darwin/arm64`,
 `darwin/amd64`, `linux/amd64`, `linux/arm64`, `windows/amd64` or
 `wasip1/wasm`. Without it the executable is for the platform `nomi` runs
-on. A built executable needs nothing else installed. No release has an engine for
-`windows/amd64` yet, so that target needs one that you built (below).
+on. A built executable needs nothing else installed.
 
 #### The engine a program is written into
 
@@ -2030,8 +2029,8 @@ an earlier build left in the folder.
 ## Embedding
 
 A program with exported functions (spec §7 *Exported Functions*) is
-called by a host: a web page, or a program in any language that runs
-WebAssembly. It needs no
+called by a host: a web page, a Rust program, or a program in any language
+that runs WebAssembly. It needs no
 `fn main`. `nomi build --web` and `nomi build --target wasip1/wasm` build
 it, and `nomi check` and `nomi test` treat it as any program, its
 exported functions included. This page covers each kind of host.
@@ -2067,6 +2066,40 @@ and each type the functions name, mapped as [`nomi
 types`](#typescript-types-nomi-types) maps it, except that an `Int` is
 `number | bigint`: an Int past `Number.MAX_SAFE_INTEGER` arrives as a
 BigInt.
+
+### From a Rust program
+
+The crate `nomi-embed` links the engine into a Rust program, with no
+WebAssembly between the two. It is in Nomi's repository, under
+`rust/nomi-embed`, and not on crates.io. A program is the bytes of a
+`.nomic` file, which the crate compiles from source or `nomi build --no-vm`
+writes:
+
+```rust
+use nomi_embed::{compile, Options, Program};
+
+let compiled = compile("rules/main.nomi".as_ref())?;
+let options = Options::new()
+    .allow_std(["std::io"])
+    .answers(["greet"], |_key, _args| Ok("\"hello\"".to_string()));
+let mut program = Program::from_compiled(&compiled, options)?;
+let state = program.call("new_game", "[\"pipeline\"]")?;
+```
+
+- `call(name, args)` takes the text of a JSON array and answers the text of
+  the result in JSON. `call_within` takes a time limit too.
+- The program boots when it is loaded, and every call runs on that booted
+  program. A call that fails leaves the next one to run normally.
+- `answers` names the program's own `host fn`s that the closure answers, by
+  the same keys as [a reactor's](#host-functions-the-runner-answers). A
+  program that declares another one is refused by the load.
+- Without the crate's feature `compiler`, which is on by default, the Rust
+  program has the engine alone and loads compiled programs. Without `net`, it
+  links no network code, and a program that opens a connection is answered an
+  error. Without `wasmtime`, the engine makes no machine code as it runs, and `std::wasm`
+  runs no module.
+
+The reactor below is this crate behind the exports of a WebAssembly module.
 
 ### From a WASI host
 
@@ -2277,13 +2310,25 @@ $ nomi editor install zed
 
 | Editor | What `install` does |
 |---|---|
-| `helix` | Writes the queries, the grammar and Nomi's block of `languages.toml` into Helix's configuration directory, then builds the grammar with `hx --grammar build` and runs `hx --health nomi`. |
+| `helix` | Writes the queries, the grammar and Nomi's block of `languages.toml` into Helix's configuration directory, then builds the grammar with `hx --grammar build` and runs `hx --health nomi`. On Windows that builds every grammar Helix knows. |
 | `nvim` | Writes the plugin into `site/pack/nomi/start/nomi` in Neovim's data directory, and compiles the parser with `$CC`, else `cc`. |
 | `vscode` | Installs the extension with `code --install-extension`. |
 | `zed` | Writes the extension into `extensions/installed/nomi` in Zed's data directory. Restart Zed to load it. |
 
+Where each editor's files go:
+
+| Editor | macOS | Linux | Windows |
+|---|---|---|---|
+| `helix` | `~/.config/helix` | `~/.config/helix` | `%AppData%\helix` |
+| `nvim` | `~/.local/share/nvim` | `~/.local/share/nvim` | `%LocalAppData%\nvim-data` |
+| `zed` | `~/Library/Application Support/Zed` | `~/.local/share/zed` | `%LocalAppData%\Zed` |
+
+`XDG_CONFIG_HOME` takes the place of `~/.config`, and `XDG_DATA_HOME` that of
+`~/.local/share`. On Windows only Neovim reads one, `XDG_DATA_HOME` for
+`%LocalAppData%`.
+
 - `nomi editor` with no words lists each editor and whether its support
-  is installed, from which version.
+  is installed, from which version, and where it goes.
 - `nomi editor uninstall <editor>` removes what `install` wrote, and
   `--dry-run` on either prints what it would do.
 - `nomi editor install --installed` takes no editor. It installs for each
@@ -2307,8 +2352,10 @@ $ nomi upgrade
 `nomi upgrade` downloads the latest release for this platform, checks it
 against the release's checksums, and replaces the running `nomi` and the
 engines beside it. It writes them all before it replaces the first, and when
-one cannot be replaced it puts back those before it. The new `nomi` then rewrites the support of each editor that `nomi editor
-install` set up from another version; restart the editor afterward.
+one cannot be replaced it puts back those before it. On Windows the file of a
+`nomi` that still runs stays as `nomi.exe.old` until the next upgrade. The new
+`nomi` then rewrites the support of each editor that `nomi editor install` set
+up from another version; restart the editor afterward.
 `nomi upgrade v0.0.1` installs that release, an older one too. `--check`
 prints this version, the latest release and the editors it would rewrite,
 and changes nothing.

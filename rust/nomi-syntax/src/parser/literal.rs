@@ -729,7 +729,7 @@ impl<'t> Parser<'t> {
         let next = rest.iter().find(|t| {
             !matches!(
                 t.kind,
-                T::Newline | T::BlankLine | T::Comment | T::DocComment | T::Semicolon
+                T::Newline | T::BlankLine | T::Comment | T::DocComment
             )
         });
         next.is_some_and(|t| t.kind == T::RBrace)
@@ -1038,24 +1038,18 @@ impl<'t> Parser<'t> {
     /// The next token that is no line end and no comment.
     pub(super) fn next_past_breaks(&self) -> Option<&'t Token<'t>> {
         let rest = self.tokens.get(self.pos..).unwrap_or(&[]);
-        let next = rest.iter().find(|t| {
-            !matches!(
-                t.kind,
-                T::Newline | T::Comment | T::BlankLine | T::Semicolon
-            )
-        })?;
+        let next = rest
+            .iter()
+            .find(|t| !matches!(t.kind, T::Newline | T::Comment | T::BlankLine))?;
         (next.kind != T::Eof).then_some(next)
     }
 
     /// Whether a field's `name:` is next, past line ends and comments.
     fn field_ahead(&self) -> bool {
         let rest = self.tokens.get(self.pos..).unwrap_or(&[]);
-        let at = rest.iter().position(|t| {
-            !matches!(
-                t.kind,
-                T::Newline | T::Comment | T::BlankLine | T::Semicolon
-            )
-        });
+        let at = rest
+            .iter()
+            .position(|t| !matches!(t.kind, T::Newline | T::Comment | T::BlankLine));
         at.is_some_and(|i| {
             rest[i].kind == T::Ident && rest.get(i + 1).is_some_and(|t| t.kind == T::Colon)
         })
@@ -1066,7 +1060,7 @@ impl<'t> Parser<'t> {
         for t in self.tokens.get(from..to).unwrap_or(&[]) {
             match t.kind {
                 T::Ident | T::TypeIdent | T::Dot => out.push_str(&t.text),
-                T::Newline | T::Comment | T::BlankLine | T::Semicolon => {}
+                T::Newline | T::Comment | T::BlankLine => {}
                 _ => return "the spread".into(),
             }
         }
@@ -1099,7 +1093,7 @@ impl<'t> Parser<'t> {
             if name.kind != T::Ident {
                 self.doubled_comma()?;
                 message::keyword_as_name(name, "a field")?;
-                return fail(name.pos, "expected field name in struct literal");
+                return message::refused(name, "expected field name in struct literal");
             }
             if !separated {
                 match (fields.last(), &update) {
@@ -1223,7 +1217,7 @@ impl<'t> Parser<'t> {
             let Ok(value) = self.expr(1) else {
                 self.pos = start;
                 self.errors.truncate(errors);
-                return fail(at.pos, "expected field name in struct literal");
+                return message::refused(at, "expected field name in struct literal");
             };
             let mut field = StructFieldVal {
                 name: "".into(),
@@ -1259,7 +1253,6 @@ impl<'t> Parser<'t> {
                     | T::Comma
                     | T::RBrace
                     | T::Newline
-                    | T::Semicolon
                     | T::Comment
                     | T::BlankLine
                     | T::Eof
@@ -1291,7 +1284,7 @@ impl<'t> Parser<'t> {
     pub(super) fn bare_field_ends(&self) -> bool {
         matches!(
             self.kind(),
-            T::Comma | T::RBrace | T::Newline | T::Semicolon | T::Comment | T::BlankLine | T::Eof
+            T::Comma | T::RBrace | T::Newline | T::Comment | T::BlankLine | T::Eof
         )
     }
 

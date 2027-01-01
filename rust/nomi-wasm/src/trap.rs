@@ -36,9 +36,9 @@ impl Trap {
 }
 
 /// What JavaScript's engines say of a trap: V8's words, then SpiderMonkey's,
-/// then JavaScriptCore's. One that is no kind of its own is said in wazero's
-/// words.
-#[cfg(target_family = "wasm")]
+/// then JavaScriptCore's. One that is no kind of its own is said in the words
+/// of `run`.
+#[cfg(any(target_family = "wasm", not(feature = "wasmtime")))]
 impl Trap {
     pub(crate) fn of_page(why: &str) -> Trap {
         // JavaScriptCore says what it ran after some of them.

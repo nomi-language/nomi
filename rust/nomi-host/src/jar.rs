@@ -1,6 +1,5 @@
 //! `http/host`'s `Jar`: the cookies a client was given, and which of them a
-//! request takes along, as Go's `net/http/cookiejar` has them without a list of
-//! public suffixes.
+//! request takes along. It has no list of public suffixes.
 
 use std::net::IpAddr;
 use std::sync::Mutex;
@@ -52,13 +51,13 @@ struct Site {
 impl Site {
     /// `None` for an address that has no cookies.
     fn of(url: &Url) -> Result<Option<Site>, Halt> {
-        if !matches!(&url.scheme[..], b"http" | b"https") {
+        if !matches!(&*url.scheme, "http" | "https") {
             return Ok(None);
         }
-        let host = match std::str::from_utf8(&url.host) {
-            Ok(host) if host.is_ascii() => host,
-            _ => return Err(Halt::unsupported("the cookies of a host outside ASCII")),
-        };
+        let host = &*url.host;
+        if !host.is_ascii() {
+            return Err(Halt::unsupported("the cookies of a host outside ASCII"));
+        }
         let has_port = match host.matches(':').count() {
             0 => false,
             1 => true,
@@ -72,7 +71,7 @@ impl Site {
         let host = host.strip_suffix('.').unwrap_or(host).to_ascii_lowercase();
         Ok(Some(Site {
             key: key(&host).to_owned(),
-            is_https: url.scheme == b"https",
+            is_https: url.scheme == "https",
             host,
         }))
     }
@@ -148,11 +147,7 @@ impl Jar {
         let Some(site) = Site::of(url)? else {
             return Ok(Vec::new());
         };
-        let path = match std::str::from_utf8(&url.path) {
-            Ok("") => "/",
-            Ok(path) => path,
-            Err(_) => return Err(Halt::unsupported("the cookies of a path that is no text")),
-        };
+        let path = if url.path.is_empty() { "/" } else { &url.path };
         let now = Int::from(wall_clock());
         let mut entries = locked(&self.0);
         entries.retain(|entry| entry.until.as_ref().is_none_or(|until| *until > now));
@@ -181,7 +176,6 @@ impl Jar {
         let Some(site) = Site::of(url)? else {
             return Ok(());
         };
-        let own = String::from_utf8_lossy(&url.path);
         let now = Int::from(wall_clock());
         let mut entries = locked(&self.0);
         for cookie in cookies {
@@ -190,11 +184,11 @@ impl Jar {
             };
             let path = match cookie.path.starts_with('/') {
                 true => cookie.path,
-                false => directory(&own),
+                false => directory(&url.path),
             };
             let until = match (cookie.max_age, &cookie.expires) {
                 (0, at) => at.as_ref().map(|at| at.nanos()),
-                // Go's nanoseconds wrap around past 292 years.
+                // The nanoseconds wrap around past 292 years.
                 (age, _) => Some(&now + &age.wrapping_mul(1_000_000_000).into()),
             };
             let is_over = cookie.max_age < 0
@@ -228,7 +222,7 @@ impl Jar {
 /// The jar and the address of a call, or `None` for an address that is none.
 fn asked(a: &[Value]) -> Result<Option<(Shared<Jar>, Url)>, Halt> {
     let (jar, target): (_, &str) = (argument(a, 0)?, argument(a, 1)?);
-    let url = Url::parse(target.as_bytes(), false);
+    let url = Url::parse(target, false);
     Ok(url.ok().map(|url| (jar, url)))
 }
 
@@ -260,7 +254,7 @@ mod tests {
 
     /// The names a request to `to` takes along, of the cookies `from` gave.
     fn sent(cookies: &[(&str, &str)], to: &str) -> String {
-        let url = |text: &str| Url::parse(text.as_bytes(), false).ok().unwrap();
+        let url = |text: &str| Url::parse(text, false).unwrap();
         let jar = Jar::default();
         for (from, cookie) in cookies {
             let given = crate::cookie::given([*cookie].into_iter());

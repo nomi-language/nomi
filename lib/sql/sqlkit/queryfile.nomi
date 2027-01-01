@@ -330,7 +330,11 @@ fn annotation(path: String, number: Int, line: String, rest: String) -> Result<Q
     start = skip_spaces(chars, first)
     name_end = skip_while(chars, start, name_char?)
     name = slice(chars, start, name_end)
-    bad = fn col: Int, message: String -> Err(problem(path, number, col + 1, message, [usage()]))
+
+    bad =
+        fn col: Int, message: String ->
+            Err<Query, Problem>(problem(path, number, col + 1, message, [usage()]))
+        end
 
     if not sqltext.name?(name) then
         return bad(start, "a query's name is lower case letters, digits and `_`")
@@ -431,9 +435,7 @@ fn parameters(
 
     params = try parsed
 
-    (_, twice) = Iter.reduce(params, ([], None), fn acc, p ->
-        (seen, twice) = acc
-
+    (_, twice) = Iter.reduce(params, ([], None), fn (seen, twice), p ->
         if Iter.contains?(seen, p.name) and twice == None then
             (seen, Some(p))
         else
@@ -454,8 +456,7 @@ end
 // each piece with the index it starts at.
 fn split(chars: Vector<String>, from: Int, to: Int) -> List<(Int, String)>
     (pieces, start, _) = Iter.reduce(Iter.from(from)
-    |> Iter.take(Int.max(to - from, 0)), ([], from, 0), fn acc, i ->
-        (pieces, start, depth) = acc
+    |> Iter.take(Int.max(to - from, 0)), ([], from, 0), fn (pieces, start, depth), i ->
         c = at(chars, i)
 
         if c == "," and depth == 0 then
@@ -465,7 +466,7 @@ fn split(chars: Vector<String>, from: Int, to: Int) -> List<(Int, String)>
         else if c == ")" or c == ">" or c == "]" or c == "}" then
             (pieces, start, depth - 1)
         else
-            acc
+            (pieces, start, depth)
         end
     end)
 

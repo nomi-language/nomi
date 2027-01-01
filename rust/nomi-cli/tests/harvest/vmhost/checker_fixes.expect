@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -74,15 +74,15 @@ A run main.nomi
 E 0
 N 0
 H 056d783d1d2ff6a7bb3a2e1700ddfa5408b31365ceb1b0166282a1399e5bdef4
-S -- main.nomi 171 --
+S -- main.nomi 205 --
 S import std::io
 S
 S fn main()
-S     c = concurrent _scope
+S     c: Result<Int, String> = concurrent _scope
 S         Ok(3)
 S     end
 S     io.print("${c}")
-S     d = Ok(4)
+S     d = Ok<Int, String>(4)
 S     io.print("d=${d}")
 S     io.print(Display.to_string(d))
 S end

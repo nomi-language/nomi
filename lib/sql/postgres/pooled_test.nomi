@@ -21,7 +21,10 @@ test "a pool runs a statement beside an open transaction on another connection"
         _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
 
         // The transaction rolls back, so what it saw waits here.
-        kept = Actor.new(scope, None)
+        kept = Actor.new<Option<(Conn, (Result<Int, sql.Error>, Result<Int, sql.Error>))>>(
+            scope,
+            None,
+        )
 
         rolled_back: Result<Unit, sql.Error> = Conn.transaction(db, fn tx ->
             _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")

@@ -1,5 +1,4 @@
-//! What the client did while it sent a request, for a program to read after
-//! (Go's net/http/httptrace).
+//! What the client did while it sent a request, for a program to read after.
 
 use std::sync::Mutex;
 

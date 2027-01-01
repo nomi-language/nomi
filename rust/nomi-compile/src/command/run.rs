@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use nomi_check::diagnostic::Diagnostic;
 use nomi_host::is_colored;
+use nomi_project::files::slashed;
 use nomi_syntax::highlight;
 use nomi_vm::{
     compiled_image, compiled_program, run_on, write_standard, Clock, Host, Outcome, Program,
@@ -69,6 +70,7 @@ pub fn run(args: &[String]) -> Ended {
 /// `nomi run --watch`.
 fn watched(path: &str, args: &[String]) -> Ended {
     if files::starts_with(Path::new(path), &COMPILED) {
+        let path = slashed(Path::new(path));
         return Err(format!("nomi run --watch: {path} is a compiled program, with no source to watch; watch the .nomi file it was built from"));
     }
     let entry = files::program("run", USAGE, path)?;
@@ -105,7 +107,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     let own = |why| format!("nomi run: {why}");
     let read = std::fs::read(path);
     let data = read.map_err(|e| own(files::refusal("open", Path::new(path), &e)))?;
-    let image = compiled_image(path, &data).map_err(own)?;
+    let image = compiled_image(&slashed(Path::new(path)), &data).map_err(own)?;
     let program = compiled_program(image, None).map_err(|why| format!("nomi: {why}"))?;
     drop(data);
     Ok(run_whole(program, host))

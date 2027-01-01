@@ -192,9 +192,10 @@ struct Parser<'t> {
     depth: u32,
     /// How deep the tree of what was read at this level is.
     height: u32,
-    /// What is said of this declaration once it is too deep. Every deeper
-    /// parse then fails at once, so that backtracking does not try it again.
-    too_deep: Option<String>,
+    /// What is said of this declaration once it is too deep, and where. Every
+    /// deeper parse then fails at once with that, so that backtracking does
+    /// not try it again and the rest of the declaration adds no error.
+    too_deep: Option<(Pos, String)>,
     /// Whether `errors` may be out of order.
     soft_errors: bool,
     soft: HashSet<(Pos, String)>,
@@ -372,16 +373,14 @@ impl<'t> Parser<'t> {
         };
         self.tokens[..self.pos.min(self.tokens.len())]
             .iter()
-            .rfind(|t| !matches!(t.kind, T::Newline | T::BlankLine | T::Semicolon))
+            .rfind(|t| !matches!(t.kind, T::Newline | T::BlankLine))
             .unwrap_or(&START)
     }
 
     fn at_line_end(&self) -> bool {
         let next = self.peek();
-        matches!(
-            next.kind,
-            T::Newline | T::BlankLine | T::Semicolon | T::Comment | T::Eof
-        ) || next.pos.line > self.last_real().finish().line
+        matches!(next.kind, T::Newline | T::BlankLine | T::Comment | T::Eof)
+            || next.pos.line > self.last_real().finish().line
     }
 
     // Nodes.
@@ -416,7 +415,7 @@ impl<'t> Parser<'t> {
         let mut real = between.unwrap_or(&[]).iter().filter(|t| {
             !matches!(
                 t.kind,
-                T::Newline | T::Semicolon | T::Comment | T::DocComment | T::BlankLine | T::Eof
+                T::Newline | T::Comment | T::DocComment | T::BlankLine | T::Eof
             )
         });
         let Some(first) = real.next() else {
@@ -533,7 +532,11 @@ impl<'t> Parser<'t> {
     }
 
     fn give_up<X>(&mut self, why: String) -> Parsed<X> {
-        let why = self.too_deep.get_or_insert(why).clone();
-        fail(self.peek().pos, why)
+        let pos = self.peek().pos;
+        let first = self.too_deep.get_or_insert((pos, why));
+        // Backtracking comes to the outermost level, which is the place to say.
+        first.0 = first.0.min(pos);
+        let (pos, why) = first.clone();
+        fail(pos, why)
     }
 }

@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -11,7 +11,7 @@ A run main.nomi
 E 0
 N 0
 H 8be83ac18a97575d15740aafeec872b52e365f1f69a74e245e8a4387b304f6d8
-S -- main.nomi 719 --
+S -- main.nomi 733 --
 S import
 S     std::actors.Actor
 S     std::duration.Duration
@@ -35,7 +35,7 @@ S end
 S
 S fn main()
 S     concurrent scope
-S         log = Actor.new(scope, [])
+S         log = Actor.new<List<String>>(scope, [])
 S         t = Task.spawn(scope, fn -> work(log))
 S         timer.sleep(Duration.milliseconds(50))
 S         Task.cancel(t)
@@ -53,7 +53,7 @@ A run main.nomi
 E 0
 N 0
 H 294776000a00b006d97435dea15f4126cbd78fd3abaf8769f6890341076ca0c8
-S -- main.nomi 719 --
+S -- main.nomi 733 --
 S import
 S     std::actors.Actor
 S     std::duration.Duration
@@ -77,7 +77,7 @@ S end
 S
 S fn main()
 S     concurrent scope
-S         log = Actor.new(scope, [])
+S         log = Actor.new<List<String>>(scope, [])
 S         t = Task.spawn(scope, fn -> work(log))
 S         timer.sleep(Duration.milliseconds(50))
 S         Task.cancel(t)
@@ -95,7 +95,7 @@ A run main.nomi
 E 0
 N 0
 H 3e3fe93ba5861208872320cc3e9c2579bfda73250aa74b85b98b6aa45c489feb
-S -- main.nomi 627 --
+S -- main.nomi 641 --
 S import
 S     std::actors.Actor
 S     std::duration.Duration
@@ -115,7 +115,7 @@ S end
 S
 S fn main()
 S     concurrent scope
-S         log = Actor.new(scope, [])
+S         log = Actor.new<List<String>>(scope, [])
 S         t = Task.spawn(scope, fn -> work(log))
 S         timer.sleep(Duration.milliseconds(50))
 S         Task.cancel(t)
@@ -326,7 +326,7 @@ A run main.nomi
 E 0
 N 0
 H 95a4c178e6212ca083104638bfaedbf858f12cd56c82a0830a3113dc40248907
-S -- main.nomi 676 --
+S -- main.nomi 690 --
 S import
 S     std::actors.Actor
 S     std::duration.Duration
@@ -347,7 +347,7 @@ S end
 S
 S fn main()
 S     concurrent scope
-S         log = Actor.new(scope, [])
+S         log = Actor.new<List<String>>(scope, [])
 S         slow = Actor.new(scope, 0)
 S         dbg Task.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> slow_change(log, n)))
 S         timer.sleep(Duration.seconds(5))

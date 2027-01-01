@@ -362,8 +362,8 @@ fn write_section(body: &mut Writer, write: impl FnOnce(&mut Writer)) {
     body.out.extend(s.out);
 }
 
-/// The IEEE CRC-32, as Go's `hash/crc32` computes it. It takes eight bytes at
-/// a time, since an image carries megabytes of locale data.
+/// CRC-32/ISO-HDLC, the one that zip and PNG have. It takes eight bytes at a
+/// time, since an image carries megabytes of locale data.
 pub(crate) fn crc32(bytes: &[u8]) -> u32 {
     /// What a byte does to the sum with that many zero bytes after it.
     const TABLES: [[u32; 256]; 8] = {
@@ -740,8 +740,8 @@ mod tests {
     }
 
     #[test]
-    fn a_crc_is_go_s() {
-        // The check value of CRC-32/ISO-HDLC, which is Go's ChecksumIEEE.
+    fn a_crc_is_that_of_iso_hdlc() {
+        // The check value that the algorithm is published with.
         assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
         // Of bytes with more than one length after the last eight.
         assert_eq!(
@@ -824,7 +824,13 @@ mod tests {
 
         let mut version = code.clone();
         version[MAGIC.len()] += 1;
-        assert_eq!(message(&version), "format version 63, this build reads 62");
+        assert_eq!(
+            message(&version),
+            format!(
+                "format version {}, this build reads {FORMAT_VERSION}",
+                FORMAT_VERSION + 1
+            )
+        );
 
         let mut body = code.clone();
         *body.last_mut().unwrap() ^= 1;

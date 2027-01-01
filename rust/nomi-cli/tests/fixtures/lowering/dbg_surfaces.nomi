@@ -1,39 +1,39 @@
-// `dbg` RENDERS THROUGH `Debug.inspect`, NOT THROUGH THE ASSERTION ROW — and
-// this fixture puts both renderings of the SAME value in one transcript so the
-// difference is a diff rather than a claim.
+// `dbg` renders through `Debug.inspect`, and an assertion's `values:` row does
+// not. This fixture has both renderings of the same value in one transcript.
 //
-// `debug_display_surfaces.nomi` established that a value has four spellings and
-// that three of them were indistinguishable in every fixture before it. This is
-// the FIFTH surface, and it needed its own file for the reason that one needed
-// its own: reaching for the nearest renderer passes every existing assertion.
+// `debug_display_surfaces.nomi` has the other ways to render a value. `dbg` is
+// a fifth, and it answers what `Debug.inspect(x)` answers.
 //
-// `dbg` is real Nomi dispatch through `Debug.inspect`, while an assertion's
-// `values:` row is a structural walk. The builder's `dbg` therefore takes the
-// same decision procedure `Debug.inspect(x)` takes, and not the `values:` row's
-// renderer. That is mutant 1 in debugdisplay_test.go's mutation note, and every
-// pair of lines below is a value on which the two answers differ:
+// The `values:` row walks the structure of a value, and a type's own
+// `impl Debug` comes before that.
+//
+// Four tests fail on purpose, because only a failing assertion prints a
+// `values:` row. Each test that prints a `dbg` line of a value has beside it
+// one that prints the row of the same value.
+//
+// Each line here is of one value:
 //
 //	value                dbg says                 the values: row says
 //	Rev{zeta:1,alpha:2}  Rev{zeta: 1, alpha: 2}   Rev{alpha: 2, zeta: 1}
-//	Custom{…}            CUSTOM-DEBUG             CUSTOM-DEBUG (its hand-written impl)
+//	Custom{…}            CUSTOM-DEBUG             CUSTOM-DEBUG (its own impl)
 //	Meters(7)            <opaque Meters>          Meters(7)
 //	double               <function>               <func: double>
 //
-// The struct rows are FIELD ORDER (declaration versus sorted), which is why
-// every struct here declares `zeta` before `alpha` — with `Point{x, y}` the two
-// orders are one string and the whole file would be vacuous.
-// `TestDbg_DeclarationOrderIsNotSortedOrder` is the anti-vacuity guard.
+// The struct rows differ in the order of the fields: as declared for `dbg`,
+// sorted by name for `values:`. So every struct here declares `zeta` before
+// `alpha`. With `Point{x, y}` the two orders would be one text.
 //
-// # A `dbg` INSIDE A TEST BODY IS ITS OWN CASE, and that is the last two tests
+// # A `dbg` in the body of a test
 //
-// A test's output and the reporter's share ONE stream, so a `dbg` in a test body
-// is observable twice over: for its own bytes, and for its POSITION relative to
-// the `ok`/`FAIL` line of the case it ran in. The VM writes `rt.Dbg` and
-// `rt.NewTestReporter`'s output to one stream, so the recorded golden pins
-// the order.
-// The last test
-// FAILS on purpose so a `values:` block follows its `dbg` lines and the
-// interleaving of all three is in the transcript.
+// A test's output and the reporter's are one stream, so a `dbg` in a test body
+// shows in two ways: the text that it prints, and where that text stands. It
+// comes before the `ok` or `FAIL` line of the case that it ran in.
+//
+// The last two tests have that. The last one fails, so that a `values:` block
+// follows its `dbg` lines and the order of all three is in the transcript.
+//
+// The records of `testdata/expectations/failure.expect` have the line of each
+// assertion and of each `dbg`. So a comment here keeps its number of lines.
 import std::io
 
 opaque type Meters Int end

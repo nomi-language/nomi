@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -371,7 +371,7 @@ C TestAnnotationHelp_NamesTheAnnotation@81e4e820
 A check main.nomi
 E 1
 N 0
-H d65b3017ac6bb35349daf3e13bd67f73e62df05eb9ed3a92312e18fc1cce1311
+H e5ddd339f11206ad33b1417c24ac808f6bdfa76d7a02a5739f51407ff1994de2
 S -- main.nomi 629 --
 S interface Reply
 S   fn body(r: self) -> String
@@ -430,13 +430,6 @@ T    |
 T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
 T    |   ^
 T    = help: prefix it with '_' if the value is intentionally ignored
-T
-T error: list spread element type mismatch: expected (String, (Int) -> Reply), got (String, (Int) -> Page)
-T   --> main.nomi:45:33
-T    |
-T 45 |   r: List<(String, Handler)> = [..mine, ..routes()]
-T    |                                 ^^^^^^
-T    = help: annotate the binding: `mine: List<(String, Handler)> = ...`
 T
 C TestAnnotationHelp_NamesTheAnnotation@c34ee59d
 A check main.nomi

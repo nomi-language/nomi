@@ -6,7 +6,7 @@ use nomi_compile::command::{say, Ended};
 use nomi_compile::std::locale_data;
 use nomi_host::words;
 use nomi_phrase::set_source;
-use nomi_project::files::{joined, nomi_files_but, package_above};
+use nomi_project::files::{joined, nomi_files_but, package_above, slashed};
 use nomi_project::{Manifest, Settings};
 use nomi_syntax::ast::NodeKind;
 use nomi_syntax::lexer::lex;
@@ -37,7 +37,7 @@ pub fn phrases(args: &[String]) -> Ended {
 /// `locale`, in the package that `here` is in, and answers what it did.
 fn accept(here: &Path, locale: &str, phrase: &str) -> Result<String, String> {
     let none = || {
-        let here = here.display();
+        let here = slashed(here);
         format!("{here} is in no package: there is no nomi.toml above it")
     };
     let root = package_above(here).ok_or_else(none)?;
@@ -72,12 +72,12 @@ fn accept(here: &Path, locale: &str, phrase: &str) -> Result<String, String> {
         ));
     };
     let path = joined(&catalogs, &format!("{locale}/{key}.toml"));
-    let shown = path.display();
+    let shown = slashed(&path);
     let failed = |why: std::io::Error| format!("open {shown}: {}", words(&why));
     let text = std::fs::read_to_string(&path).map_err(failed)?;
     let text = set_source(&text, name, body).map_err(|why| format!("{shown}: {why}"))?;
     std::fs::write(&path, text).map_err(failed)?;
-    let below = path.strip_prefix(root).unwrap_or(&path).display();
+    let below = slashed(path.strip_prefix(root).unwrap_or(&path));
     Ok(format!(
         "{below}: the {locale} translation of `{name}` is current"
     ))
@@ -98,12 +98,12 @@ fn declared(
     };
     let skips = |x: &Path| x == catalogs || is_hidden(x);
     let files = nomi_files_but(root, &skips);
-    let files = files.map_err(|(x, why)| format!("open {}: {}", x.display(), words(&why)))?;
+    let files = files.map_err(|(x, why)| format!("open {}: {}", slashed(&x), words(&why)))?;
     let file = file.strip_suffix(".nomi").unwrap_or(file);
     let mut out = Vec::new();
     for path in files {
         let key = path.strip_prefix(root).unwrap_or(&path).with_extension("");
-        let key = key.to_string_lossy();
+        let key = slashed(&key);
         if !file.is_empty() && key != file {
             continue;
         }
@@ -114,7 +114,7 @@ fn declared(
             if let NodeKind::KeywordDecl(x) = &node.kind {
                 if &*x.keyword == "phrase" && &*x.name == name {
                     let body = x.body.as_ref().map(|x| x.kind.value.to_string());
-                    out.push((key.to_string(), body));
+                    out.push((key.clone(), body));
                 }
             }
         }

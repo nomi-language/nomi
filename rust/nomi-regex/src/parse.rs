@@ -1,17 +1,15 @@
-//! Go's `regexp/syntax` parser, in the mode `regexp.Compile` parses with
-//! (`syntax.Perl`): what it accepts, what it reads a pattern as, and the text
-//! of each error.
+//! The parser of RE2's syntax, with Perl's classes and groups: what it accepts,
+//! what it reads a pattern as, and the text of each error.
 //!
-//! The parser keeps a stack of parsed pieces, as Go's does, and joins them at
-//! a `|` or a `)`. An alternation is factored as Go factors it
-//! ([`Parser::factor`]), since the limits on a pattern's size and depth count
-//! the pieces the parser has made. For the same reason a piece Go would use
-//! again is used again here, and the size of one is worked out when Go works
-//! it out.
+//! The parser keeps a stack of parsed pieces, and joins them at a `|` or a `)`.
+//! An alternation is factored ([`Parser::factor`]). The limits on a pattern's
+//! size and depth count the pieces the parser has made, so which patterns are
+//! refused depends on how it factors, on which pieces it uses again and on when
+//! it works the size of one out.
 
 use crate::class::{self, Class, MAX_RUNE};
 
-/// Why a pattern does not compile, as Go's `syntax.Error` prints it.
+/// Why a pattern does not compile.
 #[derive(Debug)]
 pub(crate) struct Error {
     code: &'static str,
@@ -49,7 +47,8 @@ const UNEXPECTED_PAREN: &str = "unexpected )";
 const MAX_REPEAT: i64 = 1000;
 /// The most pieces one may be nested in.
 const MAX_HEIGHT: usize = 1000;
-/// The most instructions of Go's a pattern may compile to.
+/// The most instructions a pattern may compile to, as [`Parser::calc_size`]
+/// counts them.
 const MAX_SIZE: i64 = (128 << 20) / 40;
 /// The most code points and range ends the pieces may hold.
 const MAX_RUNES: usize = (128 << 20) / 4;
@@ -60,8 +59,8 @@ pub(crate) const FOLD_CASE: Flags = 1;
 const DOT_NL: Flags = 2;
 const ONE_LINE: Flags = 4;
 pub(crate) const NON_GREEDY: Flags = 8;
-/// A [`Kind::EndText`] that is a `$`. Go tells the two apart when it asks
-/// whether two pieces are equal.
+/// A [`Kind::EndText`] that is a `$`. The two are not equal when a piece is
+/// compared with another.
 const WAS_DOLLAR: Flags = 16;
 
 /// A piece of a pattern, by its place in [`Tree::nodes`].
@@ -101,7 +100,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn subs(&self) -> &[Id] {
+    pub(crate) fn subs(&self) -> &[Id] {
         match self {
             Kind::Concat(subs) | Kind::Alternate(subs) => subs,
             Kind::Capture(_, sub)
@@ -227,7 +226,7 @@ impl<'p> Parser<'p> {
         Ok(())
     }
 
-    /// How many instructions Go compiles a node to, as it last worked it out
+    /// How many instructions a node compiles to, as it was last worked out
     /// unless `force` is set.
     fn calc_size(&mut self, id: Id, force: bool) -> i64 {
         if !force {
@@ -560,7 +559,7 @@ impl<'p> Parser<'p> {
 
     /// The second round: the class, or the class repeated so many times, that
     /// alternatives in a row begin with. Another piece is not safe to take
-    /// out, as Go says of it.
+    /// out: it could change which alternative matches.
     fn factor_classes(&mut self, mut subs: Vec<Id>) -> Result<Vec<Id>, Error> {
         let mut out = Vec::with_capacity(subs.len());
         let mut start = 0;
@@ -1000,7 +999,6 @@ impl<'p> Parser<'p> {
     /// Reads a class in brackets.
     fn class(&mut self, text: &'p str) -> Result<&'p str, Error> {
         let mut rest = &text[1..];
-        // Go takes the node before it reads the class.
         let id = self.node(Kind::Empty, self.flags);
         let negated = rest.starts_with('^');
         if negated {
@@ -1130,7 +1128,7 @@ fn append_literal(class: &mut Class, rune: u32, flags: Flags) {
 }
 
 /// The first character and what follows it. The end of the text reads as
-/// U+FFFD, as Go's decoder has it.
+/// U+FFFD.
 fn next(text: &str) -> (char, &str) {
     let mut chars = text.chars();
     let c = chars.next().unwrap_or(char::REPLACEMENT_CHARACTER);

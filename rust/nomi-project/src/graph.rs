@@ -15,7 +15,7 @@ use nomi_text::quote::quote;
 use crate::cache::{self, Held};
 use crate::lock::{self, Locked};
 use crate::manifest::{self, Manifest, Requirement};
-use crate::paths::{self, absolute, from_to, is_same};
+use crate::paths::{self, absolute, from_to, is_same, slashed};
 use crate::problem::{Problem, Reached};
 use crate::version::{self, compare, is_commit, Id, Release};
 use crate::workspace::Workspace;
@@ -431,7 +431,7 @@ impl Locals {
         }
         if !dir.is_dir() {
             let file = at.owner.join(manifest::FILE);
-            let (file, name, written) = (file.display(), &at.entry.name, &at.entry.dir);
+            let (file, name, written) = (slashed(&file), &at.entry.name, &at.entry.dir);
             let why = match dir.exists() {
                 true => format!("{written} is not a directory"),
                 false => format!("directory {written} does not exist"),
@@ -707,7 +707,7 @@ fn follow(
     let mut out = Vec::new();
     for entry in &manifest.dependencies {
         let mut by = Some(match local {
-            Some(_) => root.display().to_string(),
+            Some(_) => slashed(root),
             None => found.release.to_string(),
         });
         let mut entry = entry.clone();

@@ -13,6 +13,7 @@ use nomi_compile::load::{self, Loaded, Question, Reading, Unread};
 use nomi_compile::std::{locale_data, shared};
 use nomi_host::{Display, FileSystem, Standard};
 use nomi_page::screen::{Part, Written};
+use nomi_project::files::slashed;
 use nomi_project::Settings;
 use nomi_report::{Case, Reporter};
 use nomi_syntax::ast::NodeKind;
@@ -73,7 +74,7 @@ pub fn reading(root: &Path, takes_broken: bool) -> Reading<'_> {
 /// A file of the block that is below `root`, as what is said of it names it.
 pub fn named(root: &Path, path: &Path) -> String {
     let below = path.strip_prefix(root).unwrap_or(path);
-    below.display().to_string()
+    slashed(below)
 }
 
 /// One program of a block: the one it runs, or a test file's.
@@ -120,7 +121,7 @@ fn load_entry(root: &Path, path: &Path, is_alone: bool) -> Result<Loaded, Unmade
 /// block with no files.
 fn made(root: &Path, path: &Path, is_alone: bool) -> Result<Made, String> {
     let made = load_entry(root, path, is_alone).and_then(|x| Made::of(x, root));
-    made.map_err(|x| x.lines().replace(&format!("{}/", root.display()), ""))
+    made.map_err(|x| x.lines().replace(&format!("{}/", slashed(root)), ""))
 }
 
 impl Made {

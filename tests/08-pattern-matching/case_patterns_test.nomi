@@ -102,7 +102,7 @@ test "nested variant patterns destructure recursive payloads"
             None         -> "none"
         end
 
-    nested = Some(Ok(42))
+    nested = Some(Ok<Int, String>(42))
 
     variant_in_variant =
         case nested

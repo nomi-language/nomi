@@ -1,8 +1,8 @@
 //! Argon2id, version 19 (RFC 9106), with no secret and no associated data.
 //!
-//! The `argon2` crate refuses a salt under 8 bytes. Go's takes any, and
-//! `std::passwords` verifies a stored hash whatever its salt's length is, so
-//! this is the algorithm over the `blake2` crate.
+//! `std::passwords` verifies a stored hash whatever its salt's length is. The
+//! `argon2` crate refuses a salt under 8 bytes, so this is the algorithm over
+//! the `blake2` crate.
 
 use blake2::digest::block_api::{Buffer, UpdateCore, VariableOutputCore};
 use blake2::{Blake2b512, Blake2bVarCore, Digest};

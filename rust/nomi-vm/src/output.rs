@@ -24,8 +24,8 @@ pub fn drop_standard(is_dropped: bool) {
 }
 
 /// Writes to one of the process's streams, for a reader to see at once. A
-/// pipe that nothing reads ends the process, as SIGPIPE ends one that Go
-/// wrote. Another error is told to no one.
+/// pipe that nothing reads ends the process, with the status a shell gives one
+/// that SIGPIPE ended. Another error is told to no one.
 pub fn write_standard(on: Standard, octets: &[u8]) {
     if DROPPED.load(Ordering::SeqCst) {
         return;

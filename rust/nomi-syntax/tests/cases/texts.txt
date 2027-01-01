@@ -497,10 +497,12 @@ tokens
 |
 syntax
 |file error
-|  error 3:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
+|  error 1:7 "" "unexpected `assert` after a statement: each statement stands on its own line"
 |all
+|  error 1:7 "" "unexpected `assert` after a statement: each statement stands on its own line"
 |  error 3:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |resilient
+|  error 1:7 "" "unexpected `assert` after a statement: each statement stands on its own line"
 |  error 3:7 "" "unexpected `{`: a function's body starts on the line after its header and ends at `end`"
 |
 == fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/55e62088b3cb3f4b: line 2
@@ -581,21 +583,17 @@ tokens
 |TYPE_IDENT 1:1 "A"
 |LBRACE 1:2 "{"
 |COMMENT 1:3 "//"
-|SEMICOLON 2:1 ";"
+|ILLEGAL 2:1 ";" problem="Nomi has no `;`: a newline ends a statement"
 |RBRACE 2:2 "}"
 |EOF 2:3 ""
 |
 syntax
-|file
-| ExprStmt 1:1-2:3 @1:0
-|  Expr: StructLit 1:1-2:3 @1:1
-|   TypeName: SimpleType @1:1
-|    Name: "A"
-|   EndTrivia: 
-|    Trivia @1:3
-|     Text: "//"
-|end
+|file error
+|  error 2:1 "" "Nomi has no `;`: a newline ends a statement"
 |all
+|  error 2:1 "" "Nomi has no `;`: a newline ends a statement"
+|resilient
+|  error 2:1 "" "Nomi has no `;`: a newline ends a statement"
 |
 == fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/and-chain-ending-in-a-long-struct-literal: line 2
 source
@@ -766,14 +764,15 @@ tokens
 |EOF 1:9 ""
 |
 syntax
-|file
+|file error
+|  error 1:7 "" "unexpected `[` after a statement: each statement stands on its own line"
+|all
+|  error 1:7 "" "unexpected `[` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:7 "" "unexpected `[` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
 |   Name: "group"
-| ExprStmt 1:7-1:9 @1:0
-|  Expr: ListLit 1:7-1:9 @1:7
-|end
-|all
 |
 == fuzz rust/nomi-syntax/tests/fuzz/saved/FuzzFormatKeepsMeaning/header_comment_blank_line: line 2
 source
@@ -2310,7 +2309,7 @@ tokens
 |IDENT 1:7 "codepoint"
 |IDENT 1:17 "literal"
 |ILLEGAL 1:25 "''" problem="empty codepoint literal ''; a codepoint literal holds exactly one ASCII character"
-|SEMICOLON 1:27 ";"
+|ILLEGAL 1:27 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:29 "a"
 |IDENT 1:31 "codepoint"
 |IDENT 1:41 "literal"
@@ -2368,7 +2367,7 @@ tokens
 |IDENT 1:37 "than"
 |IDENT 1:42 "one"
 |IDENT 1:46 "character"
-|SEMICOLON 1:55 ";"
+|ILLEGAL 1:55 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:57 "write"
 |STRING_LITERAL 1:63-1:69 "\n	"
 |AS 1:70 "as"
@@ -3264,11 +3263,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:2 "" "unexpected `days` right after the end of a statement"
+|  error 1:2 "" "unexpected `days` after a statement: each statement stands on its own line"
 |all
-|  error 1:2 "" "unexpected `days` right after the end of a statement"
+|  error 1:2 "" "unexpected `days` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:2 "" "unexpected `days` right after the end of a statement"
+|  error 1:2 "" "unexpected `days` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: IntLit 1:1-1:2 @1:1
 |   Value: 5
@@ -3533,17 +3532,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:17 @1:0
-|  Expr: TypeIdent 1:10-1:17 @1:10
-|   Name: "ILLEGAL"
 |
 == test internal/lexer/lexer_test.go: line 751
 source '"a\\qb"'
@@ -3576,17 +3572,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:17 @1:0
-|  Expr: TypeIdent 1:10-1:17 @1:10
-|   Name: "ILLEGAL"
 |
 == test internal/lexer/lexer_test.go: line 792
 source 'Sql"a\\r${x}"'
@@ -3627,17 +3620,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "unexpected `for`"
+|  error 1:10 "" "unexpected `ILLEGAL` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:17 @1:0
-|  Expr: TypeIdent 1:10-1:17 @1:10
-|   Name: "ILLEGAL"
 |
 == test internal/lexer/lexer_test.go: line 819
 source '"\\u{DFFF}"'
@@ -4812,11 +4802,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:30 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `COMMENT` after a statement: each statement stands on its own line"
 |all
-|  error 1:30 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `COMMENT` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:30 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `COMMENT` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -4838,21 +4828,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "want"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
-| ExprStmt 1:8-1:18 @1:0
-|  Expr: TypeIdent 1:8-1:18 @1:8
-|   Name: "BLANK_LINE"
 |
 == test internal/lexer/lexer_test.go: line 1822
 source '..'
@@ -4911,11 +4894,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:21 "" "unexpected the end of the file"
+|  error 1:16 "" "unexpected `id` after a statement: each statement stands on its own line"
 |all
-|  error 1:21 "" "unexpected the end of the file"
+|  error 1:16 "" "unexpected `id` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:21 "" "unexpected the end of the file"
+|  error 1:16 "" "unexpected `id` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:15 @1:0
 |  Expr: Binary 1:1-1:15 @1:8
 |   Left: TypeIdent 1:1-1:7 @1:1
@@ -4969,15 +4952,15 @@ tokens
 |EOF 1:8 ""
 |
 syntax
-|file
+|file error
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
+|all
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
+|resilient
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: TypeIdent 1:1-1:4 @1:1
 |   Name: "Sql"
-| ExprStmt 1:5-1:8 @1:0
-|  Expr: StringLit 1:5-1:8 @1:5
-|   Value: "x"
-|end
-|all
 |
 == test internal/lexer/lexer_test.go: line 1926
 source 'sql"x"'
@@ -5279,7 +5262,7 @@ tokens
 |IDENT 1:1 "unterminated"
 |IDENT 1:14 "raw"
 |IDENT 1:18 "string"
-|SEMICOLON 1:24 ";"
+|ILLEGAL 1:24 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:26 "close"
 |IDENT 1:32 "it"
 |WITH 1:35 "with"
@@ -5376,18 +5359,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `,`"
+|  error 1:6 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `,`"
+|  error 1:6 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `,`"
+|  error 1:6 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "want"
-| ExprStmt 1:6-1:17 @1:0
-|  Expr: StringLit 1:6-1:17 @1:6
-|   Value: "... as %s"
-|   Raw: true
 |
 == test internal/parser/as_pattern_test.go: line 69
 source '{"k" => Ok(v) as found}'
@@ -6353,19 +6332,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |  error 1:42 "" "expected test name string after `test`"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/body_test.go: line 108
 source 'if a then 1 else if b then 2 else 3'
@@ -6599,18 +6574,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:32 "" "unexpected `condition` in a `after` declaration; it is `after name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:32 "" "unexpected `condition` in a `after` declaration; it is `after name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:32 "" "unexpected `condition` in a `after` declaration; it is `after name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:16 @1:0
-|  Expr: StringLit 1:10-1:16 @1:10
-|   Value: "then"
-|   Raw: true
 |
 == test internal/parser/body_test.go: line 165
 source
@@ -6764,14 +6735,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:8 "" "unexpected `case` after a statement: each statement stands on its own line"
 |all
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:8 "" "unexpected `case` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:8 "" "unexpected `case` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:7 @1:0
 |  Expr: Binary 1:1-1:7 @1:3
 |   Left: Ident 1:1-1:3 @1:1
@@ -6911,18 +6879,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:24 "" "unexpected `on` in a `block` declaration; it is `block name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:24 "" "unexpected `on` in a `block` declaration; it is `block name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:24 "" "unexpected `on` in a `block` declaration; it is `block name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
 |   Name: "a"
-| ExprStmt 1:3-1:10 @1:0
-|  Expr: StringLit 1:3-1:10 @1:3
-|   Value: "begin"
-|   Raw: true
 |
 == test internal/parser/body_test.go: line 272
 source
@@ -7087,10 +7051,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:4 "" "expected `end` to close the import block"
+|  error 1:4 "" "unexpected `import` after a statement: each statement stands on its own line"
 |all
-|  error 1:4 "" "expected `end` to close the import block"
+|  error 1:4 "" "unexpected `import` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:4 "" "unexpected `import` after a statement: each statement stands on its own line"
 |  error 1:4 "" "expected `end` to close the import block"
 | ExprStmt 1:1-1:3 @1:0
 |  Expr: Ident 1:1-1:3 @1:1
@@ -7758,16 +7723,15 @@ tokens
 |EOF 1:16 ""
 |
 syntax
-|file
+|file error
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
+|all
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
+|resilient
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
 |   Name: "write"
-| ExprStmt 1:7-1:16 @1:0
-|  Expr: StringLit 1:7-1:16 @1:7
-|   Value: "a and b"
-|   Raw: true
-|end
-|all
 |
 == test internal/parser/c_logical_operators_test.go: line 40
 source
@@ -8113,7 +8077,12 @@ tokens
 |EOF 1:16 ""
 |
 syntax
-|file
+|file error
+|  error 1:11 "" "unexpected `const` after a statement: each statement stands on its own line"
+|all
+|  error 1:11 "" "unexpected `const` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:11 "" "unexpected `const` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:10 @1:0
 |  Expr: Binary 1:1-1:10 @1:4
 |   Left: Ident 1:1-1:4 @1:1
@@ -8121,11 +8090,6 @@ syntax
 |   Op: "-"
 |   Right: Ident 1:5-1:10 @1:5
 |    Name: "level"
-| ExprStmt 1:11-1:16 @1:0
-|  Expr: Ident 1:11-1:16 @1:11
-|   Name: "const"
-|end
-|all
 |
 == test internal/parser/confusion_test.go: line 22
 source
@@ -8569,16 +8533,15 @@ tokens
 |EOF 1:19 ""
 |
 syntax
-|file
+|file error
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
+|all
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
+|resilient
+|  error 1:7 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
 |   Name: "write"
-| ExprStmt 1:7-1:19 @1:0
-|  Expr: StringLit 1:7-1:19 @1:7
-|   Value: "Point{...}"
-|   Raw: true
-|end
-|all
 |
 == test internal/parser/confusion_test.go: line 34
 source '%{x: 1}'
@@ -8957,11 +8920,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:43 "" "unexpected `type` in a `names` declaration; it is `names name(params) -> Type `body``, each part after the name optional"
+|  error 1:35 "" "unexpected `names` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'type'"
 |resilient
-|  error 1:43 "" "unexpected `type` in a `names` declaration; it is `names name(params) -> Type `body``, each part after the name optional"
+|  error 1:35 "" "unexpected `names` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:34 @1:0
 |  Expr: StringLit 1:1-1:34 @1:1
@@ -11783,20 +11746,16 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
 |  error 0:1 "" "expected type name after 'type'"
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |  error 0:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/embed_test.go: line 69
 source
@@ -12418,19 +12377,15 @@ tokens
 |EOF 1:19 ""
 |
 syntax
-|file
+|file error
+|  error 1:6 "" "unexpected `List` after a statement: each statement stands on its own line"
+|all
+|  error 1:6 "" "unexpected `List` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:6 "" "unexpected `List` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: TypeIdent 1:1-1:5 @1:1
 |   Name: "Call"
-| ExprStmt 1:6-1:19 @1:0
-|  Expr: Call 1:6-1:19 @1:17
-|   Func: FieldAccess 1:6-1:17 @1:10
-|    Object: TypeIdent 1:6-1:10 @1:6
-|     Name: "List"
-|    Field: Ident @1:11
-|     Name: "length"
-|end
-|all
 |
 == test internal/parser/expr_span_test.go: line 107
 source 'GenericType Option<(Int) -> Int>'
@@ -12448,22 +12403,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "unexpected `->`"
+|  error 1:13 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "unexpected `->`"
+|  error 1:13 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "unexpected `->`"
+|  error 1:13 "" "unexpected `Option` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:12 @1:0
 |  Expr: TypeIdent 1:1-1:12 @1:1
 |   Name: "GenericType"
-| ExprStmt 1:13-1:25 @1:0
-|  Expr: Binary 1:13-1:25 @1:19
-|   Left: TypeIdent 1:13-1:19 @1:13
-|    Name: "Option"
-|   Op: "<"
-|   Right: GroupedExpr 1:20-1:25 @1:20
-|    Expr: TypeIdent 1:21-1:24 @1:21
-|     Name: "Int"
 |
 == test internal/parser/expr_span_test.go: line 127
 source 'Case'
@@ -12506,11 +12453,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:21 "" "unexpected `shorthand` in a `has` declaration; it is `has name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `has` after a statement: each statement stands on its own line"
 |all
-|  error 1:21 "" "unexpected `shorthand` in a `has` declaration; it is `has name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `has` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:21 "" "unexpected `shorthand` in a `has` declaration; it is `has name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `has` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: TypeIdent 1:1-1:5 @1:1
 |   Name: "Nomi"
@@ -13384,11 +13331,11 @@ tokens
 |
 syntax
 |file error
-|  error 2:25 "" "interface functions are newline- or semicolon-separated"
+|  error 2:25 "" "interface functions are newline-separated"
 |all
-|  error 2:25 "" "interface functions are newline- or semicolon-separated"
+|  error 2:25 "" "interface functions are newline-separated"
 |resilient
-|  error 2:25 "" "interface functions are newline- or semicolon-separated"
+|  error 2:25 "" "interface functions are newline-separated"
 |
 == test internal/parser/hash_syntax_test.go: line 255
 source 'fn f(p: .{x: Int}) -> Int { p.x }'
@@ -13496,15 +13443,15 @@ tokens
 |EOF 1:12 ""
 |
 syntax
-|file
+|file error
+|  error 1:9 "" "unexpected `Ids` after a statement: each statement stands on its own line"
+|all
+|  error 1:9 "" "unexpected `Ids` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:9 "" "unexpected `Ids` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:8 @1:0
 |  Expr: Ident 1:1-1:8 @1:1
 |   Name: "bracket"
-| ExprStmt 1:9-1:12 @1:0
-|  Expr: TypeIdent 1:9-1:12 @1:9
-|   Name: "Ids"
-|end
-|all
 |
 == test internal/parser/hash_syntax_test.go: line 357
 source 'm = {"a" => 1, b: 2}'
@@ -13663,15 +13610,15 @@ tokens
 |EOF 1:13 ""
 |
 syntax
-|file
+|file error
+|  error 1:9 "" "unexpected `Path` after a statement: each statement stands on its own line"
+|all
+|  error 1:9 "" "unexpected `Path` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:9 "" "unexpected `Path` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:8 @1:0
 |  Expr: Ident 1:1-1:8 @1:1
 |   Name: "bracket"
-| ExprStmt 1:9-1:13 @1:0
-|  Expr: TypeIdent 1:9-1:13 @1:9
-|   Name: "Path"
-|end
-|all
 |
 == test internal/parser/hash_syntax_test.go: line 380
 source 'map .Obj'
@@ -14182,7 +14129,12 @@ tokens
 |EOF 1:30 ""
 |
 syntax
-|file
+|file error
+|  error 1:17 "" "unexpected `tuple` after a statement: each statement stands on its own line"
+|all
+|  error 1:17 "" "unexpected `tuple` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:17 "" "unexpected `tuple` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:16 @1:0
 |  Expr: Binary 1:1-1:16 @1:8
 |   Left: Ident 1:1-1:8 @1:1
@@ -14190,15 +14142,6 @@ syntax
 |   Op: "-"
 |   Right: Ident 1:9-1:16 @1:9
 |    Name: "pattern"
-| ExprStmt 1:17-1:30 @1:0
-|  Expr: Binary 1:17-1:30 @1:22
-|   Left: Ident 1:17-1:22 @1:17
-|    Name: "tuple"
-|   Op: "-"
-|   Right: Ident 1:23-1:30 @1:23
-|    Name: "pattern"
-|end
-|all
 |
 == test internal/parser/hash_syntax_test.go: line 476
 source 'bracket-pattern variant-pattern Some'
@@ -14213,7 +14156,12 @@ tokens
 |EOF 1:37 ""
 |
 syntax
-|file
+|file error
+|  error 1:17 "" "unexpected `variant` after a statement: each statement stands on its own line"
+|all
+|  error 1:17 "" "unexpected `variant` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:17 "" "unexpected `variant` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:16 @1:0
 |  Expr: Binary 1:1-1:16 @1:8
 |   Left: Ident 1:1-1:8 @1:1
@@ -14221,18 +14169,6 @@ syntax
 |   Op: "-"
 |   Right: Ident 1:9-1:16 @1:9
 |    Name: "pattern"
-| ExprStmt 1:17-1:32 @1:0
-|  Expr: Binary 1:17-1:32 @1:24
-|   Left: Ident 1:17-1:24 @1:17
-|    Name: "variant"
-|   Op: "-"
-|   Right: Ident 1:25-1:32 @1:25
-|    Name: "pattern"
-| ExprStmt 1:33-1:37 @1:0
-|  Expr: TypeIdent 1:33-1:37 @1:33
-|   Name: "Some"
-|end
-|all
 |
 == test internal/parser/hash_syntax_test.go: line 477
 source '[a] or [a, _]'
@@ -14457,20 +14393,16 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `struct` in a `opens` declaration; it is `opens name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
 |  error 0:1 "" "expected type name after 'struct'"
-|  error 1:15 "" "unexpected `struct` in a `opens` declaration; it is `opens name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `struct` in a `opens` declaration; it is `opens name(params) -> Type `body``, each part after the name optional"
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 |  error 0:1 "" "expected type name after 'struct'"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
 |   Name: "a"
-| ExprStmt 1:3-1:6 @1:0
-|  Expr: StringLit 1:3-1:6 @1:3
-|   Value: "{"
-|   Raw: true
 |
 == test internal/parser/import_comment_segment_test.go: line 15
 source
@@ -15256,23 +15188,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "in"
 |   Raw: true
-| ExprStmt 1:6-1:10 @1:0
-|  Expr: Ident 1:6-1:10 @1:6
-|   Name: "does"
-| ExprStmt 1:11-1:20 @1:0
-|  Expr: Unary 1:11-1:20 @1:11
-|   Op: "not"
-|   Right: Ident 1:15-1:20 @1:15
-|    Name: "chain"
 |
 == test internal/parser/in_test.go: line 81
 source '`in` does not chain with `is`'
@@ -15287,23 +15211,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:6 "" "unexpected `does` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "in"
 |   Raw: true
-| ExprStmt 1:6-1:10 @1:0
-|  Expr: Ident 1:6-1:10 @1:6
-|   Name: "does"
-| ExprStmt 1:11-1:20 @1:0
-|  Expr: Unary 1:11-1:20 @1:11
-|   Op: "not"
-|   Right: Ident 1:15-1:20 @1:15
-|    Name: "chain"
 |
 == test internal/parser/in_test.go: line 82
 source
@@ -16307,14 +16223,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:9 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `set` after a statement: each statement stands on its own line"
 |all
-|  error 1:9 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `set` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:9 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `set` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: TypeIdent 1:1-1:4 @1:1
 |   Name: "Big"
@@ -16575,23 +16488,15 @@ tokens
 |EOF 1:14 ""
 |
 syntax
-|file
+|file error
+|  error 1:5 "" "unexpected `Set` after a statement: each statement stands on its own line"
+|all
+|  error 1:5 "" "unexpected `Set` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:5 "" "unexpected `Set` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: Ident 1:1-1:4 @1:1
 |   Name: "set"
-| ExprStmt 1:5-1:14 @1:0
-|  Expr: ListLit 1:5-1:14 @1:5
-|   TypeName: SimpleType @1:5
-|    Name: "Set"
-|   Items: 
-|    IntLit 1:9-1:10 @1:9
-|     Value: 1
-|     Lexeme: "1"
-|    IntLit 1:12-1:13 @1:12
-|     Value: 2
-|     Lexeme: "2"
-|end
-|all
 |
 == test internal/parser/is_test.go: line 39
 source 'xs |> List.first() is Some(_)'
@@ -17001,18 +16906,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:9 "" "expected test name string after `test`"
+|  error 1:4 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:9 "" "expected test name string after `test`"
+|  error 1:4 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
+|  error 1:4 "" "unexpected a string after a statement: each statement stands on its own line"
 |  error 1:9 "" "expected test name string after `test`"
 | ExprStmt 1:1-1:3 @1:0
 |  Expr: Ident 1:1-1:3 @1:1
 |   Name: "an"
-| ExprStmt 1:4-1:8 @1:0
-|  Expr: StringLit 1:4-1:8 @1:4
-|   Value: "is"
-|   Raw: true
 |
 == test internal/parser/is_test.go: line 108
 source
@@ -17072,11 +16974,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "is"
@@ -17109,16 +17011,16 @@ tokens
 |EOF 1:16 ""
 |
 syntax
-|file
+|file error
+|  error 1:10 "" "unexpected `parses` after a statement: each statement stands on its own line"
+|all
+|  error 1:10 "" "unexpected `parses` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:10 "" "unexpected `parses` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: StringLit 1:1-1:9 @1:1
 |   Value: "is = 1"
 |   Raw: true
-| ExprStmt 1:10-1:16 @1:0
-|  Expr: Ident 1:10-1:16 @1:10
-|   Name: "parses"
-|end
-|all
 |
 == test internal/parser/keyword_decl_test.go: line 22
 source
@@ -17271,7 +17173,7 @@ tokens
 |IDENT 1:19 "a"
 |RAW_STRING_LITERAL 1:21-1:29 "phrase"
 |IDENT 1:30 "declaration"
-|SEMICOLON 1:41 ";"
+|ILLEGAL 1:41 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:43 "it"
 |IS 1:46 "is"
 |RAW_STRING_LITERAL 1:49-1:79 "phrase name(params) -> Type "
@@ -17288,36 +17190,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:79 "" "unexpected `body` right after the end of a statement"
+|  error 1:12 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:79 "" "unexpected `body` right after the end of a statement"
+|  error 1:12 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:79 "" "unexpected `body` right after the end of a statement"
+|  error 1:12 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:11 @1:0
 |  Expr: Ident 1:1-1:11 @1:1
 |   Name: "unexpected"
-| ExprStmt 1:12-1:20 @1:0
-|  Expr: Binary 1:12-1:20 @1:16
-|   Left: StringLit 1:12-1:15 @1:12
-|    Value: "3"
-|    Raw: true
-|   Op: "in"
-|   Right: Ident 1:19-1:20 @1:19
-|    Name: "a"
-| ExprStmt 1:21-1:29 @1:0
-|  Expr: StringLit 1:21-1:29 @1:21
-|   Value: "phrase"
-|   Raw: true
-| ExprStmt 1:30-1:41 @1:0
-|  Expr: Ident 1:30-1:41 @1:30
-|   Name: "declaration"
-| ExprStmt 1:43-1:79 @1:0
-|  Expr: Is 1:43-1:79 @1:46
-|   Value: Ident 1:43-1:45 @1:43
-|    Name: "it"
-|   Pattern: StringLit 1:49-1:79 @1:49
-|    Value: "phrase name(params) -> Type "
-|    Raw: true
 |
 == test internal/parser/keyword_decl_test.go: line 92
 source
@@ -17548,19 +17428,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |  error 1:49 "" "expected test name string after `test`"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 2
-|   Lexeme: "2"
 |
 == test internal/parser/keyword_name_test.go: line 38
 source
@@ -17662,19 +17538,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'type'"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 3
-|   Lexeme: "3"
 |
 == test internal/parser/keyword_name_test.go: line 41
 source
@@ -17867,18 +17739,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/lambda_discard_test.go: line 93
 source 'Iter.each(items, fn i -> _ = send(out, i) else 0)'
@@ -18042,11 +17910,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `operand` in a `needs` declaration; it is `needs name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `needs` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "=="
@@ -18111,11 +17979,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:19 "" "unexpected `a` in a `cannot` declaration; it is `cannot name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `cannot` after a statement: each statement stands on its own line"
 |all
-|  error 1:19 "" "unexpected `a` in a `cannot` declaration; it is `cannot name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `cannot` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:19 "" "unexpected `a` in a `cannot` declaration; it is `cannot name(params) -> Type `body``, each part after the name optional"
+|  error 1:6 "" "unexpected `cannot` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "=="
@@ -18609,11 +18477,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:19 "" "codepoint literal 'Kvs' holds more than one character; write \"Kvs\" as a string"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 |all
-|  error 1:19 "" "codepoint literal 'Kvs' holds more than one character; write \"Kvs\" as a string"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:19 "" "codepoint literal 'Kvs' holds more than one character; write \"Kvs\" as a string"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -18728,18 +18596,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:25 "" "unexpected `,` in a `punned` declaration; it is `punned name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:25 "" "unexpected `,` in a `punned` declaration; it is `punned name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:25 "" "unexpected `,` in a `punned` declaration; it is `punned name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 2
-|   Lexeme: "2"
 |
 == test internal/parser/mapliteralkeys_test.go: line 194
 source 'expected an empty *ast.Block for `begin end`, got %#v'
@@ -18959,18 +18823,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:24 "" "unexpected `,` in a `lambda` declaration; it is `lambda name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:24 "" "unexpected `,` in a `lambda` declaration; it is `lambda name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:24 "" "unexpected `,` in a `lambda` declaration; it is `lambda name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/negmapkey_test.go: line 328
 source 'expected 1 map entry, got %d'
@@ -18987,18 +18847,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:21 "" "unexpected `,` in a `map` declaration; it is `map name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:21 "" "unexpected `,` in a `map` declaration; it is `map name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:21 "" "unexpected `,` in a `map` declaration; it is `map name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/negmapkey_test.go: line 343
 source 'fn {1 => v} -> v'
@@ -19822,10 +19678,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:12 "" "expected test name string after `test`"
+|  error 1:12 "" "unexpected `test` after a statement: each statement stands on its own line"
 |all
-|  error 1:12 "" "expected test name string after `test`"
+|  error 1:12 "" "unexpected `test` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:12 "" "unexpected `test` after a statement: each statement stands on its own line"
 |  error 1:12 "" "expected test name string after `test`"
 | ExprStmt 1:1-1:11 @1:0
 |  Expr: Binary 1:1-1:11 @1:7
@@ -20496,11 +20353,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:20 "" "unexpected `than` in a `binds` declaration; it is `binds name(params) -> Type `body``, each part after the name optional"
+|  error 1:7 "" "unexpected `binds` after a statement: each statement stands on its own line"
 |all
-|  error 1:20 "" "unexpected `than` in a `binds` declaration; it is `binds name(params) -> Type `body``, each part after the name optional"
+|  error 1:7 "" "unexpected `binds` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:20 "" "unexpected `than` in a `binds` declaration; it is `binds name(params) -> Type `body``, each part after the name optional"
+|  error 1:7 "" "unexpected `binds` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: StringLit 1:1-1:6 @1:1
 |   Value: "not"
@@ -21043,21 +20900,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `:`"
+|  error 1:6 "" "unexpected `before` after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `:`"
+|  error 1:6 "" "unexpected `before` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `:`"
+|  error 1:6 "" "unexpected `before` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: StringLit 1:1-1:5 @1:1
 |   Value: "as"
-|   Raw: true
-| ExprStmt 1:6-1:12 @1:0
-|  Expr: Ident 1:6-1:12 @1:6
-|   Name: "before"
-| ExprStmt 1:13-1:17 @1:0
-|  Expr: StringLit 1:13-1:17 @1:13
-|   Value: "or"
 |   Raw: true
 |
 == test internal/parser/or_pattern_test.go: line 125
@@ -21253,20 +21103,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 |all
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `TypeName` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:18 @1:0
-|  Expr: TypeIdent 1:10-1:18 @1:10
-|   Name: "TypeName"
-| ExprStmt 1:19-1:24 @1:0
-|  Expr: TypeIdent 1:19-1:24 @1:19
-|   Name: "Point"
 |
 == test internal/parser/param_destructure_test.go: line 107
 source
@@ -21791,17 +21635,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Defer` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Defer` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Defer` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:15 @1:0
-|  Expr: TypeIdent 1:10-1:15 @1:10
-|   Name: "Defer"
 |
 == test internal/parser/parser_defer_test.go: line 36
 source
@@ -22404,20 +22245,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `0` after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `0` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `0` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Lexeme: "0"
-| ExprStmt 1:12-1:17 @1:0
-|  Expr: Ident 1:12-1:17 @1:12
-|   Name: "heads"
 |
 == test internal/parser/parser_subtests_test.go: line 91
 source
@@ -22842,18 +22677,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 2
-|   Lexeme: "2"
 |
 == test internal/parser/parser_subtests_test.go: line 251
 source
@@ -23148,21 +22979,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 3
-|   Lexeme: "3"
-| ExprStmt 1:12-1:17 @1:0
-|  Expr: Ident 1:12-1:17 @1:12
-|   Name: "nodes"
 |
 == test internal/parser/parser_test.go: line 171
 source 'Day.Hours'
@@ -23551,11 +23375,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:20 "" "expected a collection after `in`: `x in xs`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 |all
-|  error 1:20 "" "expected a collection after `in`: `x in xs`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:20 "" "expected a collection after `in`: `x in xs`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -23576,10 +23400,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:23 "" "unexpected `binding`: an enum's body starts on the line after its header and ends at `end`"
+|  error 1:10 "" "unexpected `enum` after a statement: each statement stands on its own line"
 |all
-|  error 1:23 "" "unexpected `binding`: an enum's body starts on the line after its header and ends at `end`"
+|  error 1:10 "" "unexpected `enum` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:10 "" "unexpected `enum` after a statement: each statement stands on its own line"
 |  error 1:23 "" "unexpected `binding`: an enum's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
@@ -23663,23 +23488,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:26 @1:0
-|  Expr: StructLit 1:10-1:26 @1:10
-|   TypeName: SimpleType @1:10
-|    Name: "StringText"
-|   Positional: 
-|    StructFieldVal @1:21
-|     Value: StringLit 1:21-1:25 @1:21
-|      Value: "a "
-|     Source: "\"a \""
 |
 == test internal/parser/parser_test.go: line 954
 source 'expected 2 args, got %d'
@@ -23695,21 +23511,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:16 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:16 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:16 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `2` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 2
-|   Lexeme: "2"
-| ExprStmt 1:12-1:16 @1:0
-|  Expr: Ident 1:12-1:16 @1:12
-|   Name: "args"
 |
 == test internal/parser/parser_test.go: line 1022
 source 'expected private function (snake_case name)'
@@ -23802,11 +23611,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `type`"
+|  error 1:10 "" "unexpected `return` after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `type`"
+|  error 1:10 "" "unexpected `return` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `type`"
+|  error 1:10 "" "unexpected `return` after a statement: each statement stands on its own line"
 |  error 1:25 "" "unexpected `,`: a type's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
@@ -24007,10 +23816,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:27 "" "unexpected `set`: a host type's body starts on the line after its header and ends at `end`"
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |all
-|  error 1:27 "" "unexpected `set`: a host type's body starts on the line after its header and ends at `end`"
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |  error 1:27 "" "unexpected `set`: a host type's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
@@ -24056,18 +23866,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:23 "" "`then` is a pipe stage: write `value |> then fn v -> ...`"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:23 "" "`then` is a pipe stage: write `value |> then fn v -> ...`"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:23 "" "`then` is a pipe stage: write `value |> then fn v -> ...`"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_test.go: line 1389
 source 'expected *ast.Return, got %T'
@@ -24119,11 +23925,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:16 "" "expected field name in struct literal"
+|  error 1:10 "" "unexpected `Unary` after a statement: each statement stands on its own line"
 |all
-|  error 1:16 "" "expected field name in struct literal"
+|  error 1:10 "" "unexpected `Unary` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:16 "" "expected field name in struct literal"
+|  error 1:10 "" "unexpected `Unary` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -24246,24 +24052,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 |all
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `IntLit` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:20 @1:0
-|  Expr: StructLit 1:10-1:20 @1:10
-|   TypeName: SimpleType @1:10
-|    Name: "IntLit"
-|   Positional: 
-|    StructFieldVal @1:17
-|     Value: IntLit 1:17-1:19 @1:17
-|      Value: 42
-|      Lexeme: "42"
-|     Source: "42"
 |
 == test internal/parser/parser_test.go: line 1666
 source 'expected second param Destructure to be nil'
@@ -24334,25 +24130,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:32 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |all
-|  error 1:32 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:32 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:32 @1:0
-|  Expr: Binary 1:10-1:32 @1:20
-|   Left: Binary 1:10-1:20 @1:16
-|    Left: TypeIdent 1:10-1:16 @1:10
-|     Name: "Option"
-|    Op: "<"
-|    Right: TypeIdent 1:17-1:20 @1:17
-|     Name: "Int"
-|   Op: ">"
-|   Right: Ident 1:22-1:32 @1:22
-|    Name: "annotation"
 |
 == test internal/parser/parser_test.go: line 1854
 source 'expected top op |>, got %s'
@@ -24424,33 +24209,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:16 "" "a field is written `f: value`, or `f:` for `f: f`"
-|    hint "write `Ident{f:}`"
-|    fix "Write `f:`" "" false
-|      edit 1:17-1:17 ":"
+|  error 1:10 "" "unexpected `Ident` after a statement: each statement stands on its own line"
 |all
-|  error 1:16 "" "a field is written `f: value`, or `f:` for `f: f`"
-|    hint "write `Ident{f:}`"
-|    fix "Write `f:`" "" false
-|      edit 1:17-1:17 ":"
+|  error 1:10 "" "unexpected `Ident` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:16 "" "a field is written `f: value`, or `f:` for `f: f`"
-|    hint "write `Ident{f:}`"
-|    fix "Write `f:`" "" false
-|      edit 1:17-1:17 ":"
-|  error 1:18 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Ident` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:18 @1:0
-|  Expr: StructLit 1:10-1:18 @1:10
-|   TypeName: SimpleType @1:10
-|    Name: "Ident"
-|   Fields: 
-|    StructFieldVal @1:16
-|     Name: "f"
-|     Value: Ident @1:16
-|      Name: "f"
 |
 == test internal/parser/parser_test.go: line 2228
 source 'greeting'
@@ -24678,21 +24444,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `3` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 3
-|   Lexeme: "3"
-| ExprStmt 1:12-1:18 @1:0
-|  Expr: Ident 1:12-1:18 @1:12
-|   Name: "bounds"
 |
 == test internal/parser/parser_test.go: line 2501
 source
@@ -24864,26 +24623,19 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
-|  error 1:40 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
+|  error 1:36 "" "unexpected `rule` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 | TypeAlias 1:19-1:35 @1:29
 |  Name: "has"
 |  TargetTypeExpr: SimpleType 1:33-1:35 @1:33
 |   Name: "no"
-| ExprStmt 1:36-1:40 @1:0
-|  Expr: Ident 1:36-1:40 @1:36
-|   Name: "rule"
 |
 == test internal/parser/parser_test.go: line 2530
 source 'typealias X = Int'
@@ -25003,11 +24755,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:24 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `Binary` after a statement: each statement stands on its own line"
 |all
-|  error 1:24 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `Binary` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:24 "" "expected ',' or ')' in argument list"
+|  error 1:10 "" "unexpected `Binary` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -25041,21 +24793,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:23 "" "an `is` test's pattern ends before `(`"
-|    hint "to use the test's value, put the test in parentheses: `(x is P) ( ...`"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:23 "" "an `is` test's pattern ends before `(`"
-|    hint "to use the test's value, put the test in parentheses: `(x is P) ( ...`"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:23 "" "an `is` test's pattern ends before `(`"
-|    hint "to use the test's value, put the test in parentheses: `(x is P) ( ...`"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: Ident 1:1-1:4 @1:1
 |   Name: "the"
-| ExprStmt 1:5-1:10 @1:0
-|  Expr: StringLit 1:5-1:10 @1:5
-|   Value: "try"
-|   Raw: true
 |
 == test internal/parser/parser_test.go: line 2715
 source 'try a() + b()'
@@ -25106,18 +24851,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:8 "" "unexpected `:`"
+|  error 1:7 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:8 "" "unexpected `:`"
+|  error 1:7 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:8 "" "unexpected `:`"
+|  error 1:7 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
 |   Name: "field"
-| ExprStmt 1:7-1:8 @1:0
-|  Expr: IntLit 1:7-1:8 @1:7
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_test.go: line 2860
 source
@@ -25546,11 +25287,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:27 "" "unexpected `the` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional"
+|  error 1:13 "" "unexpected `pattern` after a statement: each statement stands on its own line"
 |all
-|  error 1:27 "" "unexpected `the` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional"
+|  error 1:13 "" "unexpected `pattern` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:27 "" "unexpected `the` in a `pattern` declaration; it is `pattern name(params) -> Type `body``, each part after the name optional"
+|  error 1:13 "" "unexpected `pattern` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:12 @1:0
 |  Expr: Binary 1:1-1:12 @1:8
 |   Left: StringLit 1:1-1:7 @1:1
@@ -25911,14 +25652,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:9 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:9 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:13 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:9 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:8 @1:0
 |  Expr: Ident 1:1-1:8 @1:1
 |   Name: "variant"
@@ -25956,17 +25694,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `ImportStmt` after a statement: each statement stands on its own line"
 |all
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `ImportStmt` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `ImportStmt` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:20 @1:0
-|  Expr: TypeIdent 1:10-1:20 @1:10
-|   Name: "ImportStmt"
 |
 == test internal/parser/parser_test.go: line 3869
 source 'import ..::test_helpers: TestHelpers'
@@ -26161,17 +25896,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:28 "" "unexpected `Opt` in a `aliased` declaration; it is `aliased name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |all
-|  error 1:28 "" "unexpected `Opt` in a `aliased` declaration; it is `aliased name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:28 "" "unexpected `Opt` in a `aliased` declaration; it is `aliased name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `Option` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:16 @1:0
-|  Expr: TypeIdent 1:10-1:16 @1:10
-|   Name: "Option"
 |
 == test internal/parser/parser_test.go: line 4051
 source 'tail'
@@ -26199,11 +25931,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:12 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:7 "" "unexpected `with` after a statement: each statement stands on its own line"
 |all
-|  error 1:12 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:7 "" "unexpected `with` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:12 "" "expected an application field such as `MyApp.logger` after `with`"
+|  error 1:7 "" "unexpected `with` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
 |   Name: "slash"
@@ -26334,11 +26066,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:44 "" "expected type name, got `%`"
+|  error 1:18 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:44 "" "expected type name, got `%`"
+|  error 1:18 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:44 "" "expected type name, got `%`"
+|  error 1:18 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:17 @1:0
 |  Expr: Binary 1:1-1:17 @1:7
 |   Left: Ident 1:1-1:7 @1:1
@@ -26346,14 +26078,6 @@ syntax
 |   Op: "-"
 |   Right: Ident 1:8-1:17 @1:8
 |    Name: "selective"
-| ExprStmt 1:18-1:25 @1:0
-|  Expr: StringLit 1:18-1:25 @1:18
-|   Value: ".User"
-|   Raw: true
-| ExprStmt 1:26-1:36 @1:0
-|  Expr: Unwrap 1:26-1:36 @1:26
-|   Expr: Ident 1:31-1:36 @1:31
-|    Name: "still"
 |
 == test internal/parser/parser_test.go: line 4178
 source 'defer'
@@ -26636,21 +26360,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `4` after a statement: each statement stands on its own line"
 |all
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `4` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:20 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `4` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 4
-|   Lexeme: "4"
-| ExprStmt 1:12-1:20 @1:0
-|  Expr: Ident 1:12-1:20 @1:12
-|   Name: "variants"
 |
 == test internal/parser/parser_test.go: line 4472
 source 'Rectangle'
@@ -26756,21 +26473,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:25 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `Position` after a statement: each statement stands on its own line"
 |all
-|  error 1:25 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `Position` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:25 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `Position` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "want"
-| ExprStmt 1:6-1:25 @1:0
-|  Expr: Binary 1:6-1:25 @1:14
-|   Left: TypeIdent 1:6-1:14 @1:6
-|    Name: "Position"
-|   Op: "/"
-|   Right: Ident 1:15-1:25 @1:15
-|    Name: "positional"
 |
 == test internal/parser/parser_test.go: line 4537
 source
@@ -27130,17 +26840,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:21 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `GenericType` after a statement: each statement stands on its own line"
 |all
-|  error 1:21 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `GenericType` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:21 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `GenericType` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:21 @1:0
-|  Expr: TypeIdent 1:10-1:21 @1:10
-|   Name: "GenericType"
 |
 == test internal/parser/parser_test.go: line 4949
 source 'expected SimpleType Int, got %v'
@@ -27156,20 +26863,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `SimpleType` after a statement: each statement stands on its own line"
 |all
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `SimpleType` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:24 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `SimpleType` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:20 @1:0
-|  Expr: TypeIdent 1:10-1:20 @1:10
-|   Name: "SimpleType"
-| ExprStmt 1:21-1:24 @1:0
-|  Expr: TypeIdent 1:21-1:24 @1:21
-|   Name: "Int"
 |
 == test internal/parser/parser_test.go: line 4965
 source 'expected 1 fn param, got %d'
@@ -27186,18 +26887,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "expected ',' or '->' after lambda parameter, got `%`"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "expected ',' or '->' after lambda parameter, got `%`"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |  error 1:26 "" "expected ',' or '->' after lambda parameter, got `%`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_test.go: line 5017
 source
@@ -27517,20 +27215,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Tag` after a statement: each statement stands on its own line"
 |all
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Tag` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:17 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `Tag` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| PatternBinding 1:10-1:17 @1:10
-|  Pattern: EnumPattern 1:10-1:13 @1:10
-|   Variant: SimpleType @1:10
-|    Name: "Tag"
-|  Value: TypeIdent 1:14-1:17 @1:14
-|   Name: "Sql"
 |
 == test internal/parser/parser_test.go: line 5353
 source 'expected StringText{SELECT 1}, got %T %v'
@@ -27551,11 +27243,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:28 "" "expected `,` or `}` after the value"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 |all
-|  error 1:28 "" "expected `,` or `}` after the value"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:28 "" "expected `,` or `}` after the value"
+|  error 1:10 "" "unexpected `StringText` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -28260,28 +27952,15 @@ tokens
 |EOF 1:36 ""
 |
 syntax
-|file
+|file error
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
+|all
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
+|resilient
+|  error 1:3 "" "unexpected a string after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
 |   Name: "a"
-| ExprStmt 1:3-1:10 @1:0
-|  Expr: StringLit 1:3-1:10 @1:3
-|   Value: "group"
-|   Raw: true
-| ExprStmt 1:11-1:15 @1:0
-|  Expr: Ident 1:11-1:15 @1:11
-|   Name: "does"
-| ExprStmt 1:16-1:26 @1:0
-|  Expr: Unary 1:16-1:26 @1:16
-|   Op: "not"
-|   Right: Ident 1:20-1:26 @1:20
-|    Name: "define"
-| ExprStmt 1:27-1:36 @1:0
-|  Expr: StringLit 1:27-1:36 @1:27
-|   Value: "fn boot"
-|   Raw: true
-|end
-|all
 |
 == test internal/parser/parser_test.go: line 5872
 source
@@ -28521,21 +28200,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:30 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |all
-|  error 1:30 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:30 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "subtests"
-| ExprStmt 1:10-1:30 @1:0
-|  Expr: ListLit 1:10-1:30 @1:10
-|   Items: 
-|    StringLit 1:11-1:19 @1:11
-|     Value: "memory"
-|    StringLit 1:21-1:29 @1:21
-|     Value: "sqlite"
 |
 == test internal/parser/parser_test.go: line 5976
 source
@@ -28650,24 +28322,18 @@ tokens
 |
 syntax
 |file error
-|  error 1:13 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |all
-|  error 1:13 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |  error 5:3 "" "unexpected `end`"
 |  error 10:3 "" "unexpected `end`"
 |resilient
-|  error 1:13 "" "unexpected `,`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |  error 5:3 "" "unexpected `end`"
 |  error 10:3 "" "unexpected `end`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "subtests"
-| ExprStmt 1:10-1:13 @1:0
-|  Expr: ListLit 1:10-1:13 @1:10
-|   Items: 
-|    IntLit 1:11-1:12 @1:11
-|     Value: 1
-|     Lexeme: "1"
 | TestDecl 2:5-4:8 @2:5
 |  Name: "t"
 |  Body: Block @2:13
@@ -28721,20 +28387,16 @@ tokens
 |
 syntax
 |file error
-|  error 5:3 "" "unexpected `end`"
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |all
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |  error 5:3 "" "unexpected `end`"
 |resilient
+|  error 1:10 "" "unexpected `[` after a statement: each statement stands on its own line"
 |  error 5:3 "" "unexpected `end`"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "subtests"
-| ExprStmt 1:10-1:13 @1:0
-|  Expr: ListLit 1:10-1:13 @1:10
-|   Items: 
-|    IntLit 1:11-1:12 @1:11
-|     Value: 1
-|     Lexeme: "1"
 | TestDecl 2:5-4:8 @2:5
 |  Name: "t"
 |  Body: Block @2:13
@@ -28940,9 +28602,9 @@ tokens
 |TYPE_IDENT 2:6 "Color"
 |LBRACE 2:12 "{"
 |TYPE_IDENT 2:14 "Red"
-|SEMICOLON 2:17 ";"
+|ILLEGAL 2:17 ";" problem="Nomi has no `;`: a newline ends a statement"
 |TYPE_IDENT 2:19 "Green"
-|SEMICOLON 2:24 ";"
+|ILLEGAL 2:24 ";" problem="Nomi has no `;`: a newline ends a statement"
 |TYPE_IDENT 2:26 "Blue"
 |RBRACE 2:31 "}"
 |EOF 2:32 ""
@@ -28971,11 +28633,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "codepoint literal 'Red' holds more than one character; write \"Red\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "codepoint literal 'Red' holds more than one character; write \"Red\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "codepoint literal 'Red' holds more than one character; write \"Red\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -28994,11 +28656,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "codepoint literal 'Circle' holds more than one character; write \"Circle\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "codepoint literal 'Circle' holds more than one character; write \"Circle\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "codepoint literal 'Circle' holds more than one character; write \"Circle\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -29017,11 +28679,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "codepoint literal 'Rect' holds more than one character; write \"Rect\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "codepoint literal 'Rect' holds more than one character; write \"Rect\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "codepoint literal 'Rect' holds more than one character; write \"Rect\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -29068,11 +28730,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "codepoint literal 'Obj' holds more than one character; write \"Obj\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "codepoint literal 'Obj' holds more than one character; write \"Obj\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "codepoint literal 'Obj' holds more than one character; write \"Obj\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -29091,11 +28753,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "codepoint literal 'Arr' holds more than one character; write \"Arr\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "codepoint literal 'Arr' holds more than one character; write \"Arr\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "codepoint literal 'Arr' holds more than one character; write \"Arr\" as a string"
+|  error 1:10 "" "unexpected `Name` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
@@ -29375,21 +29037,15 @@ tokens
 |EOF 1:18 ""
 |
 syntax
-|file
+|file error
+|  error 1:4 "" "unexpected `not` after a statement: each statement stands on its own line"
+|all
+|  error 1:4 "" "unexpected `not` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:4 "" "unexpected `not` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:3 @1:0
 |  Expr: Ident 1:1-1:3 @1:1
 |   Name: "do"
-| ExprStmt 1:4-1:12 @1:0
-|  Expr: Unary 1:4-1:12 @1:4
-|   Op: "not"
-|   Right: Ident 1:8-1:12 @1:8
-|    Name: "take"
-| ExprStmt 1:13-1:18 @1:0
-|  Expr: StringLit 1:13-1:18 @1:13
-|   Value: "pub"
-|   Raw: true
-|end
-|all
 |
 == test internal/parser/parser_test.go: line 6794
 source 'expected pub visibility rejection, got %q'
@@ -29406,10 +29062,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:34 "" "unexpected `,` in a `visibility` declaration; it is `visibility name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |all
-|  error 1:34 "" "unexpected `,` in a `visibility` declaration; it is `visibility name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:10 "" "unexpected `pub` after a statement: each statement stands on its own line"
 |  error 1:34 "" "unexpected `,` in a `visibility` declaration; it is `visibility name(params) -> Type `body``, each part after the name optional"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
@@ -29957,17 +29614,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "codepoint literal '// first arm' holds more than one character; write \"// first arm\" as a string"
+|  error 1:8 "" "unexpected `0` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "codepoint literal '// first arm' holds more than one character; write \"// first arm\" as a string"
+|  error 1:8 "" "unexpected `0` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "codepoint literal '// first arm' holds more than one character; write \"// first arm\" as a string"
+|  error 1:8 "" "unexpected `0` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:7 @1:0
 |  Expr: Ident 1:1-1:7 @1:1
 |   Name: "branch"
-| ExprStmt 1:8-1:9 @1:0
-|  Expr: IntLit 1:8-1:9 @1:8
-|   Lexeme: "0"
 |
 == test internal/parser/parser_trivia_test.go: line 148
 source 'branch 1 leading missing \'// second arm\': %v'
@@ -29984,18 +29638,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:26 "" "codepoint literal '// second arm' holds more than one character; write \"// second arm\" as a string"
+|  error 1:8 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:26 "" "codepoint literal '// second arm' holds more than one character; write \"// second arm\" as a string"
+|  error 1:8 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:26 "" "codepoint literal '// second arm' holds more than one character; write \"// second arm\" as a string"
+|  error 1:8 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:7 @1:0
 |  Expr: Ident 1:1-1:7 @1:1
 |   Name: "branch"
-| ExprStmt 1:8-1:9 @1:0
-|  Expr: IntLit 1:8-1:9 @1:8
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_trivia_test.go: line 159
 source
@@ -30482,21 +30132,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:14 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:14 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:14 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "want"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 2
-|   Lexeme: "2"
-| ExprStmt 1:8-1:14 @1:0
-|  Expr: Ident 1:8-1:14 @1:8
-|   Name: "fields"
 |
 == test internal/parser/parser_trivia_test.go: line 874
 source
@@ -30568,21 +30211,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "want"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
-| ExprStmt 1:8-1:15 @1:0
-|  Expr: Ident 1:8-1:15 @1:8
-|   Name: "variant"
 |
 == test internal/parser/parser_turbofish_test.go: line 19
 source 'expected 1 value arg, got %d'
@@ -30599,18 +30235,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:21 "" "unexpected `,` in a `value` declaration; it is `value name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:21 "" "unexpected `,` in a `value` declaration; it is `value name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:21 "" "unexpected `,` in a `value` declaration; it is `value name(params) -> Type `body``, each part after the name optional"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_turbofish_test.go: line 106
 source 'Static < Int'
@@ -30777,10 +30409,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:1 "" "expected type name after 'struct'"
+|  error 1:10 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'struct'"
 |resilient
+|  error 1:10 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'struct'"
 |  error 1:21 "" "expected interface name after 'interface'"
 | ExprStmt 1:1-1:9 @1:0
@@ -30803,18 +30436,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:18 "" "codepoint literal 'name' holds more than one character; write \"name\" as a string"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:18 "" "codepoint literal 'name' holds more than one character; write \"name\" as a string"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:18 "" "codepoint literal 'name' holds more than one character; write \"name\" as a string"
+|  error 1:10 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
 |   Name: "expected"
-| ExprStmt 1:10-1:11 @1:0
-|  Expr: IntLit 1:10-1:11 @1:10
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_type_body_test.go: line 133
 source
@@ -30974,10 +30603,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:1 "" "expected type name after 'struct'"
+|  error 1:10 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'struct'"
 |resilient
+|  error 1:10 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'struct'"
 |  error 1:19 "" "expected interface name after 'interface'"
 | ExprStmt 1:1-1:9 @1:0
@@ -31051,10 +30681,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:1 "" "expected type name after 'type'"
+|  error 1:10 "" "unexpected `type` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'type'"
 |resilient
+|  error 1:10 "" "unexpected `type` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:9 @1:0
 |  Expr: Ident 1:1-1:9 @1:1
@@ -31591,19 +31222,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |  error 1:31 "" "unexpected a string: a type's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 3
-|   Lexeme: "3"
 |
 == test internal/parser/parser_type_body_test.go: line 644
 source
@@ -31707,19 +31334,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'type'"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/parser_type_body_test.go: line 648
 source
@@ -31756,15 +31379,15 @@ tokens
 |EOF 1:23 ""
 |
 syntax
-|file
+|file error
+|  error 1:13 "" "unexpected `politeness` after a statement: each statement stands on its own line"
+|all
+|  error 1:13 "" "unexpected `politeness` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:13 "" "unexpected `politeness` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:12 @1:0
 |  Expr: TypeIdent 1:1-1:12 @1:1
 |   Name: "Overridable"
-| ExprStmt 1:13-1:23 @1:0
-|  Expr: Ident 1:13-1:23 @1:13
-|   Name: "politeness"
-|end
-|all
 |
 == test internal/parser/parser_type_body_test.go: line 702
 source 'expected doc on host-backed default, got %q'
@@ -31899,19 +31522,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |  error 1:29 "" "unexpected a string: an enum's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 2
-|   Lexeme: "2"
 |
 == test internal/parser/parser_type_body_test.go: line 786
 source
@@ -33468,11 +33087,12 @@ tokens
 |
 syntax
 |file error
-|  error 1:23 "" "unexpected an unterminated codepoint literal: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
-|  error 1:23 "" "unexpected an unterminated codepoint literal: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:23 "" "unexpected an unterminated codepoint literal: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
+|  error 1:23 "" "unterminated codepoint literal; close it with '"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
 |   Name: "a"
@@ -34992,14 +34612,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:25 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:16 "" "unexpected `errors` after a statement: each statement stands on its own line"
 |all
-|  error 1:25 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:16 "" "unexpected `errors` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:25 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:16 "" "unexpected `errors` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:15 @1:0
 |  Expr: TypeIdent 1:1-1:15 @1:1
 |   Name: "ParseResilient"
@@ -35041,18 +34658,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `2` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 2
-|   Lexeme: "2"
 |
 == test internal/parser/struct_field_separator_test.go: line 20
 source
@@ -35126,18 +34739,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `1` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 1
-|   Lexeme: "1"
 |
 == test internal/parser/struct_field_separator_test.go: line 23
 source 'line 3, col 5: expected `,` or `}` after the field `x`'
@@ -35160,18 +34769,14 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |all
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:7 "" "unexpected `,`"
+|  error 1:6 "" "unexpected `3` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:5 @1:0
 |  Expr: Ident 1:1-1:5 @1:1
 |   Name: "line"
-| ExprStmt 1:6-1:7 @1:0
-|  Expr: IntLit 1:6-1:7 @1:6
-|   Value: 3
-|   Lexeme: "3"
 |
 == test internal/parser/struct_field_separator_test.go: line 46
 source
@@ -35830,7 +35435,7 @@ tokens
 |IDENT 1:22 "pattern"
 |IDENT 1:30 "binds"
 |IDENT 1:36 "nothing"
-|SEMICOLON 1:43 ";"
+|ILLEGAL 1:43 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:45 "write"
 |RAW_STRING_LITERAL 1:51-1:55 ".."
 |IDENT 1:56 "alone"
@@ -35838,19 +35443,15 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "unexpected `struct` in a `of` declaration; it is `of name(params) -> Type `body``, each part after the name optional"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 |all
-|  error 1:15 "" "unexpected `struct` in a `of` declaration; it is `of name(params) -> Type `body``, each part after the name optional"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 |resilient
-|  error 1:15 "" "unexpected `struct` in a `of` declaration; it is `of name(params) -> Type `body``, each part after the name optional"
+|  error 1:5 "" "unexpected a string after a statement: each statement stands on its own line"
 |  error 1:30 "" "unexpected `binds`: a struct's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: Ident 1:1-1:4 @1:1
 |   Name: "the"
-| ExprStmt 1:5-1:9 @1:0
-|  Expr: StringLit 1:5-1:9 @1:5
-|   Value: ".."
-|   Raw: true
 |
 == test internal/parser/struct_pattern_rest_test.go: line 59
 source 'User{name:, ..rest} = u'
@@ -36235,10 +35836,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:1 "" "expected type name after 'type'"
+|  error 1:7 "" "unexpected `type` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'type'"
 |resilient
+|  error 1:7 "" "unexpected `type` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'type'"
 | ExprStmt 1:1-1:6 @1:0
 |  Expr: Ident 1:1-1:6 @1:1
@@ -36466,6 +36068,7 @@ syntax
 |  error 1:13 "" "`tap` is a pipe stage: write `value |> tap fn v -> ...`"
 |resilient
 |  error 1:13 "" "`tap` is a pipe stage: write `value |> tap fn v -> ...`"
+|  error 1:27 "" "unexpected `{` after a statement: each statement stands on its own line"
 | ExprStmt 1:17-1:26 @1:0
 |  Expr: Lambda 1:17-1:26 @1:17
 |   Params: 
@@ -36478,8 +36081,6 @@ syntax
 |       Name: "v"
 |   End: 1:26
 |   Arrow: 1:22
-| ExprStmt 1:27-1:29 @1:0
-|  Expr: MapLit 1:27-1:29 @1:27
 |
 == test internal/parser/tap_stage_test.go: line 102
 source 'xs |> tap (concurrent).log'
@@ -36598,11 +36199,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:29 "" "unexpected `line` in a `ending` declaration; it is `ending name(params) -> Type `body``, each part after the name optional"
+|  error 1:18 "" "unexpected `ending` after a statement: each statement stands on its own line"
 |all
-|  error 1:29 "" "unexpected `line` in a `ending` declaration; it is `ending name(params) -> Type `body``, each part after the name optional"
+|  error 1:18 "" "unexpected `ending` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:29 "" "unexpected `line` in a `ending` declaration; it is `ending name(params) -> Type `body``, each part after the name optional"
+|  error 1:18 "" "unexpected `ending` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:17 @1:0
 |  Expr: StringLit 1:1-1:17 @1:1
 |   Value: "tap concurrent"
@@ -36959,7 +36560,12 @@ tokens
 |EOF 1:23 ""
 |
 syntax
-|file
+|file error
+|  error 1:13 "" "unexpected `pipe` after a statement: each statement stands on its own line"
+|all
+|  error 1:13 "" "unexpected `pipe` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:13 "" "unexpected `pipe` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:12 @1:0
 |  Expr: Is 1:1-1:12 @1:8
 |   Value: StringLit 1:1-1:7 @1:1
@@ -36967,12 +36573,6 @@ syntax
 |    Raw: true
 |   Pattern: IdentPattern 1:11-1:12 @1:11
 |    Name: "a"
-| KeywordDecl 1:13-1:23 @1:13
-|  Keyword: "pipe"
-|  Name: "stage"
-|  Name: 1:18
-|end
-|all
 |
 == test internal/parser/todo_test.go: line 21
 source 'todo "parse the header"'
@@ -37589,11 +37189,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "expected type name, got an unterminated raw string"
+|  error 1:7 "" "unterminated raw string; close it with `"
 |all
-|  error 1:7 "" "expected type name, got an unterminated raw string"
+|  error 1:7 "" "unterminated raw string; close it with `"
 |resilient
-|  error 1:7 "" "expected type name, got an unterminated raw string"
+|  error 1:7 "" "unterminated raw string; close it with `"
 |
 == test internal/parser/treesitter_injection_test.go: line 186
 source 'start: (4, 32), end: (6, 4)'
@@ -37937,7 +37537,12 @@ tokens
 |EOF 1:17 ""
 |
 syntax
-|file
+|file error
+|  error 1:12 "" "unexpected `setup` after a statement: each statement stands on its own line"
+|all
+|  error 1:12 "" "unexpected `setup` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:12 "" "unexpected `setup` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:11 @1:0
 |  Expr: Binary 1:1-1:11 @1:7
 |   Left: Ident 1:1-1:6 @1:1
@@ -37945,11 +37550,6 @@ syntax
 |   Op: "in"
 |   Right: Ident 1:10-1:11 @1:10
 |    Name: "a"
-| ExprStmt 1:12-1:17 @1:0
-|  Expr: Ident 1:12-1:17 @1:12
-|   Name: "setup"
-|end
-|all
 |
 == test internal/parser/treesitter_parity_test.go: line 331
 source 'minus in a concurrent block'
@@ -37962,7 +37562,12 @@ tokens
 |EOF 1:28 ""
 |
 syntax
-|file
+|file error
+|  error 1:12 "" "unexpected `concurrent` after a statement: each statement stands on its own line"
+|all
+|  error 1:12 "" "unexpected `concurrent` after a statement: each statement stands on its own line"
+|resilient
+|  error 1:12 "" "unexpected `concurrent` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:11 @1:0
 |  Expr: Binary 1:1-1:11 @1:7
 |   Left: Ident 1:1-1:6 @1:1
@@ -37970,14 +37575,6 @@ syntax
 |   Op: "in"
 |   Right: Ident 1:10-1:11 @1:10
 |    Name: "a"
-| ExprStmt 1:12-1:22 @1:0
-|  Expr: Ident 1:12-1:22 @1:12
-|   Name: "concurrent"
-| ExprStmt 1:23-1:28 @1:0
-|  Expr: Ident 1:23-1:28 @1:23
-|   Name: "block"
-|end
-|all
 |
 == test internal/parser/treesitter_parity_test.go: line 332
 source 'minus after a once'
@@ -38364,10 +37961,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:19 "" "unexpected `on`: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:5 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
-|  error 1:19 "" "unexpected `on`: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:5 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:5 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |  error 1:19 "" "unexpected `on`: a struct's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: Ident 1:1-1:4 @1:1
@@ -38396,11 +37994,11 @@ tokens
 |
 syntax
 |file error
-|  error 2:15 "" "struct fields are newline- or semicolon-separated"
+|  error 2:15 "" "struct fields are newline-separated"
 |all
-|  error 2:15 "" "struct fields are newline- or semicolon-separated"
+|  error 2:15 "" "struct fields are newline-separated"
 |resilient
-|  error 2:15 "" "struct fields are newline- or semicolon-separated"
+|  error 2:15 "" "struct fields are newline-separated"
 |
 == test internal/parser/treesitter_parity_test.go: line 386
 source
@@ -38427,11 +38025,11 @@ tokens
 |
 syntax
 |file error
-|  error 2:16 "" "struct fields are newline- or semicolon-separated"
+|  error 2:16 "" "struct fields are newline-separated"
 |all
-|  error 2:16 "" "struct fields are newline- or semicolon-separated"
+|  error 2:16 "" "struct fields are newline-separated"
 |resilient
-|  error 2:16 "" "struct fields are newline- or semicolon-separated"
+|  error 2:16 "" "struct fields are newline-separated"
 |
 == test internal/parser/treesitter_parity_test.go: line 387
 source
@@ -38453,11 +38051,11 @@ tokens
 |
 syntax
 |file error
-|  error 2:11 "" "enum variants are newline- or semicolon-separated"
+|  error 2:11 "" "enum variants are newline-separated"
 |all
-|  error 2:11 "" "enum variants are newline- or semicolon-separated"
+|  error 2:11 "" "enum variants are newline-separated"
 |resilient
-|  error 2:11 "" "enum variants are newline- or semicolon-separated"
+|  error 2:11 "" "enum variants are newline-separated"
 |
 == test internal/parser/treesitter_parity_test.go: line 390
 source
@@ -38495,11 +38093,11 @@ tokens
 |
 syntax
 |file error
-|  error 2:30 "" "interface functions are newline- or semicolon-separated"
+|  error 2:30 "" "interface functions are newline-separated"
 |all
-|  error 2:30 "" "interface functions are newline- or semicolon-separated"
+|  error 2:30 "" "interface functions are newline-separated"
 |resilient
-|  error 2:30 "" "interface functions are newline- or semicolon-separated"
+|  error 2:30 "" "interface functions are newline-separated"
 | FuncDef 2:30-3:4 @2:33
 |  Name: "g"
 |  Params: 
@@ -38688,10 +38286,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:16 "" "unexpected `after`: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
-|  error 1:16 "" "unexpected `after`: a struct's body starts on the line after its header and ends at `end`"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |resilient
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |  error 1:16 "" "unexpected `after`: a struct's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
@@ -39941,7 +39540,7 @@ tokens
 |NOT 1:8 "not"
 |IDENT 1:12 "on"
 |TYPE_IDENT 1:15 "PATH"
-|SEMICOLON 1:19 ";"
+|ILLEGAL 1:19 ";" problem="Nomi has no `;`: a newline ends a statement"
 |IDENT 1:21 "the"
 |IDENT 1:25 "tree"
 |MINUS 1:29 "-"
@@ -40300,14 +39899,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:22 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `must` after a statement: each statement stands on its own line"
 |all
-|  error 1:22 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `must` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:22 "" "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign"
-|    hint "a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"
+|  error 1:5 "" "unexpected `must` after a statement: each statement stands on its own line"
 | ExprStmt 1:1-1:4 @1:0
 |  Expr: Ident 1:1-1:4 @1:1
 |   Name: "the"
@@ -40835,10 +40431,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:1 "" "expected type name after 'struct'"
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |all
 |  error 1:1 "" "expected type name after 'struct'"
 |resilient
+|  error 1:3 "" "unexpected `struct` after a statement: each statement stands on its own line"
 |  error 1:1 "" "expected type name after 'struct'"
 | ExprStmt 1:1-1:2 @1:0
 |  Expr: Ident 1:1-1:2 @1:1
@@ -42257,11 +41854,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:13 "" "unexpected `type` in a `on` declaration; it is `on name(params) -> Type `body``, each part after the name optional"
+|  error 1:8 "" "unexpected `on` after a statement: each statement stands on its own line"
 |all
-|  error 1:13 "" "unexpected `type` in a `on` declaration; it is `on name(params) -> Type `body``, each part after the name optional"
+|  error 1:8 "" "unexpected `on` after a statement: each statement stands on its own line"
 |resilient
-|  error 1:13 "" "unexpected `type` in a `on` declaration; it is `on name(params) -> Type `body``, each part after the name optional"
+|  error 1:8 "" "unexpected `on` after a statement: each statement stands on its own line"
 |  error 1:36 "" "unexpected `the`: a type's body starts on the line after its header and ends at `end`"
 | ExprStmt 1:1-1:7 @1:0
 |  Expr: StringLit 1:1-1:7 @1:1

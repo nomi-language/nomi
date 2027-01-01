@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nomi_host::{is_colored, Buffer, Display, FileSystem, LocaleFiles, Standard};
 use nomi_report::{Highlight, Looks};
-use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
+use nomi_rt::{Fault, Halt, Handle, Shared, Str, Value};
 
 use crate::debug::Debug;
 use crate::frame::{Deferred, WalkId};
@@ -104,7 +104,7 @@ pub(crate) struct World {
     /// clock.
     date: Mutex<Option<i64>>,
     /// The application struct the boot answered.
-    app: Mutex<Option<Shared<Record>>>,
+    app: Mutex<Option<Shared<Value>>>,
     /// What the boot deferred, which runs when the program is over, the last
     /// first.
     boot_cleanup: Mutex<Vec<Deferred>>,
@@ -516,11 +516,11 @@ impl World {
         locked(&self.input)
     }
 
-    pub(crate) fn app(&self) -> Option<Shared<Record>> {
+    pub(crate) fn app(&self) -> Option<Shared<Value>> {
         locked(&self.app).clone()
     }
 
-    pub(crate) fn publish(&self, app: Option<Shared<Record>>) {
+    pub(crate) fn publish(&self, app: Option<Shared<Value>>) {
         *locked(&self.app) = app;
     }
 
@@ -555,8 +555,7 @@ impl World {
         self.write(Standard::Error, text.as_bytes());
     }
 
-    /// Starts a virtual clock at the date Go's starts at (testing/synctest),
-    /// for a test that asks for one.
+    /// Starts a virtual clock at the year 2000, for a test that asks for one.
     pub(crate) fn start_in_2000(&self) {
         *locked(&self.date) = Some(YEAR_2000);
     }

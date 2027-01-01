@@ -5,10 +5,11 @@ use std::borrow::Cow;
 use nomi_text::literal::decode_escape;
 
 use crate::keyword::{keyword_kind, takes_question_mark};
+use crate::parser::MAX_DEPTH;
 use crate::strlit::{decode_codepoint, decode_unicode_escape};
 use crate::token::{
     DollarRef, Extra, Pos, Token, TokenKind, AMPERSAND_CODE, AMPERSAND_PROBLEM, BANG_PROBLEM,
-    QUESTION_PROBLEM,
+    QUESTION_PROBLEM, SEMICOLON_PROBLEM,
 };
 
 /// The tokens of `source`, ending with an [`TokenKind::Eof`].
@@ -61,10 +62,6 @@ struct Lexer<'s> {
     /// How many interpolations the cursor is in.
     interpolations: u32,
 }
-
-/// How many interpolations nest before the rest of the source is passed over.
-/// The parser refuses fewer, with an error of its own.
-const MAX_INTERPOLATIONS: u32 = 1000;
 
 /// A piece of a multi-line string: a text, or the tokens of an interpolation.
 enum Piece<'s> {
@@ -127,6 +124,8 @@ impl<'s> Lexer<'s> {
     /// Steps over a run of line ends and blanks. It yields a Newline when the
     /// token before it can end a statement and the text after it does not
     /// continue the expression, and a BlankLine after that for two or more.
+    /// A `;` is passed over as a comment is, so that its error is the only one
+    /// of its line.
     fn scan_newline(&mut self) {
         let pos = self.pos;
         let mut count = 0;
@@ -139,11 +138,11 @@ impl<'s> Lexer<'s> {
             self.advance();
         }
         self.in_prompted_line = false;
-        let last = self
-            .tokens
-            .iter()
-            .rev()
-            .find(|t| !matches!(t.kind, TokenKind::Comment | TokenKind::TestPrompt));
+        let last = self.tokens.iter().rev().find(|t| match t.kind {
+            TokenKind::Comment | TokenKind::TestPrompt => false,
+            TokenKind::Illegal => t.text != ";",
+            _ => true,
+        });
         if !last.is_some_and(|t| can_end_statement(t.kind)) {
             return;
         }
@@ -407,7 +406,8 @@ impl<'s> Lexer<'s> {
     }
 
     fn scan_to_closing_brace(&mut self) -> bool {
-        if self.interpolations > MAX_INTERPOLATIONS {
+        // The parser refuses what nests this deep, so the rest is passed over.
+        if self.interpolations > MAX_DEPTH {
             self.advance_by(self.source.len() - self.at);
         }
         let mut depth = 1;
@@ -795,6 +795,10 @@ impl<'s> Lexer<'s> {
                 self.advance();
                 return self.push_illegal("!", BANG_PROBLEM, pos);
             }
+            (b';', ..) => {
+                self.advance();
+                return self.push_illegal(";", SEMICOLON_PROBLEM, pos);
+            }
             (b'~', ..) => {
                 self.advance();
                 return self.push_illegal("~", "Nomi spells bitwise not `~~~`: write `~~~n`", pos);
@@ -817,10 +821,10 @@ impl<'s> Lexer<'s> {
             (b']', ..) => (RBracket, "]"),
             (b'{', ..) => (LBrace, "{"),
             (b'}', ..) => (RBrace, "}"),
-            (b';', ..) => (Semicolon, ";"),
             (b'@', ..) => (At, "@"),
             (b'#', ..) => (Hash, "#"),
             (b'^', ..) => (Caret, "^"),
+            // One token for each byte, as the character of that number.
             _ => {
                 self.advance();
                 return self.push(Illegal, char::from(c).to_string(), pos);

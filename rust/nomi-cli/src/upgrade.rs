@@ -7,6 +7,11 @@
 //! renamed to its own ([`replace_all`]), so that a download that breaks off and a
 //! disk that is full change nothing.
 //!
+//! Windows lets no file take the place of an executable that runs, as this
+//! `nomi` does, but lets that one have another name. There the old file becomes
+//! `nomi.exe.old`, as scripts/install.ps1 has it. One that runs cannot be
+//! removed, and stays until the next upgrade or install.
+//!
 //! A `nomi` that Homebrew installed or that was built from source is not
 //! replaced. The command prints what updates it, and has this `nomi` write the
 //! editors' support.
@@ -15,11 +20,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use nomi_cache::disk::beside;
+use nomi_cache::disk::{beside, replace, Mode, SHARED};
 use nomi_cache::version::{is_release, release_of};
+use nomi_compile::command::engine::{host, suffix};
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::release::{File, Releases};
 use nomi_host::words;
+use nomi_project::files::{real, slashed};
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
 
@@ -27,8 +34,6 @@ use crate::editor::{has_vscode, supported, Holds};
 use crate::version;
 
 pub const USAGE: &str = include_str!("upgrade/usage.txt");
-
-const NOMI: &str = "nomi";
 
 /// How a `nomi` was installed, which is who updates it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -62,6 +67,8 @@ impl Kind {
 /// The `nomi` that is asked to upgrade.
 struct Installed<'a> {
     exe: PathBuf,
+    /// The system that it is for, `linux/amd64`.
+    target: String,
     kind: Kind,
     /// The release that it is.
     release: Option<String>,
@@ -78,7 +85,7 @@ struct Installed<'a> {
 
 fn own() -> Result<(PathBuf, Kind), String> {
     let exe = std::env::current_exe().map_err(|why| words(&why))?;
-    let exe = exe.canonicalize().unwrap_or(exe);
+    let exe = real(&exe).unwrap_or(exe);
     let kind = Kind::of(&exe, version::is_of_an_archive());
     Ok((exe, kind))
 }
@@ -94,6 +101,7 @@ pub fn upgrade(args: &[String]) -> Ended {
     let (exe, kind) = own;
     let installed = Installed {
         exe,
+        target: host(),
         kind,
         release: version::release().map(str::to_string),
         name: version::name(),
@@ -173,15 +181,16 @@ impl Installed<'_> {
             say(Standard::Output, &self.already(&version, is_named));
             return self.rewrite(false, &is_mine, say).map_err(failed);
         }
-        let target = format!("{}/{}", nomi_host::os(), nomi_host::arch());
-        let files = self.releases.files(&version, &target, "");
+        let target = &self.target;
+        let files = self.releases.files(&version, target, "");
         let files = files.map_err(failed)?;
-        if files.iter().all(|x| x.0 != NOMI) {
-            let why = format!("the archive of {version} for {target} holds no nomi");
+        let nomi = nomi_of(target);
+        if files.iter().all(|x| x.0 != nomi) {
+            let why = format!("the archive of {version} for {target} holds no {nomi}");
             return Err(failed(why));
         }
-        replace_all(&self.exe, files).map_err(failed)?;
-        let exe = self.exe.display();
+        replace_all(&self.exe, target, files).map_err(failed)?;
+        let exe = slashed(&self.exe);
         let line = format!("Upgraded nomi from {current} to {version} at {exe}");
         say(Standard::Output, &line);
         let is_new = |from: &str| release_of(from) == Some(&*version);
@@ -195,7 +204,7 @@ impl Installed<'_> {
     }
 
     fn already(&self, version: &str, is_named: bool) -> String {
-        let exe = self.exe.display();
+        let exe = slashed(&self.exe);
         match is_named {
             true => format!("nomi at {exe} is already {version}"),
             false => format!("nomi at {exe} is already the latest release, {version}"),
@@ -241,7 +250,7 @@ impl Installed<'_> {
     fn check(&self, version: Option<String>, say: Say) -> Ended {
         let latest = self.asked_or_latest(None)?;
         let mut tell = |line: &str| say(Standard::Output, line);
-        let exe = self.exe.display();
+        let exe = slashed(&self.exe);
         tell(&format!("This nomi is {}, at {exe}", self.name));
         tell(&format!("The latest release is {latest}"));
         let is_named = version.is_some();
@@ -284,59 +293,56 @@ impl Installed<'_> {
     }
 }
 
-/// Puts each of `files` in the place of the one of its name beside `exe`, and
-/// `nomi` in the place of `exe`, whatever that is called. A process that runs one
-/// of the old files keeps it.
+/// What the archive of `target` calls `nomi`.
+fn nomi_of(target: &str) -> String {
+    format!("nomi{}", suffix(target))
+}
+
+/// Puts each of `files`, of the archive of `target`, in the place of the one of
+/// its name beside `exe`, and `nomi` in the place of `exe`, whatever that is
+/// called. A process that runs one of the old files keeps it.
 ///
 /// The new files are all written first, each beside its place, and the old ones
 /// are kept until each new one is there. When one cannot be put there, those
 /// before it are put back.
-fn replace_all(exe: &Path, files: Vec<File>) -> Result<(), String> {
+fn replace_all(exe: &Path, target: &str, files: Vec<File>) -> Result<(), String> {
     let dir = exe.parent().unwrap_or(Path::new("."));
+    let nomi = nomi_of(target);
+    let moves_old = target.starts_with("windows/");
     let mut made = Swaps::default();
     for (name, octets) in files {
-        let place = match name == NOMI {
+        let place = match name == nomi {
             true => exe.to_path_buf(),
             false => dir.join(&name),
         };
         let swap = Swap {
             new: beside(dir, &name),
-            old: beside(dir, &name),
+            old: match moves_old {
+                true => dir.join(format!("{name}.old")),
+                false => beside(dir, &name),
+            },
+            moves_old,
             place,
             is_done: false,
         };
-        let wrote = fs::write(&swap.new, octets).and_then(|()| runs(&swap.new, &name));
+        // Each is run, but a module, which nothing runs by itself.
+        let mode = match name.ends_with(".wasm") {
+            true => SHARED,
+            false => Mode(0o755),
+        };
+        let wrote = replace(&swap.new, &octets, mode);
         made.0.push(swap);
         wrote.map_err(|why| {
-            let (dir, why) = (dir.display(), words(&why));
+            let (dir, why) = (slashed(dir), words(&why));
             format!("{dir}, the directory nomi is in, is not writable: {why}")
         })?;
     }
     // `nomi` is the last, since it is what upgrades again.
     made.0.sort_by_key(|x| x.place == exe);
     for swap in &mut made.0 {
-        let done = swap.take_place();
-        done.map_err(|why| {
-            let (place, why) = (swap.place.display(), words(&why));
-            format!("moving the new nomi to {place}: {why}")
-        })?;
+        swap.take_place()?;
     }
     made.0.iter_mut().for_each(|x| x.is_done = false);
-    Ok(())
-}
-
-/// Lets a file be run, but a module, which nothing runs by itself.
-fn runs(path: &Path, name: &str) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = match name.ends_with(".wasm") {
-            true => 0o644,
-            false => 0o755,
-        };
-        fs::set_permissions(path, fs::Permissions::from_mode(mode))?;
-    }
-    let _ = (path, name);
     Ok(())
 }
 
@@ -344,18 +350,35 @@ struct Swap {
     new: PathBuf,
     /// Another name of the file that was in the place, while it is kept.
     old: PathBuf,
+    /// Whether the old file has to leave the place before the new one takes it.
+    moves_old: bool,
     place: PathBuf,
-    /// Whether the new file is in the place, and has to go when another fails.
+    /// Whether the place is not as it was, and has to be again when another
+    /// fails.
     is_done: bool,
 }
 
 impl Swap {
-    fn take_place(&mut self) -> std::io::Result<()> {
-        if self.place.exists() && fs::hard_link(&self.place, &self.old).is_err() {
-            // Not every file system gives a file two names.
-            fs::copy(&self.place, &self.old)?;
+    fn take_place(&mut self) -> Result<(), String> {
+        let place = slashed(&self.place);
+        let failed = |why| format!("moving the new nomi to {place}: {}", words(&why));
+        match (self.place.exists(), self.moves_old) {
+            (false, _) => {}
+            (true, true) => {
+                fs::rename(&self.place, &self.old).map_err(|why| {
+                    let (old, why) = (slashed(&self.old), words(&why));
+                    format!("moving {place} to {old}: {why}. When {old} is there, a program such as an editor may still run it: close that, and run nomi upgrade again")
+                })?;
+                self.is_done = true;
+            }
+            (true, false) => {
+                if fs::hard_link(&self.place, &self.old).is_err() {
+                    // Not every file system gives a file two names.
+                    fs::copy(&self.place, &self.old).map_err(failed)?;
+                }
+            }
         }
-        fs::rename(&self.new, &self.place)?;
+        fs::rename(&self.new, &self.place).map_err(failed)?;
         self.is_done = true;
         Ok(())
     }

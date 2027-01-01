@@ -8,16 +8,16 @@
 //!
 //! A call that waits for the disk holds its thread until the disk answers.
 
-#[cfg(any(unix, target_os = "wasi"))]
+#[cfg(any(unix, windows, target_os = "wasi"))]
 mod beneath;
-#[cfg(any(unix, target_os = "wasi"))]
+#[cfg(any(unix, windows, target_os = "wasi"))]
 mod disk;
 mod memory;
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 mod ofd;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::borrow::Cow;
 use std::sync::Mutex;
 
 use nomi_num::Int;
@@ -112,7 +112,7 @@ trait Backend: Send + Sync {
     fn clock(&self, _now: i64) {}
 
     /// The memory that all of it is.
-    fn sandbox(&self) -> Option<&Memory> {
+    fn sandbox(&self) -> Option<Shared<Memory>> {
         None
     }
 
@@ -142,7 +142,7 @@ trait Backend: Send + Sync {
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]>;
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>>;
     /// What is under a directory, as a file system.
-    fn within(&self, path: &str) -> Did<Box<dyn Backend>>;
+    fn within(&self, path: &str) -> Did<Shared<dyn Backend>>;
     fn temp_dir(&self) -> Did<String>;
     fn make_temp_dir(&self) -> Did<String>;
     fn current_dir(&self) -> Did<String>;
@@ -164,11 +164,12 @@ trait Opened: Send {
 
 /// std's `FileSystem`.
 pub struct FileSystem {
-    /// `None` when the engine reaches no files on this operating system.
-    backend: Option<Box<dyn Backend>>,
+    /// Or why no file is reached through it: the program let go of it, or the
+    /// engine has none here. What is under a directory holds that open until
+    /// the program lets go of it.
+    backend: Mutex<Did<Shared<dyn Backend>>>,
     /// Whether `fs.open_dir` made it.
     confined: bool,
-    released: AtomicBool,
 }
 
 impl Opaque for FileSystem {
@@ -178,24 +179,24 @@ impl Opaque for FileSystem {
 }
 
 impl FileSystem {
-    fn of(backend: Option<Box<dyn Backend>>, confined: bool) -> Shared<FileSystem> {
+    fn of(backend: Did<Shared<dyn Backend>>, confined: bool) -> Shared<FileSystem> {
         Shared::new(FileSystem {
-            backend,
+            backend: Mutex::new(backend),
             confined,
-            released: AtomicBool::new(false),
         })
     }
 
     /// The operating system's. A relative path is under `cwd`, or under the
     /// process's working directory.
-    #[cfg(any(unix, target_os = "wasi"))]
+    #[cfg(any(unix, windows, target_os = "wasi"))]
     pub fn disk(cwd: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(disk::Disk::Whole(cwd))), false)
+        FileSystem::of(Ok(Shared::new(disk::Disk::whole(cwd.as_deref()))), false)
     }
 
-    #[cfg(not(any(unix, target_os = "wasi")))]
+    #[cfg(not(any(unix, windows, target_os = "wasi")))]
     pub fn disk(_: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(None, false)
+        let why = Halt::unsupported("files on this operating system");
+        FileSystem::of(Err(why.into()), false)
     }
 
     /// One in memory that holds these files, by their paths.
@@ -210,26 +211,25 @@ impl FileSystem {
     /// What one in memory holds now, by the path of each file.
     pub fn held(&self) -> Vec<(String, Vec<u8>)> {
         let memory = self.backend().ok().and_then(|x| x.sandbox());
-        memory.map_or(Vec::new(), Memory::files)
+        memory.map_or(Vec::new(), |x| x.files())
     }
 
     /// The path of each file whose contents were read in one in memory.
     pub fn read(&self) -> Vec<String> {
         let memory = self.backend().ok().and_then(|x| x.sandbox());
-        memory.map_or(Vec::new(), Memory::read)
+        memory.map_or(Vec::new(), |x| x.read())
     }
 
     fn over(memory: Memory) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(View::whole(Shared::new(memory)))), false)
+        FileSystem::of(Ok(Shared::new(View::whole(Shared::new(memory)))), false)
     }
 
-    fn backend(&self) -> Did<&dyn Backend> {
-        let missing = || Halt::unsupported("files on this operating system").into();
-        self.backend.as_deref().ok_or_else(missing)
+    fn backend(&self) -> Did<Shared<dyn Backend>> {
+        locked(&self.backend).clone()
     }
 
     /// What an operation on `paths` acts through.
-    fn reach(&self, now: i64, paths: &[&str]) -> Did<&dyn Backend> {
+    fn reach(&self, now: i64, paths: &[&str]) -> Did<Shared<dyn Backend>> {
         for path in paths {
             let reason = match path {
                 &"" => "the path is empty",
@@ -239,9 +239,6 @@ impl FileSystem {
             let path = (*path).into();
             return Err(IoError::InvalidPath { path, reason });
         }
-        if self.released.load(Ordering::Relaxed) {
-            return Err(CLOSED);
-        }
         let backend = self.backend()?;
         backend.clock(now);
         Ok(backend)
@@ -249,22 +246,29 @@ impl FileSystem {
 
     /// Where a program that is to run in `dir` runs, or `None` for where this
     /// one does. A sandbox is no place for one.
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     pub(crate) fn working_dir(&self, now: i64, dir: &str) -> Option<String> {
+        let dir = &*disk::system::slashed(dir);
         let asked = (!dir.is_empty()).then(|| dir.to_owned());
-        if dir.starts_with('/') || self.sandbox().is_ok() {
+        if disk::system::is_rooted(dir) || self.sandbox().is_ok() {
             return asked;
         }
         match self.reach(now, &[]).and_then(|files| files.current_dir()) {
-            Ok(here) => Some(crate::path::join(vec![&here, dir])),
+            Ok(here) => Some(disk::system::clean(&disk::system::join(&here, dir))),
             Err(_) => asked,
         }
     }
 
-    fn sandbox(&self) -> Result<&Memory, Halt> {
-        let sandbox = self.backend.as_ref().and_then(|b| b.sandbox());
+    fn sandbox(&self) -> Result<Shared<Memory>, Halt> {
+        let sandbox = self.backend().ok().and_then(|x| x.sandbox());
         sandbox.ok_or_else(|| fault("std::fs::testing: the file system is not a sandbox"))
     }
+}
+
+/// A path of the system's as a program has it.
+#[cfg(windows)]
+pub(crate) fn slashed(path: &str) -> String {
+    disk::system::slashed(path).into_owned()
 }
 
 /// The error of a path that leaves the directory it is confined to.
@@ -278,8 +282,8 @@ fn escapes(path: &str) -> IoError {
 /// The error of a temporary directory for what is confined to a directory,
 /// since the temporary one would not be in it.
 const NO_TEMP_DIR: IoError = IoError::Unsupported {
-    operation: "fs.make_temp_dir",
-    target: "fs.within",
+    operation: Cow::Borrowed("fs.make_temp_dir"),
+    target: Cow::Borrowed("fs.within"),
 };
 
 /// The directory a path is in, or `None` for one without a directory part.
@@ -323,7 +327,7 @@ impl OpenFile {
     }
 
     /// Up to `max` octets, or `None` at the end. No file has a place past
-    /// i64.
+    /// i64, and Linux refuses a read that asks for octets there.
     fn read(&mut self, at: &Int, max: &Int) -> Did<Option<Bytes>> {
         let Some(at) = at.as_i64().and_then(|at| u64::try_from(at).ok()) else {
             return Ok(None);
@@ -335,12 +339,18 @@ impl OpenFile {
                 most = most.min(usize::try_from(size.saturating_sub(at)).unwrap_or(usize::MAX));
             }
         }
+        let before_the_last = i64::MAX.unsigned_abs().saturating_sub(at);
+        let most = most.min(usize::try_from(before_the_last).unwrap_or(usize::MAX));
         let read = self.file.read_at(at, most)?;
         Ok((!read.is_empty()).then(|| Bytes::from(&read[..])))
     }
 
+    /// A write that ends past i64 is one of a file that is too large, which
+    /// Linux has another code for.
     fn write(&mut self, now: i64, at: &Int, octets: &[u8]) -> Did<()> {
         let at = self.place("write", at, "EFBIG")?;
+        let end = &Int::from(at) + &Int::from(octets.len() as u64);
+        self.known("write", &end, "EFBIG")?;
         self.file.write_at(now, at.unsigned_abs(), octets)
     }
 
@@ -498,7 +508,7 @@ fn on<T: Answer>(
     act: impl FnOnce(&dyn Backend) -> Did<T>,
 ) -> Result<Reply, Halt> {
     let files: Shared<FileSystem> = argument(args, 0)?;
-    let did = files.reach(cx.now(), paths).and_then(act);
+    let did = files.reach(cx.now(), paths).and_then(|files| act(&*files));
     reply(did)
 }
 
@@ -714,12 +724,14 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "fs/host.within" => |cx, a| {
             let path = argument(a, 1)?;
             on(cx, a, &[path], |files| {
-                Ok(FileSystem::of(Some(files.within(path)?), true))
+                Ok(FileSystem::of(Ok(files.within(path)?), true))
             })
         },
         "fs/host.release" => |_, a| {
             let files: Shared<FileSystem> = argument(a, 0)?;
-            files.released.store(files.confined, Ordering::Relaxed);
+            if files.confined {
+                *locked(&files.backend) = Err(CLOSED);
+            }
             Ok(Reply::Value(Value::Unit))
         },
         "fs/host.temp_dir" => |cx, a| {
@@ -830,11 +842,11 @@ fn write_mode(mode: i64) -> Did<WriteMode> {
     })
 }
 
-/// The last moment, in nanoseconds, of the 2^62 seconds that Go's times are
-/// held to.
+/// The last moment, in nanoseconds, of the 2^62 seconds that a time is held
+/// to.
 const FURTHEST: i128 = (1 << 62) * 1_000_000_000;
 
-/// A file system keeps the low 64 bits of a time, as Go does.
+/// A file system keeps the low 64 bits of a time.
 fn moment(at: Option<&Int>) -> Option<i64> {
     let at = at?;
     let furthest = Int::from(nomi_num::BigInt::from(FURTHEST));
@@ -843,4 +855,89 @@ fn moment(at: Option<&Int>) -> Option<i64> {
         return Some(0);
     }
     Some(at.low64() as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file of one octet that refuses what Linux refuses: a read or a write
+    /// whose end is past i64.
+    struct Short;
+
+    impl Short {
+        fn checked(&self, operation: &'static str, at: u64, count: usize) -> Did<()> {
+            match at + count as u64 > i64::MAX.unsigned_abs() {
+                true => Err(IoError::other(operation, "far", "EINVAL")),
+                false => Ok(()),
+            }
+        }
+    }
+
+    impl Opened for Short {
+        fn read_at(&mut self, at: u64, max: usize) -> Did<Vec<u8>> {
+            self.checked("read", at, max)?;
+            Ok(vec![b'x'; max.min(usize::from(at == 0))])
+        }
+
+        fn write_at(&mut self, _: i64, at: u64, octets: &[u8]) -> Did<()> {
+            self.checked("write", at, octets.len())
+        }
+
+        fn truncate(&mut self, _: i64, _: u64) -> Did<()> {
+            Ok(())
+        }
+
+        fn size(&mut self) -> Did<u64> {
+            Ok(1)
+        }
+
+        fn sync(&mut self, _: bool) -> Did<()> {
+            Ok(())
+        }
+
+        fn lock(&mut self, _: Lock, _: i64, _: i64) -> Did<bool> {
+            Ok(true)
+        }
+
+        fn close(&mut self) -> Did<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_read_at_the_last_place_is_at_the_end_and_a_write_there_is_too_large() {
+        let mut file = OpenFile {
+            name: "far".into(),
+            file: Box::new(Short),
+            writable: true,
+            at: 0,
+        };
+        let last = i64::MAX;
+        for (at, max, want) in [
+            (0, 1, Some(1)),
+            (0, last, Some(1)),
+            (1, last, None),
+            (last - 1, 1, None),
+            (last - 1, 2, None),
+            (last - 10, 100_000, None),
+            (last, 1, None),
+            (last, last, None),
+        ] {
+            let read = file.read(&at.into(), &max.into());
+            let read = read.unwrap_or_else(|error| panic!("{at}, {max}: {error:?}"));
+            assert_eq!(read.map(|octets| octets.len()), want, "{at}, {max}");
+        }
+        for (at, count, fits) in [
+            (last, 0, true),
+            (last - 1, 1, true),
+            (last - 1, 2, false),
+            (last, 1, false),
+        ] {
+            let wrote = file.write(0, &at.into(), &vec![b'x'; count]);
+            let too_large = matches!(&wrote, Err(IoError::Other { operation: "write", code, .. })
+                if &**code == "EFBIG");
+            assert_eq!((wrote.is_ok(), too_large), (fits, !fits), "{at}, {count}");
+        }
+    }
 }

@@ -13,16 +13,16 @@
 //! # What an `Err` is
 //!
 //! An `Err` is the function's own refusal where the host function answers a
-//! `Result`, and otherwise the text Go aborts with. `encrypt` can do both, so
+//! `Result`, and otherwise the text of a fault. `encrypt` can do both, so
 //! it answers one inside the other. std checks its operands before it calls,
 //! so the second kind says that an invariant is broken.
 //!
 //! # Exact, or held by round trip
 //!
-//! Most functions are exact: the same operands give Go's answer, refusals and
-//! their texts included. Some are random, and one depends on the compressor.
-//! Go reads what these make, and these read what Go makes, but the bytes are
-//! not Go's:
+//! Most functions are exact: the same operands give the same answer, refusals
+//! and their texts included. Some are random, and one depends on the
+//! compressor. Any reader of the format reads what these make, and these read
+//! what another writer makes:
 //!
 //! - `signatures`: `generate_ed25519`, `generate_ecdsa`, `generate_rsa`,
 //!   `encrypt`, and `sign` with an ECDSA or PSS scheme. `sign` with Ed25519 or
@@ -35,26 +35,22 @@
 //!
 //! Their refusals are exact too.
 //!
-//! # Where it differs
+//! # What is not checked
 //!
-//! An RSA key of three or more primes whose primes do not multiply to its
-//! modulus is read here as it is in Go, which does not check them. Go then
-//! signs with it, and here signing reports a decryption error and decrypting
-//! answers nothing. No program makes such a key by accident.
+//! An RSA key of three or more primes is read without a check that they
+//! multiply to its modulus. When they do not, signing reports a decryption
+//! error and decrypting answers nothing. No program makes such a key by
+//! accident.
 //!
-//! A public key that is no point on its curve aborts `shared_secret` with one
-//! text here and with several in Go. std checks a key before it is used.
+//! A public key that is no point on its curve is a fault of `shared_secret`.
+//! std checks a key before it is used.
 //!
 //! [`x509`] says what of a certificate it does not look at.
 //!
-//! Go's compressor corrupts some streams with a preset dictionary, and this one
-//! does not (rust/go-defects.md).
-//!
 //! # How it is checked
 //!
-//! `tests/cases.rs` holds every function to the committed cases, whose answers
-//! are those of Go's libraries. `tests/certificates.rs` holds [`x509`] to what
-//! Go answers of the certificates beside it.
+//! `tests/cases.rs` holds every function to the committed cases, and
+//! `tests/certificates.rs` holds [`x509`] to the certificates beside it.
 
 mod argon2id;
 mod asn1;

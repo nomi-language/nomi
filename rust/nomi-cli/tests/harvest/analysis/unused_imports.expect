@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -68,12 +68,12 @@ C TestFindUnusedImports_SelfMarker@c28ac8f2
 A check main.nomi
 E 1
 N 0
-H f4f4d07c3a0e067d874173e596409549dac68ccfb8ceb53faacd48c66e8f3539
-S -- main.nomi 86 --
+H d3960195115d9b66edfc4c984e4c0465632bebc9b6bc5217c53ee5954e661215
+S -- main.nomi 99 --
 S import std::results.Result.{self, Ok}
 S
 S fn f() -> Option<Int>
-S     o = Ok(1)
+S     o = Ok<Int, String>(1)
 S   None
 S end
 S
@@ -100,7 +100,7 @@ T
 T error: binding 'o' is never read
 T  --> main.nomi:4:5
 T   |
-T 4 |     o = Ok(1)
+T 4 |     o = Ok<Int, String>(1)
 T   |     ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T

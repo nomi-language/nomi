@@ -16,7 +16,7 @@ pub mod build;
 pub mod build_vm;
 pub mod check;
 pub mod effects;
-mod engine;
+pub mod engine;
 pub mod files;
 pub mod fmt;
 mod kept;
@@ -31,7 +31,6 @@ mod wasi;
 pub mod watch;
 mod web;
 
-pub use engine::on_path;
 pub use files::is_program;
 pub(crate) use files::shown;
 

@@ -1,27 +1,32 @@
 //! What a Unix system has that a WASI host has not: modes, owners, locks and
-//! how full a disk is.
+//! how full a disk is. The rest is `posix`.
 
-use std::fs::File;
+use std::fs::{DirBuilder, File};
 use std::io::Error;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::os::fd::AsFd;
+use std::os::unix::fs::DirBuilderExt;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use nix::libc;
 use nix::sys::stat::{fchmodat, FchmodatFlags};
 use nix::unistd::{Gid, Group, Uid, User};
 use nomi_num::Int;
-use rustix::fs::{chownat, AtFlags, Stat};
+use rustix::fs::{chownat, AtFlags};
 
-use super::{done, moment, Named};
-use crate::files::beneath::{Place, Stop};
+use super::posix::{done, moment};
+use super::Named;
+use crate::files::beneath::Stop;
 #[cfg(target_os = "macos")]
 use crate::files::ofd::set_lock;
 use crate::files::Lock;
 use crate::io_error::{Did, IoError};
 
+pub(in crate::files) use super::posix::{
+    after, clean, current_dir, id, info, is_rooted, join, kind, make_dirs, make_private_dir, names,
+    permissions, read_at, slashed, sync, temp_dir, write_at, Entered, Errno, Place, Stat,
+};
 pub(super) use std::os::unix::ffi::{OsStrExt, OsStringExt};
-pub(super) use std::os::unix::fs::DirBuilderExt;
 
 /// The octets of a file's file system, those free, and those free to a user who
 /// is not root.
@@ -93,9 +98,16 @@ pub(super) fn owner_name(id: u32, group: bool) -> Option<String> {
     }
 }
 
+/// Makes directories that have this mode.
+pub(super) fn builder(mode: u32) -> DirBuilder {
+    let mut builder = DirBuilder::new();
+    builder.mode(mode);
+    builder
+}
+
 /// The directory that temporary ones are made in, when it is known to be
 /// there.
-pub(super) fn temp_dir(dir: String) -> Did<String> {
+pub(super) fn reached(dir: String) -> Did<String> {
     Ok(dir)
 }
 
@@ -146,7 +158,7 @@ pub(super) fn lock(named: &Named, lock: Lock, start: i64, length: i64) -> Did<bo
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(super) fn lock(_: &Named, _: Lock, _: i64, _: i64) -> Did<bool> {
     Err(IoError::Unsupported {
-        operation: "File.lock",
-        target: std::env::consts::OS,
+        operation: "File.lock".into(),
+        target: std::env::consts::OS.into(),
     })
 }

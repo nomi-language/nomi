@@ -68,7 +68,7 @@ group "a call and its caller"
     test "a caller canceled while its change runs stops the change"
         (lines, count) =
             concurrent outer
-                log = Actor.new(outer, [])
+                log = Actor.new<List<String>>(outer, [])
 
                 count =
                     concurrent scope

@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -114,7 +114,7 @@ A test --all --timeout 0 watch_test.nomi
 E 0
 N 3
 H c831ede82dfda8daa7e18a81cd0099a7c77d110563cff97441c6ff92748e9a6b
-S -- watch_test.nomi 3335 --
+S -- watch_test.nomi 3348 --
 S import
 S     std::duration.Duration
 S     std::fs.{self, Event, Watcher}
@@ -195,7 +195,7 @@ S
 S     test "watch_each runs its handler in the calling task until it is canceled"
 S         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
 S             concurrent scope
-S                 seen = Actor.new(scope, [])
+S                 seen = Actor.new<List<Event>>(scope, [])
 S
 S                 task = Task.spawn(scope, fn ->
 S                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->

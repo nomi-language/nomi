@@ -4,7 +4,7 @@
 //!
 //! The file `cases/commands.txt` has the lines, each with what it `does`, under
 //! one name for those of a command or of a subject. A line whose `defect` is
-//! there instead is not run (`rust/go-defects.md`).
+//! there instead is not run: it says what `nomi` does wrong.
 //!
 //! `NOMI_BUILD_ONLY` keeps the lines that hold it.
 //!
@@ -31,7 +31,9 @@
 //! `\e` in an answer is an escape, which starts a color and ends one.
 //!
 //! The lines and their answers have macOS's place for each thing in a user's
-//! home. [`here`] has it where the machine's own system does.
+//! home. [`here`] has it where the machine's own system does ([`PLACES`]), and
+//! [`OF_UNIX`] has what a line needs that Windows has not. A path is written
+//! with `/` on every system.
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
@@ -50,20 +52,24 @@ mod programs;
 #[path = "../../../nomi-syntax/tests/sources/mod.rs"]
 mod sources;
 mod starts;
+#[allow(dead_code)]
+#[path = "../../src/system.rs"]
+mod system;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::env::consts::OS;
 use std::ffi::{OsStr, OsString};
 use std::fmt::Write as _;
-use std::fs::Permissions;
 use std::io::{Read, Write as _};
-use std::os::unix::fs::{symlink, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 use engine::engine;
+use nomi_cache::disk::{replace, set_modified, Mode, SHARED};
+use nomi_project::files::real;
 use sources::{Answer, Input};
 
 /// No command keeps the tests that passed, but in a line that sets this to
@@ -130,6 +136,7 @@ fn cases() -> Result<Vec<Input>, String> {
         }
     }
     cases.retain(|x| !x.answers.contains_key("defect") && x.name.contains(&only));
+    cases.retain(|x| runs_on(OS, &x.name));
     Ok(cases)
 }
 
@@ -159,72 +166,289 @@ fn answer(name: &str, want: &Answer) -> Answer {
     let Answer::Text(text) = want else {
         panic!("{name}: an answer that is only a digest");
     };
-    let text = String::from_utf8_lossy(text);
-    let text = match cfg!(target_os = "linux") {
-        true => on_linux(name, &text),
-        false => text.into_owned(),
-    };
+    let text = on(OS, name, &String::from_utf8_lossy(text));
     Answer::Text(text.replace(&system(), "<system>").into_bytes())
 }
 
 /// A path of a line, or a line, as this machine's system has it.
 fn here(text: &str) -> String {
-    match cfg!(target_os = "linux") {
-        true => on_linux("", text),
-        false => text.to_owned(),
-    }
+    on(OS, "", text)
 }
 
-/// What macOS has in a user's `Library`, and where Linux has it. A path is
-/// followed by spaces up to the end of the longest one that is listed with it.
-const LIBRARY: [(&str, &str); 4] = [
-    ("Library/Application Support/Zed", ".local/share/zed"),
-    ("Library/Application^Support/Zed", ".local/share/zed"),
-    ("Library/Caches", ".cache"),
-    (".cache/nomi/std             ", ".cache/nomi/std     "),
+/// What macOS, Linux and Windows each have: where a thing is in a user's home,
+/// what the system says of a file that is not there, and the name of a file that
+/// is run. Each is in the lines that hold one of the texts before it, and an
+/// empty text is in every line. A path is followed by spaces up to the end of the
+/// longest one that is listed with it.
+const PLACES: [(&[&str], [&str; 3]); 16] = [
+    // A variable that one system reads and another does not.
+    (
+        &["XDG_DATA_HOME=./data"],
+        [
+            "/home/Library/Application Support/Zed",
+            "/data/zed",
+            "/home/AppData/Local/Zed",
+        ],
+    ),
+    (
+        &["XDG_DATA_HOME=./data"],
+        ["/data/nvim", "/data/nvim", "/data/nvim-data"],
+    ),
+    (
+        &["XDG_DATA_HOME=./data"],
+        ["(left data/nvim", "(left data/nvim", "(left data/nvim-data"],
+    ),
+    (
+        &["XDG_CONFIG_HOME=./config"],
+        [
+            "(left config/helix",
+            "(left config/helix",
+            "(left home/AppData/Roaming/helix",
+        ],
+    ),
+    (
+        &["XDG_CONFIG_HOME=./config"],
+        [
+            "/config/helix",
+            "/config/helix",
+            "/home/AppData/Roaming/helix",
+        ],
+    ),
+    (
+        &[""],
+        [
+            "/Library/Application Support/Zed",
+            "/.local/share/zed",
+            "/AppData/Local/Zed",
+        ],
+    ),
+    (
+        &[""],
+        [
+            "/Library/Application^Support/Zed",
+            "/.local/share/zed",
+            "/AppData/Local/Zed",
+        ],
+    ),
+    (&[""], ["/Library/Caches", "/.cache", "/AppData/Local"]),
+    (
+        &[""],
+        [
+            "/.cache/nomi/std             ",
+            "/.cache/nomi/std     ",
+            "/.cache/nomi/std            ",
+        ],
+    ),
+    (
+        &[""],
+        ["/.config/helix", "/.config/helix", "/AppData/Roaming/helix"],
+    ),
+    (
+        &[""],
+        [
+            "/.local/share/nvim",
+            "/.local/share/nvim",
+            "/AppData/Local/nvim-data",
+        ],
+    ),
+    (
+        &[""],
+        [
+            "connection refused",
+            "connection refused",
+            "no connection could be made because the target machine actively refused it.",
+        ],
+    ),
+    // Three commands look for a file before they open it, and have words of their
+    // own on every system.
+    (
+        &[
+            "missing.nomi",
+            "--watch missing",
+            "apart.nomi:15",
+            "init empty && run",
+            "types nowhere",
+            "effects missing",
+            "compiles.nomi",
+            "run -",
+            "check -",
+            "fmt -",
+        ],
+        [
+            "no such file or directory",
+            "no such file or directory",
+            "the system cannot find the file specified.",
+        ],
+    ),
+    // Windows says another thing when it is a directory of the path that is not
+    // there.
+    (
+        &[
+            "accept de lib/b:bye",
+            "accept en greeting",
+            "NOMI_PROFILE=missing/",
+        ],
+        [
+            "no such file or directory",
+            "no such file or directory",
+            "the system cannot find the path specified.",
+        ],
+    ),
+    (
+        &["dap-terminal "],
+        [
+            "No such file or directory (os error 2)",
+            "No such file or directory (os error 2)",
+            "this is not the address of a session",
+        ],
+    ),
+    // A build that is told of no name for its program.
+    (
+        &[".nomi && $ ", "build && $ ", "/tight && $ "],
+        [")\n(not text)\n", ")\n(not text)\n", ".exe)\n(not text)\n"],
+    ),
 ];
 
-/// A text of the line `name` with Linux's places.
-fn on_linux(name: &str, text: &str) -> String {
-    // The variable is of Linux's place for Zed, and not of macOS's.
-    let text = match name.contains("XDG_DATA_HOME=./data") {
-        true => text.replace("home/Library/Application Support/Zed", "data/zed"),
-        false => text.to_owned(),
+/// A text of the line `name` with the places of `system`.
+fn on(system: &str, name: &str, text: &str) -> String {
+    let system = match system {
+        "linux" => 1,
+        "windows" => 2,
+        _ => 0,
     };
-    let places = LIBRARY.iter();
-    places.fold(text, |text, (macos, linux)| text.replace(macos, linux))
+    let places = { PLACES.iter() }.filter(|x| x.0.iter().any(|of| name.contains(of)));
+    // A usage has the place of every system, each from `~`.
+    let texts = text.split("~/").map(|text| {
+        places.clone().fold(text.to_owned(), |text, (_, place)| {
+            text.replace(place[0], place[system])
+        })
+    });
+    texts.collect::<Vec<_>>().join("~/")
 }
 
-/// The answers are of a run on Linux.
+/// What a line has that is run on Unix alone.
+const OF_UNIX: [&str; 10] = [
+    // A script of its shell in the place of an editor's program.
+    "PATH=./tools",
+    "PATH=./failing",
+    // A link, which not every user of Windows can make.
+    "link ",
+    // A signal.
+    " ~ stop",
+    // An error names it on Unix alone.
+    "HOME= ",
+    // The program has the name of a directory, and would end with `.exe`.
+    "build one",
+    "build carrying",
+    "build --offline needing",
+    // It is the machine's own target.
+    "--target windows/amd64",
+    // `fs.disk_usage`, and `fs.lock` on a part of a file (docs/feature-status.md,
+    // "Platforms").
+    "test tests/02-testing",
+];
+
+/// Whether `system` can run the line `name`.
+fn runs_on(system: &str, name: &str) -> bool {
+    system != "windows" || !OF_UNIX.iter().any(|x| name.contains(x))
+}
+
+/// The variables that say where the things of a user are whose home is `home`.
+/// The last three are those of Windows.
+fn of_user(home: &str) -> [(&'static str, String); 4] {
+    [
+        ("HOME", home.to_string()),
+        ("USERPROFILE", home.to_string()),
+        ("APPDATA", format!("{home}/AppData/Roaming")),
+        ("LOCALAPPDATA", format!("{home}/AppData/Local")),
+    ]
+}
+
+/// The answers are of a run on each system.
 #[test]
-fn what_linux_answers_is_known_from_what_macos_does() {
+fn what_each_system_answers_is_known_from_what_macos_does() {
     let zed = "Library/Application Support/Zed/extensions";
-    for (name, macos, linux) in [
+    for (name, macos, linux, windows) in [
         (
             "cache",
             "runners    <dir>.home/Library/Caches/nomi/builds  empty
 std        <dir>.home/.cache/nomi/std             empty",
             "runners    <dir>.home/.cache/nomi/builds  empty
 std        <dir>.home/.cache/nomi/std     empty",
+            "runners    <dir>.home/AppData/Local/nomi/builds  empty
+std        <dir>.home/.cache/nomi/std            empty",
         ),
         (
             "HOME=./home editor",
             &format!("<dir>/home/{zed}"),
             "<dir>/home/.local/share/zed/extensions",
+            "<dir>/home/AppData/Local/Zed/extensions",
         ),
         (
             "XDG_DATA_HOME=./data HOME=./home editor",
-            &format!("<dir>/home/{zed}"),
-            "<dir>/data/zed/extensions",
+            &format!("<dir>/data/nvim/site <dir>/home/{zed}"),
+            "<dir>/data/nvim/site <dir>/data/zed/extensions",
+            "<dir>/data/nvim-data/site <dir>/home/AppData/Local/Zed/extensions",
+        ),
+        (
+            "XDG_CONFIG_HOME=./config HOME=./home editor",
+            "<dir>/config/helix",
+            "<dir>/config/helix",
+            "<dir>/home/AppData/Roaming/helix",
+        ),
+        (
+            "HOME=./home editor",
+            "<dir>/home/.config/helix (~/.config/helix, or",
+            "<dir>/home/.config/helix (~/.config/helix, or",
+            "<dir>/home/AppData/Roaming/helix (~/.config/helix, or",
         ),
         (
             "",
             "link here zed_linked/Library/Application^Support/Zed/extensions",
             "link here zed_linked/.local/share/zed/extensions",
+            "link here zed_linked/AppData/Local/Zed/extensions",
+        ),
+        (
+            "run missing.nomi",
+            "nomi run: missing.nomi: no such file or directory",
+            "nomi run: missing.nomi: no such file or directory",
+            "nomi run: missing.nomi: the system cannot find the file specified.",
+        ),
+        (
+            "fetch missing",
+            "nomi fetch: missing: no such file or directory",
+            "nomi fetch: missing: no such file or directory",
+            "nomi fetch: missing: no such file or directory",
+        ),
+        (
+            "build hello.nomi && $ hello a b",
+            "(left hello)\n(not text)\n",
+            "(left hello)\n(not text)\n",
+            "(left hello.exe)\n(not text)\n",
+        ),
+        (
+            "build script -o out && $ out",
+            "(left out)\n(not text)\n",
+            "(left out)\n(not text)\n",
+            "(left out)\n(not text)\n",
         ),
     ] {
-        assert_eq!(on_linux(name, macos), linux);
+        assert_eq!(on("macos", name, macos), macos);
+        assert_eq!(on("linux", name, macos), linux);
+        assert_eq!(on("windows", name, macos), windows);
     }
+}
+
+/// Each rule of [`OF_UNIX`] leaves out some of the lines, and most are left.
+#[test]
+fn windows_runs_the_lines_that_need_no_unix() {
+    let cases = sources::cases("commands.txt");
+    for needs in OF_UNIX {
+        assert!(cases.iter().any(|x| x.name.contains(needs)), "{needs}");
+    }
+    assert!(cases.iter().all(|x| runs_on("linux", &x.name)));
+    let left = cases.iter().filter(|x| !runs_on("windows", &x.name));
+    assert!(left.count() * 10 < cases.len());
 }
 
 /// The part of what was `said` that an answer named `what` has: all that a line
@@ -290,7 +514,7 @@ fn told(said: &str) -> String {
 /// that is in an executable keeps it too.
 #[test]
 fn a_module_is_compiled_in_one_process() -> std::io::Result<()> {
-    let root = std::env::temp_dir().canonicalize()?;
+    let root = real(&std::env::temp_dir())?;
     let dir = root.join(format!("nomi-commands-{}-module", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let program = dir.join("main.nomi");
@@ -348,9 +572,25 @@ fn run(nomi: &Path, line: &str, i: usize) -> String {
     }
 }
 
+/// `said` with `name` for the path of `dir`, and with `/` in each path from
+/// there.
+fn with_name(said: &str, dir: &Path, name: &str) -> String {
+    let dir = dir.to_string_lossy();
+    let said = said.replace(&*dir, name);
+    // Helix's configuration has `/` on every system.
+    let said = said.replace(&dir.replace(MAIN_SEPARATOR, "/"), name);
+    let mut pieces = said.split(name);
+    let first = pieces.next().unwrap_or_default().to_string();
+    pieces.fold(first, |out, piece| {
+        let end = piece.find(|c: char| c.is_whitespace() || "\"'`".contains(c));
+        let (path, rest) = piece.split_at(end.unwrap_or(piece.len()));
+        out + name + &path.replace(MAIN_SEPARATOR, "/") + rest
+    })
+}
+
 /// The directory of the line `i`.
 fn made(i: usize) -> std::io::Result<PathBuf> {
-    let root = std::env::temp_dir().canonicalize()?;
+    let root = real(&std::env::temp_dir())?;
     Ok(root.join(format!("nomi-commands-{}-{i}", std::process::id())))
 }
 
@@ -359,9 +599,9 @@ fn made(i: usize) -> std::io::Result<PathBuf> {
 /// is too long to read.
 fn named(said: &str, i: usize) -> String {
     let made = made(i).unwrap_or_default();
-    let said = said.replace(&*made.to_string_lossy(), "<dir>");
-    let root = sources::root().canonicalize().unwrap_or_default();
-    let said = said.replace(&*root.to_string_lossy(), "<repository>");
+    let said = with_name(said, &made, "<dir>");
+    let root = real(&sources::root()).unwrap_or_default();
+    let said = with_name(&said, &root, "<repository>");
     let said = said.replace(&system(), "<system>");
     let lines = said
         .split_inclusive('\n')
@@ -398,7 +638,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
     let cache = made.with_extension("cache");
     let home = made.with_extension("home");
     let (dir, words) = match line.split_once(": ") {
-        Some(("repository", words)) => (sources::root().canonicalize()?, words),
+        Some(("repository", words)) => (real(&sources::root())?, words),
         Some((within, words)) if within.starts_with("in ") => {
             (made.join(within[3..].trim()), words)
         }
@@ -406,16 +646,13 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
     };
     for (path, text) in programs::FILES {
         let path = made.join(here(path));
-        std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
-        std::fs::write(&path, text)?;
-        if text.starts_with("#!") || text.starts_with("\x7fELF") {
-            std::fs::set_permissions(&path, Permissions::from_mode(0o755))?;
-        }
+        let is_run = text.starts_with("#!") || text.starts_with("\x7fELF");
+        let mode = if is_run { Mode(0o755) } else { SHARED };
+        replace(&path, text.as_bytes(), mode)?;
     }
     for path in programs::OLD {
         let month = Duration::from_secs(30 * 24 * 3600);
-        let file = std::fs::File::open(made.join(path))?;
-        file.set_modified(SystemTime::now() - month)?;
+        set_modified(&made.join(path), SystemTime::now() - month)?;
     }
     let mut out = String::new();
     for command in words.split(" && ") {
@@ -431,7 +668,11 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             }
             let within = |x: &str| made.join(x).display().to_string();
             let value = set.1.strip_prefix("./").map(within);
-            env.push((set.0, value.unwrap_or(set.1.to_string())));
+            let value = value.unwrap_or(set.1.to_string());
+            match set.0 {
+                "HOME" => env.extend(of_user(&value)),
+                name => env.push((name, value)),
+            }
             words.next();
         }
         let words: Vec<&str> = words.collect();
@@ -443,10 +684,10 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             let at = dir.join(at.replace('^', " "));
             std::fs::create_dir_all(at.parent().unwrap_or(&dir))?;
             let to = match to.strip_prefix("<repository>/") {
-                Some(to) => sources::root().canonicalize()?.join(to),
+                Some(to) => real(&sources::root())?.join(to),
                 None => dir.join(to),
             };
-            symlink(to, at)?;
+            system::link_directory(to, at)?;
             continue;
         }
         let program = match words[..] {
@@ -466,7 +707,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .args(&words[args..])
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
-            .env("HOME", &home)
+            .envs(of_user(&home.to_string_lossy()))
             .env("NOMI_BROWSER", "none")
             .env_remove("CC")
             // Each comes before the home, and names the user's own directory.
@@ -628,6 +869,7 @@ fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
             continue;
         }
         let name = path.strip_prefix(made).unwrap_or(&path).display();
+        let name = name.to_string().replace(MAIN_SEPARATOR, "/");
         if let Ok(to) = path.read_link() {
             let _ = writeln!(out, "(left {name}, a link to {})", to.display());
             continue;

@@ -3,6 +3,7 @@
 use std::io::Read;
 use std::path::Path;
 
+use nomi_project::files::slashed;
 use nomi_syntax::diagnostic::Failure;
 use nomi_text::diff::unified;
 use nomi_text::quote::quote;
@@ -35,9 +36,8 @@ const MODES: [(&str, Mode); 4] = [
     ("check", Mode::Check),
 ];
 
-/// Reads the flags as Go's `flag` package does: with one or two hyphens, up to
-/// the first word that is none, and a value after `=`. Answers the modes that
-/// are set and the paths.
+/// Reads the flags: with one or two hyphens, up to the first word that is none,
+/// and a value after `=`. Answers the modes that are set and the paths.
 fn options(args: &[String]) -> Result<(Vec<Mode>, &[String]), String> {
     let mut modes = Vec::new();
     let mut rest = args;
@@ -77,7 +77,7 @@ fn options(args: &[String]) -> Result<(Vec<Mode>, &[String]), String> {
 
 pub fn fmt(args: &[String]) -> Ended {
     let (modes, paths) = options(args).inspect_err(|why| {
-        // Go's `flag` says it too.
+        // A request for help is answered with the usage alone.
         match why.starts_with("flag: ") {
             true => say(Standard::Error, USAGE),
             false => say(Standard::Error, &format!("{why}\n{USAGE}")),
@@ -125,7 +125,7 @@ fn standard_input() -> Ended {
 
 /// Formats `file`, and answers whether that changes it.
 fn one(file: &Path, mode: Option<Mode>) -> Result<bool, String> {
-    let name = file.display().to_string();
+    let name = slashed(file);
     let of_system = |what: &str, why: &std::io::Error| {
         let why = nomi_host::words(why);
         format!("{name}: {what} {name}: {why}")

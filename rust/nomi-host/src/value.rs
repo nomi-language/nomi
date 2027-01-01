@@ -357,7 +357,7 @@ mod tests {
     #[test]
     fn every_record_answered_is_its_variant() {
         let name = |value: Value, of: &str| {
-            let record = value.as_variant().cloned();
+            let record = value.as_variant();
             record.and_then(|r| r.variant_of(of).map(str::to_owned))
         };
         assert_eq!(

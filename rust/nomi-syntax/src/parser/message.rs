@@ -47,13 +47,18 @@ pub(super) fn shown(t: &Token) -> String {
 /// The error for a token that has no place in `whereabouts`, with `shape`
 /// after it, which says what does.
 pub(super) fn unexpected_in<X>(t: &Token, whereabouts: &str, shape: &str) -> Parsed<X> {
+    refused(
+        t,
+        format!("unexpected {} in {whereabouts}{shape}", shown(t)),
+    )
+}
+
+/// The error `message` at `t`, or the lexer's own for an illegal token.
+pub(super) fn refused<X>(t: &Token, message: impl Into<String>) -> Parsed<X> {
     if t.kind == T::Illegal && !t.problem().is_empty() {
         return Err(problem(t).into());
     }
-    fail(
-        t.pos,
-        format!("unexpected {} in {whereabouts}{shape}", shown(t)),
-    )
+    fail(t.pos, message)
 }
 
 /// The lexer's own error for an illegal token.

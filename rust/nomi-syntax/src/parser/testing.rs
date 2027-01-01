@@ -95,6 +95,7 @@ impl<'t> Parser<'t> {
             if matches!(self.kind(), T::Eof | T::End) {
                 return Ok(leading);
             }
+            self.declaration_ends();
             let word = self.peek();
             let next = self.peek_at(1);
             if !in_rows && group.subtests.is_some() {

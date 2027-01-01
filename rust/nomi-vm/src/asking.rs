@@ -16,7 +16,6 @@ use crate::frame::Paused;
 use crate::function::ask;
 use crate::native::{Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
-use crate::scope::Within;
 use crate::task::{Wait, What};
 use crate::world::locked;
 
@@ -89,7 +88,7 @@ impl Asking {
             (Wants::Call(function, args), _) => {
                 let mut next = ask(function, args.clone())?;
                 if let (Step::Call(callee, _), true) = (&mut next, whole) {
-                    callee.within = Within::Shielded;
+                    callee.shielded = true;
                 }
                 return Ok(Came::Later(next));
             }

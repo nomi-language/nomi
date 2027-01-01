@@ -83,7 +83,7 @@ pub(super) fn again(program: &Program, run: &mut Run, above: usize) -> bool {
         return false;
     }
     (0..above).for_each(|_| run.stack.pop());
-    let Some((at, cells)) = run.stack.running() else {
+    let Some((at, cells, scopes)) = run.stack.running() else {
         return false;
     };
     let func = &program.image[at.func];
@@ -100,7 +100,8 @@ pub(super) fn again(program: &Program, run: &mut Run, above: usize) -> bool {
     at.start_again();
     if let Some(app) = app {
         // What the function saved itself.
-        let _ = at.scope.restore(&app);
+        let own = scopes.own(&mut at.scoped);
+        let _ = own.and_then(|scope| scope.restore(&app));
     }
     run.due = Due::GoOn;
     run.own.verdict = None;

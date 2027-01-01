@@ -1,21 +1,12 @@
-// The `impl List<T>` method surface, reached type-qualified.
+// The functions of `List<T>`, called by the type's name.
 //
-// Every `List.equal?` row here is paired with the same comparison written as
-// `==`, because the two ARE one operation — std/lists.nomi defines the
-// method as `a == b` — and the builder shares one lowering for both
-// spellings. The pairing is what pins that: two independent
-// rows would still pass if the paths were re-split and drifted.
+// Each row of `List.equal?` has the same comparison written as `==`, since
+// std/lists.nomi defines the function as `a == b`.
 //
-// Three shapes are load-bearing rather than decorative:
-//
-//   - `built` is assembled by List.concat, so it is a DIFFERENT cons chain from
-//     the literal it is compared against. An address comparison of cons cells
-//     would answer False here, and quietly, because nothing about it fails to
-//     lower.
-//   - `nan` is reflexive in Nomi (`nan == nan` is True) and not in IEEE. A list
-//     containing one answers True only through rt.EqFloat.
-//   - the nested lists exercise the comparator's recursion: an inner list needs
-//     its own rt.ListEqual, not an address test one level down.
+//   - `built` comes from List.concat, so it is another list than the literal it is
+//     compared with.
+//   - `nan` is equal to itself in Nomi, and so is a list with one.
+//   - The nested lists are compared element by element.
 import std::io
 
 fn main()
@@ -28,10 +19,8 @@ fn main()
     io.print("lit-built ${List.equal?(xs, built)} ${xs == built}")
     io.print("differing ${List.equal?(xs, [1, 2, 4])} ${xs == [1, 2, 4]}")
     io.print("shorter   ${List.equal?(xs, [1, 2])} ${xs == [1, 2]}")
-    // The operator spelling sits beside the method here. The operator widens
-    // the untyped `[]` toward the other operand's type, just as the method
-    // widens it at an argument position, so the pairing covers the untyped
-    // case too.
+    // `[]` has no type of its own, and gets the other operand's in both ways
+    // of writing it.
     io.print("empty     ${List.equal?(xs, [])} ${xs == []}")
 
     io.print("nan       ${List.equal?([nan], [0.0 / 0.0])} ${[nan] == [0.0 / 0.0]}")
@@ -58,9 +47,7 @@ fn main()
     io.print("concat-r0 ${List.concat([1, 2], [])}")
     io.print("concat-sh ${List.concat(xs, ys)}")
 
-    // head/tail return an Option, so they are compared rather than rendered:
-    // rendering an Option is a separate gap (prelude.go) and not this fixture's
-    // subject. `case` reads the payload without needing Option equality.
+    // head and tail answer an Option, which a `case` reads.
     io.print("head      ${head_text(xs)}")
     io.print("head-0    ${head_text([])}")
     io.print("tail      ${tail_text(xs)}")

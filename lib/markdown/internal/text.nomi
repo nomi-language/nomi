@@ -141,8 +141,8 @@ fn rune_length(c: Int) -> Int
     end
 end
 
-/// Whether the code point `r` is punctuation or a symbol, as Go's
-/// `unicode.IsPunct` and `unicode.IsSymbol` answer.
+/// Whether the code point `r` is punctuation or a symbol, by Unicode's
+/// categories P and S past ASCII.
 fn punct_rune?(r: Int) -> Bool
     if r < 128 then return punct?(r)
 
@@ -152,8 +152,8 @@ fn punct_rune?(r: Int) -> Bool
     end
 end
 
-/// Whether the code point `r` is white space, as Go's `unicode.IsSpace`
-/// answers.
+/// Whether the code point `r` is white space, by Unicode's property
+/// White_Space past ASCII.
 fn space_rune?(r: Int) -> Bool
     case
         r < 128 ->
@@ -383,17 +383,15 @@ fn scan_while(data: Bytes, from: Int, to: Int, keep: (Int) -> Bool) -> Int
     scan_while(data, from + 1, to, keep)
 end
 
-/// The value of the digits from `from` up to `to` in base `base`, held to
-/// what a 32-bit unsigned number holds, as Go's `strconv.ParseUint` holds
-/// a number too large for its size.
+/// The value of the digits from `from` up to `to` in base `base`, or -1,
+/// which is no code point, for more than a 32-bit unsigned number holds.
 fn digits_value(data: Bytes, from: Int, to: Int, base: Int) -> Int
     v = Iter.reduce(from..to, 0, fn n, i -> n * base + digit_value(at(data, i)))
     if v > 0xFFFFFFFF then -1 else v
 end
 
-/// The value of decimal digits as Go's `strconv.ParseUint(s, 0, 32)` reads
-/// them, which `URLEscape` calls: digits after a leading 0 are octal, and
-/// digits it cannot read are 0.
+/// The value of decimal digits as goldmark's `URLEscape` reads them: digits
+/// after a leading 0 are octal, and 0 when one of them is an 8 or a 9.
 fn prefixed_value(data: Bytes, from: Int, to: Int) -> Int
     if at(data, from) != 48 or to - from == 1 then return digits_value(data, from, to, 10)
     if Iter.any_match?(from..to, fn i -> at(data, i) >= 56) then return 0

@@ -180,10 +180,12 @@ pub(crate) fn shown(value: &Value) -> String {
     match value {
         Value::List(items) => format!("[{}]", all(&mut items.iter())),
         Value::Bytes(octets) => format!("{:?}", &octets[..]),
-        Value::Record(record) => {
-            let name = record.variant_desc().map_or("", |variant| &variant.name);
-            format!("{name}({})", all(&mut record.fields().iter()))
-        }
-        value => format!("{value:?}"),
+        value => match value.as_record() {
+            Some(record) => {
+                let name = record.variant_desc().map_or("", |variant| &variant.name);
+                format!("{name}({})", all(&mut record.fields().iter()))
+            }
+            None => format!("{value:?}"),
+        },
     }
 }

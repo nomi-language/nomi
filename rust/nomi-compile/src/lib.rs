@@ -80,8 +80,13 @@
 //! parts that the host functions which that code can call read
 //! (`nomi_locale::Parts`), and none when none reads any. When every currency or
 //! every field of a date is a literal's, it has the records of those alone
-//! (`command/locales.rs`). `nomi run` and `nomi test`
-//! keep the whole image, which they write nowhere.
+//! (`command/locales.rs`).
+//!
+//! `nomi run` and `nomi test` write the image nowhere and keep the whole of it,
+//! but for a program that loads a catalog of translations. That is held to the
+//! phrases in the image, so the image is cut in the same way: to what `main`
+//! reaches, or to what any test of the file does
+//! ([`tested`](nomi_effects::tested)).
 //!
 //! `nomi build --web` leaves the locales that `[i18n].web_embedded` does not
 //! name out of the image, and writes a file of each: the same parts of its data,

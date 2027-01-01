@@ -892,9 +892,9 @@ answer
 |  "locations": [
 |    {
 |      "file": "<repository>/std/iter.nomi",
-|      "line": 968,
+|      "line": 966,
 |      "col": 12,
-|      "end_line": 968,
+|      "end_line": 966,
 |      "end_col": 15
 |    }
 |  ]
@@ -2015,7 +2015,7 @@ answer
 |      "name": "fs.create_symlink",
 |      "module": "fs",
 |      "signature": "fn create_symlink(path: String, target: String) -\u003e Result\u003cUnit, Error\u003e",
-|      "doc": "Makes a symlink at `path` that points to `target`, as written: a relative target is resolved from the symlink's own directory when the link is followed, not from the working directory. The target need not exist. Something already at `path` is `AlreadyExists`."
+|      "doc": "Makes a symlink at `path` that points to `target`, as written: a relative target is resolved from the symlink's own directory when the link is followed, not from the working directory. The target need not exist. Something already at `path` is `AlreadyExists`. On Windows it is `PermissionDenied` for a user who is no administrator, unless the machine is in developer mode, and a link to a directory has to be made after the directory."
 |    },
 |    {
 |      "name": "fs.read_link",

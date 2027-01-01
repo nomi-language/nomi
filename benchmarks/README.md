@@ -12,7 +12,7 @@ time goes.
 | `awfy/` | [Are We Fast Yet](https://github.com/smarr/are-we-fast-yet)'s nine micro and five macro benchmarks, with its harness (`harness.nomi`) and license. |
 | `probes/` | Programs that time single operations (a call, an `Iter` helper on a tiny list, a `case`, `Map.get`). |
 | `engines/` | Six small programs that each time one part of the engine: calls, folds, maps, strings, structs and variants. |
-| `run`, `runner/` | The runner, a Go program with a module of its own. |
+| `run`, `runner/` | The runner, a Rust package of its own beside the workspace of `rust/`. |
 | `RESULTS.md` | The runner's last results table. |
 | `FINDINGS.md` | CPU profiles of the slowest benchmarks under an earlier engine. [`rust/SPEED.md`](../rust/SPEED.md) has what this one's speed comes from. |
 
@@ -22,7 +22,7 @@ time goes.
 benchmarks/run
 ```
 
-needs Go, for the runner and the baselines, and Rust, for `nomi`. It builds
+needs Rust, for the runner and `nomi`, and Go, for the baselines. It builds
 `nomi` from this checkout and the Go baselines, checks every program's output,
 times each one under `nomi run` and as a `nomi build` executable, and writes
 `RESULTS.md`. Its flags: `-nomi <file>` (a `nomi` to time in place of the one

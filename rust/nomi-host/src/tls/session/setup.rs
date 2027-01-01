@@ -4,13 +4,13 @@
 //! answered, and why, is left in [`HEARD`] for the handshake to take up when
 //! rustls returns.
 //!
-//! macOS is asked whether it trusts a server, as Go asks it. Elsewhere the
-//! roots that the machine lists are checked against by the code that checks
-//! against a program's own.
+//! macOS and iOS are asked whether they trust a server.
+//! Elsewhere the roots that the machine lists are checked against by the code
+//! that checks against a program's own.
 
 use std::cell::RefCell;
 use std::sync::Arc;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(target_vendor = "apple"))]
 use std::sync::OnceLock;
 
 use nomi_crypto::x509::{self, Chain, Check, Pool, Refusal, Usage, Why};
@@ -33,7 +33,8 @@ use rustls::{
 
 use crate::system::local_time;
 use crate::tls::{Broke, Certificate, Roots, TlsConfig};
-/// The suites of TLS 1.2, first those for a key that is RSA, in Go's order.
+/// The suites of TLS 1.2, the best first, those for a key that is RSA and the
+/// others.
 const RSA: [u16; 3] = [0xc02f, 0xc030, 0xcca8];
 const ECDSA: [u16; 3] = [0xc02b, 0xc02c, 0xcca9];
 
@@ -45,7 +46,7 @@ pub(in crate::tls) fn suites(is_ecdsa: bool) -> &'static [u16] {
     }
 }
 
-/// Every suite there is, in the order Go prefers them.
+/// Every suite there is, the best first.
 const SUITES: [SupportedCipherSuite; 9] = [
     cipher_suite::TLS13_AES_128_GCM_SHA256,
     cipher_suite::TLS13_AES_256_GCM_SHA384,
@@ -91,8 +92,8 @@ pub(super) fn hearing<T>(host: &str, call: impl FnOnce() -> T) -> (T, Heard) {
     (call(), HEARD.take())
 }
 
-/// Go's `systemVerify`: whether macOS trusts a server's certificate.
-#[cfg(target_os = "macos")]
+/// Whether the system trusts a server's certificate.
+#[cfg(target_vendor = "apple")]
 fn trusted(chain: &[Arc<x509::Certificate>], host: &str) -> Result<Vec<Chain>, Refusal> {
     use security_framework::certificate::SecCertificate;
     use security_framework::policy::SecPolicy;
@@ -143,13 +144,13 @@ fn trusted(chain: &[Arc<x509::Certificate>], host: &str) -> Result<Vec<Chain>, R
 }
 
 /// The roots that this machine lists.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(target_vendor = "apple"))]
 fn listed() -> &'static Pool {
     static LISTED: OnceLock<Pool> = OnceLock::new();
     LISTED.get_or_init(|| {
         let mut pool = Pool::default();
         for der in rustls_native_certs::load_native_certs().certs {
-            // Go passes over one that it does not read.
+            // One that is not read is passed over.
             if let Ok(certificate) = x509::Certificate::parse(&der) {
                 pool.add(Arc::new(certificate));
             }
@@ -168,14 +169,14 @@ impl Roots {
     ) -> Result<Vec<Chain>, Refusal> {
         let roots = match self {
             Roots::Own(roots) => &**roots,
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             Roots::System if usage == Usage::Server => return trusted(chain, host),
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             Roots::System => {
-                let why = "a client's certificate against the roots of macOS";
+                let why = "a client's certificate against the roots of this system";
                 return Err(Refusal::Unsupported(why.to_owned()));
             }
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(target_vendor = "apple"))]
             Roots::System => listed(),
         };
         let mut intermediates = Pool::default();
@@ -193,7 +194,7 @@ impl Roots {
     }
 }
 
-/// Checks the peer's certificates as Go does, and the signatures of its
+/// Checks the peer's certificates by [`x509`], and the signatures of its
 /// handshake as rustls does.
 struct Verifies {
     /// What it trusts, or `None` to look at no more than whether a
@@ -201,7 +202,7 @@ struct Verifies {
     roots: Option<Roots>,
     usage: Usage,
     provider: Arc<CryptoProvider>,
-    /// Go's `ClientAuthType`, of a server.
+    /// How a server asks for a client's certificate ([`TlsConfig`]).
     client_auth: i64,
     /// Whom a client's certificate may be from.
     hints: Vec<DistinguishedName>,
@@ -251,7 +252,7 @@ impl Verifies {
                 Err(CertificateError::BadEncoding.into())
             }
             Err(Refusal::Invalid { why, text }) => {
-                // Go's client tells a server no more than that it is bad.
+                // A server is told no more than that it is bad.
                 let error = match (self.usage, why) {
                     (Usage::Client, Why::UnknownAuthority) => CertificateError::UnknownIssuer,
                     (Usage::Client, Why::Expired) => CertificateError::Expired,
@@ -412,13 +413,13 @@ impl ResolvesServerCert for Chosen {
     }
 }
 
-/// Go's `KeyLogWriter`.
+/// What rustls tells a session's secrets to, for a program's key log.
 #[derive(Debug)]
 struct Logs;
 
 impl KeyLog for Logs {
     fn log(&self, label: &str, client: &[u8], secret: &[u8]) {
-        // Go tells of no more than decrypting takes.
+        // No more is told than decrypting takes.
         if label == "EXPORTER_SECRET" {
             return;
         }
@@ -437,11 +438,11 @@ pub(in crate::tls) struct Made {
 pub(super) enum Side {
     Client(Arc<ClientConfig>),
     /// One for each curve, the best first. rustls has an order of its own for
-    /// the curves, so it is given the one that Go would choose.
+    /// the curves, so it is given the one to choose.
     Server(Vec<(u16, ServerConfig)>),
 }
 
-/// The curves in the order Go prefers them, by the names std has for them.
+/// The curves, the best first, by the names std has for them.
 fn curves() -> [(&'static str, &'static dyn SupportedKxGroup); 3] {
     [
         ("X25519", kx_group::X25519),
@@ -466,7 +467,7 @@ impl Made {
                 speaks(12) && named.contains(&u16::from(suite.suite()))
             }
             (SupportedCipherSuite::Tls12(_), None) => speaks(12),
-            // Go lets no program choose among these.
+            // No program chooses among these.
             (SupportedCipherSuite::Tls13(_), _) => speaks(13),
         };
         provider.cipher_suites = SUITES.into_iter().filter(named).collect();

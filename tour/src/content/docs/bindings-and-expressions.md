@@ -286,7 +286,7 @@ first `name` is never read.
   starts with two underscores, such as `__x`, is an ordinary binding.
 - The read rule covers every name a pattern binds: a destructured
   parameter, a `case` arm, an `if` condition.
-- Two statements need a newline, a space or `;` between them.
+- Each statement stands on its own line.
 
 ```nomi
 fn main()
@@ -349,12 +349,12 @@ locally determined.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A binding is refused only when its type is wholly unknown: `xs = []`,
-  `x = None`. `x = Ok(42)` is accepted as a
-  `Result<Int, E>` whose error type is fixed later.
-- A destructuring binding is refused when a name it binds still has a
-  wholly unknown type once the file is checked: `(a, b) = (None, 1)` is an
-  error unless a later use of `a` fixes its type.
+- Every part of the type counts. `x = Ok(42)` is refused as `xs = []` is,
+  because nothing on the line says what the error type is. Write
+  `x = Ok<Int, String>(42)` or `x: Result<Int, String> = Ok(42)`.
+- A destructuring binding follows the same rule for each name it binds:
+  `(a, b) = (None, 1)` is an error at `a`, and a later use of `a` does not
+  fix its type.
 - Type arguments work on any call, constructors included: `Some<Int>(42)`,
   `Json.decode_as<List<Int>>(text)`.
 - A lambda bound with no annotation, `f = fn x -> x`, is
@@ -394,8 +394,6 @@ outside it. That makes a block a tidy place for intermediate steps.
 - A block whose last statement is a binding has the value `Unit`.
 - An expression before the last line must be `Unit`, except a `dbg`. A
   function that returns `Unit` may end with `dbg expr` or `|> dbg`.
-- `;` ends a statement, so two short statements fit on one line:
-  `a = 1; a + 1`.
 - A line that starts with `|>`, `and`, `or`, `is`, `in` or a comparison
   continues the line above. A line that starts with `+` or `-` does not, so
   a long sum breaks after its operator.
@@ -512,9 +510,10 @@ Inside a function body, Nomi works out types from how values are used:
 
 - In `Iter.map(xs, fn x -> x + 1)`, the type of `xs`'s elements and the type of
   the lambda's `x` are worked out together.
-- `Ok(42)` is a `Result<Int, E>` whose error type `E` is not known yet.
-  Something nearby fixes it: a binding's annotation, the function's return
-  type, or another `case` arm.
+- `Ok(42)` is a `Result`, and its value is an `Int`. Its error type has to
+  come from the same statement: the binding's annotation, the function's
+  return type when `Ok(42)` is what the function returns, or another arm of
+  the `case` it is in. With none of these, `x = Ok(42)` is an error.
 - In `f: (Int) -> Int = fn x -> x + 1`, the lambda's `x` gets its type from the
   annotation, so you don't write `fn x: Int ->`.
 
@@ -550,6 +549,11 @@ The second line would tell the compiler that `m` maps `String` to `Int`.
 Nomi rejects the first line anyway, so that someone reading from the top
 knows what `m` is without looking ahead. The fix is an annotation or a type
 argument, as in [Type annotations](#type-annotations).
+
+The same holds for the names a pattern binds: `(a, b) = (None, 1)` is an error
+at `a`. When a fold starts from a tuple such as `([], 0)`, take the tuple apart
+in the lambda's parameter, `fn (found, n), x ->`. A parameter's type comes from
+the whole call, so this needs no annotation.
 
 Most lines in a function body need no annotation. You write types at
 signatures, and on the few bindings whose type the line itself doesn't show.

@@ -2,8 +2,8 @@
 
 use nomi_image::{Func, Make, MakeKind, SymbolId, Temp};
 use nomi_rt::{
-    short_type_name, Halt, Layout, List, Map, Record, RecordKind, Shared, Str, TypeDesc, Value,
-    Values, VariantDesc, VariantShape,
+    short_type_name, Halt, Layout, List, Map, Record, RecordKind, Shape, Shared, Str, TypeDesc,
+    Value, VariantDesc, VariantShape,
 };
 
 use crate::collections::Puts;
@@ -19,8 +19,7 @@ pub(crate) enum Plan {
     Value(Value),
     /// A record from the operands, one for each field in order.
     Record {
-        desc: Shared<TypeDesc>,
-        tag: usize,
+        shape: Shape,
         fields: Vec<Temp>,
     },
     /// The operand itself: a value widened into an `embeds` variant is the
@@ -36,15 +35,16 @@ pub(crate) enum Plan {
     /// set. A range with no first starts at 0, and one with no second does
     /// not end.
     Range(Option<Temp>, Option<Temp>, bool),
-    /// A copy of a record with these fields replaced.
-    Update(Temp, Vec<Change>),
+    /// A copy of a record with these fields replaced, and the shape of its
+    /// static type.
+    Update(Temp, Vec<Change>, Option<Shape>),
 }
 
 /// A field that an update replaces.
 pub(crate) struct Change {
     pub(crate) name: Str,
-    /// Where the static type keeps the field.
-    near: usize,
+    /// Where a record of the static type keeps the field.
+    at: usize,
     pub(crate) value: Temp,
 }
 
@@ -65,37 +65,37 @@ impl Plan {
                 let declared = build.declared(RecordKind::Struct, &name);
                 if let Some(desc) = declared {
                     if let Some(fields) = build.in_order_of(&desc.layout) {
-                        return Ok(record(desc, 0, fields));
+                        return record(desc, 0, fields);
                     }
                 }
                 let inst = build.instance(&name);
                 let desc = TypeDesc::structure(name, inst, build.layout());
-                Ok(build.record(desc))
+                build.record(desc)
             }
             MakeKind::Record => {
                 build.named()?;
                 let desc = Shared::new(TypeDesc::anonymous(build.names.clone()));
                 let fields = build.in_order_of(&desc.layout);
                 let fields = fields.ok_or_else(|| build.malformed())?;
-                Ok(record(desc, 0, fields))
+                record(desc, 0, fields)
             }
-            MakeKind::Tuple => Ok(build.record(TypeDesc::tuple(make.ops.len()))),
+            MakeKind::Tuple => build.record(TypeDesc::tuple(make.ops.len())),
             MakeKind::Distinct => {
                 build.operand()?;
                 let name = build.type_name()?;
                 match build.declared(RecordKind::Distinct, &name) {
                     Some(desc) if desc.layout.fields.len() == 1 => {
-                        Ok(record(desc, 0, make.ops.to_vec()))
+                        record(desc, 0, make.ops.to_vec())
                     }
                     _ => {
                         let inst = build.instance(&name);
-                        Ok(build.record(TypeDesc::distinct(name, inst, false)))
+                        build.record(TypeDesc::distinct(name, inst, false))
                     }
                 }
             }
             MakeKind::Existential => {
                 build.operand()?;
-                Ok(build.record(TypeDesc::boxed(build.type_name()?)))
+                build.record(TypeDesc::boxed(build.type_name()?))
             }
             MakeKind::Variant => match make.embeds {
                 Some(embedded) => build.embedded(embedded),
@@ -107,13 +107,21 @@ impl Plan {
                     return Err(build.malformed());
                 }
                 let desc = build.dst.and_then(|ty| program.desc(ty));
-                let change = |(name, &value): (Str, &Temp)| Change {
-                    near: desc.and_then(|d| d.layout.index_of(&name)).unwrap_or(0),
-                    name,
+                let place = |name: &Str| desc.and_then(|d| d.layout.index_of(name));
+                let has_all = build.names.iter().all(|name| place(name).is_some());
+                let shape = desc.filter(|_| has_all);
+                let shape = shape.and_then(|desc| Shape::new(desc.clone(), 0));
+                let change = |(name, &value): (&Str, &Temp)| Change {
+                    at: place(name).unwrap_or(0),
+                    name: name.clone(),
                     value,
                 };
-                let changes = build.names.into_iter().zip(&make.ops[1..]);
-                Ok(Plan::Update(make.ops[0], changes.map(change).collect()))
+                let changes = build.names.iter().zip(&make.ops[1..]);
+                Ok(Plan::Update(
+                    make.ops[0],
+                    changes.map(change).collect(),
+                    shape,
+                ))
             }
             MakeKind::Vector => Ok(Plan::Vector(make.ops.to_vec())),
             MakeKind::Set => Ok(Plan::Set(make.ops.to_vec())),
@@ -131,19 +139,15 @@ impl Plan {
         match self {
             Plan::Value(_) => {}
             Plan::Itself(operand) => see(operand),
-            Plan::Record {
-                desc: _,
-                tag: _,
-                fields,
-            } => fields.iter_mut().for_each(see),
+            Plan::Record { shape: _, fields } => fields.iter_mut().for_each(see),
             Plan::List(items, tail) => items.iter_mut().chain(tail).for_each(see),
             Plan::Vector(items) | Plan::Map(items) | Plan::Set(items) => {
                 items.iter_mut().for_each(see);
             }
             Plan::Range(start, stop, _) => start.iter_mut().chain(stop).for_each(see),
-            Plan::Update(base, changes) => {
-                changes.iter_mut().for_each(|change| see(&mut change.value));
+            Plan::Update(base, changes, _) => {
                 see(base);
+                changes.iter_mut().for_each(|change| see(&mut change.value));
             }
         }
     }
@@ -153,15 +157,7 @@ impl Plan {
         let value = match self {
             Plan::Value(value) => value.clone(),
             Plan::Itself(operand) => temps.take(*operand)?,
-            Plan::Record { desc, tag, fields } => {
-                let fields = temps.all(fields)?;
-                let made = match desc.kind {
-                    RecordKind::Enum => Record::variant(desc.clone(), *tag, fields),
-                    _ => Record::new(desc.clone(), fields),
-                };
-                let wrong = || Halt::malformed("a record of too many or too few fields");
-                made.map(Value::from).ok_or_else(wrong)?
-            }
+            Plan::Record { shape, fields } => shape.make(|at| temps.take(fields[at]))?,
             Plan::List(items, tail) => {
                 let items = temps.all(items)?;
                 let tail = match tail {
@@ -189,25 +185,31 @@ impl Plan {
                 let start = read(*start)?.unwrap_or(Value::Int(0i64.into()));
                 cx.program.prelude.range(start, read(*stop)?, *inclusive)
             }
-            Plan::Update(base, changes) => {
-                let values = Values::build(changes.len(), |at| temps.take(changes[at].value))?;
-                let mut record = match temps.take(*base)? {
-                    Value::Record(r)
-                        if matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon) =>
-                    {
-                        r
-                    }
-                    other => return Err(Halt::malformed(format!("an update of {other:?}"))),
+            Plan::Update(base, changes, shape) => {
+                let mut base = temps.take(*base)?;
+                let record = base.as_record().filter(|r| {
+                    let kind = r.desc().kind;
+                    matches!(kind, RecordKind::Struct | RecordKind::Anon)
+                });
+                let refuse = || Halt::malformed(format!("an update of {base:?}"));
+                let record = record.ok_or_else(refuse)?;
+                let is_known = shape.as_ref().is_some_and(|shape| record.is_of(shape));
+                let Some((layout, fields)) = Record::to_change(&mut base) else {
+                    return Err(Halt::malformed("an update of no record"));
                 };
-                let (layout, fields) = Record::to_change(&mut record);
-                for (change, value) in changes.iter().zip(values) {
-                    let at = layout.find(&change.name, change.near);
+                for change in changes {
+                    let at = match is_known {
+                        true => Some(change.at),
+                        false => layout.index_of(&change.name),
+                    };
                     match at.and_then(|at| fields.get_mut(at)) {
-                        Some(field) => *field = value,
-                        None => return Err(no_field(&change.name, &Value::Record(record))),
+                        Some(field) => {
+                            std::mem::replace(field, temps.take(change.value)?).free();
+                        }
+                        None => return Err(no_field(&change.name, &base)),
                     }
                 }
-                Value::Record(record)
+                base
             }
         };
         Ok(Answer::Value(value))
@@ -294,7 +296,7 @@ impl Build<'_> {
         layout.fields.iter().map(operand).collect()
     }
 
-    fn record(&self, desc: impl Into<Shared<TypeDesc>>) -> Plan {
+    fn record(&self, desc: impl Into<Shared<TypeDesc>>) -> Result<Plan, Halt> {
         record(desc.into(), 0, self.make.ops.to_vec())
     }
 
@@ -349,16 +351,21 @@ impl Build<'_> {
     }
 }
 
-fn record(desc: Shared<TypeDesc>, tag: usize, fields: Vec<Temp>) -> Plan {
-    Plan::Record { desc, tag, fields }
+/// A record from these operands, one for each field of the variant `tag`, or
+/// of a record of `desc`.
+fn record(desc: Shared<TypeDesc>, tag: usize, fields: Vec<Temp>) -> Result<Plan, Halt> {
+    let shape = Shape::new(desc, tag).filter(|shape| shape.len() == fields.len());
+    let wrong = || Halt::malformed("a record of too many or too few fields");
+    let shape = shape.ok_or_else(wrong)?;
+    Ok(Plan::Record { shape, fields })
 }
 
 fn shared_when_bare(desc: Shared<TypeDesc>, tag: usize, fields: Vec<Temp>) -> Result<Plan, Halt> {
     if !fields.is_empty() {
-        return Ok(record(desc, tag, fields));
+        return record(desc, tag, fields);
     }
     let bare = Record::variant(desc, tag, Vec::new());
-    bare.map(|r| Plan::Value(r.into()))
+    bare.map(Plan::Value)
         .ok_or_else(|| Halt::malformed("a bare variant with a payload"))
 }
 

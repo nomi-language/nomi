@@ -271,7 +271,7 @@ end
 //! assert check_key("") is Err(.InvalidKey{..})
 //
 pub fn check_key(key: String) -> Result<Unit, Error>
-    bad = fn reason: String -> Err(Error.InvalidKey{key:, reason:})
+    bad = fn reason: String -> Err<Unit, Error>(Error.InvalidKey{key:, reason:})
     if key == "" then return bad("it is empty")
     size = byte_length(key)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
@@ -306,7 +306,7 @@ end
 //! assert check_prefix("a\\b") is Err(.InvalidKey{..})
 //
 pub fn check_prefix(prefix: String) -> Result<Unit, Error>
-    bad = fn reason: String -> Err(Error.InvalidKey{key: prefix, reason:})
+    bad = fn reason: String -> Err<Unit, Error>(Error.InvalidKey{key: prefix, reason:})
     size = byte_length(prefix)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
 

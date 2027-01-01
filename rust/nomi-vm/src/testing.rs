@@ -4,13 +4,15 @@ use nomi_image::*;
 use nomi_rt::{Halt, Shared, Value, OPTION};
 
 use crate::drive::Drive;
-use crate::frame::Ready;
+use crate::frame::{Ready, Stack};
 use crate::intrinsics::BLOCK_END;
 use crate::link::{Code, Link, Operand};
+use crate::machine::Stopped;
 use crate::output::Output;
+use crate::parts::Projection;
 use crate::program::Program;
 use crate::schedule::{Clock, MainLine, Stop};
-use crate::task::Own;
+use crate::task::{Due, Own, Run, Task, Who};
 use crate::world::{locked, Host, World};
 
 /// What a program printed, which is text.
@@ -180,9 +182,39 @@ impl Build {
     pub(crate) fn unit_typed(&mut self, func: FuncId, temp: Temp) {
         let types = &self.image.val_types;
         let unit = types.iter().position(|t| t.kind == ValKind::Unit).unwrap();
+        self.typed(func, temp, unit);
+    }
+
+    /// Gives a temporary of `func` the struct type `ty`, whose fields are
+    /// these.
+    pub(crate) fn struct_typed(&mut self, func: FuncId, temp: Temp, ty: SymbolId, fields: &[&str]) {
+        let any = ValTypeId(0);
+        let field = |name: &&str| Field {
+            name: self.str(name),
+            ty: any,
+        };
+        let fields: Vec<Field> = fields.iter().map(field).collect();
+        let types = &mut self.image.val_types;
+        types.push(ValType {
+            kind: ValKind::Struct,
+            sym: Some(ty),
+            elems: List::NIL,
+            names: List::NIL,
+            result: None,
+            spread: false,
+            layout: Some(Layout {
+                fields: fields.into(),
+                variants: List::NIL,
+            }),
+        });
+        let declared = types.len() - 1;
+        self.typed(func, temp, declared);
+    }
+
+    fn typed(&mut self, func: FuncId, temp: Temp, ty: usize) {
         let func = &mut self.image.funcs[func.0 as usize];
         let mut of = func.types.to_vec();
-        of[temp.0 as usize] = Some(ValTypeId(unit as u32));
+        of[temp.0 as usize] = Some(ValTypeId(ty as u32));
         func.types = of.into();
     }
 
@@ -321,22 +353,47 @@ impl Calls {
     }
 }
 
+/// Runs `func` a step at a time, and shows `look` the run between them, and
+/// once more when it is over.
+pub(crate) fn stepped(
+    program: &Shared<Program>,
+    func: FuncId,
+    args: Vec<Value>,
+    mut look: impl FnMut(&mut Run),
+) -> Result<Value, Halt> {
+    let world = World::new(program.clone(), 0, Clock::Virtual.into(), Host::default());
+    let mut run = Run {
+        era: 0,
+        task: Shared::new(Task::new(0, Who::Main, Shared::default())),
+        member_of: None,
+        stack: Stack::default(),
+        own: Own::default(),
+        due: Due::Start(Ready::Nomi(func.into(), args)),
+        turn: 0,
+    };
+    loop {
+        let stopped = run.slice(&world, 1).0;
+        look(&mut run);
+        match stopped {
+            Stopped::Ended(answer) => return answer,
+            Stopped::Quota(due) => run.due = due,
+            Stopped::Parked(_) | Stopped::Halted(_) => panic!("it waits"),
+        }
+    }
+}
+
 /// The operands of each step of a function's linked code and of the end of
 /// each block, a block to a line. `c` is a constant, a number a cell, and a
-/// number with `!` the last read of the cell. `takes` before a number is a
+/// number with `!` the last read of the cell, and `1.Field` a part of what is
+/// in the cell 1. `takes` before a number is a
 /// field that the step takes out of the record in the cell. The cell that a
 /// step writes comes after what it reads.
 pub(crate) fn operands(program: &Program, func: FuncId) -> Vec<String> {
     let mut code = Code::link(program, func).unwrap();
+    let fields = code.fields;
     let blocks = code.blocks.iter_mut().map(|block| {
         let mut line = Vec::new();
-        let see = |line: &mut Vec<String>, temp: &Temp| {
-            line.push(match Operand::of(*temp) {
-                Operand::Constant(_) => "c".to_owned(),
-                Operand::Cell(at) => at.to_string(),
-                Operand::Last(at) => format!("{at}!"),
-            });
-        };
+        let see = |line: &mut Vec<String>, temp: &Temp| line.push(shown(&fields, *temp));
         for step in &mut block.steps {
             if let Link::Proj(_, true) = step.link {
                 line.push("takes".to_owned());
@@ -350,6 +407,18 @@ pub(crate) fn operands(program: &Program, func: FuncId) -> Vec<String> {
         line.join(" ")
     });
     blocks.collect()
+}
+
+fn shown(fields: &[Projection], operand: Temp) -> String {
+    match Operand::of(operand) {
+        Operand::Constant(_) => "c".to_owned(),
+        Operand::Cell(at) => at.to_string(),
+        Operand::Last(at) => format!("{at}!"),
+        Operand::Field(at) => {
+            let Proj { subj, kind, .. } = fields[at].proj;
+            format!("{}.{kind:?}", shown(fields, subj))
+        }
+    }
 }
 
 fn direct(pos: Pos, dst: Temp, callee: SymbolId, args: &[Temp]) -> Call {

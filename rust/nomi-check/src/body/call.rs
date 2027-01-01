@@ -636,22 +636,33 @@ impl<'a> Checker<'_, 'a> {
             let call = Some(call);
             return Applied { ty, call };
         }
+        self.prefer_operator(&mut callee, args.len());
+        let operator = match args {
+            [x, y] if x.name().is_none() && y.name().is_none() => self.operator_of(&callee),
+            _ => None,
+        };
+        let before = self.program().diagnostics.len();
+        let said = self.type_args((at, pos), &callee, type_args);
+        let misled = self.program().diagnostics.len() - before;
         let mut own = args.to_vec();
         if let [head, rest @ ..] = &mut own[..] {
-            if head.piped && head.checked.is_none() && !callee.builds {
-                head.checked = Some(self.pipe_head(&callee, head.node, rest, want));
+            // An operator's left operand is checked as a pipe's head is.
+            let is_head = head.piped || operator.is_some() && said.is_some();
+            if is_head && head.checked.is_none() && !callee.builds {
+                let said = said.as_deref().unwrap_or_default();
+                head.checked = Some(self.head(&callee, said, head.node, rest, want));
+                // What is wrong with the head is said first.
+                self.program().diagnostics[before..].rotate_left(misled);
             }
         }
         let args = &own[..];
-        self.prefer_operator(&mut callee, args.len());
-        let before = self.program().diagnostics.len();
-        let Some(said) = self.type_args((at, pos), &callee, type_args) else {
-            // How many arguments a stage takes is said first.
+        let Some(said) = said else {
+            // So is how many arguments a stage takes.
             if args.first().is_some_and(|x| x.piped) {
-                let counted = self.program().diagnostics.len() - before;
+                let from = self.program().diagnostics.len() - misled;
                 let slots = self.place(&callee, args);
                 self.count(at, &callee, args, &slots);
-                self.program().diagnostics[before..].rotate_left(counted);
+                self.program().diagnostics[from..].rotate_left(misled);
             }
             self.arguments(args);
             return Applied::default();
@@ -669,11 +680,8 @@ impl<'a> Checker<'_, 'a> {
             self.arguments(&others);
             return Applied::default();
         }
-        if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {
-            if left.name().is_none() && right.name().is_none() {
-                let args = [left, right];
-                return self.operator_call(item, pos, &callee, args, (called_for, want));
-            }
+        if let (Some(item), [left, right]) = (operator, args) {
+            return self.operator_call(item, (at, pos), &callee, [left, right], (&said, want));
         }
         let called = callee
             .decl
@@ -708,11 +716,9 @@ impl<'a> Checker<'_, 'a> {
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
-        for (param, ty) in said {
-            if let Some(at) = opening.params.iter().position(|x| *x == param) {
-                self.unify(Mode::Same, opening.vars[at], ty);
-                opening.written[at] = true;
-            }
+        self.say(&mut opening, &said);
+        if self.qualify(&mut opening, &callee) {
+            self.learn(&opening, &callee);
         }
         self.whole(&opening, &callee, ret);
 
@@ -802,6 +808,7 @@ impl<'a> Checker<'_, 'a> {
         }
         self.body.patch = patch;
         self.settle(&mut opening, &callee, ret, want);
+        self.settle_waits();
         self.unnamed_instance(&callee);
         let mut through = callee.through.clone();
         if let Some(through) = &mut through {
@@ -1232,11 +1239,11 @@ impl<'a> Checker<'_, 'a> {
         match kind {
             TypeKind::Func(_) => return false,
             TypeKind::Named(decl, _) if self.program().known.is(decl, Item::Result) => return true,
-            TypeKind::Named(decl, _) => {
-                if self.opaque_outside(decl).is_none() && asked.insert(decl) {
-                    let declared = self.program().parts_of(ty);
-                    parts.extend(declared.iter().map(|x| x.ty));
-                }
+            TypeKind::Named(decl, _)
+                if self.opaque_outside(decl).is_none() && asked.insert(decl) =>
+            {
+                let declared = self.program().parts_of(ty);
+                parts.extend(declared.iter().map(|x| x.ty));
             }
             _ => {}
         }
@@ -1276,15 +1283,68 @@ impl<'a> Checker<'_, 'a> {
         is(self, ty)
     }
 
-    /// The type of the value a pipe passes, which is checked before the call
-    /// is: for what the call's place makes of its parameter when it cannot
-    /// say by itself, or else for the parameter as it is declared.
-    fn pipe_head(&mut self, callee: &Callee<'a>, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
-        let Some(&declared) = callee.ty.params.first() else {
+    /// Solves the parameters of a call that its type arguments say.
+    fn say(&mut self, opening: &mut Opening, said: &[(ParamId, TypeId)]) {
+        for &(param, ty) in said {
+            if let Some(at) = opening.params.iter().position(|x| *x == param) {
+                self.unify(Mode::Same, opening.vars[at], ty);
+                opening.written[at] = Some(ty);
+            }
+        }
+    }
+
+    /// Solves the parameter that an interface's function is called for, by the
+    /// type that qualifies the call.
+    fn qualify(&mut self, opening: &mut Opening, callee: &Callee<'a>) -> bool {
+        let Some((interface, Some(qualifier))) = callee.interface else {
+            return false;
+        };
+        let shape = self.program().type_decl(interface).map(|x| &x.shape);
+        let Some(&Shape::Interface { self_param, .. }) = shape else {
+            return false;
+        };
+        let at = opening.params.iter().position(|&x| x == self_param);
+        let Some(at) = at.filter(|&x| !self.is_solved(opening.vars[x])) else {
+            return false;
+        };
+        opening.written[at] = Some(qualifier);
+        self.unify(Mode::Same, opening.vars[at], qualifier)
+    }
+
+    /// The first parameter, once the type arguments and the type that
+    /// qualifies the call have said what they do.
+    pub(super) fn first_param(
+        &mut self,
+        callee: &Callee<'a>,
+        said: &[(ParamId, TypeId)],
+    ) -> Option<(Opening, TypeId)> {
+        let &declared = callee.ty.params.first()?;
+        let mut opening = self.opening(&callee.params);
+        self.say(&mut opening, said);
+        self.qualify(&mut opening, callee);
+        let param = self.open_type(&opening, declared);
+        let param = self.resolved(param);
+        Some((opening, param))
+    }
+
+    /// The type of the value a pipe passes or of an operator's left operand,
+    /// which is checked before the call is: for its parameter when that is
+    /// known whole, for what the call's place makes of it when the value
+    /// cannot say by itself, or else for the parameter as it is declared.
+    fn head(
+        &mut self,
+        callee: &Callee<'a>,
+        said: &[(ParamId, TypeId)],
+        node: &'a Node,
+        rest: &[Arg<'a>],
+        want: Ty,
+    ) -> Ty {
+        let Some((opening, param)) = self.first_param(callee, said) else {
             return self.expr(node);
         };
-        let opening = self.opening(&callee.params);
-        let param = self.open_type(&opening, declared);
+        if !self.any_var(param, &opening.vars) {
+            return self.expr_as(node, param);
+        }
         if let Some(want) = want.filter(|&x| needs_type(node) && self.concrete(Some(x))) {
             let ret = self.open_type(&opening, callee.ty.ret);
             let mut exact = Vec::new();
@@ -1378,13 +1438,13 @@ impl<'a> Checker<'_, 'a> {
         if let Some((interface, qualifier)) = callee.interface {
             if let Some(of) = self.program().type_decl(interface) {
                 own.retain(|x| !of.params.contains(x));
-                if let (Shape::Interface { self_param, .. }, None) = (&of.shape, qualifier) {
-                    called_for = Some(*self_param);
+                if let Shape::Interface { self_param, .. } = of.shape {
+                    own.retain(|x| *x != self_param);
+                    called_for = qualifier.is_none().then_some(self_param);
                 }
             }
         }
         if let Some(param) = called_for {
-            own.retain(|x| *x != param);
             own.insert(0, param);
         }
         let least = own.len();
@@ -1647,20 +1707,9 @@ impl<'a> Checker<'_, 'a> {
         self.attempt(Mode::Assign, whole, receiver);
     }
 
-    /// Solves what the arguments left open, by the call's qualifier, its
-    /// bounds and what its place asks for.
+    /// Solves what the arguments left open, by the call's bounds and what its
+    /// place asks for.
     fn settle(&mut self, opening: &mut Opening, callee: &Callee<'a>, ret: TypeId, want: Ty) {
-        if let Some((interface, Some(qualifier))) = callee.interface {
-            let shape = self.program().type_decl(interface).map(|x| x.shape.clone());
-            if let Some(Shape::Interface { self_param, .. }) = shape {
-                let at = opening.params.iter().position(|&x| x == self_param);
-                if let Some(at) = at.filter(|&x| !self.is_solved(opening.vars[x])) {
-                    let var = opening.vars[at];
-                    self.unify(Mode::Same, var, qualifier);
-                    self.learn(opening, callee);
-                }
-            }
-        }
         self.past_makers(opening, callee.interface.map(|x| x.0), &callee.ty.wheres);
         self.solve_bounds(opening, &callee.ty.wheres);
         let Some(want) = want.filter(|&x| !self.foreign(x)) else {
@@ -1714,7 +1763,7 @@ impl<'a> Checker<'_, 'a> {
         let mut target: Vec<Ty> = vec![None; opening.vars.len()];
         for (i, &param) in opening.params.iter().enumerate() {
             let ty = self.resolved(opening.vars[i]);
-            if opening.written[i] || !self.program().is_subtype(ty) {
+            if opening.written[i].is_some() || !self.program().is_subtype(ty) {
                 continue;
             }
             let made = match answers {

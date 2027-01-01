@@ -126,3 +126,24 @@ fn field<'a>(case: &'a Json, name: &str) -> &'a Json {
 fn text(value: &Json) -> String {
     String::from_utf8(value.bytes()).expect("a text is UTF-8")
 }
+
+/// A group is left out of a match only by what is around it.
+#[test]
+fn a_group_says_whether_a_match_can_lack_it() {
+    let of = |pattern: &str| {
+        let groups = nomi_regex::groups(pattern)?;
+        let one = |x: nomi_regex::Group| format!("{}{}", x.name, if x.optional { "?" } else { "" });
+        Some(groups.into_iter().map(one).collect::<Vec<_>>().join(" "))
+    };
+    for (pattern, want) in [
+        (r"\((\d+)-(?P<unit>\w+)?", " unit?"),
+        ("(?<a>x(?<b>y)|z)(?:(?<c>w))*", "a b? c?"),
+        ("(?<a>(?<b>x)){0,2}(?<c>y)+(?<d>z){2,}", "a? b? c d"),
+        (r"[(](?i)\Q(\E(?<a>x*)", "a"),
+        ("(?<a>x)|(?<a>y)", "a? a?"),
+        ("x", ""),
+    ] {
+        assert_eq!(of(pattern).as_deref(), Some(want), "{pattern}");
+    }
+    assert_eq!(of("("), None);
+}

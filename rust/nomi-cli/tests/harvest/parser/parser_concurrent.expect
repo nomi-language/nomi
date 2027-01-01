@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -76,7 +76,7 @@ C TestParseConcurrentBlock_SpawnAwait@5b341aa3
 A check main.nomi
 E 1
 N 0
-H 62eb9d510601b2fdc38b3b4710cf5a1e736e4b9da5ebdf492941893a67683e25
+H a07cf5becceb9bf3048ef3daa8afaa4859555f144845122a2a0320bfb32fcfd6
 S -- main.nomi 99 --
 S fn main() -> Int
 S   concurrent scope
@@ -99,13 +99,6 @@ T   |
 T 4 |     Task.await(x)
 T   |     ^^^^
 T   = help: import `std::tasks.Task`
-T
-T error: return type mismatch: expected Int, got Unit
-T  --> main.nomi:1:4
-T   |
-T 1 | fn main() -> Int
-T   |    ^^^^
-T   = note: the return type is declared here: main.nomi:1:14
 T
 T error: `main` must return `Unit` or `Result<Unit, E>`
 T  --> main.nomi:1:14

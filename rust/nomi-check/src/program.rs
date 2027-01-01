@@ -109,7 +109,7 @@ pub struct Program {
     /// The locals that an `if name = value` hides, where `==` is meant.
     pub(crate) hidden: HashSet<LocalId>,
     /// The subtypes that a call of the function that is their rule proves a
-    /// value of, by the file of the call.
+    /// value of because the file of the call imports them, by that file.
     pub(crate) proves: HashSet<(FileId, DeclId)>,
     /// The structs that the `boot` of an entry gives, whose fields code reads
     /// by the type's name.

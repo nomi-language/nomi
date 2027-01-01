@@ -56,8 +56,10 @@ use crate::unreached::Unreached;
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
     pub file: FileId,
-    /// The locale whose catalog of `file` the place is in, when it is not in
-    /// the file.
+    /// The catalog that the place is in, when it is not in the file: its path
+    /// from the root of the file's package ([`Sources::catalog_at`]).
+    ///
+    /// [`Sources::catalog_at`]: crate::source::Sources::catalog_at
     pub catalog: Option<Box<str>>,
     pub pos: Pos,
     /// One past the last byte, or unknown when only the start is.
@@ -95,9 +97,9 @@ impl Diagnostic {
         }
     }
 
-    /// Says that the place is in the file's catalog for `locale`.
-    pub(crate) fn in_catalog(mut self, locale: &str) -> Diagnostic {
-        self.catalog = Some(locale.into());
+    /// Says that the place is in the catalog at `path`.
+    pub(crate) fn in_catalog(mut self, path: &str) -> Diagnostic {
+        self.catalog = Some(path.into());
         self
     }
 
@@ -361,6 +363,10 @@ pub enum Problem {
         name: Name,
         /// Whether it is in an item of a list, whose other items could say.
         in_item: bool,
+    },
+    /// A value whose member is read.
+    UntypedValue {
+        value: Box<str>,
     },
     WhereNamesUnknown {
         context: Box<str>,
@@ -2165,6 +2171,7 @@ impl Problem {
             Problem::UntypedParam { name, .. } => {
                 format!("cannot infer type for parameter {}", text(name))
             }
+            Problem::UntypedValue { value } => format!("cannot infer type for `{value}`"),
             Problem::WhereNamesUnknown { context, name } => format!(
                 "{context}: `where` names unknown type variable `{}`",
                 text(name)

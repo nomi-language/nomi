@@ -85,9 +85,10 @@ names a directory with copies of the files to use in their place.
   page. The page of the cheat sheet is read from `docs/cheatsheet.md` and written
   there.
 - A record of `harvest` holds its program and the command that runs it.
-  `differ.txt` there lists the records that the engine does not give, each with
-  its reason. The check fails on a record that differs and is not listed, and on
-  a listed one that comes out.
+  Each line of `differ.txt` there is a record whose answer the command does not
+  give yet, with the reason. The check fails on a record that differs and is not
+  listed, and on a listed one that comes out. With no line, every record comes
+  out.
 
 ### Why the output is committed
 
@@ -159,8 +160,11 @@ answers. The lexer, the parser and the formatter have such cases in `texts.txt`,
 and so have the commands, the sessions of the REPL, the generated pages, the
 debugger's scripts and the language server. `files.txt` beside a `texts.txt`
 holds digests of the repository's own Nomi files and Markdown blocks and of their
-answers. A text that was edited since has another digest, and is counted and left
-out, so what holds a crate for good is `texts.txt`.
+answers. Its answers are those of the text with that digest, so when a listed file
+or block is edited, moved or deleted, the test fails and names the file. Then write
+the cases again. A text that no line of `files.txt` names is no input. To add one,
+add a line with `0` for its digest, `-` for each answer and its name, and write the
+cases again.
 
 Where a change to the standard library, to its data or to a rule is meant to
 change answers, write the crate's cases again and read the diff:
@@ -170,12 +174,15 @@ NOMI_CASES_WRITE=1 cargo test --release --manifest-path rust/Cargo.toml -p <crat
 ```
 
 It rewrites each answer that differs with the crate's own and leaves every other
-line as it is. A changed answer needs a named reason in the commit, as a changed
-record does.
+line as it is. In `files.txt` it writes the digest that each text has now too, and
+leaves out a text that is gone. A changed answer needs a named reason in the
+commit, as a changed record does. When the digest of an
+answer moves and that of its text does not, the crate's behavior has changed.
 
 - For `nomi-image` it compiles each program again. The walks of `nomi-effects`
   are of those images, so that crate comes after it.
-- `nomi-docgen` takes the modules of std that were edited since as they are now.
+- `nomi-docgen` has the digest of each module of std in its cases, and fails for an
+  edited one as `files.txt` does.
 - What `nomi-lsp`'s `not_yet.txt` has, and a `defect` of `nomi-cli`'s
   `commands.txt`, are what the crate does not answer, and are written by hand.
 - The answers over locale data come from CLDR, those over time zones from their
@@ -184,10 +191,6 @@ record does.
 - Answers of the language server, of `nomi mcp` and of the reference have the
   documentation, the names and the places of std's declarations, so a change of
   std changes some.
-
-Some of the texts were taken from other implementations of the same rule.
-[`rust/go-defects.md`](../../rust/go-defects.md) lists where such an answer is
-wrong, with the right one.
 
 What differs from crate to crate:
 
@@ -362,7 +365,8 @@ runs programs that use sockets against a peer in the test, a raw socket where th
 property is of the octets: requests and answers, WebSockets, TLS, datagrams, and
 the order in which a program's scope ends. The tests of both wait for a line, for
 octets or for the end of the process, and never for a guessed time.
-`live` runs on a Unix system alone.
+On Windows `live` runs the tests past their limit and those of standard input,
+and its documentation says what a test there would need to stop a program.
 
 ```sh
 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live
@@ -452,6 +456,16 @@ with what is typed in the program's terminal. The programs are in
 `rust/nomi-dap/tests/differs.txt` lists each step that comes out otherwise than it
 is recorded, and why, and the write mode leaves such a step as it is.
 
+## Embedding
+
+`rust/nomi-embed/tests/programs.rs` loads programs as a Rust program does and
+calls them, and the examples in the crate's docs run. The crate without its
+features is the engine alone, which no other test builds:
+
+```sh
+cargo test --release --manifest-path rust/Cargo.toml -p nomi-embed --no-default-features
+```
+
 ## WebAssembly
 
 The engine is built as three modules, which `rust/link-wasm.rs` links: `nomi-page`
@@ -504,18 +518,26 @@ them.
 
 ## CI and Windows
 
-CI (`.github/workflows/test.yml`) runs on a push to `main` and on a pull request.
-Every job runs on Linux. The `rust` job builds every crate, then runs `nomi test
-std`, `nomi test tests` and the steps `format`, `lib`, `rust` and `repo` of
-`scripts/check-full.sh`. The `tour` job builds the site's module and runs what
-`make test-tour` runs, and `vscode` runs the tests of the VS Code extension. The
-tests of the grammar, the VS Code smoke test and the build of a whole release are
-not in it.
+CI (`.github/workflows/test.yml`) runs on a push to `main` and on a pull
+request. Every job but `windows` runs on Linux. The `rust` job builds every
+crate, then runs `nomi test std`, `nomi test tests` and the steps `format`,
+`lib`, `rust` and `repo` of `scripts/check-full.sh`. The `tour` job builds the
+site's module and runs what `make test-tour` runs, and `vscode` runs the tests
+of the VS Code extension. The `windows` job runs the tests of every crate on
+Windows with `core.autocrlf` off, since golden files are compared byte for byte
+and `nomi` carries the sources of std as they are checked out. The tests of the
+grammar, the VS Code smoke test and the build of a whole release are not in it.
 
-No job runs on Windows, where `nomi` does not compile yet
-([feature status](../feature-status.md#platforms)). A test that cannot hold there
-is left out with `cfg(unix)`. A file URI goes through `nomi-lsp`'s `uri` module,
-never `"file://" + path`.
+A test that cannot hold on Windows ([feature
+status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, a
+line of `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
+`rust/nomi-cli/tests/commands/main.rs` lists, and a package below `lib` by
+`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what
+macOS answers, and `PLACES` of `commands/main.rs` has what another system says
+in its place: where it keeps a user's files, and its words for an error. A test
+gets the real path of a directory from `nomi_project::files::real` and never
+from `canonicalize`, which starts a path with `\\?\` on Windows. A file URI goes
+through `nomi-lsp`'s `uri` module, never `"file://" + path`.
 
 A test binary that hangs is stopped by `scripts/check-full.sh` after
 `TEST_TIMEOUT`, on a system with Perl, and by the job's limit in CI.
@@ -562,5 +584,4 @@ scripts/release.sh v0.0.0-dryrun
 cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
 ```
 
-No test runs `scripts/install.ps1`, which says that no Windows build is published
-and stops.
+No test runs `scripts/install.ps1`, which needs PowerShell and a Windows archive.

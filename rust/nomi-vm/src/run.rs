@@ -253,7 +253,7 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
                 line.answer_of(task).await?;
             }
             world.abandon_tasks();
-            // Nothing is said of how `main` ended (rust/go-defects.md).
+            // Nothing is said of how `main` ended.
             ending = None;
         }
     }
@@ -367,11 +367,12 @@ pub(crate) async fn boot(
         return Ok(Err(result));
     }
     let app = whole_payload(record);
-    let app = app.as_ref().and_then(Value::as_record).filter(|app| {
-        let kind = app.desc().kind;
-        matches!(kind, RecordKind::Struct | RecordKind::Anon)
+    let app = app.filter(|app| {
+        let kind = app.as_record().map(|app| app.desc().kind);
+        matches!(kind, Some(RecordKind::Struct | RecordKind::Anon))
     });
-    line.world.publish(Some(app.ok_or_else(malformed)?.clone()));
+    line.world
+        .publish(Some(Shared::new(app.ok_or_else(malformed)?)));
     Ok(Ok(()))
 }
 
@@ -399,7 +400,7 @@ fn startup(line: &MainLine) -> Result<Value, Halt> {
 
 /// What an `Err` holds.
 fn error(result: &Value) -> Result<Value, Stop> {
-    let payload = result.as_variant().and_then(|r| whole_payload(r));
+    let payload = result.as_variant().and_then(whole_payload);
     payload.ok_or_else(|| Stop::Halt(Halt::malformed("an Err of nothing")))
 }
 
@@ -630,6 +631,107 @@ mod tests {
         });
         // The deferred call has the field that was in force at the `defer`.
         assert_eq!(outcome(&b.program()).1, "replaced\napp\nreplaced\napp\n");
+    }
+
+    /// A call has its caller's app fields until it replaces one. The caller's
+    /// stay as they were however the call ends.
+    #[test]
+    fn a_replaced_app_field_is_not_the_callers() {
+        let mut b = Build::new();
+        let names = ["m.App", "boot", "show", "main", "returns", "hands_on"];
+        let [app, boot, show, main, returns, hands_on] = names.map(|n| b.symbol(n));
+        let [fails, calls] = ["fails", "calls"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let name = f.text("app");
+            let app = f.structure(app, &["name"], &[name]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(show, 0, false, |f| {
+            let name = f.app_field("$name");
+            f.intrinsic("io.print", &[name]);
+            f.unit();
+        });
+        let replace = |f: &mut Body<'_>, text: &str| {
+            let name = f.text(text);
+            f.replace("$name", name);
+        };
+        b.func(returns, 0, false, |f| {
+            replace(f, "returns");
+            f.call(show, &[]);
+            f.unit();
+        });
+        b.func(hands_on, 0, false, |f| {
+            replace(f, "hands on");
+            f.tail(show, &[]);
+        });
+        b.func(fails, 0, false, |f| {
+            f.defer(1, false, show, &[]);
+            replace(f, "fails");
+            let no = f.option(None);
+            f.attempt(no, "no");
+            f.unit();
+        });
+        b.func(calls, 0, false, |f| {
+            replace(f, "calls");
+            for callee in [returns, hands_on, fails] {
+                f.call(callee, &[]);
+                f.call(show, &[]);
+            }
+            f.unit();
+        });
+        b.func(main, 0, false, |f| {
+            f.call(calls, &[]);
+            f.call(show, &[]);
+            f.unit();
+        });
+        let shown = "returns\ncalls\nhands on\ncalls\ncalls\ncalls\napp\n";
+        assert_eq!(outcome(&b.program()).1, shown);
+    }
+
+    /// A function value that kept the app fields its caller has reads and
+    /// replaces them as any call does, and one that kept others has those.
+    #[test]
+    fn a_function_value_has_the_app_fields_it_kept() {
+        let mut b = Build::new();
+        let [shows, replaces] = ["shows", "replaces"].map(|n| b.symbol(n));
+        b.func(shows, 0, false, |f| {
+            let name = f.app_field("$name");
+            f.intrinsic("io.print", &[name]);
+            f.unit();
+        });
+        b.func(replaces, 0, false, |f| {
+            let name = f.text("callee");
+            f.replace("$name", name);
+            f.call(shows, &[]);
+            f.unit();
+        });
+        let [app, boot, main] = ["m.App", "boot", "main"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let name = f.text("app");
+            let app = f.structure(app, &["name"], &[name]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(main, 0, false, |f| {
+            let (before, changes) = (f.keeping(shows), f.keeping(replaces));
+            f.indirect(before, &[]);
+            f.indirect(changes, &[]);
+            f.call(shows, &[]);
+            let name = f.text("caller");
+            f.replace("$name", name);
+            let after = f.keeping(shows);
+            f.defer(1, false, shows, &[]);
+            for shows in [before, after, before] {
+                f.indirect(shows, &[]);
+            }
+            f.indirect(changes, &[]);
+            f.unit();
+        });
+        let shown = "app\ncallee\napp\napp\ncaller\napp\ncallee\ncaller\n";
+        assert_eq!(outcome(&b.program()).1, shown);
     }
 
     #[test]

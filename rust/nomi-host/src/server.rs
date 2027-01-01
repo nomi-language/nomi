@@ -1,5 +1,5 @@
 //! `http/host`'s server: connections, the requests that come over them, and the
-//! answers a program gives (Go's net/http/server.go).
+//! answers a program gives.
 //!
 //! No thread serves a connection. Each has a [`Bell`], which is woken when
 //! what the connection waits for may be there: something of its socket, or its
@@ -41,7 +41,7 @@ use nomi_zones::civil::Naive;
 use crate::ask::{begin, repeat, Away, Operation, Outside, Turn, Waiting as Listed, Wants};
 use crate::connection::{answer, deadline, wall_clock, Conn, Line, Put, Way};
 use crate::http::{headers_wire, status_text};
-use crate::http1::{flat, is_host, read_request, text, Bad, Decoder, Request};
+use crate::http1::{flat, is_host, read_request, Bad, Decoder, Request};
 use crate::http2::{Hosting, Limits, Stream};
 use crate::inbox::{Arrives, Body, Inbox};
 use crate::io_error::{Did, CLOSED};
@@ -65,7 +65,7 @@ const NEW: Duration = Duration::from_secs(5);
 /// How long a server that cannot take a connection rests.
 const REST: Duration = Duration::from_millis(5);
 
-/// What Go calls the states of a connection.
+/// The states of a connection, as a program is told of them.
 #[derive(Clone, Copy)]
 enum Turns {
     New,
@@ -371,7 +371,7 @@ impl Server {
                 self.call(&self.hooks.on_error, || vec![line.answer()]);
                 continue;
             }
-            // Go's logger writes the process's own.
+            // Without a function for it, a line goes to standard error.
             let Naive { date, time } = local_time().wall();
             let day = format!("{}/{:02}/{:02}", date.year, date.month, date.day);
             let clock = format!("{:02}:{:02}:{:02}", time.hour, time.minute, time.second);
@@ -429,7 +429,7 @@ impl Server {
     }
 
     /// Serves HTTP/2 on a connection.
-    fn host(&self, line: &Shared<Line>) -> Stage {
+    fn host(&self, line: &Shared<Line>) -> Result<Stage, Halt> {
         let rules = &self.rules;
         let hosting = Hosting::new(
             line.clone(),
@@ -438,8 +438,8 @@ impl Server {
             rules.headers,
             rules.answers_options,
             self.keeps_alive.clone(),
-        );
-        Stage::Shares(hosting, Vec::new(), Vec::new())
+        )?;
+        Ok(Stage::Shares(hosting, Vec::new(), Vec::new()))
     }
 
     /// Hands a request to the program.
@@ -581,11 +581,11 @@ impl Server {
     }
 
     fn is_preface(request: &Request) -> bool {
-        request.method == "PRI" && request.head.version == (2, 0) && request.target == b"*"
+        request.method == "PRI" && request.head.version == (2, 0) && request.target == "*"
     }
 
     /// Why a request that is read is not served.
-    fn refuses(request: &Request, hosts: &[Vec<u8>]) -> Option<Vec<u8>> {
+    fn refuses(request: &Request, hosts: &[String]) -> Option<Vec<u8>> {
         let is_preface = Server::is_preface(request);
         if request.head.version.0 != 1 && !is_preface {
             return Some(bad(505, ": unsupported protocol version"));
@@ -614,20 +614,18 @@ impl Server {
             return Ok(Stage::Leaves(Some(Put::new(line, why))));
         }
         let head = &request.head;
-        let first = |name| match values(&head.headers, name).next() {
-            Some(value) => text(value),
-            None => Ok(String::new()),
-        };
-        let expect = first("Expect")?;
-        let continues = has_word(&expect, "100-continue");
+        let first = |name| values(&head.headers, name).next().unwrap_or_default();
+        let expect = first("Expect");
+        let continues = has_word(expect, "100-continue");
         let expects = continues && head.version >= (1, 1) && head.length != 0;
         let asked = Asked {
             is_head: request.method == "HEAD",
             version: head.version,
             connection: match head.closes && head.version >= (1, 1) {
-                true => "close".to_owned(),
-                false => first("Connection")?,
-            },
+                true => "close",
+                false => first("Connection"),
+            }
+            .to_owned(),
             length: head.length,
             expects,
         };
@@ -650,7 +648,7 @@ impl Server {
             response.begin(417, closes);
             return Ok(Stage::Answers(Box::new(response)));
         }
-        let is_options = request.method == "OPTIONS" && request.target == b"*";
+        let is_options = request.method == "OPTIONS" && request.target == "*";
         if self.rules.answers_options && is_options {
             let nothing = ["Content-Length", "0"].map(str::to_owned).to_vec();
             response.begin(200, nothing);
@@ -754,7 +752,7 @@ impl Server {
                     let is_http2 = line.tls.as_ref().is_some_and(|facts| facts.is_http2());
                     held.line = line;
                     match is_http2 {
-                        true => Went::On(self.host(&held.line)),
+                        true => Went::On(self.host(&held.line)?),
                         false if self.rules.speaks[0] => Went::On(self.first()),
                         false => Went::Over,
                     }
@@ -767,7 +765,7 @@ impl Server {
                     Came::Request(request) if self.starts_http2(&line, &waiting, request) => {
                         let start = b"PRI * HTTP/2.0\r\n\r\n";
                         line.unread(&[&start[..], &waiting.inbox.held].concat());
-                        return Ok(Went::On(self.host(&line)));
+                        return Ok(Went::On(self.host(&line)?));
                     }
                     Came::Nothing => {}
                     _ if !self.rules.speaks[0] => return Ok(Went::Over),
@@ -1392,7 +1390,7 @@ impl Operation for Respond {
             let answering = locked(&self.incoming.answering);
             let mut response = locked(&answering.response);
             let mut unfit = None;
-            // Past what Go reads first, it sends what there is room for.
+            // Past what is read first, it sends what there is room for.
             let room = response
                 .room()
                 .map(|room| usize::try_from(room).unwrap_or(0));
@@ -1617,17 +1615,17 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             answer(())
         },
         "http/host.in_method" => |_, a| answer(&*incoming(a)?.request.method),
-        "http/host.in_host" => |_, a| answer(text(&incoming(a)?.request.host)?),
+        "http/host.in_host" => |_, a| answer(&*incoming(a)?.request.host),
         "http/host.in_remote" => |_, a| answer(incoming(a)?.line.remote.text()),
-        "http/host.in_target" => |_, a| answer(text(&incoming(a)?.request.target)?),
+        "http/host.in_target" => |_, a| answer(&*incoming(a)?.request.target),
         "http/host.in_protocol" => |_, a| {
             let (major, minor) = incoming(a)?.request.head.version;
             answer(vec![major, minor])
         },
-        "http/host.in_headers" => |_, a| answer(flat(&incoming(a)?.request.head.headers)?),
+        "http/host.in_headers" => |_, a| answer(flat(&incoming(a)?.request.head.headers)),
         "http/host.in_trailers" => |_, a| {
             let incoming = incoming(a)?;
-            let trailers = locked(&incoming.body).trailers()?;
+            let trailers = locked(&incoming.body).trailers();
             answer(trailers)
         },
         "http/host.in_content_length" => |_, a| answer(incoming(a)?.request.head.length),
@@ -1762,8 +1760,8 @@ mod tests {
         assert_eq!(bodies[2], "/b");
     }
 
-    /// As Go's `http.body` and `http.NoBody`: a body that was read to its end
-    /// is closed like any other, and one that never was has nothing to close.
+    /// A body that was read to its end is closed like any other, and one that
+    /// never was has nothing to close.
     #[test]
     fn a_body_is_closed_once_its_request_is_answered() {
         let mut caller = Caller::default();

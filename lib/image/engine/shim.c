@@ -36,8 +36,8 @@
 #include "zlib.h"
 
 // zlib_compress is stb_image_write's PNG compression: zlib's deflate at
-// its default level, as Go's PNG encoder compresses. stb_image_write's own
-// deflate writes files about half as large again.
+// its default level. stb_image_write's own deflate writes files about half as
+// large again.
 static unsigned char *zlib_compress(unsigned char *data, int length, int *out_length, int quality) {
   (void)quality;
   uLongf n = compressBound((uLong)length);

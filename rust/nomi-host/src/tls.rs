@@ -1,14 +1,13 @@
 //! `std::tls`: a certificate with its key, the configuration of either side of
-//! a connection, and what is known of one once its handshake is done (Go's
-//! crypto/tls).
+//! a connection, and what is known of one once its handshake is done.
 //!
-//! `nomi_crypto::x509` reads and checks certificates as Go does, and rustls
-//! speaks TLS with ring's ciphers (`session`). Where there is no ring, which
-//! is a module in a browser or on a WASI host, `session` is `tls/none.rs`,
-//! and whatever would open a connection is unsupported.
+//! `nomi_crypto::x509` reads and checks certificates, and rustls speaks TLS
+//! with ring's ciphers (`session`). Where there is no ring, which is a module
+//! in a browser or on a WASI host, or an engine without the feature `net`,
+//! `session` is `tls/none.rs`, and whatever would open a connection is
+//! unsupported.
 
 use std::io::{Error, ErrorKind};
-#[cfg(not(target_family = "wasm"))]
 use std::sync::OnceLock;
 
 use nomi_crypto::x509::{self, Chain, KeyPair, Pool, Refusal};
@@ -22,12 +21,13 @@ use crate::value::{Answer, Tried};
 use crate::writers::Writer;
 use crate::{argument, fault, Acting, Context, Reply};
 
-#[cfg_attr(target_family = "wasm", path = "tls/none.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "net")),
+    path = "tls/none.rs"
+)]
 mod session;
 
-#[cfg(not(target_family = "wasm"))]
-pub(crate) use session::Secure;
-pub(crate) use session::Shaking;
+pub(crate) use session::{Secure, Shaking};
 
 /// The name and the fields of a `tls.Error`.
 type Parts = Vec<String>;
@@ -45,7 +45,7 @@ impl Opaque for Certificate {
     }
 }
 
-/// What a file holds, or what Go says of one that is not read.
+/// What a file holds, or why it is not read.
 fn file(path: &str) -> Result<Vec<u8>, String> {
     use std::io::Read;
 
@@ -69,24 +69,21 @@ fn certificate(certificates: &[u8], key: &[u8]) -> Result<Reply, Halt> {
 enum Roots {
     /// Those the machine trusts.
     System,
-    #[cfg_attr(target_family = "wasm", allow(dead_code))] // No peer is checked there.
     Own(Shared<Pool>),
 }
 
-/// `http/host`'s `TlsConfig`: Go's `tls.Config` for one side.
+/// `http/host`'s `TlsConfig`, for one side.
 pub(crate) struct TlsConfig {
     asks: Asks,
     certificates: Vec<Shared<Certificate>>,
     /// What rustls has of it, which holds the sessions that a later
     /// connection resumes.
-    #[cfg(not(target_family = "wasm"))]
     made: OnceLock<session::Made>,
 }
 
-/// What a program asks of TLS. In WebAssembly it asks too, and what is wrong of
+/// What a program asks of TLS. It asks without TLS too, and what is wrong of
 /// it is said, but no connection comes of it.
 #[derive(Clone)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Asks {
     is_server: bool,
     roots: Roots,
@@ -103,7 +100,8 @@ struct Asks {
     /// How many sessions a client keeps.
     sessions: usize,
     renegotiates: bool,
-    /// Go's `ClientAuthType`.
+    /// How a server asks for a client's certificate: 0 does not, 2 and 4 need
+    /// one, and 3 and 4 verify it.
     client_auth: i64,
     certificate_for: Option<Value>,
     verify: Option<Value>,
@@ -117,7 +115,7 @@ impl Opaque for TlsConfig {
 }
 
 impl TlsConfig {
-    /// What Go's client has unless it is told otherwise.
+    /// What a client has unless it is told otherwise.
     pub(crate) fn usual() -> Shared<TlsConfig> {
         TlsConfig::of(
             Asks {
@@ -145,7 +143,6 @@ impl TlsConfig {
         Shared::new(TlsConfig {
             asks,
             certificates,
-            #[cfg(not(target_family = "wasm"))]
             made: OnceLock::new(),
         })
     }
@@ -356,9 +353,8 @@ impl Facts {
     }
 }
 
-/// Why a handshake came to nothing. In WebAssembly there is no handshake, so no
-/// one makes any of these.
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
+/// Why a handshake came to nothing. Without TLS there is no handshake, so no one
+/// makes any of these.
 pub(crate) enum Broke {
     /// The peer's certificate is not trusted.
     Verification {
@@ -379,7 +375,7 @@ pub(crate) enum Broke {
 }
 
 impl Broke {
-    /// What Go says of it.
+    /// What is said of it.
     pub(crate) fn text(&self) -> String {
         match self {
             Broke::Verification { text, .. } => {
@@ -420,8 +416,8 @@ impl Broke {
     }
 }
 
-/// What a server's client says of itself first: Go's `ClientHelloInfo`, which
-/// is a `Handle` to `certificate_for`.
+/// What a server's client says of itself first, which is a `Handle` to
+/// `certificate_for`.
 pub(crate) struct Hello {
     config: Shared<TlsConfig>,
     name: String,
@@ -432,7 +428,6 @@ pub(crate) struct Hello {
     schemes: Vec<u16>,
     curves: Vec<u16>,
     /// The curves of which it sent its share of a key already.
-    #[cfg(not(target_family = "wasm"))]
     shares: Vec<u16>,
 }
 
@@ -443,33 +438,29 @@ impl Opaque for Hello {
 }
 
 /// Takes `count` octets off the front.
-#[cfg(not(target_family = "wasm"))]
 fn take<'a>(from: &mut &'a [u8], count: usize) -> Option<&'a [u8]> {
     let (taken, rest) = from.split_at_checked(count)?;
     *from = rest;
     Some(taken)
 }
 
-#[cfg(not(target_family = "wasm"))]
 fn number(from: &mut &[u8], octets: usize) -> Option<usize> {
     let digits = take(from, octets)?;
     Some(digits.iter().fold(0, |n, &b| n << 8 | usize::from(b)))
 }
 
 /// What comes after its own length, which so many octets write.
-#[cfg(not(target_family = "wasm"))]
 fn list<'a>(from: &mut &'a [u8], octets: usize) -> Option<&'a [u8]> {
     let count = number(from, octets)?;
     take(from, count)
 }
 
-#[cfg(not(target_family = "wasm"))]
 fn pairs(octets: &[u8]) -> Vec<u16> {
     let pairs = octets.as_chunks::<2>().0.iter();
     pairs.map(|&pair| u16::from_be_bytes(pair)).collect()
 }
 
-/// Go's numbers for the versions 10 to 13.
+/// The numbers on the wire for the versions 10 to 13.
 fn wire_version(version: i64) -> u16 {
     0x0300 + (version - 9) as u16
 }
@@ -477,7 +468,6 @@ fn wire_version(version: i64) -> u16 {
 impl Hello {
     /// Reads the message that a handshake begins with, or answers `None`
     /// when it is not one.
-    #[cfg(not(target_family = "wasm"))]
     fn parse(config: &Shared<TlsConfig>, message: &[u8]) -> Option<Hello> {
         let mut rest = message;
         if number(&mut rest, 1)? != 1 {
@@ -550,8 +540,7 @@ impl Hello {
         versions.find(|&version| self.versions.contains(&wire_version(version)))
     }
 
-    /// Which of the curves of a server, the best first, Go chooses.
-    #[cfg(not(target_family = "wasm"))]
+    /// Which of the curves of a server, the best first, is used.
     fn curve(&self, own: &[u16]) -> Option<u16> {
         if self.version() == Some(12) {
             let mut curves = self.curves.iter().copied();
@@ -564,8 +553,7 @@ impl Hello {
         shared.or(both.first()).copied()
     }
 
-    /// Why the client cannot use the certificate: Go's
-    /// `ClientHelloInfo.SupportsCertificate`.
+    /// Why the client cannot use the certificate.
     fn supports(&self, own: &Certificate) -> Result<(), String> {
         use nomi_crypto::signatures::KeyKind;
 
@@ -664,7 +652,7 @@ pub(crate) fn shaken(done: Result<&Line, &str>) -> Vec<Vec<String>> {
     let event = |why: &str| vec!["TlsDone".to_owned(), why.to_owned()];
     match done {
         Ok(line) => [vec![event("")], state(line).unwrap_or_default()].concat(),
-        // Go's state of no connection.
+        // The state of no connection.
         Err(why) => {
             let nothing = ["0", "false", "false", "0", "", "", ""];
             let nothing = nothing.map(str::to_owned).to_vec();

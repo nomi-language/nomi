@@ -97,7 +97,8 @@ The crates of `rust/`:
 | `nomi-cli` | The `nomi` command. |
 | `nomi-docgen` | Writes the site's generated pages. |
 | `nomi-page` | A program on a page, and the engine as the module that `nomi build --web` writes. |
-| `nomi-reactor` | The engine as a WASI reactor, whose host calls what a program exports. |
+| `nomi-embed` | Loads a program in a Rust program, which calls what it exports. |
+| `nomi-reactor` | `nomi-embed` as a WASI reactor, for a host in any language. |
 | `nomi-web` | The compiler and the engine as the module that the site's pages run. |
 | `nomi-repo` | Tests that hold the repository's documents, scripts and queries to what it is. |
 
@@ -172,6 +173,9 @@ What holds the implementation, each in
   spec's programs, and the checks of the site's module when one is built.
 - **Committed cases.** `tests/cases` of a crate holds inputs with their
   answers. `NOMI_CASES_WRITE=1` with the crate's tests writes the answers again.
+  The cases of `nomi-syntax` and `nomi-format` have most `.nomi` files and the
+  blocks of the spec and the tour by their digests, and fail after one is edited
+  until they are written again.
 - **Fuzz targets.** Each is a rule, the inputs that once broke it, and new ones.
 - **The packages below `lib`**, in `rust/nomi-cli/tests/lib_packages.rs`.
 - **The repository itself**, in `rust/nomi-repo`.
@@ -235,9 +239,10 @@ NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='corpus:02-testing/' cargo test --rel
 ```
 
 `scripts/refresh-records.sh` does so for the parts in `NOMI_EXPECT`, or for every
-source but the harvest without it: a harvest record listed in `differ.txt` holds
-the answer the command should give and does not give yet. It keeps the whole output in a log and prints the failing
-tests and the log's path.
+source but the harvest without it. Each line of the harvest's `differ.txt` is a
+record whose answer the command does not give yet, with the reason, so writing
+that record would lose the right answer. The script keeps the whole output in a
+log and prints the failing tests and the log's path.
 
 - A changed golden file needs a named reason in the commit message, per moved
   record or per cause. Regenerating to turn a red test green defeats the check.

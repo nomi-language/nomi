@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -415,7 +415,7 @@ C TestDiagnosticShape_UndeterminedLambdaParameter@573ecf63
 A check main.nomi
 E 1
 N 0
-H 524d7ea8272f57a69f8b084c69c8ef5a8c8d7a970a00ac946d6bb697cf552322
+H 81aae7b6329d21ddfd3ca49d726af9d18031d60ed266e75b8bb64368c0475afa
 S -- main.nomi 131 --
 S fn d() -> Int
 S   f: ((Int) -> Int) -> Int = fn g -> g(1)
@@ -433,18 +433,6 @@ T   |
 T 3 |   f(case Some(fn x -> x)
 T   |                  ^
 T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
-T
-T error: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
-T  --> main.nomi:5:13
-T   |
-T 5 |     None -> fn y -> y
-T   |             ^^^^^^^^^
-T
-T error: argument 1: expected (Int) -> Int, got (?) -> Unit
-T  --> main.nomi:3:5
-T   |
-T 3 |   f(case Some(fn x -> x)
-T   |     ^^^^^^^^^^^^^^^^^^^^ (through line 6)
 T
 C TestDiagnosticShape_UndeterminedLambdaParameter@878157d5
 A check main.nomi

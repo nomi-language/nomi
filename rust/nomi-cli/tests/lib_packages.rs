@@ -2,7 +2,7 @@
 //! them. Every test of theirs passes, and the lists of effects in each
 //! `nomi.toml` are what its functions and its tests have.
 //!
-//! A package that needs a server which this machine does not have is not run,
+//! A package that needs what this machine does not have, as a server, is not run,
 //! and its test says so.
 
 use std::collections::BTreeSet;
@@ -10,6 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
+
+use nomi_project::files::{real, slashed};
 
 /// What a package's tests start, by the programs that it takes.
 const POSTGRES: &[&str] = &["initdb", "postgres"];
@@ -42,9 +44,13 @@ packages! {
     storage_s3 "storage/s3" &[];
 }
 
+/// The packages whose tests open a database on the disk, which a part of its file
+/// is locked for. `fs.lock` does that on Unix alone.
+const LOCKS_PARTS: &[&str] = &["jobs/examples/sqlite_worker", "sql/sqlite", "sql/sqlkit"];
+
 fn lib() -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
-    root.canonicalize().unwrap()
+    real(&root).unwrap()
 }
 
 /// What `nomi-rs` prints with `words` in `dir`, which it is to end well.
@@ -87,6 +93,10 @@ fn passes(dir: &str, starts: &[&str]) {
         println!("{dir}: not run: {program} is not on PATH");
         return;
     }
+    if cfg!(windows) && LOCKS_PARTS.contains(&dir) {
+        println!("{dir}: not run: nothing locks a part of a file on Windows");
+        return;
+    }
     // The first test that asks for a server starts it, which takes a few
     // seconds of that test's time, and more beside other suites.
     let place = format!("lib/{dir}");
@@ -113,13 +123,12 @@ fn tested(dir: &str, report: &str) {
 fn found(dir: &Path, out: &mut Vec<(String, bool)>) {
     let all = fs::read_dir(dir).unwrap().map(|x| x.unwrap().path());
     let (dirs, files): (Vec<_>, Vec<_>) = all.partition(|x| x.is_dir());
-    let ends = |x: &PathBuf, end: &str| x.to_string_lossy().ends_with(end);
-    if files.iter().any(|x| ends(x, "/nomi.toml")) {
-        let name = dir.strip_prefix(lib()).unwrap().to_str().unwrap();
-        let is_tested = files.iter().any(|x| ends(x, "_test.nomi"));
-        out.push((name.to_string(), is_tested));
+    let name = |x: &PathBuf| x.file_name().unwrap().to_string_lossy().into_owned();
+    if files.iter().any(|x| name(x) == "nomi.toml") {
+        let is_tested = files.iter().any(|x| name(x).ends_with("_test.nomi"));
+        out.push((slashed(dir.strip_prefix(lib()).unwrap()), is_tested));
     }
-    for dir in dirs.iter().filter(|x| !ends(x, "/testdata")) {
+    for dir in dirs.iter().filter(|x| name(x) != "testdata") {
         found(dir, out);
     }
 }

@@ -31,7 +31,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use nomi_image::{BlockId, Func, FuncId, Instr, StmtKind, Temp};
 use nomi_report::{format_assertion_failure, AssertionFailure};
-use nomi_rt::{Fault, Shared, Value, RESULT};
+use nomi_rt::{Fault, Record, Shared, Value, RESULT};
 
 use crate::evaluate::Standing;
 use crate::failure;
@@ -365,7 +365,7 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
     let mut kept: HashMap<usize, Option<usize>> = HashMap::new();
     let new_cell = |code: &mut Code| {
         code.cells += 1;
-        code.frees.others.push(code.cells as u32 - 1);
+        code.owns.push(code.cells as u32 - 1);
         code.cells - 1
     };
     let named = func.vars.iter().map(|var| var.temp);
@@ -445,7 +445,7 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
 fn cell(operand: Temp) -> Option<usize> {
     match Operand::of(operand) {
         Operand::Cell(at) | Operand::Last(at) => Some(at),
-        Operand::Constant(_) => None,
+        Operand::Constant(_) | Operand::Field(_) => None,
     }
 }
 
@@ -467,11 +467,11 @@ pub(crate) fn kept(before: Option<&Value>, value: Option<&Value>) -> Value {
 fn holds_a_large_map(value: &Value, depth: usize) -> bool {
     match value {
         Value::Map(map) => map.len() > KEPT,
-        Value::Record(record) if depth > 0 => {
-            let mut parts = record.fields().iter();
+        value => {
+            let record = value.as_record().filter(|_| depth > 0);
+            let mut parts = record.map_or(&[][..], Record::fields).iter();
             parts.any(|part| holds_a_large_map(part, depth - 1))
         }
-        _ => false,
     }
 }
 
@@ -813,10 +813,10 @@ impl Debug {
                 return true;
             };
             let (names, standing) = there.get_or_insert_with(|| match stack.seen().first() {
-                Some(Seen::Nomi(at, cells)) => {
+                Some(Seen::Nomi(_, cells, scope)) => {
                     let defined = self.defined(mark.func);
                     let names = variables(&self.program, &defined, mark.func, cells, point);
-                    (names, Standing::of(world, at))
+                    (names, Standing::of(world, *scope))
                 }
                 _ => (Vec::new(), Standing::default()),
             });
@@ -858,7 +858,7 @@ impl Debug {
     fn fails(&self, stop: Stop, thread: u32, stack: &Stack) -> bool {
         let seen = stack.seen();
         let at = seen.iter().find_map(|seen| match seen {
-            Seen::Nomi(at, _) => Some(*at),
+            Seen::Nomi(at, ..) => Some(*at),
             _ => None,
         });
         if let Some(at) = at {
@@ -896,7 +896,7 @@ impl Debug {
     fn reported(&self, stack: &Stack, fault: &Fault) -> String {
         let mut fault = fault.clone();
         for seen in stack.seen() {
-            if let Seen::Nomi(at, _) = seen {
+            if let Seen::Nomi(at, ..) = seen {
                 placed(&self.program, at, &mut fault);
             }
         }
@@ -915,7 +915,7 @@ impl Debug {
             return false;
         }
         let seen = stack.seen();
-        let Some(Seen::Nomi(at, _)) = seen.first() else {
+        let Some(Seen::Nomi(at, ..)) = seen.first() else {
             return false;
         };
         let point = Point::of(&self.program, at);
@@ -942,7 +942,7 @@ impl Debug {
             return false;
         }
         let seen = stack.seen();
-        let [Seen::Nomi(at, _)] = seen[..] else {
+        let [Seen::Nomi(at, ..)] = seen[..] else {
             return false;
         };
         let is_main = shown_name(&self.program, at.func) == "main"

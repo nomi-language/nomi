@@ -7,7 +7,8 @@
 //! A line `== name` starts each, and each other line is a step, a line of JSON
 //! with texts in quotes (`in_json` of nomi-text's `tests/json`). `$HERE` is this
 //! directory and `$ROOT` the checkout. `differs.txt` has the committed programs'
-//! paths.
+//! paths. The address that a terminal is given is a socket of Unix in the file,
+//! and is held to the form that this system has ([`is_address`]).
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
@@ -20,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nomi_lsp::rpc;
+use nomi_project::files::{real, slashed};
 use serde_json::{json, Value};
 
 #[allow(dead_code)]
@@ -126,7 +128,7 @@ fn conversations_in(committed: &str) -> Vec<Conversation> {
 
 /// The names that the committed file has for directories, the inner one first.
 fn places() -> [(&'static str, String); 2] {
-    [("$HERE", here()), ("$ROOT", checkout())].map(|(name, x)| (name, x.display().to_string()))
+    [("$HERE", here()), ("$ROOT", checkout())].map(|(name, x)| (name, slashed(&x)))
 }
 
 fn here() -> PathBuf {
@@ -155,7 +157,7 @@ fn answered(step: &Value, mut seen: Vec<Value>) -> String {
 
 fn checkout() -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    dir.canonicalize().unwrap()
+    real(&dir).unwrap()
 }
 
 fn text_of(of: &[impl std::fmt::Display]) -> String {
@@ -206,7 +208,7 @@ fn hold(conversation: &Conversation) -> Vec<Differs> {
             let message = x["message"].as_str().map(str::to_string);
             message.unwrap_or_else(|| x.to_string())
         });
-        let checkout = format!("{}/", checkout().display());
+        let checkout = format!("{}/", slashed(&checkout()));
         let mut what = what.replace(&checkout, "");
         if let Some((end, _)) = what.char_indices().nth(LONGEST) {
             what.truncate(end);
@@ -252,6 +254,20 @@ impl Names {
     }
 }
 
+/// Whether `text` is an address of this system at which a terminal finds its
+/// session: a socket in a directory of the adapter's, or a port with a secret.
+fn is_address(text: &str) -> bool {
+    if cfg!(unix) {
+        return text.contains("/nomi-dap-") && text.ends_with("/terminal.sock");
+    }
+    let Some((port, secret)) = text.rsplit_once(':') else {
+        return false;
+    };
+    let is_secret = secret.len() == 64 && secret.bytes().all(|x| x.is_ascii_hexdigit());
+    let port = port.parse::<std::net::SocketAddr>();
+    is_secret && port.is_ok_and(|x| x.ip().is_loopback())
+}
+
 /// What messages say, without their numbers and with the same name for each
 /// terminal. What a program writes to one stream in several pieces that follow
 /// each other is one piece.
@@ -263,7 +279,6 @@ fn told(messages: Vec<Value>) -> Vec<Value> {
         of.remove("request_seq");
         if message["command"] == "runInTerminal" {
             let args = message["arguments"]["args"].as_array_mut().unwrap();
-            assert!(args[2].as_str().unwrap().contains("nomi-dap-"));
             args[0] = "nomi".into();
             args[2] = "the socket".into();
         }
@@ -348,6 +363,7 @@ impl Adapter {
     fn opens(&mut self, asked: &Value) {
         let args = asked["arguments"]["args"].as_array().unwrap();
         let args: Vec<&str> = args.iter().map(|x| x.as_str().unwrap()).collect();
+        assert!(is_address(args[2]), "{args:?}");
         let mut process = Command::new(args[0])
             .args(&args[1..])
             .stdin(Stdio::piped())

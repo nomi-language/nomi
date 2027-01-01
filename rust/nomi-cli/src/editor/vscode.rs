@@ -2,11 +2,11 @@
 //! extension is built with Node for a release, so any other build holds none to
 //! install.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 use nomi_cache::disk::Temporary;
-use nomi_compile::command::on_path;
+use nomi_host::command_file;
 
 use super::files::VSIX;
 use super::plan::{command, failed, Plan, Planned};
@@ -64,7 +64,7 @@ pub fn uninstall(plan: &mut Plan) -> Planned {
 
 /// The command that is on PATH.
 fn code() -> Option<PathBuf> {
-    on_path(Path::new("code")).filter(|x| x.is_absolute())
+    command_file("code")
 }
 
 /// Whether `code` lists the extension.
@@ -77,20 +77,23 @@ pub fn is_listed() -> bool {
     names.any(|x| x.eq_ignore_ascii_case(EXTENSION))
 }
 
-#[cfg(test)]
+// The `code` of the test is a shell's script.
+#[cfg(all(test, unix))]
 mod tests {
+    use std::path::Path;
+
+    use nomi_cache::disk::{replace, Mode};
+
     use super::*;
 
     /// `code` is given a file with the extension, which is there no longer than
     /// it runs.
     #[test]
     fn code_is_given_the_extension() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = Temporary::new(&std::env::temp_dir(), "code").unwrap();
         let (code, got) = (dir.path().join("code"), dir.path().join("got"));
         let script = "#!/bin/sh\necho \"$1 $3 $2\" > \"$0.words\"\ncp \"$2\" \"${0%code}got\"\n";
-        std::fs::write(&code, script).unwrap();
-        std::fs::set_permissions(&code, std::fs::Permissions::from_mode(0o755)).unwrap();
+        replace(&code, script.as_bytes(), Mode(0o755)).unwrap();
         let mut plan = Plan::default();
         install_with(&mut plan, code, b"an extension");
         plan.take().unwrap();

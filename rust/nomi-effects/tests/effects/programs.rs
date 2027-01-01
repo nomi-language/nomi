@@ -8,6 +8,7 @@ use nomi_compile::effects::{names, report, Held, Whole};
 use nomi_compile::load::{self, shown, Loaded};
 use nomi_compile::{check, Refused, Setting};
 use nomi_effects::refused;
+use nomi_project::files::slashed;
 
 pub struct Read {
     pub loaded: Loaded,
@@ -26,7 +27,7 @@ pub fn read(std: &Sources, file: &Path) -> Result<Read, String> {
     let setting = Setting {
         names: &names,
         paths: &names,
-        root: &loaded.root.display().to_string(),
+        root: &slashed(&loaded.root),
         manifest: loaded.manifest.as_deref(),
     };
     let whole = held.lower(program, setting).map_err(why)?;

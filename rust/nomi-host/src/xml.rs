@@ -1,5 +1,5 @@
-//! std's `xml/host`: a document read as tokens, as Go's `encoding/xml` reads
-//! them, with their namespaces found and their nesting checked.
+//! std's `xml/host`: a document read as tokens, with their namespaces found
+//! and their nesting checked.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,7 +7,7 @@ use nomi_rt::{Halt, Shared, Value};
 use nomi_text::quote;
 
 use crate::incoming::{next, Incoming, Pieces, Progress, Stop, Text, MALFORMED};
-use crate::text::{column, utf8};
+use crate::text::column;
 use crate::text_tables::{XML_NAME, XML_NAME_START};
 use crate::value::Answer;
 use crate::{argument, class, Acting, Reply};
@@ -71,8 +71,8 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
     })
 }
 
-/// A line, and an octet of it, both from 1. Go puts what it reads again from
-/// a line end at octet 0 of that line, and so does this.
+/// A line, and an octet of it, both from 1. What is read again from a line end
+/// is at octet 0 of that line.
 #[derive(Clone, Copy)]
 struct Place {
     line: usize,
@@ -162,7 +162,8 @@ impl Pieces for Tokens {
                 kind: MALFORMED,
                 line: at.line,
                 column: self.source.column(at),
-                message: utf8(message)?,
+                // It may quote what it found, which need not be UTF-8.
+                message: String::from_utf8_lossy(&message).into_owned(),
             }),
         })
     }
@@ -215,6 +216,7 @@ impl Tokens {
                 return Err(self.source.wrong(why));
             };
             let wrong = |why: String| Wrong::At(place, why.into());
+            let read = |text| String::from_utf8(text).map_err(|_| wrong("invalid UTF-8".into()));
             let (kind, part) = match raw {
                 Raw::Start(name, attributes) => {
                     let parts = self.start(name, attributes).map_err(wrong)?;
@@ -227,17 +229,17 @@ impl Tokens {
                 Raw::Text(text) if !self.open.is_empty() => (TEXT, vec![text]),
                 Raw::Text(text) if text.bytes().all(is_space) => continue,
                 Raw::Text(_) => return Err(wrong("text outside the root element".into())),
-                Raw::Comment(text) => (COMMENT, vec![utf8(text)?]),
+                Raw::Comment(text) => (COMMENT, vec![read(text)?]),
                 Raw::Instruction(target, _) if target == "xml" && first => continue,
                 Raw::Instruction(target, _) if target.eq_ignore_ascii_case("xml") => {
                     let why = "an XML declaration must be the first thing in the document";
                     return Err(wrong(why.into()));
                 }
-                Raw::Instruction(target, text) => (INSTRUCTION, vec![target, utf8(text)?]),
+                Raw::Instruction(target, text) => (INSTRUCTION, vec![target, read(text)?]),
                 Raw::Directive(text) => {
                     self.check_doctype(&text)
                         .map_err(|why| Wrong::At(place, why))?;
-                    (DOCTYPE, vec![utf8(text)?])
+                    (DOCTYPE, vec![read(text)?])
                 }
             };
             return Ok(Some((kind, vec![part])));
@@ -802,8 +804,7 @@ fn pseudo_attribute<'a>(name: &str, text: &'a [u8]) -> Option<&'a [u8]> {
     }
 }
 
-/// Whether `s` is a name as Go's `encoding/xml` has them, which are those of
-/// XML 1.0 before its fifth edition.
+/// Whether `s` is a name of XML 1.0 as it was before its fifth edition.
 fn begins_name(s: &str) -> bool {
     let mut chars = s.chars();
     let starts = chars
@@ -898,7 +899,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mistake_is_put_where_go_puts_it() {
+    fn a_mistake_has_its_line_and_column() {
         let cases = [
             ("<a>\né</b>", "<a> is closed by </b>", [2, 2]),
             ("<a>&bad;</a>", "invalid character entity &bad;", [1, 9]),

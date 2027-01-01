@@ -7,16 +7,19 @@
 //! is dialed or accepted with a configuration, before the program has it.
 //!
 //! `system` makes them and has their options. A module in WebAssembly has no
-//! sockets. `resolver` asks DNS for the records of a name. Windows says which
-//! servers there are in no file, so there only the addresses of a name are
-//! looked up. Nothing here speaks Multipath TCP. What asks for one of these is
-//! unsupported.
+//! sockets, nor has an engine without the feature `net`. `resolver` asks DNS for
+//! the records of a name. Windows says which servers there are in no file, so
+//! there only the addresses of a name are looked up. Nothing here speaks
+//! Multipath TCP. What asks for one of these is unsupported.
 
-#[cfg(unix)]
+#[cfg(all(unix, feature = "net"))]
 mod inherited;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "net"))]
 mod resolver;
-#[cfg_attr(target_family = "wasm", path = "sockets/none.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "net")),
+    path = "sockets/none.rs"
+)]
 mod system;
 
 use std::io::{Error, ErrorKind};
@@ -71,10 +74,9 @@ fn unresolved(name: &str, why: &str, known: bool) -> Parts {
     ]
 }
 
-/// What is set of a socket before it has an address. In WebAssembly a program
-/// says it too, and there is no socket to set it of.
+/// What is set of a socket before it has an address. A program says it too where
+/// there are no sockets to set it of.
 #[derive(Clone, Copy, Debug, Default)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Before {
     /// Whether it may have an address that one lately had.
     reuse_address: bool,
@@ -84,7 +86,6 @@ struct Before {
     only_v6: bool,
 }
 
-#[cfg(not(target_family = "wasm"))]
 impl Before {
     /// Of a socket that listens. On Windows two could share the address with
     /// `reuse_address`.
@@ -97,11 +98,10 @@ impl Before {
 }
 
 /// How the system asks an idle TCP connection whether its other end is there:
-/// two times in nanoseconds and how often it asks before it gives up. 0 is what
-/// Go does, and a number below 0 what the system does. In WebAssembly a program
-/// says it too, and there is no connection to ask on.
+/// two times in nanoseconds and how often it asks before it gives up. 0 is
+/// the default, and a number below 0 what the system does. A program says it
+/// too where there is no connection to ask on.
 #[derive(Clone, Copy, Debug)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 struct Probes {
     on: bool,
     idle: i64,
@@ -162,7 +162,7 @@ impl Dialing {
 /// Why a socket is not opened.
 pub(crate) struct Refusal {
     pub(crate) parts: Parts,
-    /// All of it as Go says it.
+    /// All of it as one text.
     pub(crate) text: String,
 }
 
@@ -178,7 +178,7 @@ struct Doing<'a> {
 impl Doing<'_> {
     /// The parts of an error that `call` on `at` came to.
     fn failed(&self, at: &str, call: &str, error: &Error) -> Refusal {
-        // Go names the call for what the system answers.
+        // A program asks to listen, and `bind` is the system's word.
         let verb = match self.operation {
             "bind" => "listen",
             operation => operation,
@@ -237,7 +237,7 @@ fn port(network: &str, service: &str) -> Result<u16, Parts> {
 }
 
 fn named_port(network: &str, service: &str) -> Option<u16> {
-    /// The ones Go knows without the system's list.
+    /// The ones that are known without the system's list.
     const KNOWN: &[(&str, u16)] = &[
         ("ftp", 21),
         ("ftps", 990),
@@ -369,7 +369,7 @@ fn stream(socket: std::os::unix::net::UnixStream) -> std::io::Result<Wire> {
 }
 
 fn tcp(socket: TcpStream, probes: Probes) -> std::io::Result<Wire> {
-    // Go sends what is written at once.
+    // What is written is sent at once.
     socket.set_nodelay(true)?;
     let wire = Wire::Tcp(socket);
     if probes.on {
@@ -458,7 +458,7 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
         how.trace.event(&["ConnectDone", network, &there, why]);
         match connected {
             Ok(wire) => return Ok(wire),
-            // Go answers why the first could not be reached.
+            // The answer says why the first could not be reached.
             Err(refusal) => last = last.or(Some(refusal)),
         }
     }
@@ -606,13 +606,13 @@ impl Door {
         }
         let found = resolve(network, address, For::Here);
         let mut at = found.map_err(|parts| doing.unresolved(parts))?[0];
-        // Go shows no address where none was given.
+        // No address is shown where none was given.
         let shown = match address.strip_prefix(':') {
             Some(_) => format!(":{}", at.port()),
             None => at.to_string(),
         };
         if at.ip().is_unspecified() {
-            // Go listens for both families.
+            // It listens for both families.
             at.set_ip(Ipv6Addr::UNSPECIFIED.into());
         }
         let opened = system::listen(at, before).and_then(|socket| {
@@ -746,7 +746,7 @@ impl Operation for Accepts {
                     // One that went before it was accepted.
                     ErrorKind::ConnectionAborted | ErrorKind::Interrupted => {}
                     _ => {
-                        // Go's listener closes at an error of an accept.
+                        // An error of an accept closes the listener.
                         door.close();
                         return done(Err(vec!["Closed".to_owned()]));
                     }
@@ -778,7 +778,7 @@ impl Operation for Dials {
                     let line = Line::new(wire, None);
                     line.until(Way::Read, self.until);
                     line.until(Way::Write, self.until);
-                    // Go takes what is before the last colon for the host.
+                    // What is before the last colon is the host.
                     let host = self.address.rsplit_once(':');
                     let host = host.map_or(&*self.address, |(host, _)| host);
                     let protocols = self.config.protocols();
@@ -826,7 +826,6 @@ fn has_datagrams(line: &Line) -> bool {
     line.on(|wire| {
         Ok(match wire {
             Wire::Pipe(_) | Wire::Tcp(_) => false,
-            #[cfg(not(target_family = "wasm"))]
             Wire::Tls(_) => false,
             #[cfg(unix)]
             Wire::Unix(_) => false,
@@ -1097,8 +1096,8 @@ fn multicast_interface(line: &Line, on: &str) -> Result<Result<(), Parts>, Halt>
 }
 
 /// The sockets a service manager started the program with, which Windows has no
-/// way to do.
-#[cfg(unix)]
+/// way to do and an engine without sockets does not take.
+#[cfg(all(unix, feature = "net"))]
 fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
     if let Err(why) = exist("inherit", "") {
         return answer(Tried::<(), _>(Err(why.parts)));
@@ -1109,7 +1108,7 @@ fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
 }
 
 // It is called as the one of Unix is, which makes what `K` says.
-#[cfg(not(unix))]
+#[cfg(not(all(unix, feature = "net")))]
 #[allow(clippy::extra_unused_type_parameters)]
 fn inherited<K>(_: &[Value]) -> Result<Reply, Halt> {
     let none = exist("inherit", "").map(|()| Vec::<()>::new());
@@ -1122,10 +1121,13 @@ fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
         _ if system::none_here().is_some() && name.parse::<IpAddr>().is_err() => {
-            let why = "a WebAssembly program has no name server to ask";
+            let why = match cfg!(target_family = "wasm") {
+                true => "a WebAssembly program has no name server to ask",
+                false => "this build of the engine has no name server to ask",
+            };
             Err(unresolved(name, why, false))
         }
-        #[cfg(unix)]
+        #[cfg(all(unix, feature = "net"))]
         "address" | "cname" | "txt" | "ns" | "mx" | "srv" => resolver::look_up(kind, name),
         _ => {
             let found = addresses(name)?;
@@ -1145,7 +1147,7 @@ fn text(a: &[Value], at: usize) -> Result<String, Halt> {
     argument::<&str>(a, at).map(str::to_owned)
 }
 
-/// Only Linux has it, so that elsewhere Go asks for it in vain.
+/// Only Linux has it, so that elsewhere it is asked for in vain.
 fn no_multipath(a: &[Value], at: usize) -> Result<(), Halt> {
     match argument::<bool>(a, at)? && cfg!(target_os = "linux") {
         true => Err(Halt::unsupported("Multipath TCP")),

@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -11,7 +11,7 @@ A run main.nomi
 E 0
 N 0
 H 778bde544caf2a06c05dd9af762e9c40a81cd0fe548974505bf1f4b410846e73
-S -- main.nomi 800 --
+S -- main.nomi 804 --
 S import
 S     std::io
 S     shapes.Holder.{Empty}
@@ -53,9 +53,8 @@ S     end
 S end
 S
 S fn main()
-S     l = Either2.L{a: 1}
-S     io.inspect(l)
-S     io.print(left?(l))
+S     io.inspect(Either2.L{a: 1})
+S     io.print(left?(Either2.L{a: 1}))
 S     io.print(left?(Either2.R{b: "s"}))
 S     io.inspect([Either2.L{a: 1}, Either2.R{b: "s"}])
 S     io.print(tag(E.Y("y")))

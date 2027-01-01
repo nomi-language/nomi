@@ -138,8 +138,9 @@ pub struct Url
     /// `text` read as a URL, absolute or relative, by RFC 3986, except that
     /// a path, query or fragment may hold any character but a control
     /// character: a space there is read as written. A control character, a
-    /// malformed `%` escape, a host, port or user part RFC 3986 does not
-    /// allow, or a relative URL whose first segment holds `:` is an `Err`.
+    /// `%` escape that is malformed or stands for text that is not UTF-8, a
+    /// host, port or user part RFC 3986 does not allow, or a relative URL
+    /// whose first segment holds `:` is an `Err`.
     //! import std::url.Url
     //!
     //! u = must Url.parse("https://ann:pw@example.com:8080/a%20b?q=1#top")
@@ -150,6 +151,7 @@ pub struct Url
     //! assert u.fragment == Some("top")
     //! assert Option.map(u.user, fn user -> user.name) == Some("ann")
     //! assert Url.parse("http://[::1]:namedport") |> Result.err?()
+    //! assert Url.parse("https://example.com/%ff") |> Result.err?()
     //
     pub fn parse(text: String) -> Result<Url, UrlError>
         host.parse_parts(text, False)
@@ -242,7 +244,8 @@ pub struct Url
     end
 
     /// The URL's query read into pairs. A pair `Query.parse` refuses (a
-    /// `;` or a bad escape) is left out; `Query.parse` reports it instead.
+    /// `;`, a bad escape or text that is not UTF-8) is left out; `Query.parse`
+    /// reports it instead.
     //! import std::url.{Query, Url}
     //!
     //! assert Url.query_values(Url"https://example.com/?a=1&b=2&a=3") == Query[
@@ -290,7 +293,8 @@ pub struct Url
     /// The URL with `segments` joined to its path, each after a `/`, and
     /// `.` and `..` cleaned from the result. A `/` in a
     /// segment separates segments; escape one with
-    /// `url.escape_path_segment` to keep it whole.
+    /// `url.escape_path_segment` to keep it whole. Segments whose escapes do
+    /// not read, as `%zz` and `%ff`, leave the URL as it was.
     //! import std::url.Url
     //!
     //! u = Url.join_path(Url"https://example.com/api/", ["users", "7", "../8"])
@@ -324,12 +328,13 @@ derive Equatable for UrlError
 /// A query string's pairs, in order. A key may appear more than once.
 pub type Query List<(String, String)>
     /// `text`, a query string without its `?`, read into pairs in order.
-    /// Each key and value is unescaped, `+` read as a space. A `;` or a
-    /// bad escape is an `Err`.
+    /// Each key and value is unescaped, `+` read as a space. A `;`, a bad
+    /// escape or text that is not UTF-8 is an `Err`.
     //! import std::url.Query
     //!
     //! assert must Query.parse("q=tea+cake&n=2") == Query[("q", "tea cake"), ("n", "2")]
     //! assert Query.parse("a=1;b=2") |> Result.err?()
+    //! assert Query.parse("a=%ff") |> Result.err?()
     //
     pub fn parse(text: String) -> Result<Query, UrlError>
         case host.query_error(text)
@@ -526,8 +531,7 @@ impl CheckedLiteral<Display, Url> for Url
         (_, refused) = Iter.reduce(Iter.with_index(statics), (
             Place.InScheme,
             None,
-        ), fn acc, (i, s) ->
-            (place, refused) = acc
+        ), fn (place, refused), (i, s) ->
             after = place_after(place, s)
 
             refused =

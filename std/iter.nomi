@@ -725,9 +725,7 @@ impl Iter<T>
     //! assert Iter.partition([1, 2, 3, 4], fn n -> n > 2) == ([3, 4], [1, 2])
     //
     pub fn partition<T>(source: Iter<T>, f: (T) -> Bool) -> (List<T>, List<T>)
-        state = reduce(source, ([], []), fn state, item ->
-            (ts, fs) = state
-
+        state = reduce(source, ([], []), fn (ts, fs), item ->
             if f(item) then
                 ([item, ..ts], fs)
             else
@@ -1582,9 +1580,9 @@ end
 // walked through `impl Iter for Seq`'s `each_while?`, which the builder
 // instantiates with that body.
 // ---------------------------------------------------------------------------
-/// A source that is nothing but its own push loop: `run` takes the consumer's
-/// `yield` and returns whether the source ran to exhaustion. Go spells this
-/// `iter.Seq`.
+/// A source that is nothing but its own push loop. `run` takes the consumer's
+/// `yield`, which answers whether to go on, and returns whether the source ran
+/// to exhaustion.
 opaque struct Seq<T>
     run: ((T) -> Bool) -> Bool
 end

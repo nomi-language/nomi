@@ -107,9 +107,31 @@ fn quoted(s: &str) -> String {
     format!("\"{escaped}\"")
 }
 
+/// An edited text has no answers to compare with, so the test fails and does not
+/// leave it out.
+#[test]
+fn an_edited_text_is_refused() {
+    let name = "benchmarks/awfy/bounce.nomi";
+    let text = std::fs::read(sources::root().join(name)).unwrap();
+    let listed = |digest: u64, name: &str| {
+        let line = format!("{digest:016x} - - {name}\n");
+        let inputs = sources::listed(&line, &ANSWERS);
+        inputs.map(|x| x.into_iter().map(|x| x.source).collect::<Vec<_>>())
+    };
+    let now = sources::digest(&text);
+    assert_eq!(listed(now, name), Ok(vec![text]));
+    let refused = |name: &str| Err([name.to_string()].into());
+    assert_eq!(listed(now ^ 1, name), refused(name));
+    assert_eq!(listed(now, "gone.nomi"), refused("gone.nomi"));
+    assert_eq!(listed(now, "docs/spec.md#1"), refused("docs/spec.md"));
+}
+
 /// Prints how long lexing and parsing the repository's texts takes.
 #[test]
 fn time_files() {
+    if json::is_writing() {
+        return;
+    }
     let inputs = inputs();
     let files = inputs
         .iter()

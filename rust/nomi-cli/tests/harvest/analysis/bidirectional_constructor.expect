@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -294,10 +294,11 @@ C TestDotVariant_ListSpreadAgainstAnExpectedList_Rejected@65b3fffc
 A check main.nomi
 E 1
 N 0
-H 4b48360dac9959ee6a5ea39ff57a349d767256867904ae4df91b20afd7a9ad7f
-S -- main.nomi 106 --
+H e89b2f9220240285dbc5932653ca747263f24ef7b7a9c158121cc68219a27e41
+S -- main.nomi 107 --
 S enum Color
-S   Red; Blue
+S   Red
+S   Blue
 S end
 S fn f(rest: List<Color>)
 S   _ = rest
@@ -307,19 +308,20 @@ S end
 S
 T --- stderr ---
 T error: list element type mismatch: expected Color, got Int
-T  --> main.nomi:6:30
+T  --> main.nomi:7:30
 T   |
-T 6 |   a: List<Color> = [.Red, ..[1]]
+T 7 |   a: List<Color> = [.Red, ..[1]]
 T   |                              ^
 T
 C TestDotVariant_ListSpreadAgainstAnExpectedList_Rejected@eeaf41c3
 A check main.nomi
 E 1
 N 0
-H fb6e5176d5fafe9f0f772f95068002476df7ec7a60745b05a907fad6e7cfebf2
-S -- main.nomi 104 --
+H 501b4a6e597e5f544b0e156f9d8aa1016a5c52e2f552ad3f6f0e70dc1d607b16
+S -- main.nomi 105 --
 S enum Color
-S   Red; Blue
+S   Red
+S   Blue
 S end
 S fn f(rest: List<Color>)
 S   _ = rest
@@ -329,9 +331,9 @@ S end
 S
 T --- stderr ---
 T error: list element type mismatch: expected Color, got Int
-T  --> main.nomi:6:21
+T  --> main.nomi:7:21
 T   |
-T 6 |   a: List<Color> = [1, ..rest]
+T 7 |   a: List<Color> = [1, ..rest]
 T   |                     ^
 T
 C TestDotVariant_ListSpreadHeadTakesTheElementType_OK@84445969

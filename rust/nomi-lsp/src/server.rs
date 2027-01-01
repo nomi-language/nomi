@@ -96,7 +96,8 @@ pub struct Server {
     /// The inlay hints that the editor wants.
     pub hints: Hints,
     /// How long a request waits for what the server has not worked out yet,
-    /// before it answers from what there is.
+    /// before it answers from what there is. One that edits the text, or that
+    /// there is no program for yet, waits for its program until it is checked.
     pub wait: Duration,
 }
 
@@ -434,6 +435,7 @@ impl Server {
                 views: self.views.clone(),
                 library: self.library.clone(),
                 wait: self.wait,
+                takes_older: !asked.edits(),
             },
             document: uri.and_then(|x| self.documents.get(x).cloned()),
             open: self.documents.values().cloned().collect(),
@@ -537,6 +539,34 @@ impl Asked {
             "textDocument/codeAction" => Asked::CodeAction,
             _ => return None,
         })
+    }
+
+    /// Whether the answer has edits of the text, or says where one would be.
+    /// They are never of a text that has changed.
+    fn edits(self) -> bool {
+        match self {
+            Asked::PrepareRename | Asked::Rename | Asked::FileRename | Asked::CodeAction => true,
+            Asked::Outline
+            | Asked::Lenses
+            | Asked::Links
+            | Asked::Formatting
+            | Asked::Hover
+            | Asked::Completion
+            | Asked::CompletionItem
+            | Asked::SignatureHelp
+            | Asked::Search
+            | Asked::Definition
+            | Asked::TypeDefinition
+            | Asked::Implementation
+            | Asked::References
+            | Asked::Highlights
+            | Asked::PrepareCalls
+            | Asked::IncomingCalls
+            | Asked::OutgoingCalls
+            | Asked::Tokens
+            | Asked::InlayHints
+            | Asked::InlineValues => false,
+        }
     }
 }
 

@@ -18,13 +18,13 @@
 //! `find` does not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
-//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file for each
-//! module or kind of text: `calendar` has its `pattern`s, and `gotime` reads a
-//! moment for `http` and `toml` as Go's `time.Parse` does. The digests of
-//! `digest` are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
-//! `width`, and `tables` and `text_tables` are generated. `value` reads
-//! arguments and makes answers. `crypto` hands `nomi-crypto` what a program
-//! gives it, with the machine's random numbers, which `random` reads.
+//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file
+//! for each module or kind of text: `calendar` has its `pattern`s, and `layout`
+//! reads a moment for `http` and `toml`. The digests of `digest` are
+//! RustCrypto's. The Unicode algorithms are `casing`, `segment` and `width`,
+//! and `tables` and `text_tables` are generated. `value` reads arguments and
+//! makes answers. `crypto` hands `nomi-crypto` what a program gives it, with
+//! the machine's random numbers, which `random` reads.
 //!
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
 //! `writers` are the readers and the writers, `compress` makes one of each over
@@ -62,18 +62,40 @@
 //! that a test fakes and the display come from the running call too
 //! ([`Context`]).
 //!
+//! The disk is written once (`files/disk.rs`) over a module for each kind of
+//! system, `posix` with `unix` or `wasi`, or `windows`. That says what one
+//! operation does at one place and how a path is read there. Windows differs in
+//! what it keeps of a file: no owner, no time of its last change, and one
+//! permission, that it is read-only. It takes either separator, and a program is
+//! answered `/`. A path under a directory is found one name at a time on every
+//! system. Unix finds each in the open directory of the one before it, whatever
+//! its path has become. Windows finds it by its path, and the directories on the
+//! way are held open so that none can be moved or replaced until the operation
+//! is over. The directory of a `Dir` is held so until the program closes it.
+//! What the disk of Windows lacks is a lock on a part of a file and how full a
+//! disk is: each needs a call that the standard library has not.
+//!
 //! A stream is read and written by one operation at a time, and another waits
 //! for its turn. Nothing of a stream goes on when nobody reads it.
 //!
 //! What failed in the system is sorted in one place, `io_error` for a file or a
 //! stream and `connection::parts` for the network, so one reason is one variant
-//! of `io.Error` or of `net.Error` wherever it comes up.
+//! of `io.Error` or of `net.Error` wherever it comes up. Windows has one code for
+//! what Unix has several for, so its disk first looks at what is at the path
+//! (`windows_codes`).
 //!
 //! `csv` and `xml` have one reader each, for a text that the program holds and
 //! for one that comes over a `Reader`. The first is read in one call and is
 //! pure. A place in an error is a line and a column in characters. An XML
 //! document with a DOCTYPE is refused unless the program allows it, and then
 //! nothing that it declares is read.
+//!
+//! A program is started, waited for and killed by one piece of code
+//! (`processes`) over a module for each kind of system. Windows differs in what
+//! it has of a signal, which is `SIGKILL` to one program: the others, and any to
+//! a group, are `Unsupported`. A program that is killed there exits with the
+//! code 1. A command is found on `PATH` by the endings in `PATHEXT`, and
+//! [`command_file`] is that search for `nomi` itself.
 //!
 //! # The network
 //!
@@ -86,33 +108,46 @@
 //! WebSockets. What only waits by blocking (a name to look up, a connection to
 //! open) runs on a thread of its own.
 //!
-//! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
-//! from octets to octets; `wire` has those a program reads and writes itself.
-//! `inbox` is what a connection has sent and the body on its way. `server`
-//! takes requests off its connections and `reply` frames what answers them;
-//! `client` follows redirects, `pool` keeps its connections, `proxy` has the
-//! ones it goes through, `flight` is one of its requests and `trace` what it
-//! tells of them. `get` asks for a page over it for a caller that is no program.
-//! `handshake` opens a WebSocket and `websocket` carries its
-//! frames. `http` has the functions of `http/host` that open no connection,
-//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
-//! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
-//! `content` for a file with its ranges, `multipart` for a form in parts, held
-//! or on its way, and `bodies` for a limit on one.
+//! `http1` reads and writes the messages of HTTP/1.1, from octets to octets;
+//! `wire` has those a program reads and writes itself. `inbox` is what a
+//! connection has sent and the body on its way. `server` takes requests off its
+//! connections and `reply` frames what answers them; `client` follows
+//! redirects, `pool` keeps its connections, `proxy` has the ones it goes
+//! through, `flight` is one of its requests and `trace` what it tells of them.
+//! `get` asks for a page over it for a caller that is no program. `handshake`
+//! opens a WebSocket and `websocket` carries its frames. A program has a URL's
+//! parts and a header's value as Strings and a body as octets. So `url` and the
+//! block of headers in `mime` hold text, and what is not UTF-8 fails where it is
+//! read: the server answers it 400, and a client's call is an error. `http` has the
+//! functions of `http/host` that open no connection, with `cookie` and the
+//! `jar` a client keeps cookies in, `mime` for headers, `sniff` for what kind
+//! of file octets are, `router` for which pattern takes a request, `content`
+//! for a file with its ranges, `multipart` for a form in parts, held or on its
+//! way, and `bodies` for a limit on one.
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
-//! and checks the certificates, and the program's own functions run between
-//! two records of a handshake. A module in WebAssembly has none.
+//! and checks the certificates, and the program's own functions run between two
+//! records of a handshake. macOS and iOS are asked whether they trust a server.
+//! A module in WebAssembly has no TLS.
 //!
 //! `http2` is HTTP/2, for `client` and `server` alike, over TLS where the two
 //! ends agree on it and without where a program asks for that. The `h2` crate
 //! speaks it, and is asked how far it is as everything else here is. Its
-//! documentation lists where it differs from Go's.
+//! documentation lists its limits.
 //!
 //! What is refused or missing: the records of DNS on Windows, a socket that a
 //! service manager opened there, the memory of a process there, and Multipath
 //! TCP.
+//!
+//! An engine without the feature `net`, which is on by default, has no sockets, no
+//! TLS and no HTTP/2, and links none of the crates that are for them. It is as
+//! one that is a module in WebAssembly: `sockets/none.rs`, `poller/none.rs` and
+//! `tls/none.rs` take the place of what they are named for, so a program that
+//! opens a connection is answered an error, and one that starts TLS stops.
+//! `http2/none.rs` is for this engine alone. A connection in memory, and HTTP/1
+//! over one, work in any. Programs that are started are no part of it: on Unix
+//! they need no crate of their own.
 //!
 //! # The compiler
 //!
@@ -149,6 +184,9 @@
 
 // `files/ofd.rs` and `system/task.rs` alone allow it.
 #![deny(unsafe_code)]
+// What only a socket uses has no use in an engine without them. The one that has
+// them is held to have no dead code.
+#![cfg_attr(any(target_family = "wasm", not(feature = "net")), allow(dead_code))]
 
 mod ask;
 mod asked;
@@ -173,18 +211,19 @@ mod encoding;
 mod files;
 mod flight;
 mod get;
-mod gotime;
 mod handshake;
 mod hash;
 mod html;
 mod http;
 mod http1;
+#[cfg_attr(not(feature = "net"), path = "http2/none.rs")]
 mod http2;
 mod inbox;
 mod incoming;
 mod io_error;
 mod jar;
 mod json;
+mod layout;
 mod locale;
 mod locale_files;
 mod mail;
@@ -192,7 +231,10 @@ mod mime;
 mod multipart;
 mod path;
 mod pattern;
-#[cfg_attr(target_family = "wasm", path = "poller/none.rs")]
+#[cfg_attr(
+    any(target_family = "wasm", not(feature = "net")),
+    path = "poller/none.rs"
+)]
 mod poller;
 mod pool;
 mod processes;
@@ -249,6 +291,8 @@ pub use locale_files::LocaleFiles;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use nomi_wasm::{answer_import, pending as pending_wasm};
+#[cfg(not(target_family = "wasm"))]
+pub use processes::command_file;
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{standard_input_came, Buffer, Got, Reader};
@@ -866,11 +910,9 @@ fn pure(name: &str) -> Option<Pure> {
 
         "html/host.escape" => |a| one(a, html::escape),
         "html/host.filter_url" => |a| one(a, html::filter_url),
-        "html/host.escape_url_path" => |a| {
-            one(a, |s: &str| {
-                url::escape_segment(s).map(|s| s.replace(':', "%3A"))
-            })
-        },
+        "html/host.escape_url_path" => {
+            |a| one(a, |s: &str| url::escape_segment(s).replace(':', "%3A"))
+        }
         "html/host.unescape_references" => |a| one(a, html::unescape),
         "html/host.named_reference" => |a| one(a, html::named_reference),
 

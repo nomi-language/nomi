@@ -71,7 +71,7 @@ fn fits(shape: ValShape, value: &Value) -> bool {
         ValShape::Float => matches!(value, Value::Float(_)),
         ValShape::Bool => matches!(value, Value::Bool(_)),
         ValShape::String => matches!(value, Value::String(_)),
-        ValShape::Variant => matches!(value, Value::Record(_)),
+        ValShape::Variant => value.as_record().is_some(),
         ValShape::Struct => value
             .as_record()
             .is_some_and(|r| matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon)),
@@ -111,16 +111,16 @@ fn holds(op: CompareOp, order: Option<Ordering>) -> bool {
 impl KeyHooks for Program {
     type Body = FuncId;
 
-    fn equal_body(&self, record: &Record) -> Result<Option<FuncId>, Halt> {
+    fn equal_body(&self, record: Record) -> Result<Option<FuncId>, Halt> {
         body(self, &self.equates, record)
     }
 
-    fn hash_body(&self, record: &Record) -> Result<Option<FuncId>, Halt> {
+    fn hash_body(&self, record: Record) -> Result<Option<FuncId>, Halt> {
         body(self, &self.hashes, record)
     }
 }
 
-fn body(program: &Program, impls: &Impls, record: &Record) -> Result<Option<FuncId>, Halt> {
+fn body(program: &Program, impls: &Impls, record: Record) -> Result<Option<FuncId>, Halt> {
     let sym = impl_of(impls, record);
     sym.map(|sym| program.resolve(sym)).transpose()
 }

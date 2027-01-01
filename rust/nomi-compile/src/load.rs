@@ -13,9 +13,10 @@ use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Fix;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
-    Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp, Why,
+    Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp,
+    Unread as UnreadCatalog, Why,
 };
-pub use nomi_project::files::shown;
+pub use nomi_project::files::{shown, slashed};
 use nomi_project::manifest::Requirement;
 use nomi_project::workspace::Workspace;
 use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
@@ -158,13 +159,13 @@ impl Reading<'_> {
 /// that this binary was built from or in the directory `NOMI_STD_PATH` names.
 /// Its text is the one in the binary.
 pub fn module_at(path: &Path) -> Option<String> {
-    let path = path.canonicalize().ok()?;
+    let path = files::real(path).ok()?;
     let named = std::env::var_os("NOMI_STD_PATH").map(PathBuf::from);
     let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
     let std = named.filter(|x| x.is_dir()).unwrap_or(own);
-    let below = path.strip_prefix(std.canonicalize().ok()?).ok()?;
-    let below = below.to_str()?.strip_suffix(".nomi")?;
-    Some(format!("std/{below}"))
+    let below = path.strip_prefix(files::real(&std).ok()?).ok()?;
+    let below = slashed(below);
+    Some(format!("std/{}", below.strip_suffix(".nomi")?))
 }
 
 /// The directory that a relative path is under in the tests of `file`: its
@@ -255,10 +256,11 @@ pub struct Held<'h> {
     pub files: &'h BTreeMap<String, String>,
     /// What stands in the place of the manifest at `root`.
     pub manifest: Option<Manifest>,
+    /// Whether a file that has syntax errors is read past them.
+    pub takes_broken: bool,
 }
 
-/// Reads such a program, and adds it to `std`. A file that has syntax errors
-/// is read past them.
+/// Reads such a program, and adds it to `std`.
 pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
     let settings = Settings::of_command(locale_data);
     let project = project(of.root, &settings);
@@ -279,7 +281,7 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
             Some(text) => Ok(text.to_string()),
             None => fs::read_to_string(path),
         },
-        takes_broken: true,
+        takes_broken: of.takes_broken,
         kept: None,
     };
     let mut walk = Walk::of(project, root.clone(), &[at(of.entry)]);
@@ -448,7 +450,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
 }
 
 fn of_syntax(path: &Path, text: &str, all: &[ParseError]) -> Vec<Report> {
-    let path = path.display().to_string();
+    let path = slashed(path);
     let all = all.iter();
     all.map(|x| Report::of_syntax(&path, text, x)).collect()
 }
@@ -490,12 +492,12 @@ fn of_project(entry: &Path, why: &Problem, reading: &Reading) -> Report {
     let mut report = match places.next() {
         None => {
             let text = (reading.text)(entry).unwrap_or_default();
-            let path = entry.display().to_string();
+            let path = slashed(entry);
             Report::new(&path, &text, Pos::new(1, 1), why.to_string())
         }
         Some(x) => {
             let (text, start, end) = line_of(&x.path, x.line);
-            let path = x.path.display().to_string();
+            let path = slashed(&x.path);
             let mut report = Report::new(&path, &text, start, x.message);
             // One that no line says ends as the token at the start does.
             if end != Pos::default() {
@@ -508,7 +510,7 @@ fn of_project(entry: &Path, why: &Problem, reading: &Reading) -> Report {
         .map(|x| {
             let (_, pos, end) = line_of(&x.path, x.line);
             render::Place {
-                path: x.path.display().to_string(),
+                path: slashed(&x.path),
                 pos,
                 end,
                 message: x.message,
@@ -550,7 +552,7 @@ fn listing(workspace: &Path, entry: &str, settings: &Settings) -> Option<Fix> {
 }
 
 fn disk(path: &Path, why: io::Error) -> Unread {
-    Unread::Disk(format!("{}: {why}", path.display()))
+    Unread::Disk(format!("{}: {why}", slashed(path)))
 }
 
 /// The files, each found with `file`, that the imports in `tree`, a file of
@@ -666,17 +668,78 @@ fn describe_package(
             }
         }
     }
+    let disk = Disk::new(root.clone(), basis);
+    let unread = match manifest.is_some() {
+        true => unread(&disk, &locales, text),
+        false => Vec::new(),
+    };
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
-        root: root.to_string_lossy().into(),
+        root: slashed(root).into(),
         locales,
-        files: Some(Arc::new(Disk::new(root.clone(), basis))),
+        unread,
+        files: Some(Arc::new(disk)),
         fetched: matches!(of.origin, Origin::Fetched(_)),
         needs: { manifest.iter() }
             .flat_map(|x| x.dependencies.iter().map(need))
             .collect(),
     };
     sources.describe(package, of);
+}
+
+/// The catalogs of a package that no Nomi file reads, in the order of their
+/// paths: those of a locale that it does not list, and those at the path of a
+/// file that it does not have.
+fn unread(
+    disk: &Disk,
+    locales: &Locales,
+    text: &dyn Fn(&Path) -> io::Result<String>,
+) -> Vec<UnreadCatalog> {
+    let is_listed = |tag: &str| locales.listed.iter().any(|x| *x.tag == *tag);
+    let below = |dir: &str| {
+        let all = disk.entries(dir).unwrap_or_default().into_iter();
+        all.filter(|x| !x.name.starts_with('.'))
+    };
+    let is_directory = |x: &Entry| x.kind == EntryKind::Directory;
+    // What each directory of Nomi files that a catalog could be for holds.
+    let mut beside: HashMap<String, HashSet<Box<str>>> = HashMap::new();
+    let mut out = Vec::new();
+    for locale in below(&locales.dir).filter(is_directory) {
+        // Each directory's path below the locale's, with a `/` after it.
+        let mut work = vec![String::new()];
+        while let Some(inside) = work.pop() {
+            let dir = format!("{}/{}/{inside}", locales.dir, locale.name);
+            for x in below(dir.trim_end_matches('/')) {
+                if is_directory(&x) {
+                    work.push(format!("{inside}{}/", x.name));
+                    continue;
+                }
+                let Some(name) = x.name.strip_suffix(".toml") else {
+                    continue;
+                };
+                let source = format!("{name}.nomi");
+                if is_listed(&locale.name) {
+                    let held = beside.entry(inside.clone()).or_insert_with(|| {
+                        let dir = inside.trim_end_matches('/');
+                        let all = below(if dir.is_empty() { "." } else { dir });
+                        all.map(|x| x.name).collect()
+                    });
+                    if held.contains(&*source) {
+                        continue;
+                    }
+                }
+                let path = format!("{dir}{}", x.name);
+                out.push(UnreadCatalog {
+                    text: text(&disk.root.join(&path)).unwrap_or_default().into(),
+                    locale: locale.name.clone(),
+                    source: format!("{inside}{source}").into(),
+                    path: path.into(),
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
 }
 
 /// What an entry of `[dependencies]` names, and where it is from.
@@ -721,7 +784,7 @@ fn locales(manifest: &Manifest) -> Locales {
 /// Says that the program's own package, which has no manifest, is in `root`.
 pub(crate) fn describe_own(sources: &mut Sources, root: PathBuf) {
     let of = Package {
-        root: root.to_string_lossy().into(),
+        root: slashed(&root).into(),
         files: Some(Arc::new(Disk::new(root, &Arc::default()))),
         ..Package::default()
     };
@@ -820,7 +883,7 @@ impl Folder for Disk {
     }
 
     fn source(&self, path: &str) -> String {
-        self.root.join(path).display().to_string()
+        slashed(&self.root.join(path))
     }
 }
 

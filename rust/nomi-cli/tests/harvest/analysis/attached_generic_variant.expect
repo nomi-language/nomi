@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -668,7 +668,7 @@ C TestAttachedGenericVariant_Rejections@8238afa0
 A check main.nomi
 E 1
 N 0
-H dd8e21c0812445afd3abad464b8e9071de3dbdec4771628343395217e865ffaa
+H 2249274877f27094c979de521dd1793e0237c3c00501cae09ccbc2974dccc07d
 S -- main.nomi 87 --
 S import shapes
 S
@@ -694,7 +694,7 @@ S end
 S
 S
 T --- stderr ---
-T error: shapes.Bag.Items element type: expected String, got Int
+T error: Items element type: expected String, got Int
 T  --> main.nomi:4:46
 T   |
 T 4 |     b: shapes.Bag<String> = shapes.Bag.Items[1]

@@ -1,8 +1,8 @@
 //! `Codepoint` and its classifiers. A `Codepoint` is a Unicode scalar value, so
 //! it is a `char`, and `Codepoint.to_string` is `char::to_string`.
 //!
-//! The classifiers answer from the tables of Go's `unicode` package, not from
-//! `char`'s methods, whose Unicode version is the Rust toolchain's.
+//! The classifiers answer from `tables.rs`, not from `char`'s methods, whose
+//! Unicode version is the Rust toolchain's.
 
 use crate::tables;
 use crate::utf8;
@@ -48,7 +48,7 @@ classifiers! {
     is_mark: MARK;
     /// `Codepoint.number?`: general category N.
     is_number: NUMBER;
-    /// General category Nd (Go's `unicode.IsDigit`).
+    /// General category Nd.
     is_decimal_digit: DECIMAL_DIGIT;
     /// `Codepoint.punctuation?`: general category P.
     is_punctuation: PUNCTUATION;
@@ -60,13 +60,13 @@ classifiers! {
     is_control: CONTROL;
 }
 
-/// General category So, which most emoji have (Go's `unicode.So`).
+/// General category So, which most emoji have.
 pub fn is_other_symbol(c: char) -> bool {
     within(tables::SYMBOL_OTHER, c)
 }
 
-/// Go's `unicode.IsPrint`: a letter, mark, number, punctuation or symbol, or
-/// the ASCII space.
+/// Whether `c` is shown as it is in a quoted text: a letter, mark, number,
+/// punctuation or symbol, or the ASCII space.
 pub(crate) fn is_print(c: char) -> bool {
     within(tables::PRINT, c)
 }

@@ -283,13 +283,13 @@ with it always starts a declaration. So `derive + 1` is an error
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant` |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `,` `:` `;` | separators |
+| `,` `:` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
 
 The C-family spellings are errors that name Nomi's: `a && b` is
 `` Nomi spells logical and `and`: write `a and b`, not `a && b` ``, and
-`||`, `!x`, `<<` and `~` get the same kind of message. `@`, `^` and a lone
-`|` are not operators.
+`||`, `!x`, `<<`, `~` and `;` get the same kind of message. `@`, `^` and a
+lone `|` are not operators.
 
 `=` matches a pattern only where its left side is a pattern: a local binding,
 a destructure, a parameter pattern, `if Pattern = expr`, a binding with
@@ -300,9 +300,9 @@ initializer, and `with App.logger = logger`. `=` is never assignment.
 
 ### Statement ends
 
-A newline ends a statement where the statement could end. After a token that
-cannot end one, such as an operator, `,`, `=` or an opening bracket, the
-statement continues on the next line.
+A statement ends at a newline, and each statement stands on its own line.
+After a token that cannot end a statement, such as an operator, `,`, `=` or
+an opening bracket, the statement continues on the next line.
 
 A line that starts with a token no expression can start with continues the
 line above: `|>`, `)`, `]`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`),
@@ -340,12 +340,16 @@ also starts an expression: `+ 2` alone on a line is the error
 `` `+` cannot start a line: the line break ended the expression before it ``.
 The operator goes at the end of the line above.
 
-`;` ends a statement explicitly, so several fit on one line:
-`try database.save(db, page); count + 1`.
+A second statement on a line is an error at its first token, with a space
+before it or not. `x = 1 dbg x` is
+`` unexpected `dbg` after a statement: each statement stands on its own line ``,
+and `"a"[1]`, a string followed by a list, is the same error at its `[`. So is
+a second declaration on a line, at the top of a file or in a type's body. A
+form that holds its parts on one line, such as `if c then a else b`, a `case`
+arm `p -> value` or `fn x -> value`, is one statement.
 
-A statement that starts right after the end of another, with no space,
-newline or `;` between them, is an error at its first token: `"a"[1]` is a
-string followed by a list, `` unexpected `[` right after the end of a statement ``.
+`;` is not a token: it is the error
+`` Nomi has no `;`: a newline ends a statement ``.
 
 ### Bodies
 
@@ -1468,8 +1472,8 @@ A bracket pattern over a set tests membership and never covers every set
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs).
 
-A `struct` body is a list of fields, one `name: Type` per line (or separated
-by `;`), with an optional default, then the struct's rule and its functions
+A `struct` body is a list of fields, one `name: Type` per line, with an
+optional default, then the struct's rule and its functions
 (§4). Field names are snake_case.
 
 ```nomi
@@ -1493,11 +1497,11 @@ that does not hold it), so `struct S` with a field `s: S` is
 `` struct 'S' is defined in terms of itself (S.s → S) ``, and an enum every
 variant of which holds itself is the same error.
 
-Two fields on one line with no `;` between them, `x: Int y: Int`, are the
-error `struct fields are newline- or semicolon-separated`, and a comma
-between fields is an error too. The newline rule is for
-declaration bodies only: an anonymous struct type, a struct literal and a
-struct-shaped variant (`Card {rank: Int}`) keep commas.
+Two fields on one line, `x: Int y: Int`, are the error
+`struct fields are newline-separated`, and a comma between fields is an error
+too. The newline rule is for declaration bodies only: an anonymous struct
+type, a struct literal and a struct-shaped variant (`Card {rank: Int}`) keep
+commas.
 
 #### Default Values
 
@@ -2056,7 +2060,7 @@ earlier arms solve. A diverging arm (`todo`, `return`) gives nothing.
 | `c == .Red`, `size < .Large` | yes: the other operand |
 | `c = .Red` | no: no expected type |
 | `palette = [.Red, Color.Green]` | no: nothing before `.Red` names the enum |
-| `c = id(.Red); paint(c)` | no: that would need a later use |
+| `c = id(.Red)`, with `paint(c)` on the next line | no: that would need a later use |
 | `... \|> .Guess() \|> Ok()` | no: a bare pipe stage |
 | `.Red == .Blue` | no: neither operand names the enum |
 
@@ -4388,16 +4392,20 @@ end
 Taught in [Bindings & Expressions](/bindings-and-expressions/#how-far-type-inference-reaches).
 
 The checker infers types as far as it can, but a binding must be locally
-determined: its type must be readable from its own line, not from how the
-binding is used later. A binding whose type is wholly unresolved, carrying
-no concrete type because its only type parameters are unsolved, is an error:
+determined: its own statement settles its whole type, and how the binding is
+used later settles none of it. A binding is an error when any part of its type
+is still unknown once its statement is checked:
 
 ```nomi
 xs = [] // error: List<?>
 
 m = {} // error: Map<?, ?>
 
-x = None // error: Option<?>
+x = Ok(42) // error: Result<Int, ?>
+
+n = Some(Ok(42)) // error: Option<Result<Int, ?>>
+
+f = fn s: String -> Err(s) // error: (String) -> Result<?, String>
 ```
 
 `xs = []` is
@@ -4409,8 +4417,11 @@ writes them:
 ```nomi
 xs: List<Int> = []
 
-f1 = Some<Int>(42)
+x = Ok<Int, String>(42)
 ```
+
+An error in the value may leave a part of its type unknown, as `bogus` does in
+`x = Ok(bogus)`. That error is the one reported.
 
 A type argument is a type annotation: a name that is no type is
 `unknown type "Nope"` at the name (`ident<Nope>(1)`). Explicit type
@@ -4431,9 +4442,8 @@ parameter with a default may be left out, as in a written type. A type
 with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int end`
 is `expected 0 type argument(s), got 1`.
 
-A binding whose type carries any concrete information is determined, even
-with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
-`n = Some(Ok(42))` an `Option<Result<Int, ?>>`.
+A `once` is held to the same rule. A value that no name is bound to is not:
+`dbg Ok(42)` prints `Ok(42)`, and a `case` takes `Ok(42)` as its subject.
 
 The enclosing function's return type is an expected type only for its
 result: its tail, a `return`, and the arms of a `case` or `if` in tail
@@ -4441,24 +4451,27 @@ position. A block's expected type reaches only its tail: in
 a `once o: Shape = begin ... end` whose body is `b = .Circle(2.0)` and then
 `b`, `.Circle` names no enum.
 
-A name a pattern binds, in a `case` arm, an `if Pattern = value`, a
-destructure or a binding with `else`, must not have a wholly unknown type
-once the file is checked. `Ok(z) = Option.to_result(None, "none") else return`
-is
-``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``,
-unless the `else` fallback or a later use of `z` fixes it.
-
 A destructuring binding (a tuple, struct, distinct or variant pattern
 followed by `=`, with or without `else`, or after `assert`) holds each name
-it binds to the rule a `name = value` binding is held to, once the file is
-checked: a name whose type is wholly unresolved is an error. With
-`fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds `box` to a
-`Box<?>`, and is
+it binds to the same rule: the statement settles the name's whole type, and no
+later use does. With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds
+`box` to a `Box<?>`, and is
 ``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
 `(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
-error unless a later use of `a` fixes its type. In a `case` arm or an
-`if Pattern = value`, a name whose type only contains an unknown part, as an
-`Option` that can only be `None`, is accepted.
+error. So is `(found, n) = acc` in the callback of an `Iter.reduce` whose seed
+is `([], 0)`, which does not say what `found` holds. Write the pattern as the
+parameter, `fn (found, n), x ->`, whose type the whole call settles, or annotate
+the parameter (`fn acc: (List<Int>, Int), x ->`) or the seed.
+
+An `else` is part of the statement, so the value it stands in with may settle
+the type: `Ok(z) = Option.to_result(None, "none") else 0` binds an `Int`. With
+`else return 0` nothing does, and a name of which nothing at all is known is
+``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``.
+
+A name that a `case` arm or an `if Pattern = value` binds is that second error
+when its type is still wholly unknown once the file is checked. One whose type
+only contains an unknown part, as an `Option` that can only be `None`, is
+accepted.
 
 #### Type arguments from the arguments
 
@@ -5068,8 +5081,8 @@ with a note at the first: ``field 'x' is declared twice in struct `Point` ``.
 So is a repeated field in an anonymous struct type.
 
 Two functions on one line of an interface body are a parse error,
-`interface functions are newline- or semicolon-separated`, as two fields on
-one line of a struct body are (§4 *Structs*); a `;` may separate them.
+`interface functions are newline-separated`, as two fields on one line of a
+struct body are (§4 *Structs*).
 
 ### Resolution and declaration order
 
@@ -5535,11 +5548,11 @@ fn show(f: (Int) -> Display) -> String
 end
 ```
 
-With no expected function type, the open type stays open, which is harmless
-until something needs to know it: after `f = fn x: Int -> Ok(x)`,
-`io.print(f(1))` is
-``Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for``,
-whose help writes the annotation, `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
+With no expected function type, nothing says what the error type is, so the
+binding `f = fn x: Int -> Ok(x)` is an error (*Locally-determined bindings and
+turbofish*). A type argument in the body settles it,
+`f = fn x: Int -> Ok<Int, String>(x)`, and so does an annotation,
+`f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
 
 ### Closures
 
@@ -5793,7 +5806,7 @@ another file are not checked.
 Taught in [Building & Shipping](/building-and-shipping/#calling-nomi-from-a-page).
 
 `export fn` declares a top-level function that a host calls by name: a web
-page, or a WASI runtime. Its arguments and result cross as JSON, through
+page, a Rust program, or a WASI runtime. Its arguments and result cross as JSON, through
 `FromJson` and `ToJson`. How a host calls one is in the [tooling
 reference](/tooling/embedding/).
 
@@ -5880,10 +5893,16 @@ write a `BigInt` argument as its digits, so `9007199254740993` arrives as
 
 Expressions, patterns and types nest at most 256 levels deep. Blocks,
 parentheses, list, vector, set, map, tuple and struct literals, lambdas, `if`
-bodies, unary operators, interpolations and type arguments each add a level. A
-chain of binary operators, `|>` stages or `else if` arms does not. Deeper
-nesting is a parse error at the first token past the limit: `nesting deeper
-than 256 levels; move the inner part into a binding or a function`.
+bodies, unary operators, interpolations and type arguments each add a level.
+Deeper nesting is a parse error: `nesting deeper than 256 levels; move the
+inner part into a binding or a function`.
+
+The tree of a declaration is at most 1,000 levels deep, and a chain counts as
+it is parsed: `a + b + c` is `(a + b) + c`, so each binary operator, `|>` stage
+and `else if` arm of a chain is a level. `once total: Int = 1 + 1 + ...` takes
+1,000 terms, and one of 1,001 is a parse error: `code deeper than 1000 levels;
+move a part of it into a binding or a function`. A declaration past either
+limit has one error.
 
 ### Evaluation order
 
@@ -6574,10 +6593,14 @@ of its own takes the implementor as its one type argument
 that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
 argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
-`Add.add<Float>(1.5, 2.5)` is a Float, and so is `Add.add<Float>(1, 2)`,
-whose literals take the type the type argument names (§3 *Number literals
-by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
-expected Float, got Int`. A pipe chains qualified calls:
+`Add.add<Float>(1.5, 2.5)` is a Float, and so are `Add.add<Float>(1, 2)` and
+`1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
+(§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
+expected Float, got Int`. A type that qualifies the call names it too:
+`Float.add(1, 2)` and `1 |> Float.add(2)` are `3.0`, `Float.add(i, 2.0)` is
+the same error, and `String.contains?([1], 1)` is `argument 1: expected String,
+got List<Int>`, though a List has an impl of `Contains` too. So such a call
+takes no type argument for the implementor. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
@@ -8454,7 +8477,9 @@ total = fn -> Ok(try fetch() + 1) // fetch(): Result<Int, String>
 - `try` sites with different error types in one boundary are the error ``
   inconsistent error types in `try` expressions: String vs Int ``. A `try` on
   an `Option` contributes no error type.
-- When no `try` fixes the error type, it stays open, as `Ok(1)`'s does (§5).
+- When no `try` fixes the error type, it stays open, as `Ok(1)`'s does, and a
+  binding of the lambda is an error (§5 *Locally-determined bindings and
+  turbofish*).
 - Rules 1 and 2 apply to the result the body produces: `` `try` cannot
   propagate a Result out of a lambda whose result is Int: the lambda must
   produce a Result or an Option ``.
@@ -11310,6 +11335,8 @@ Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second
 
 `SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
 
+On Windows, Ctrl-C and Ctrl-Break are `SIGINT`, and the console closing, the user logging off and the machine shutting down are `SIGTERM`. Windows ends the process about five seconds after one of the last three, whether or not the drain is over. It has none of the other signals.
+
 #### Failures
 
 `Task.outcome(task)` reports how a task ended, as std::tasks's `Outcome<T>`:
@@ -12177,11 +12204,11 @@ host fn abs(n: Int) -> Int
 - `host fn name(params) -> R` declares a function with no body. It may also be an item of a type's body or an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
-**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that loads a Nomi program and answers its `host fn` declarations (below).
+**`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that embeds a Nomi program and answers its `host fn` declarations (below).
 
 #### `host` declarations and embedders
 
-Another program runs a Nomi program by loading it as a WASI reactor, which `nomi build --target wasip1/wasm` writes of a program with an `export fn`. In any language that runs WebAssembly, it calls the exported functions with JSON arguments, and answers the program's own `host fn`s through the module's one import besides WASI's, `nomi.host_call` (the tooling reference's *Embedding*). Each argument of a `host fn` crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has nothing to answer it, and the load refuses the program.
+Another program runs a Nomi program in one of two ways. A Rust program links the crate `nomi-embed`, and gives it a closure that answers the program's own `host fn`s. A program in any language that runs WebAssembly loads a WASI reactor, which `nomi build --target wasip1/wasm` writes of a program with an `export fn`, and answers them through the module's one import besides WASI's, `nomi.host_call`. Either calls the exported functions with JSON arguments (the tooling reference's *Embedding*). Each argument of a `host fn` crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has nothing to answer it, and the load refuses the program.
 
 - The host answers each function by its declaration's key: its name in the entry file, and in another file the file's path within its package, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the package's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
 - A program's own host functions never implement a std call, nor the reverse, even when a file of the program has a std module's name: a project's `regex.nomi` may declare a `host fn` named `compile` beside `std::regex`'s.

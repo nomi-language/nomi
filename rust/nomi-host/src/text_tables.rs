@@ -2,8 +2,8 @@
 //! table is committed and nothing in the tree writes it
 //! (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! The mappings are those of Go's unicode package, of Unicode 17.0.0, and the
-//! names those of Go's html and encoding/xml packages: go1.27.0.
+//! The mappings are of Unicode 17.0.0. The names are those of HTML's standard
+//! and of XML 1.0 before its fifth edition.
 //!
 //! Each table is sorted, and a range holds its last code point.
 
@@ -554,7 +554,7 @@ pub(crate) static CASE_IGNORABLE: &[(u32, u32, ())] = &[
     (0xe0001, 0xe0001, ()), (0xe0020, 0xe007f, ()), (0xe0100, 0xe01ef, ()),
 ];
 
-/// What begins a name of Go's encoding/xml.
+/// What begins a name of XML.
 pub(crate) static XML_NAME_START: &[(u32, u32, ())] = &[
     (0x3a, 0x3a, ()), (0x41, 0x5a, ()), (0x5f, 0x5f, ()), (0x61, 0x7a, ()), (0xc0, 0xd6, ()),
     (0xd8, 0xf6, ()), (0xf8, 0x131, ()), (0x134, 0x13e, ()), (0x141, 0x148, ()), (0x14a, 0x17e, ()),

@@ -10,12 +10,14 @@
 //! A function is linked when it first runs (`link.rs`). Linked code is the
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
-//! reaches, a constant's value, the descriptor of the record it builds, and
+//! reaches, a constant's value, the shape of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). For a field or a
 //! variant it settles the place that the static type keeps it (`parts.rs`): a
-//! record with the same name there is read at once, and any other by its
-//! names. A tuple that is only taken apart where it was made, as
-//! `case (x, y)` does, is not made at all. An operand that
+//! record of that shape is read at once, and any other by its names. When one
+//! step reads the field and the record is still needed, the field is that
+//! step's operand (`fields.rs`): `a.x * b.x` is one step, which looks at both
+//! numbers where they stand. A tuple that is only taken apart where it was
+//! made, as `case (x, y)` does, is not made at all. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put` of
 //! a map that no one else holds copies nothing. A field that an update
@@ -23,27 +25,30 @@
 //! k, v)}` copies nothing either. A comparison or a match that only a branch
 //! reads is the branch's own question, and no step.
 //!
-//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
-//! the function on top of it, one instruction after another. A Nomi call is a
+//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps the
+//! function on top of it, one instruction after another. A Nomi call is a
 //! frame, never a Rust call: the same loop goes on with whichever function a
 //! call or a return leaves on top, and ends when the run waits, is over or has
-//! had its turn. The loop resolves a function's code and cells when it comes
-//! to it, and puts there the answer that the function waited for. A call's
-//! arguments go straight onto the stack's cells, where they are its
+//! had its turn. The loop resolves a function's code, frame and cells once,
+//! when it comes to it, and puts there the answer that the function waited for.
+//! A call's arguments go straight onto the stack's cells, where they are its
 //! parameters. A frame's other cells hold whatever the calls before it left
 //! there that needs no freeing, and `live.rs` says which functions could read
-//! one before writing it. A frame that ends looks only at the cells whose type
-//! has something to free. A call that nothing follows turns its caller's frame
-//! into its own (`tail.rs`). When it is the function's own call of itself,
-//! which is how Nomi loops, the frame stays and its parameters move
-//! (`again.rs`).
+//! one before writing it. A call that returns looks only at the cells that can
+//! hold something to free there (`ends.rs`). A call that nothing follows turns
+//! its caller's frame into its own (`tail.rs`). When it is the function's own
+//! call of itself, which is how Nomi loops, the frame stays and its parameters
+//! move (`again.rs`).
 //!
 //! # Functions as values, and app fields
 //!
 //! A function value (`function.rs`) is a function, the values it captured, and
 //! the app fields it keeps when it keeps them. App fields (`scope.rs`) are the
 //! fields of the struct the program's boot answered. A call has its caller's,
-//! or the ones the function value it calls kept.
+//! or the ones the function value it calls kept. Those of the calls in progress
+//! stand beside the frames, and a call that has its caller's adds none, as one
+//! of a function value that kept the same: it makes its own the first time it
+//! replaces a field.
 //!
 //! # Which impl answers for a value
 //!
@@ -62,8 +67,8 @@
 //!
 //! A rendering follows the static type down through the parts of a value
 //! (`render.rs`). A part whose position has a declared type is shown by that
-//! type's impl, and only one whose position says nothing is shown by the type
-//! it has as the program runs.
+//! type's impl. A part held as an interface is at the type that it, or its
+//! box, names, and its own parts follow from there.
 //!
 //! `==` on two interface values, a Set's element and a Map's key go by that
 //! type too: values of two types are not equal, and two of one type are
@@ -127,8 +132,11 @@
 //! of the operations and the one of the domains. A terminal is one native
 //! operation. It asks what the sequence knows of itself (`known.rs`), then
 //! pulls elements through the stages (`pipeline.rs`) one at a time and gives
-//! each to what makes its answer (`terminal.rs`, `sort.rs`). A callback says
-//! that it ended early with a control signal (`control.rs`).
+//! each to what makes its answer (`terminal.rs`, `sort.rs`). It lets the
+//! sequence go when it opens it. A List that nothing else holds is then freed
+//! as it is walked, and a callback that updates the element it is given
+//! changes it in place. A callback says that it ended early with a control
+//! signal (`control.rs`).
 //!
 //! A user type's `each_while?` pushes its elements into a `yield`, so it
 //! cannot be pulled as it is. Its frames are a segment of the stack of their
@@ -229,8 +237,8 @@
 //! loaded, for a host to call the functions that it exports by name, any number
 //! of times. Its holder drives it as a session, or has it finish what was asked.
 //! Every call goes on in the one world, and one that runs past its limit is
-//! stopped as a [`Stopper`] stops a run. A page and a WASI reactor hold one
-//! each.
+//! stopped as a [`Stopper`] stops a run. A page holds one, and so does a Rust
+//! program that embeds Nomi (`nomi-embed`), of which the WASI reactor is one.
 //!
 //! # Debugging
 //!
@@ -413,9 +421,11 @@ mod concurrency;
 mod control;
 mod debug;
 mod drive;
+mod ends;
 mod engine;
 mod evaluate;
 mod failure;
+mod fields;
 mod fold;
 mod frame;
 mod function;
@@ -478,7 +488,7 @@ pub use drive::Pumped;
 pub use engine::engine;
 pub use evaluate::{held, Evaluator, Standing, Stopped};
 pub use inputs::{Input, Inputs};
-pub use instance::{Answer, Exported, Instance, Unanswered};
+pub use instance::{Answer, Exported, Instance, Refusal, Unanswered};
 pub use intrinsics::is_answered;
 pub use json::Json;
 pub use nomi_host::Standard;

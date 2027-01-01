@@ -2,7 +2,7 @@
 // broadcasts to them, each member an in-memory connection.
 import
     std::http::testing
-    std::websocket.{Message, WebSocket}
+    std::websocket.{self, Message, WebSocket}
     chat
 end
 
@@ -22,8 +22,8 @@ group "a chat room"
             (ann_joined, bob_heard, WebSocket.receive(ann))
         end)
 
-        joined = Ok(Some(Message.Text("joined")))
-        said = Ok(Some(Message.Text("hello, room")))
+        joined = Ok<Option<Message>, websocket.Error>(Some(Message.Text("joined")))
+        said = Ok<Option<Message>, websocket.Error>(Some(Message.Text("hello, room")))
         assert Ok((ann_joined, Ok(bob_heard), ann_heard)) = heard
         assert ann_joined == joined
         assert bob_heard == (joined, said)

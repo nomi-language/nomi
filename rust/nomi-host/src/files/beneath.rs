@@ -1,5 +1,4 @@
-//! A directory that no path leads out of, by the rules of Go's `os.Root`
-//! (os/root_openat.go).
+//! A directory that no path leads out of.
 //!
 //! [`Root`] holds the directory open and finds a path beneath it one name at
 //! a time, each in the open directory of the one before it. No call it makes
@@ -12,17 +11,12 @@
 //!
 //! An operation gets the [`Place`] that the search ends at. One of the whole
 //! disk gets a [`Place`] too, whose name is the path, so an operation is
-//! written once for both.
+//! written once for both. What it does there is the system's (`disk::system`).
 
-use std::fs::File;
 use std::io::{Error, ErrorKind};
-use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 
-use rustix::fs::{
-    fstat, mkdirat, openat, readlinkat, statat, unlinkat, AtFlags, Dir, FileType, Mode, OFlags,
-    Stat, CWD,
-};
-use rustix::io::{retry_on_intr, Errno};
+use super::disk::system::{self, Entered, Errno, Place};
+use super::Kind;
 
 /// How many links a path may go through.
 const MOST_LINKS: usize = 8;
@@ -43,8 +37,12 @@ pub(super) enum Fault {
 }
 
 impl Fault {
-    /// This one where Go's error no longer says that the path leads out
-    /// (rust/go-defects.md).
+    /// That the directory to be confined to is none. It has no code.
+    pub(super) fn no_directory() -> Fault {
+        Fault::Step("open", Error::other("not a directory"))
+    }
+
+    /// This one without saying that the path leads out.
     pub(super) fn unsaid(self) -> Fault {
         match self {
             Fault::Escapes => Fault::Os(Error::other("the path leads out")),
@@ -93,197 +91,13 @@ pub(super) enum Slash {
     DirectoryToBe,
 }
 
-/// A name in an open directory.
-pub(super) struct Place<'a> {
-    pub(super) dir: BorrowedFd<'a>,
-    pub(super) name: &'a [u8],
-    /// Whether the operating system may not follow a link here.
-    beneath: bool,
-    /// Whether the path has a slash after the name, when it is not in it.
-    pub(super) slash: bool,
-}
-
-impl Place<'_> {
-    /// A path of the whole disk.
-    pub(super) fn whole(path: &str) -> Place<'_> {
-        Place {
-            dir: CWD,
-            name: path.as_bytes(),
-            beneath: false,
-            slash: false,
-        }
-    }
-
-    /// What a link here leads to, or `None` when none is here.
-    fn target(&self) -> Option<Vec<u8>> {
-        let target = retry_on_intr(|| readlinkat(self.dir, self.name, Vec::new()));
-        target.ok().map(|target| target.into_bytes())
-    }
-
-    /// Asks to go on at the target when a link is here, and says `error` when
-    /// none is.
-    fn link_or(&self, error: Errno) -> Stop {
-        self.target().map_or_else(|| error.into(), Stop::Link)
-    }
-
-    /// The flags of a call that acts on what a link here leads to. When the
-    /// call may not follow the link itself, this asks to go on at the target.
-    pub(super) fn followed(&self) -> Result<AtFlags, Stop> {
-        if !self.beneath {
-            return Ok(AtFlags::empty());
-        }
-        match self.target() {
-            Some(target) => Err(Stop::Link(target)),
-            None => Ok(AtFlags::SYMLINK_NOFOLLOW),
-        }
-    }
-
-    pub(super) fn open(&self, flags: OFlags, mode: Mode) -> Result<File, Stop> {
-        let mut flags = flags | OFlags::CLOEXEC;
-        flags.set(OFlags::NOFOLLOW, self.beneath);
-        let opened = retry_on_intr(|| openat(self.dir, self.name, flags, mode));
-        // A file that is to be new does not take the place of a link's target.
-        let follows = self.beneath && !flags.contains(OFlags::CREATE | OFlags::EXCL);
-        match opened {
-            // What a system says of a link.
-            Err(error @ (Errno::LOOP | Errno::MLINK | Errno::NOTDIR)) if follows => {
-                Err(self.link_or(error))
-            }
-            opened => Ok(opened?.into()),
-        }
-    }
-
-    /// Opens a directory, and no link to one, to find a name in it.
-    fn enter(&self) -> Result<OwnedFd, Stop> {
-        let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::DIRECTORY;
-        let entered = retry_on_intr(|| openat(self.dir, self.name, flags, Mode::empty()));
-        entered.map_err(|error| match error {
-            Errno::LOOP | Errno::MLINK | Errno::NOTDIR => self.link_or(error),
-            // What some systems say of a socket.
-            error if error == Errno::NOTSUP || error == Errno::OPNOTSUPP => Errno::NOTDIR.into(),
-            error => error.into(),
-        })
-    }
-
-    pub(super) fn stat(&self, follow: bool) -> Result<Stat, Stop> {
-        let flags = match follow {
-            true => self.followed()?,
-            false => AtFlags::SYMLINK_NOFOLLOW,
-        };
-        Ok(retry_on_intr(|| statat(self.dir, self.name, flags))?)
-    }
-
-    pub(super) fn make_dir(&self, mode: Mode) -> rustix::io::Result<()> {
-        retry_on_intr(|| mkdirat(self.dir, self.name, mode))
-    }
-
-    fn unlink(&self, flags: AtFlags) -> rustix::io::Result<()> {
-        retry_on_intr(|| unlinkat(self.dir, self.name, flags))
-    }
-
-    /// Removes a file, or an empty directory.
-    pub(super) fn remove(&self) -> rustix::io::Result<()> {
-        let Err(file) = self.unlink(AtFlags::empty()) else {
-            return Ok(());
-        };
-        match self.unlink(AtFlags::REMOVEDIR) {
-            // It is no directory, so the file's error is what went wrong.
-            Err(Errno::NOTDIR) => Err(file),
-            removed => removed,
-        }
-    }
-
-    /// Removes what is here with everything under it, and no link's target
-    /// (`removeAllFrom` in os/removeall_at.go).
-    pub(super) fn remove_all(&self) -> rustix::io::Result<()> {
-        let failed = match self.unlink(AtFlags::empty()) {
-            Ok(()) | Err(Errno::NOENT) => return Ok(()),
-            // What a system says of a directory, and of a name in a directory
-            // that may not be written, which can be one of a directory.
-            Err(error @ (Errno::ISDIR | Errno::PERM | Errno::ACCESS)) => error,
-            Err(error) => return Err(error),
-        };
-        let mut why = None;
-        match self.enter() {
-            Ok(dir) => {
-                let mut dir = Dir::new(dir)?;
-                let names = match entries(&mut dir) {
-                    Err(Errno::NOENT) => return Ok(()),
-                    names => names?,
-                };
-                for (name, _) in names {
-                    let under = Place {
-                        dir: dir.fd()?,
-                        name: &name,
-                        beneath: true,
-                        slash: false,
-                    };
-                    if let Err(error) = under.remove_all() {
-                        why.get_or_insert(error);
-                    }
-                }
-            }
-            Err(Stop::Fault(Fault::Os(error))) => match Errno::from_io_error(&error) {
-                Some(Errno::NOENT) => return Ok(()),
-                Some(Errno::NOTDIR) => return Err(failed),
-                error => why = error,
-            },
-            Err(_) => why = Some(failed),
-        }
-        match self.unlink(AtFlags::REMOVEDIR) {
-            Ok(()) | Err(Errno::NOENT) => Ok(()),
-            Err(error) => Err(why.unwrap_or(error)),
-        }
-    }
-}
-
-/// The names in a directory and what each is, in no order.
-pub(super) fn entries(dir: &mut Dir) -> rustix::io::Result<Vec<(Vec<u8>, FileType)>> {
-    let mut found = Vec::new();
-    while let Some(entry) = dir.read() {
-        let entry = entry?;
-        let name = entry.file_name().to_bytes();
-        // One without a number is of a file that is gone, but on a WASI host,
-        // which may number none.
-        let is_gone = entry.ino() == 0 && cfg!(unix);
-        if matches!(name, b"." | b"..") || is_gone {
-            continue;
-        }
-        let kind = match entry.file_type() {
-            FileType::Unknown => match statat(dir.fd()?, name, AtFlags::SYMLINK_NOFOLLOW) {
-                Ok(info) => file_type(&info),
-                Err(Errno::NOENT) => continue,
-                Err(error) => return Err(error),
-            },
-            known => known,
-        };
-        found.push((name.to_vec(), kind));
-    }
-    Ok(found)
-}
-
-pub(super) fn file_type(info: &Stat) -> FileType {
-    FileType::from_raw_mode(info.st_mode as _)
-}
-
 pub(super) struct Root {
-    dir: OwnedFd,
+    pub(super) dir: Entered,
     /// Its absolute path, as the program sees it.
     pub(super) path: String,
 }
 
 impl Root {
-    /// Of an open file, which has to be a directory. `path` is its absolute
-    /// path.
-    pub(super) fn of(dir: File, path: String) -> Result<Root, Fault> {
-        if file_type(&fstat(&dir)?) != FileType::Directory {
-            // What Go says here has no code.
-            return Err(Fault::Step("open", Error::other("not a directory")));
-        }
-        let dir = dir.into();
-        Ok(Root { dir, path })
-    }
-
     /// Does `act` at the place a path names. It is done again at a link's
     /// target when it asks for that.
     pub(super) fn at<T>(
@@ -300,7 +114,7 @@ impl Root {
         &self,
         path: &str,
         slash: Slash,
-        enter: impl Fn(&Place) -> Result<OwnedFd, Stop>,
+        enter: impl Fn(&Place) -> Result<Entered, Stop>,
         mut act: impl FnMut(&Place) -> Result<T, Stop>,
     ) -> Result<T, Fault> {
         // The names that are left to find, the next one last. Those found are
@@ -308,7 +122,7 @@ impl Root {
         let (mut names, mut ends) = split(path.as_bytes(), Vec::new())?;
         names.reverse();
         let mut found: Vec<Vec<u8>> = Vec::new();
-        let mut open: Option<OwnedFd> = None;
+        let mut open: Option<Entered> = None;
         let (mut steps, mut restarts, mut links) = (0, 0, 0);
         while let Some(name) = names.pop() {
             steps += 1;
@@ -332,12 +146,8 @@ impl Root {
                 continue;
             }
             let last = names.is_empty();
-            let place = Place {
-                dir: open.as_ref().map_or(self.dir.as_fd(), |dir| dir.as_fd()),
-                name: &name,
-                beneath: true,
-                slash: ends && last,
-            };
+            let dir = open.as_ref().unwrap_or(&self.dir);
+            let place = Place::beneath(dir, &name, ends && last);
             let stop = if last {
                 match ends_in_slash(&place, slash).and_then(|()| act(&place)) {
                     Ok(done) => return Ok(done),
@@ -371,44 +181,44 @@ impl Root {
         Err(Errno::NOENT.into())
     }
 
-    pub(super) fn make_dir(&self, path: &str, mode: Mode) -> Result<(), Fault> {
-        self.at(
-            path,
-            Slash::DirectoryToBe,
-            |place| Ok(place.make_dir(mode)?),
-        )
+    pub(super) fn make_dir(&self, path: &str) -> Result<(), Fault> {
+        self.at(path, Slash::DirectoryToBe, |place| Ok(place.make_dir()?))
     }
 
     /// Makes a directory and those above it, but for the ones that are there.
-    pub(super) fn make_dirs(&self, path: &str, mode: Mode) -> Result<(), Fault> {
+    pub(super) fn make_dirs(&self, path: &str) -> Result<(), Fault> {
         let opening = |stop| match stop {
             Stop::Fault(Fault::Os(error)) => Fault::Step("openat", error).into(),
             stop => stop,
         };
         let enter = |place: &Place| match place.enter() {
             Err(Stop::Fault(fault)) if fault.is_missing() => {
-                match place.make_dir(mode) {
+                match place.make_dir() {
                     // Another may have made it since.
-                    Ok(()) | Err(Errno::EXIST) => {}
-                    Err(error) => return Err(error.into()),
+                    Err(error) if error.kind() != ErrorKind::AlreadyExists => {
+                        return Err(error.into());
+                    }
+                    _ => {}
                 }
                 place.enter().map_err(opening)
             }
             entered => entered.map_err(opening),
         };
         self.search(path, Slash::DirectoryToBe, enter, |place| {
-            let made = place.make_dir(mode);
-            let there = match made {
-                Err(Errno::EXIST) => place.stat(false).ok().map(|info| file_type(&info)),
+            let made = place.make_dir();
+            let there = match &made {
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                    place.stat(false).ok().map(|info| system::kind(&info))
+                }
                 _ => None,
             };
             match there {
-                Some(FileType::Directory) => Ok(()),
+                Some(Kind::Directory) => Ok(()),
                 // A link will do when it leads to a directory. One that leads
                 // to nothing is not to have it made.
-                Some(FileType::Symlink) => {
+                Some(Kind::Symlink) => {
                     match self.at(path, Slash::Directory, |place| place.stat(true)) {
-                        Ok(info) if file_type(&info) == FileType::Directory => Ok(()),
+                        Ok(info) if system::kind(&info) == Kind::Directory => Ok(()),
                         Ok(_) => Err(Errno::NOTDIR.into()),
                         Err(fault) if fault.is_missing() => Err(Errno::EXIST.into()),
                         Err(fault) => Err(fault.unsaid().into()),
@@ -421,16 +231,16 @@ impl Root {
 }
 
 /// Checks what is before the slash that a path ends in, if it does.
-fn ends_in_slash(place: &Place, slash: Slash) -> Result<(), Stop> {
+pub(super) fn ends_in_slash(place: &Place, slash: Slash) -> Result<(), Stop> {
     if !place.slash {
         return Ok(());
     }
     match place.stat(false) {
         Err(Stop::Fault(fault)) if slash == Slash::DirectoryToBe && fault.is_missing() => Ok(()),
         Err(stop) => Err(stop),
-        Ok(info) => match file_type(&info) {
-            FileType::Directory => Ok(()),
-            FileType::Symlink => Err(place.link_or(Errno::NOTDIR)),
+        Ok(info) => match system::kind(&info) {
+            Kind::Directory => Ok(()),
+            Kind::Symlink => Err(place.link_or(Errno::NOTDIR)),
             _ => Err(Errno::NOTDIR.into()),
         },
     }
@@ -440,14 +250,14 @@ fn ends_in_slash(place: &Place, slash: Slash) -> Result<(), Stop> {
 /// A `.` is left out unless it is the last name of all.
 fn split(path: &[u8], rest: Vec<Vec<u8>>) -> Result<(Vec<Vec<u8>>, bool), Fault> {
     match path.first() {
-        // A link to nothing. What Go says of it has no code.
+        // A link to nothing. The error has no code.
         None => return Err(Error::other("empty path").into()),
         Some(b'/') => return Err(Fault::Escapes),
         Some(_) => {}
     }
     let parts = path.split(|&octet| octet == b'/');
     let parts = parts.filter(|part| !part.is_empty());
-    let mut names: Vec<Vec<u8>> = parts.map(<[u8]>::to_vec).collect();
+    let mut names = system::names(parts.map(<[u8]>::to_vec).collect())?;
     names.extend(rest);
     let last = names.pop();
     names.retain(|name| name != b".");
@@ -458,9 +268,10 @@ fn split(path: &[u8], rest: Vec<Vec<u8>>) -> Result<(Vec<Vec<u8>>, bool), Fault>
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::os::unix::fs::symlink;
     use std::path::PathBuf;
 
+    use super::super::disk::{Disk, How};
+    use super::super::Backend;
     use super::*;
 
     /// A directory of a test's own: `secret` and `out/` in it are outside of
@@ -482,12 +293,18 @@ mod tests {
         }
 
         fn link(&self, name: &str, target: &str) {
-            symlink(target, self.0.join(name)).unwrap();
+            let disk = Disk::whole(self.0.to_str());
+            disk.symlink(name, target).unwrap();
+        }
+
+        fn anchored(&self, name: &str) -> Result<Root, Stop> {
+            let dir = Place::whole(self.0.join(name).to_str().unwrap()).anchor()?;
+            let path = "/the/root".to_owned();
+            Ok(Root { dir, path })
         }
 
         fn root(&self, name: &str) -> Root {
-            let dir = File::open(self.0.join(name)).unwrap();
-            Root::of(dir, "/the/root".to_owned()).unwrap()
+            self.anchored(name).ok().unwrap()
         }
     }
 
@@ -499,8 +316,7 @@ mod tests {
 
     /// What a file holds, or why it is not read.
     fn read(root: &Root, path: &str) -> String {
-        let open = |place: &Place| place.open(OFlags::RDONLY, Mode::empty());
-        match root.at(path, Slash::Directory, open) {
+        match root.at(path, Slash::Directory, |place| place.open(How::Read)) {
             Ok(file) => std::io::read_to_string(file).unwrap(),
             Err(fault) => why(&fault),
         }
@@ -509,9 +325,7 @@ mod tests {
     fn why(fault: &Fault) -> String {
         match fault {
             Fault::Escapes => "escapes".to_owned(),
-            Fault::Os(error) | Fault::Step(_, error) => {
-                format!("{:?}", Errno::from_io_error(error))
-            }
+            Fault::Os(error) | Fault::Step(_, error) => format!("{:?}", error.kind()),
         }
     }
 
@@ -558,8 +372,13 @@ mod tests {
         for path in refused {
             assert_eq!(read(&root, path), "escapes", "{path}");
         }
-        assert_eq!(read(&root, "missing/../../secret"), code(Errno::NOENT));
-        assert_eq!(read(&root, "in/../../secret"), code(Errno::NOTDIR));
+        // Windows takes the `..` off before it looks for the name.
+        let [missing, file] = match cfg!(windows) {
+            true => ["escapes", "escapes"].map(str::to_owned),
+            false => [code(Errno::NOENT), code(Errno::NOTDIR)],
+        };
+        assert_eq!(read(&root, "missing/../../secret"), missing);
+        assert_eq!(read(&root, "in/../../secret"), file);
     }
 
     #[test]
@@ -594,8 +413,13 @@ mod tests {
         for path in ["in/", "file/", "slash", "in/x"] {
             assert_eq!(read(&root, path), code(Errno::NOTDIR), "{path}");
         }
+        // On Windows nothing is left of it but the last name.
         let long = "d/../".repeat(200) + "in";
-        assert_eq!(read(&root, &long), code(Errno::NAMETOOLONG));
+        let want = match cfg!(windows) {
+            true => "root/in".to_owned(),
+            false => code(Errno::NAMETOOLONG),
+        };
+        assert_eq!(read(&root, &long), want);
     }
 
     #[test]
@@ -624,13 +448,22 @@ mod tests {
         let done = AtomicBool::new(false);
         let [d, was, link] = ["root/d", "root/was", "root/link"].map(|name| tree.0.join(name));
         let (mut seen, mut refused) = (0, 0);
+        // Windows moves no directory that a search is in, so this waits for the
+        // search to leave it.
+        let moved = |from: &PathBuf, to: &PathBuf| {
+            while let Err(error) = fs::rename(from, to) {
+                if !cfg!(windows) {
+                    panic!("{error}");
+                }
+            }
+        };
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 while !done.load(Ordering::Relaxed) {
-                    fs::rename(&d, &was).unwrap();
-                    fs::rename(&link, &d).unwrap();
-                    fs::rename(&d, &link).unwrap();
-                    fs::rename(&was, &d).unwrap();
+                    moved(&d, &was);
+                    moved(&link, &d);
+                    moved(&d, &link);
+                    moved(&was, &d);
                 }
             });
             let mut wrong = None;
@@ -640,6 +473,8 @@ mod tests {
                     "escapes" => refused += 1,
                     // The name is there and is not, by turns.
                     other if other == code(Errno::NOENT) || other == code(Errno::NOTDIR) => {}
+                    // Windows opens nothing that is being moved.
+                    "Uncategorized" | "PermissionDenied" if cfg!(windows) => {}
                     other => wrong = Some(other.to_owned()),
                 }
             }
@@ -649,6 +484,8 @@ mod tests {
         println!("{seen} read, {refused} refused");
     }
 
+    /// On Windows it can be neither moved nor removed (`disk/windows.rs`).
+    #[cfg(not(windows))]
     #[test]
     fn a_root_is_the_directory_that_was_opened() {
         let tree = Tree::new("root");
@@ -663,7 +500,6 @@ mod tests {
         assert_eq!(read(&root, "in"), "root/in");
         assert_eq!(read(&root, "secret"), code(Errno::NOENT));
         assert_eq!(read(&root, "../secret"), "escapes");
-        let file = File::open(tree.0.join("secret")).unwrap();
-        assert!(Root::of(file, String::new()).is_err());
+        assert!(tree.anchored("secret").is_err());
     }
 }

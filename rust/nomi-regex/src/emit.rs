@@ -1,5 +1,5 @@
 //! A parsed pattern written for the `regex` crate, in the part of its syntax
-//! whose meaning is Go's: code points and ranges by number, groups without
+//! whose meaning is the same: code points and ranges by number, groups without
 //! names, the anchors, and the repetitions. Everything else the two read
 //! differently has been worked out by the parser.
 
@@ -8,8 +8,8 @@ use std::fmt::Write;
 use crate::class::{self, Range, MAX_RUNE};
 use crate::parse::{Id, Kind, Tree, FOLD_CASE, NON_GREEDY};
 
-/// The crate's pattern for `tree`, and the Go number of each group in it. The
-/// two number a group differently after one that `{0}` takes away.
+/// The crate's pattern for `tree`, and the pattern's own number of each group
+/// in it. The two number a group differently after one that `{0}` takes away.
 pub(crate) fn emit(tree: &Tree) -> (String, Vec<usize>) {
     let mut out = Emitter {
         tree,

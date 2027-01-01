@@ -82,6 +82,14 @@
 //! type with the variables replaced. The module's doc tells its two kinds of
 //! variable apart.
 //!
+//! A rule may meet a value whose type is still a variable: the callback of a
+//! fold that starts from `None` reads the state before it says what the state
+//! holds. A member of such a value, and an operator with such a left operand,
+//! wait (`body::waits`). Each has a variable of its own until the call around
+//! it has solved its type parameters or the body ends. Then the code that
+//! checks a known type checks it and records what it records there. What
+//! stays open is an error (`body::undetermined`).
+//!
 //! # Impls
 //!
 //! An impl is one record wherever it comes from: a block, the functions in a
@@ -131,13 +139,17 @@
 //! nomi-phrase, which needs what CLDR knows of every locale the package may
 //! list: its plural rules, the genders and the cases of its nouns, and what it
 //! falls back to. [`source::Sources::set_locale_data`] gives it, and without
-//! it no text is checked. A diagnostic in a catalog names the catalog's locale
-//! and the Nomi file it is for.
+//! it no text is checked. A diagnostic in a catalog names the catalog and a Nomi
+//! file of its package: the one it is for, or the package's first where the
+//! catalog is one that nothing reads ([`source::Unread`]).
 //!
 //! Errors are in the order they are found, and `check` then sorts them by file
 //! and by stage. The order is part of what is printed, so the walk of a body
-//! keeps it: what is checked first is said first. A name a pattern binds whose
-//! type nothing decides is reported at the end of its file.
+//! keeps it: what is checked first is said first. A name that a statement binds,
+//! by itself or by a pattern, has its whole type settled when the statement
+//! ends, and is reported there when a part of it is not known. One that an `if`
+//! or an arm binds may have its type from the rest of the body, and is reported
+//! at the end of its file.
 //!
 //! # Diagnostic codes
 //!
@@ -183,7 +195,12 @@
 //! parameters, and the value a pipe passes is its first argument
 //! (`body::call`). So a stage of a pipe has the records and the errors of the
 //! call it means, and one rule places arguments and one solves type
-//! parameters.
+//! parameters. That value is checked before the other arguments, for what the
+//! call's type arguments say of its parameter, or the type that qualifies the
+//! call (`Checker::first_param`). So is the left operand of an operator
+//! interface's function, piped or not. A parameter that either says stays as it
+//! is said: an argument of another type is an error and does not widen it
+//! (`Opening::written`).
 //!
 //! A call's type parameters come from its arguments first. What its place asks
 //! of the result is worked out before them, as a seed, and is kept back. An
@@ -376,10 +393,6 @@
 //! field names, and a tag inside an expression written at file level get no error
 //! of their own beside it. The bare `..` of an update by a function that an
 //! import did not find does.
-//!
-//! A catalog that nothing reads, for a locale the package does not list or a
-//! Nomi file it does not have, is not reported: it is found by reading the
-//! package's directory, and is of no file of the program.
 //!
 //! # A file with syntax errors
 //!

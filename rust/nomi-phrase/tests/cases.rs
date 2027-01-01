@@ -191,8 +191,8 @@ fn shown(arg: &Json) -> String {
     }
 }
 
-/// A text. The cases cut a character in two in the reason it refuses one escape
-/// (rust/go-defects.md), and the part left reads as U+FFFD.
+/// A text. The cases cut a character in two in the reason it refuses one
+/// escape, and the part left reads as U+FFFD.
 fn text(v: &Json) -> String {
     String::from_utf8_lossy(&v.bytes()).into_owned()
 }

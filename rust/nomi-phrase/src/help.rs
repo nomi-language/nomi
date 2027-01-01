@@ -484,7 +484,8 @@ fn covered(keys: &Keys, named: &[&str], within: &str) -> String {
 }
 
 /// The numbers of a plural category, as ranges: `2–4, 22–24, 32–34, …`. One
-/// that no whole number is of has fractions, unless there are `integers` alone.
+/// that no whole number to 1000 is of has fractions, unless there are
+/// `integers` alone.
 fn numbers(rules: &PluralRules, category: &str, integers: bool) -> String {
     const LAST: u32 = 1000;
     const RUNS: usize = 3;

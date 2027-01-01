@@ -11,6 +11,7 @@ use crate::intrinsics::BLOCK_END;
 use crate::link::{destination, Operand};
 use crate::machine::{instruction, site};
 use crate::program::Program;
+use crate::scope::Scope;
 use crate::task::{Wait, What};
 
 /// A place in a program's source.
@@ -113,6 +114,7 @@ pub(crate) enum Shown<'a> {
     Call {
         at: &'a Activation,
         cells: &'a [Option<Value>],
+        scope: Option<&'a Scope>,
         point: Point,
     },
     Native {
@@ -137,7 +139,7 @@ pub(crate) fn shown<'a>(program: &Program, stack: &'a Stack, doing: &Doing<'_>) 
     // empty name for one that the instruction below it tells.
     let mut native: Option<String> = None;
     for seen in stack.seen() {
-        let (at, cells) = match seen {
+        let (at, cells, scope) = match seen {
             Seen::Native(op) => {
                 native = Some(
                     op.called()
@@ -150,7 +152,7 @@ pub(crate) fn shown<'a>(program: &Program, stack: &'a Stack, doing: &Doing<'_>) 
                 native = Some(format!("Iter.{}", crate::iter::VIEW));
                 continue;
             }
-            Seen::Nomi(at, cells) => (at, cells),
+            Seen::Nomi(at, cells, scope) => (at, cells, scope),
         };
         let point = match (doing, shown.is_empty()) {
             (Doing::Stopped(point), true) => *point,
@@ -174,7 +176,12 @@ pub(crate) fn shown<'a>(program: &Program, stack: &'a Stack, doing: &Doing<'_>) 
             let pos = point.pos;
             shown.push(Shown::Native { name, pos });
         }
-        shown.push(Shown::Call { at, cells, point });
+        shown.push(Shown::Call {
+            at,
+            cells,
+            scope,
+            point,
+        });
     }
     shown
 }
@@ -297,6 +304,8 @@ pub(crate) fn read<'a>(
     let at = match Operand::of(read.operand) {
         Operand::Constant(at) => return code.constants.get(at),
         Operand::Cell(at) | Operand::Last(at) => at,
+        // A function that is debugged has none.
+        Operand::Field(_) => return None,
     };
     let cell = |at: usize| cells.get(at)?.as_ref();
     let kept = read.kept.and_then(cell);

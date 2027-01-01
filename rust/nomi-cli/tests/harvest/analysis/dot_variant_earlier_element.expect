@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -293,7 +293,7 @@ A check main.nomi
 E 0
 N 0
 H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
-S -- main.nomi 154 --
+S -- main.nomi 165 --
 S enum N
 S   A
 S   C
@@ -310,7 +310,7 @@ S derive Equatable for N
 S derive Hashable for N
 S
 S fn main()
-S   m = {"a" => Ok(N.A), "c" => Ok(.C)}
+S   m = {"a" => Ok<N, String>(N.A), "c" => Ok(.C)}
 S   _ = m
 S end
 S

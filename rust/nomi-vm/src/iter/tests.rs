@@ -2,7 +2,7 @@ use nomi_image::{
     ArithOp, Ctl, CtlPart, IterDomain, IterOp, MakeKind, ProjKind, SymbolId, Temp, ValShape,
 };
 
-use nomi_rt::Halt;
+use nomi_rt::{Halt, List, Record, Shared, TypeDesc, Value};
 
 use crate::schedule::Stop;
 use crate::testing::{Body, Build, Calls};
@@ -837,6 +837,71 @@ fn a_sequence_can_be_run_again() {
     });
     let once = ["gives 1", "gives 2", "[2, 3]"];
     assert_eq!(lines(&out), [once, once].concat());
+}
+
+/// Has a function change the field of each record in a List, 1, to 2. Answers
+/// how many of the records that come out are those that went in, and the field
+/// of the first that went in when the test holds the List too.
+fn changed(op: IterOp, held: bool) -> (usize, Option<i64>) {
+    let folds = op == IterOp::MapReduce;
+    let mut b = Build::new();
+    let [change, start] = ["change", "start"].map(|n| b.symbol(n));
+    b.func(change, if folds { 2 } else { 1 }, false, |f| {
+        let item = Temp(if folds { 2 } else { 1 });
+        let two = f.int(2);
+        let changed = f.update(item, &["n"], &[two]);
+        let answer = match folds {
+            true => f.collection(MakeKind::Tuple, &[Temp(1), changed]),
+            false => changed,
+        };
+        f.ret(answer);
+    });
+    let start = b.func(start, 1, false, |f| {
+        let change = f.named(change);
+        let seq = f.iter(IterOp::View, IterDomain::List, &[Temp(1)]);
+        let items = if folds {
+            let state = f.int(0);
+            let both = f.iter(op, IterDomain::Seq, &[seq, state, change]);
+            f.proj(ProjKind::Slot, both, "", 1)
+        } else {
+            let seq = f.iter(op, IterDomain::Seq, &[seq, change]);
+            all(f, seq)
+        };
+        f.ret(items);
+    });
+    let program = b.program();
+
+    let desc = Shared::new(TypeDesc::anonymous(vec!["n".into()]));
+    let one = || Value::Int(1i64.into());
+    let items = [(); 3].map(|()| Record::new(desc.clone(), [one()]).unwrap());
+    let places = |items: &List| -> Vec<*const Value> {
+        let fields = items.iter().map(|item| item.as_record().unwrap().fields());
+        fields.map(<[Value]>::as_ptr).collect()
+    };
+    let items = List::onto(items, List::EMPTY);
+    let before = places(&items);
+    let holds = held.then(|| items.clone());
+    let args = vec![Value::List(items)];
+    let answer = Calls::new(&program, 1_000).call(start, args).unwrap();
+    let Value::List(items) = answer else {
+        panic!("{answer:?}");
+    };
+    let after = places(&items);
+    let same = after.iter().zip(&before).filter(|(a, b)| a == b);
+    let first = |items: List| match items.first()?.as_record()?.fields() {
+        [Value::Int(n)] => n.as_i64(),
+        _ => None,
+    };
+    assert_eq!(first(items), Some(2));
+    (same.count(), holds.and_then(first))
+}
+
+#[test]
+fn a_function_changes_an_element_that_nothing_else_holds_in_place() {
+    for op in [IterOp::Map, IterOp::MapReduce] {
+        assert_eq!(changed(op, false), (3, None), "{op:?}");
+        assert_eq!(changed(op, true), (0, Some(1)), "{op:?}");
+    }
 }
 
 /// Each walk is driven by one inside the next, so what waits at an element

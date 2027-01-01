@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -87,7 +87,7 @@ C TestFuncValueShape_MismatchIsRejected@9f87db68
 A check main.nomi
 E 1
 N 0
-H 63df1931fd9898dc01ccb51de78b4d306c6427e8497e014bd4770b174d603c8b
+H 3cb1d0bb13b63c9c0a1e750a440f25546bfc7403772a6eeaee6d816678e49ef1
 S -- main.nomi 51 --
 S fn main()
 S   x = Option.map(Some(1), 5)
@@ -101,12 +101,6 @@ T  --> main.nomi:2:27
 T   |
 T 2 |   x = Option.map(Some(1), 5)
 T   |                           ^
-T
-T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:2:3
-T   |
-T 2 |   x = Option.map(Some(1), 5)
-T   |   ^
 T
 C TestFuncValueShape_MismatchIsRejected@cb28bd6e
 A check main.nomi

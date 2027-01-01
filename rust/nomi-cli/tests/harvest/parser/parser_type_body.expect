@@ -1,4 +1,4 @@
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
@@ -837,7 +837,7 @@ C TestParseTypeBody_TwoItemsOnOneLineRejected@35981e41
 A check main.nomi
 E 1
 N 0
-H f7f3396e24ff5e421275816d1bbeb4e98b2e0dc8c49eaed36f238f259adb40e6
+H add2c91cf9833101514fa88419bfd3ec40c73fc45b342f533cd4eaf0faff6b69
 S -- main.nomi 39 --
 S struct Point
 S     x: Int = 1 y: Int
@@ -845,7 +845,7 @@ S end
 S
 S
 T --- stderr ---
-T error: struct fields are newline- or semicolon-separated
+T error: struct fields are newline-separated
 T  --> main.nomi:2:16
 T   |
 T 2 |     x: Int = 1 y: Int
@@ -869,7 +869,7 @@ C TestParseTypeBody_TwoItemsOnOneLineRejected@b7b12406
 A check main.nomi
 E 1
 N 0
-H c239a9edc8d09c2074e33676bfb12d87f536630f864b0ee84401b26ac92e19df
+H 30283a0ee8a6ff05f3bfa81753a5bc331c9cf4ed5e9096df3a5077232764eba3
 S -- main.nomi 90 --
 S interface Named
 S     fn name(value: self) -> String    fn other(value: self) -> String
@@ -877,7 +877,7 @@ S end
 S
 S
 T --- stderr ---
-T error: interface functions are newline- or semicolon-separated
+T error: interface functions are newline-separated
 T  --> main.nomi:2:39
 T   |
 T 2 |     fn name(value: self) -> String    fn other(value: self) -> String
@@ -887,7 +887,7 @@ C TestParseTypeBody_TwoItemsOnOneLineRejected@bee6b03c
 A check main.nomi
 E 1
 N 0
-H ccdb62239b94ce564de6e4cf2ebddfb041b27d93ac799319c914df087276cc9e
+H 832f377134f4b1b06367e4611f5c80b5cb7061e22608014115feb378ed2c457c
 S -- main.nomi 38 --
 S struct Point
 S     x: Int    y: Int
@@ -895,7 +895,7 @@ S end
 S
 S
 T --- stderr ---
-T error: struct fields are newline- or semicolon-separated
+T error: struct fields are newline-separated
 T  --> main.nomi:2:15
 T   |
 T 2 |     x: Int    y: Int
@@ -919,7 +919,7 @@ C TestParseTypeBody_TwoItemsOnOneLineRejected@c2f1bd5a
 A check main.nomi
 E 1
 N 0
-H 115d053951ae3ac543859f1adc74b67f050e905d77cc08f4059c1b8488961f4b
+H 26920f7cdae121eb8d19aa9267d635721f3205bc80a85d424222d578b340c547
 S -- main.nomi 38 --
 S struct Point
 S     x: Int    x: Int
@@ -927,7 +927,7 @@ S end
 S
 S
 T --- stderr ---
-T error: struct fields are newline- or semicolon-separated
+T error: struct fields are newline-separated
 T  --> main.nomi:2:15
 T   |
 T 2 |     x: Int    x: Int

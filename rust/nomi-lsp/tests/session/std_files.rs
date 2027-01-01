@@ -1,5 +1,7 @@
 //! Files of std: which one a name leads to, and what an open one does.
 
+use nomi_project::files::real;
+
 use super::*;
 
 const USER: &str =
@@ -48,14 +50,12 @@ fn a_source_tree_that_changes() {
         ],
     );
     let uri = folder.uri("app/main.nomi");
-    let real = folder.0.canonicalize().unwrap();
-    let (tree, cache) = (real.join("tree/std"), real.join("cache"));
+    let root = real(&folder.0).unwrap();
+    let (tree, cache) = (root.join("tree/std"), root.join("cache"));
     let mut session = start(&folder);
     session.open(&uri, USER);
     let mut is_in = |place, name, dir: &Path, file: &str| {
-        let path = leads(&mut session, &uri, place, name)
-            .canonicalize()
-            .unwrap();
+        let path = real(&leads(&mut session, &uri, place, name)).unwrap();
         assert!(
             path.starts_with(dir) && path.ends_with(file),
             "{name}: {path:?}"
