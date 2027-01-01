@@ -1,0 +1,854 @@
+//! What an operation is on Windows, through the standard library.
+//!
+//! Windows has no call on a name in an open directory that the standard
+//! library knows. So a directory that names are found in is held
+//! ([`Entered`]): while a program has one open that does not share it for
+//! removal, Windows lets nobody rename or remove it, or put a link in its
+//! place. A name in it is then the path of the directory and the name, and
+//! each operation opens that as a link when it is one.
+//!
+//! A file's one permission is that it is read-only. What that forbids is a
+//! write: a file that is read-only can be removed, or have another take its
+//! place, as elsewhere.
+
+use std::borrow::Cow;
+use std::ffi::OsString;
+use std::fs::{self, File, FileTimes, FileType, Metadata, OpenOptions, TryLockError};
+use std::io::{Error, ErrorKind, Result as Io};
+use std::os::windows::fs::{
+    symlink_dir, symlink_file, FileExt, FileTypeExt, MetadataExt, OpenOptionsExt,
+};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use nomi_num::Int;
+use nomi_rt::Shared;
+use winapi_util::file;
+
+use super::{windows_paths as paths, How, Named};
+use crate::files::beneath::{Fault, Stop};
+use crate::files::{Info, Kind, Lock};
+use crate::io_error::{Did, IoError};
+
+pub(in crate::files) use super::windows_paths::{after, clean, is_rooted, join};
+
+const TARGET: &str = "windows";
+
+/// The flags and the rights that `CreateFileW` takes.
+const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+const SHARE_READ_AND_WRITE: u32 = 0x3;
+const WRITE_ATTRIBUTES: u32 = 0x100;
+
+/// What `symlink` fails with for a user who may make none.
+const PRIVILEGE_NOT_HELD: i32 = 1314;
+const PATH_NOT_FOUND: i32 = 3;
+const NOT_LOCKED: i32 = 158;
+
+/// An error of Windows, by its number. One that is no `io.Error` of its own has
+/// the name that Unix gives it (`io_error`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::files) struct Errno(i32);
+
+impl Errno {
+    pub(in crate::files) const ACCESS: Errno = Errno(5);
+    pub(in crate::files) const INVAL: Errno = Errno(87);
+    pub(in crate::files) const EXIST: Errno = Errno(183);
+    pub(in crate::files) const NAMETOOLONG: Errno = Errno(206);
+    pub(in crate::files) const NOENT: Errno = Errno(2);
+    pub(in crate::files) const NOTDIR: Errno = Errno(267);
+    pub(in crate::files) const ISDIR: Errno = Errno(336);
+    pub(in crate::files) const LOOP: Errno = Errno(1921);
+}
+
+impl From<Errno> for Error {
+    fn from(error: Errno) -> Error {
+        Error::from_raw_os_error(error.0)
+    }
+}
+
+/// A directory that is held where it is, with those above it that a path came
+/// through.
+pub(in crate::files) struct Entered {
+    /// As Windows writes it (`\\?\C:\a`), which it takes as it is.
+    path: PathBuf,
+    held: Vec<Shared<File>>,
+}
+
+pub(in crate::files) type Stat = Info;
+
+pub(in crate::files) fn kind(info: &Stat) -> Kind {
+    info.kind
+}
+
+pub(in crate::files) fn id(info: &Stat) -> Option<(u64, u64)> {
+    info.id
+}
+
+pub(in crate::files) fn info(info: Stat) -> Info {
+    info
+}
+
+/// The permissions that one which takes the place of this file is given.
+pub(in crate::files) fn permissions(info: &Stat) -> u32 {
+    (info.mode & 0o777) as u32
+}
+
+fn kind_of(file: FileType) -> Kind {
+    match file {
+        file if file.is_symlink() => Kind::Symlink,
+        file if file.is_dir() => Kind::Directory,
+        file if file.is_file() => Kind::File,
+        _ => Kind::Other,
+    }
+}
+
+/// A time of Windows, which counts 100 nanoseconds from 1601, or `None` for
+/// one that a file system does not keep.
+fn moment(ticks: u64) -> Option<Int> {
+    const SINCE_1601: i64 = 116_444_736_000_000_000;
+    let since_1970 = || &Int::from(ticks) - &Int::from(SINCE_1601);
+    (ticks != 0).then(|| &since_1970() * &Int::from(100_i64))
+}
+
+/// What `error` of `path` says: Windows answers that the path is missing when a
+/// name above it is a file.
+fn why(path: &Path, error: Error) -> Error {
+    if error.raw_os_error() != Some(PATH_NOT_FOUND) {
+        return error;
+    }
+    let mut above = path.ancestors().skip(1);
+    match above.find_map(|above| fs::metadata(above).ok()) {
+        Some(info) if !info.is_dir() => Errno::NOTDIR.into(),
+        _ => error,
+    }
+}
+
+/// What is at a path, or what a link there leads to when it `follows` one.
+fn looked(path: &Path, follows: bool) -> Io<Stat> {
+    let mut options = OpenOptions::new();
+    let link = if follows { 0 } else { OPEN_REPARSE_POINT };
+    // To ask for no right is enough, and no lock or sharing is in the way.
+    options.access_mode(0).custom_flags(BACKUP_SEMANTICS | link);
+    match options.open(path) {
+        Ok(file) if file::typ(&file).is_ok_and(|of| !of.is_disk()) => Ok(device()),
+        Ok(file) => {
+            let known = file::information(&file).ok();
+            Ok(described(path, &file.metadata()?, known.as_ref()))
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Err(why(path, error)),
+        // The directory it is in says less of one that may not be opened.
+        Err(_) => {
+            let info = match follows {
+                true => fs::metadata(path),
+                false => fs::symlink_metadata(path),
+            };
+            Ok(described(path, &info?, None))
+        }
+    }
+}
+
+fn described(path: &Path, info: &Metadata, known: Option<&file::Information>) -> Stat {
+    let kind = kind_of(info.file_type());
+    let permissions = match info.permissions().readonly() {
+        true => 0o444,
+        false => 0o666,
+    };
+    let enter = if kind == Kind::Directory { 0o111 } else { 0 };
+    Info {
+        kind,
+        // A link holds the path that it leads to.
+        size: match kind {
+            Kind::Symlink => link_target(path).map_or(0, |target| target.len() as u64),
+            _ => info.len(),
+        },
+        mode: permissions | enter,
+        modified: moment(info.last_write_time()).unwrap_or_else(|| 0_i64.into()),
+        accessed: moment(info.last_access_time()),
+        changed: None,
+        created: moment(info.creation_time()),
+        links: known.map(file::Information::number_of_links),
+        id: known.map(|x| (x.volume_serial_number(), x.file_index())),
+        owner: None,
+    }
+}
+
+/// What is said of the console, of a pipe and of `NUL`.
+fn device() -> Stat {
+    Info {
+        kind: Kind::Other,
+        size: 0,
+        mode: 0o666,
+        modified: 0_i64.into(),
+        accessed: None,
+        changed: None,
+        created: None,
+        links: None,
+        id: None,
+        owner: None,
+    }
+}
+
+/// A path that Windows answers, with `/`. One that is no text stays as it is.
+fn shown(path: OsString) -> Vec<u8> {
+    match path.into_string() {
+        Ok(path) => paths::slashed(&path).into_bytes(),
+        Err(path) => path.into_encoded_bytes(),
+    }
+}
+
+fn link_target(path: &Path) -> Io<Vec<u8>> {
+    Ok(shown(fs::read_link(path)?.into_os_string()))
+}
+
+fn set_read_only(path: &Path, read_only: bool) -> Io<()> {
+    let mut permissions = fs::symlink_metadata(path)?.permissions();
+    if permissions.readonly() == read_only {
+        return Ok(());
+    }
+    permissions.set_readonly(read_only);
+    fs::set_permissions(path, permissions)
+}
+
+/// Does what Windows refuses while what is at `path` is read-only. It is so
+/// again when that fails.
+fn though_read_only(path: &Path, act: impl Fn() -> Io<()>) -> Io<()> {
+    let refused = match act() {
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => error,
+        done => return done,
+    };
+    let info = fs::symlink_metadata(path);
+    if !info.is_ok_and(|info| info.permissions().readonly()) {
+        return Err(refused);
+    }
+    set_read_only(path, false)?;
+    let done = act();
+    if done.is_err() {
+        // The failure is what the program is told of.
+        let _ = set_read_only(path, true);
+    }
+    done
+}
+
+/// A name in a directory that is held, or a path of the whole disk.
+pub(in crate::files) struct Place<'a> {
+    dir: Option<&'a Entered>,
+    name: &'a [u8],
+    /// Whether the path has a slash after the name.
+    pub(in crate::files) slash: bool,
+}
+
+impl<'a> Place<'a> {
+    /// A path of the whole disk.
+    pub(in crate::files) fn whole(path: &str) -> Place<'_> {
+        let (path, slash) = paths::trimmed(path);
+        Place {
+            dir: None,
+            name: path.as_bytes(),
+            slash,
+        }
+    }
+
+    pub(in crate::files) fn beneath(dir: &'a Entered, name: &'a [u8], slash: bool) -> Place<'a> {
+        Place {
+            dir: Some(dir),
+            name,
+            slash,
+        }
+    }
+
+    /// Whether both have the same name.
+    pub(in crate::files) fn is_named_as(&self, other: &Place) -> bool {
+        self.name == other.name
+    }
+
+    fn path(&self) -> PathBuf {
+        let name = String::from_utf8_lossy(self.name);
+        match self.dir {
+            Some(dir) if self.name == b"." => dir.path.clone(),
+            Some(dir) => dir.path.join(&*name),
+            None => PathBuf::from(&*name),
+        }
+    }
+
+    /// The last name, which is `.` or `..` when the path names a directory by
+    /// its place alone.
+    fn last(&self) -> &[u8] {
+        let mut names = self.name.rsplit(|&octet| octet == b'/');
+        names.next().unwrap_or_default()
+    }
+
+    /// Opens as a link the one that the operating system may not follow.
+    fn flags(&self) -> u32 {
+        if self.dir.is_some() {
+            OPEN_REPARSE_POINT
+        } else {
+            0
+        }
+    }
+
+    /// Asks to go on at the target of the link that is here.
+    fn link(&self) -> Stop {
+        link_target(&self.path()).map_or_else(Stop::from, Stop::Link)
+    }
+
+    /// Asks to go on at the target when a link is here, and says `error` when
+    /// none is.
+    pub(in crate::files) fn link_or(&self, error: Errno) -> Stop {
+        link_target(&self.path()).map_or_else(|_| error.into(), Stop::Link)
+    }
+
+    pub(in crate::files) fn open(&self, how: How) -> Result<File, Stop> {
+        let mut options = OpenOptions::new();
+        match how {
+            How::Read => options.read(true),
+            How::ReadWrite => options.read(true).write(true),
+            How::Create => options.read(true).write(true).create(true),
+            How::Replace => options.write(true).create(true),
+            How::Append => options.append(true).create(true),
+            How::New => options.write(true).create_new(true),
+            How::Temporary => options.read(true).write(true).create_new(true),
+        };
+        // What lets a directory be opened.
+        let directory = if how == How::Read {
+            BACKUP_SEMANTICS
+        } else {
+            0
+        };
+        options.custom_flags(self.flags() | directory);
+        let path = self.path();
+        let file = match options.open(&path) {
+            // What Windows says of a directory to be written.
+            Err(error) if error.kind() == ErrorKind::PermissionDenied => {
+                return Err(match self.stat(true) {
+                    Ok(info) if info.kind == Kind::Directory => Errno::ISDIR.into(),
+                    Err(link @ Stop::Link(_)) => link,
+                    _ => error.into(),
+                });
+            }
+            opened => opened.map_err(|error| why(&path, error))?,
+        };
+        if self.dir.is_some() && file.metadata()?.is_symlink() {
+            return Err(self.link());
+        }
+        // It is emptied once it is known to be no link. A device has no size.
+        if how == How::Replace && file.metadata().is_ok_and(|info| info.len() > 0) {
+            file.set_len(0)?;
+        }
+        Ok(file)
+    }
+
+    /// Holds the directory at `path`, or answers `None` when it is none.
+    fn hold(&self, path: PathBuf) -> Result<Option<Entered>, Stop> {
+        let mut options = OpenOptions::new();
+        // Only one opened to read it, or more, keeps a removal out.
+        options
+            .read(true)
+            .share_mode(SHARE_READ_AND_WRITE)
+            .custom_flags(BACKUP_SEMANTICS | OPEN_REPARSE_POINT);
+        let file = options.open(&path).map_err(|error| why(&path, error))?;
+        match kind_of(file.metadata()?.file_type()) {
+            Kind::Directory => {}
+            Kind::Symlink => return Err(self.link()),
+            Kind::File | Kind::Other => return Ok(None),
+        }
+        let mut held = self.dir.map_or(Vec::new(), |dir| dir.held.clone());
+        held.push(Shared::new(file));
+        Ok(Some(Entered { path, held }))
+    }
+
+    /// Opens a directory, and no link to one, to find a name in it.
+    pub(in crate::files) fn enter(&self) -> Result<Entered, Stop> {
+        let entered = self.hold(self.path())?;
+        entered.ok_or_else(|| Errno::NOTDIR.into())
+    }
+
+    /// Opens the directory here, or the one that a link here leads to, for
+    /// paths beneath it.
+    pub(in crate::files) fn anchor(&self) -> Result<Entered, Stop> {
+        let path = match self.dir {
+            Some(_) => self.path(),
+            None => {
+                let path = self.path();
+                fs::canonicalize(&path).map_err(|error| why(&path, error))?
+            }
+        };
+        let entered = self.hold(path)?.ok_or_else(Fault::no_directory)?;
+        // What is above it may have been moved before it was held.
+        if self.dir.is_none() && fs::canonicalize(&entered.path)? != entered.path {
+            return Err(Errno::NOENT.into());
+        }
+        Ok(entered)
+    }
+
+    pub(in crate::files) fn stat(&self, follow: bool) -> Result<Stat, Stop> {
+        // A slash after a link is a name in the directory that it leads to.
+        let info = looked(&self.path(), self.dir.is_none() && (follow || self.slash))?;
+        match info.kind {
+            Kind::Symlink if follow => Err(self.link()),
+            _ => Ok(info),
+        }
+    }
+
+    pub(in crate::files) fn entries(&self) -> Result<Vec<(Vec<u8>, Kind)>, Stop> {
+        let held = self.dir.map(|_| self.enter()).transpose()?;
+        let path = held
+            .as_ref()
+            .map_or_else(|| self.path(), |x| x.path.clone());
+        let mut found = Vec::new();
+        // What it looks for is a name below the path.
+        let listed = fs::read_dir(&path).map_err(|error| why(&path.join("*"), error))?;
+        for entry in listed {
+            let read = entry.and_then(|entry| {
+                let kind = kind_of(entry.file_type()?);
+                Ok((entry.file_name().into_encoded_bytes(), kind))
+            });
+            found.push(read.map_err(|error| Fault::Step("readdirent", error))?);
+        }
+        Ok(found)
+    }
+
+    pub(in crate::files) fn make_dir(&self) -> Io<()> {
+        let path = self.path();
+        fs::create_dir(&path).map_err(|error| why(&path, error))
+    }
+
+    pub(in crate::files) fn rename_to(&self, to: &Place) -> Result<(), Stop> {
+        if [self, to].iter().any(|x| matches!(x.last(), b"." | b"..")) {
+            return Err(Errno::INVAL.into());
+        }
+        let [from, to] = [self.path(), to.path()];
+        if looked(&from, false)?.kind == Kind::Directory {
+            if fs::symlink_metadata(&to).is_ok_and(|info| !info.is_dir()) {
+                return Err(Errno::NOTDIR.into());
+            }
+            let above = to.parent().filter(|above| !above.as_os_str().is_empty());
+            let above = above.unwrap_or(Path::new("."));
+            let source = fs::canonicalize(&from)?;
+            let is_inside = |above: PathBuf| above.starts_with(&source);
+            if above.is_dir() && fs::canonicalize(above).is_ok_and(is_inside) {
+                return Err(Errno::INVAL.into());
+            }
+        }
+        let renamed = though_read_only(&to, || fs::rename(&from, &to));
+        Ok(renamed.map_err(|error| why(&to, error))?)
+    }
+
+    /// Makes a link here. Windows keeps with it whether it leads to a
+    /// directory.
+    pub(in crate::files) fn symlink(
+        &self,
+        target: &str,
+        is_dir: impl Fn() -> bool,
+    ) -> Result<(), Stop> {
+        let target = target.replace('/', "\\");
+        let path = self.path();
+        let made = match is_dir() {
+            true => symlink_dir(target, &path),
+            false => symlink_file(target, &path),
+        };
+        made.map_err(|error| match error.raw_os_error() {
+            Some(PRIVILEGE_NOT_HELD) => Errno::ACCESS.into(),
+            _ => why(&path, error).into(),
+        })
+    }
+
+    pub(in crate::files) fn read_link(&self) -> Result<Vec<u8>, Stop> {
+        let path = self.path();
+        Ok(link_target(&path).map_err(|error| why(&path, error))?)
+    }
+
+    /// Makes `to` another name of the file here.
+    pub(in crate::files) fn link_at(&self, to: &Place) -> Result<(), Stop> {
+        let to = to.path();
+        Ok(fs::hard_link(self.path(), &to).map_err(|error| why(&to, error))?)
+    }
+
+    /// A time that is not given stays what it is.
+    pub(in crate::files) fn set_times(
+        &self,
+        modified: Option<i64>,
+        accessed: Option<i64>,
+    ) -> Result<(), Stop> {
+        self.stat(true)?;
+        let mut times = FileTimes::new();
+        if let Some(modified) = modified {
+            times = times.set_modified(time_of(modified)?);
+        }
+        if let Some(accessed) = accessed {
+            times = times.set_accessed(time_of(accessed)?);
+        }
+        let mut options = OpenOptions::new();
+        options
+            .access_mode(WRITE_ATTRIBUTES)
+            .custom_flags(BACKUP_SEMANTICS | self.flags());
+        Ok(options.open(self.path())?.set_times(times)?)
+    }
+
+    /// Removes a file, a link, or an empty directory.
+    pub(in crate::files) fn remove(&self) -> Result<(), Stop> {
+        if self.last() == b"." {
+            return Err(Errno::INVAL.into());
+        }
+        let path = self.path();
+        let info = fs::symlink_metadata(&path).map_err(|error| why(&path, error))?;
+        let file = info.file_type();
+        Ok(though_read_only(&path, || {
+            match file.is_dir() || file.is_symlink_dir() {
+                true => fs::remove_dir(&path),
+                false => fs::remove_file(&path),
+            }
+        })?)
+    }
+
+    /// Removes what is here with everything under it, and no link's target.
+    pub(in crate::files) fn remove_all(&self) -> Result<(), Stop> {
+        match self.remove() {
+            Err(Stop::Fault(Fault::Os(error))) => match error.kind() {
+                ErrorKind::NotFound => Ok(()),
+                ErrorKind::DirectoryNotEmpty => Ok(fs::remove_dir_all(self.path())?),
+                _ => Err(error.into()),
+            },
+            removed => removed,
+        }
+    }
+}
+
+/// A time in nanoseconds since 1970, of which Windows keeps the hundreds.
+fn time_of(at: i64) -> Result<SystemTime, Errno> {
+    let at = at.saturating_sub(at.rem_euclid(100));
+    let from_1970 = Duration::from_nanos(at.unsigned_abs());
+    let time = match at < 0 {
+        true => UNIX_EPOCH.checked_sub(from_1970),
+        false => UNIX_EPOCH.checked_add(from_1970),
+    };
+    time.ok_or(Errno::INVAL)
+}
+
+/// The bit that lets the owner write is the one that Windows has, for the
+/// file that a link leads to.
+pub(super) fn chmod(place: &Place, mode: u32) -> Result<(), Stop> {
+    place.stat(true)?;
+    let path = place.path();
+    // The call that sets it changes a link itself. Beneath a directory none is
+    // here, and one that takes the name's place now is not followed.
+    let path = match place.dir.is_none() && fs::symlink_metadata(&path)?.is_symlink() {
+        true => fs::canonicalize(&path)?,
+        false => path,
+    };
+    Ok(set_read_only(&path, mode & 0o200 == 0)?)
+}
+
+/// Where a file's owner has no number.
+pub(super) const OWNERLESS: Option<&str> = Some(TARGET);
+
+pub(super) fn chown(_: &Place, _: (u32, u32), _: bool) -> Result<(), Stop> {
+    Ok(())
+}
+
+pub(super) fn owner_name(_: u32, _: bool) -> Option<String> {
+    None
+}
+
+/// The standard library has no call for it.
+pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
+    Err(IoError::Unsupported {
+        operation: "fs.disk_usage",
+        target: TARGET,
+    })
+}
+
+/// The standard library locks a whole file (`LockFileEx`), and no part of one.
+pub(super) fn lock(named: &Named, lock: Lock, start: i64, length: i64) -> Did<bool> {
+    if (start, length) != (0, 0) {
+        return Err(IoError::Unsupported {
+            operation: "fs.lock on a part of a file",
+            target: TARGET,
+        });
+    }
+    let taken = match lock {
+        Lock::None => match named.file.unlock() {
+            Err(error) if error.raw_os_error() != Some(NOT_LOCKED) => {
+                Err(TryLockError::Error(error))
+            }
+            _ => Ok(()),
+        },
+        Lock::Shared => named.file.try_lock_shared(),
+        Lock::Exclusive => named.file.try_lock(),
+    };
+    match taken {
+        Ok(()) => Ok(true),
+        Err(TryLockError::WouldBlock) => Ok(false),
+        Err(TryLockError::Error(error)) => named.did("lock", Err(error)),
+    }
+}
+
+pub(in crate::files) fn read_at(file: &File, octets: &mut [u8], at: u64) -> Io<usize> {
+    file.seek_read(octets, at)
+}
+
+pub(in crate::files) fn write_at(file: &File, octets: &[u8], at: u64) -> Io<usize> {
+    file.seek_write(octets, at)
+}
+
+/// A file that was opened to be read, or a directory, has nothing to sync, and
+/// Windows refuses to.
+pub(in crate::files) fn sync(file: &File, _: bool) -> Io<()> {
+    match file.sync_all() {
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => Ok(()),
+        done => done,
+    }
+}
+
+/// A path as [`Place::whole`] and [`Place::beneath`] take it.
+pub(in crate::files) fn slashed(path: &str) -> Cow<'_, str> {
+    paths::slashed(path).into()
+}
+
+/// The names of a path as a search takes them.
+pub(in crate::files) fn names(names: Vec<Vec<u8>>) -> Result<Vec<Vec<u8>>, Fault> {
+    paths::names(names).ok_or(Fault::Escapes)
+}
+
+/// The machine's directory for temporary files.
+pub(in crate::files) fn temp_dir() -> Vec<u8> {
+    let dir = shown(std::env::temp_dir().into_os_string());
+    match std::str::from_utf8(&dir) {
+        Ok(path) => paths::trimmed(path).0.as_bytes().to_vec(),
+        Err(_) => dir,
+    }
+}
+
+pub(in crate::files) fn current_dir() -> Io<Vec<u8>> {
+    Ok(shown(std::env::current_dir()?.into_os_string()))
+}
+
+/// Makes a directory of the whole disk with those above it, but for the ones
+/// that are there.
+pub(super) fn make_dirs(path: &str) -> Io<()> {
+    let made = fs::create_dir_all(path);
+    // One above it is a file, which the standard library tried to make.
+    let is_below = |error: &Error| {
+        error.kind() == ErrorKind::AlreadyExists && fs::symlink_metadata(path).is_err()
+    };
+    made.map_err(|error| match is_below(&error) {
+        true => Errno::NOTDIR.into(),
+        false => error,
+    })
+}
+
+/// The directory for temporary files is this user's alone already.
+pub(super) fn make_private_dir(path: &str) -> Io<()> {
+    fs::create_dir(path)
+}
+
+/// The directory that temporary ones are made in, when it is known to be
+/// there.
+pub(super) fn reached(dir: String) -> Did<String> {
+    Ok(dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files::disk::Disk;
+    use crate::files::{Access, Backend, WriteMode};
+    use crate::io_error::At;
+
+    /// A directory of a test's own, and the disk seen from it.
+    struct Tree(PathBuf, Disk);
+
+    impl Tree {
+        fn new(name: &str) -> Tree {
+            let name = format!("nomi-windows-{name}-{}", std::process::id());
+            let dir = std::env::temp_dir().join(name);
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(dir.join("d")).unwrap();
+            fs::write(dir.join("a"), "one").unwrap();
+            fs::write(dir.join("d/in"), "in").unwrap();
+            let disk = Disk::whole(dir.to_str());
+            Tree(dir, disk)
+        }
+
+        fn write(&self, path: &str, mode: WriteMode, text: &str) -> Did<()> {
+            let mut sink = self.1.create(path, mode)?;
+            sink.write(0, text.as_bytes())?;
+            sink.commit()
+        }
+
+        fn holds(&self, path: &str) -> String {
+            fs::read_to_string(self.0.join(path)).unwrap()
+        }
+
+        fn mode(&self, path: &str) -> i64 {
+            self.1.info(path, true).unwrap().mode
+        }
+    }
+
+    impl Drop for Tree {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_path_has_either_separator() {
+        let tree = Tree::new("separators");
+        let whole = paths::slashed(tree.0.to_str().unwrap());
+        for path in [
+            "d/in",
+            r"d\in",
+            &format!("{whole}/d/in"),
+            &format!(r"{whole}\d\in"),
+        ] {
+            assert!(tree.1.open(path).is_ok(), "{path}");
+        }
+        assert_eq!(tree.1.current_dir().unwrap(), whole);
+        let dir = tree.1.within("d").unwrap();
+        assert_eq!(dir.current_dir().unwrap(), format!("{whole}/d"));
+        for path in [
+            "in",
+            r".\in",
+            &format!(r"{whole}\d\in"),
+            &whole.to_uppercase(),
+        ] {
+            let did = dir.info(path, true);
+            assert_eq!(did.is_ok(), path.len() != whole.len(), "{path}");
+        }
+        for path in [r"..\a", "C:in", "in:stream", "nul", "NUL.txt"] {
+            let refused = matches!(dir.open(path), Err(IoError::InvalidPath { .. }));
+            assert!(refused, "{path}");
+        }
+    }
+
+    /// A name below a file is missing to Windows.
+    #[test]
+    fn what_is_below_a_file_says_so() {
+        let tree = Tree::new("below");
+        for (path, want) in [
+            ("a/x", At::NotADirectory),
+            ("a/x/y", At::NotADirectory),
+            ("none/x", At::NotFound),
+            ("none", At::NotFound),
+        ] {
+            let disk = &tree.1;
+            let failures = [
+                disk.open(path).err(),
+                disk.create(path, WriteMode::ReplaceAtomically).err(),
+                disk.list(path).err(),
+                disk.info(path, true).err(),
+                disk.create_dir(path, false).err(),
+                disk.remove(path).err(),
+                disk.rename("d", path).err(),
+                disk.set_times(path, Some(0), None).err(),
+            ];
+            for (n, failure) in failures.into_iter().enumerate() {
+                // What is not below anything that is missing can be made.
+                let agrees = failure.map_or(path == "none", |x| x.is(want));
+                assert!(agrees, "{path}, {n}");
+            }
+            let _ = disk.remove_all("none");
+            tree.1.create_dir("d", true).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_read_only_file_is_not_written_and_gives_way() {
+        let tree = Tree::new("read-only");
+        assert_eq!(tree.mode("a"), 0o666);
+        assert_eq!(tree.mode("d"), 0o777);
+        tree.1.set_mode("a", 0o444).unwrap();
+        assert_eq!(tree.mode("a"), 0o444);
+        let refused = tree.write("a", WriteMode::Replace, "two").err().unwrap();
+        assert!(refused.is(At::PermissionDenied), "{refused:?}");
+        let refused = tree.1.open_file("a", Access::ReadWrite).err().unwrap();
+        assert!(refused.is(At::PermissionDenied), "{refused:?}");
+        // It keeps its permissions when another takes its place.
+        tree.write("a", WriteMode::ReplaceAtomically, "two")
+            .unwrap();
+        assert_eq!((tree.holds("a"), tree.mode("a")), ("two".into(), 0o444));
+        fs::write(tree.0.join("b"), "three").unwrap();
+        tree.1.rename("b", "a").unwrap();
+        assert_eq!((tree.holds("a"), tree.mode("a")), ("three".into(), 0o666));
+        for path in ["a", "d"] {
+            tree.1.set_mode(path, 0).unwrap();
+        }
+        tree.1.remove("a").unwrap();
+        tree.1.remove_all("d").unwrap();
+        assert!(tree.1.list(".").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_file_that_is_open_is_moved_and_removed() {
+        let tree = Tree::new("open");
+        let mut open = tree.1.open_file("a", Access::ReadWrite).unwrap();
+        tree.1.rename("a", "b").unwrap();
+        tree.1.remove("b").unwrap();
+        open.write_at(0, 0, b"One").unwrap();
+        assert_eq!(open.read_at(0, 10).unwrap(), b"One");
+        assert!(tree.1.info("b", true).is_err());
+    }
+
+    #[test]
+    fn a_directory_stays_where_it_is_until_it_is_let_go_of() {
+        let tree = Tree::new("held");
+        let dir = tree.1.within("d").unwrap();
+        dir.create_dir("e", false).unwrap();
+        for moved in ["d", "."] {
+            let to = tree.0.with_extension("moved");
+            assert!(fs::rename(tree.0.join(moved), to).is_err(), "{moved}");
+        }
+        assert!(tree.1.remove_all("d").is_err());
+        assert!(dir.list(".").is_ok());
+        drop(dir);
+        tree.1.rename("d", "e").unwrap();
+        tree.1.remove_all("e").unwrap();
+    }
+
+    #[test]
+    fn a_lock_on_a_whole_file_keeps_out_another_handle() {
+        let tree = Tree::new("lock");
+        let mut handles = ["a", "a"].map(|path| {
+            let opened = tree.1.open_file(path, Access::ReadWrite);
+            opened.unwrap()
+        });
+        for (handle, lock, taken) in [
+            (0, Lock::Shared, true),
+            (1, Lock::Shared, true),
+            (1, Lock::None, true),
+            // It changes its own once it has let go of it.
+            (0, Lock::Exclusive, false),
+            (0, Lock::None, true),
+            (0, Lock::Exclusive, true),
+            (1, Lock::Shared, false),
+            (0, Lock::None, true),
+            (0, Lock::None, true),
+            (1, Lock::Exclusive, true),
+        ] {
+            let got = handles[handle].lock(lock, 0, 0).unwrap();
+            assert_eq!(got, taken, "{handle} {lock:?}");
+        }
+        let part = handles[0].lock(Lock::Shared, 0, 10);
+        assert!(matches!(part, Err(IoError::Unsupported { .. })));
+    }
+
+    #[test]
+    fn what_is_said_of_a_file_is_what_windows_keeps() {
+        let tree = Tree::new("info");
+        let info = tree.1.info("a", true).unwrap();
+        assert_eq!((info.kind, info.size), (Kind::File, 3));
+        assert!(info.created.is_some() && info.accessed.is_some());
+        assert!(info.changed.is_none() && info.owner.is_none());
+        tree.1.link("b", "a").unwrap();
+        let other = tree.1.info("b", true).unwrap();
+        assert_eq!((other.links, other.id), (Some(2), info.id));
+        // A time is kept in hundreds of nanoseconds, and none is lost by it.
+        tree.1
+            .set_times("a", Some(-1), Some(1_234_567_891))
+            .unwrap();
+        let info = tree.1.info("a", true).unwrap();
+        assert_eq!(info.modified, Int::from(-100_i64));
+        assert_eq!(info.accessed, Some(Int::from(1_234_567_800_i64)));
+        assert!(tree.1.info("NUL", true).unwrap().kind == Kind::Other);
+    }
+}

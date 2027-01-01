@@ -8,16 +8,15 @@
 //!
 //! A call that waits for the disk holds its thread until the disk answers.
 
-#[cfg(any(unix, target_os = "wasi"))]
+#[cfg(any(unix, windows, target_os = "wasi"))]
 mod beneath;
-#[cfg(any(unix, target_os = "wasi"))]
+#[cfg(any(unix, windows, target_os = "wasi"))]
 mod disk;
 mod memory;
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 mod ofd;
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use nomi_num::Int;
@@ -112,7 +111,7 @@ trait Backend: Send + Sync {
     fn clock(&self, _now: i64) {}
 
     /// The memory that all of it is.
-    fn sandbox(&self) -> Option<&Memory> {
+    fn sandbox(&self) -> Option<Shared<Memory>> {
         None
     }
 
@@ -142,7 +141,7 @@ trait Backend: Send + Sync {
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]>;
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>>;
     /// What is under a directory, as a file system.
-    fn within(&self, path: &str) -> Did<Box<dyn Backend>>;
+    fn within(&self, path: &str) -> Did<Shared<dyn Backend>>;
     fn temp_dir(&self) -> Did<String>;
     fn make_temp_dir(&self) -> Did<String>;
     fn current_dir(&self) -> Did<String>;
@@ -164,11 +163,12 @@ trait Opened: Send {
 
 /// std's `FileSystem`.
 pub struct FileSystem {
-    /// `None` when the engine reaches no files on this operating system.
-    backend: Option<Box<dyn Backend>>,
+    /// Or why no file is reached through it: the program let go of it, or the
+    /// engine has none here. What is under a directory holds that open until
+    /// the program lets go of it.
+    backend: Mutex<Did<Shared<dyn Backend>>>,
     /// Whether `fs.open_dir` made it.
     confined: bool,
-    released: AtomicBool,
 }
 
 impl Opaque for FileSystem {
@@ -178,24 +178,24 @@ impl Opaque for FileSystem {
 }
 
 impl FileSystem {
-    fn of(backend: Option<Box<dyn Backend>>, confined: bool) -> Shared<FileSystem> {
+    fn of(backend: Did<Shared<dyn Backend>>, confined: bool) -> Shared<FileSystem> {
         Shared::new(FileSystem {
-            backend,
+            backend: Mutex::new(backend),
             confined,
-            released: AtomicBool::new(false),
         })
     }
 
     /// The operating system's. A relative path is under `cwd`, or under the
     /// process's working directory.
-    #[cfg(any(unix, target_os = "wasi"))]
+    #[cfg(any(unix, windows, target_os = "wasi"))]
     pub fn disk(cwd: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(disk::Disk::whole(cwd.as_deref()))), false)
+        FileSystem::of(Ok(Shared::new(disk::Disk::whole(cwd.as_deref()))), false)
     }
 
-    #[cfg(not(any(unix, target_os = "wasi")))]
+    #[cfg(not(any(unix, windows, target_os = "wasi")))]
     pub fn disk(_: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(None, false)
+        let why = Halt::unsupported("files on this operating system");
+        FileSystem::of(Err(why.into()), false)
     }
 
     /// One in memory that holds these files, by their paths.
@@ -210,26 +210,25 @@ impl FileSystem {
     /// What one in memory holds now, by the path of each file.
     pub fn held(&self) -> Vec<(String, Vec<u8>)> {
         let memory = self.backend().ok().and_then(|x| x.sandbox());
-        memory.map_or(Vec::new(), Memory::files)
+        memory.map_or(Vec::new(), |x| x.files())
     }
 
     /// The path of each file whose contents were read in one in memory.
     pub fn read(&self) -> Vec<String> {
         let memory = self.backend().ok().and_then(|x| x.sandbox());
-        memory.map_or(Vec::new(), Memory::read)
+        memory.map_or(Vec::new(), |x| x.read())
     }
 
     fn over(memory: Memory) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(View::whole(Shared::new(memory)))), false)
+        FileSystem::of(Ok(Shared::new(View::whole(Shared::new(memory)))), false)
     }
 
-    fn backend(&self) -> Did<&dyn Backend> {
-        let missing = || Halt::unsupported("files on this operating system").into();
-        self.backend.as_deref().ok_or_else(missing)
+    fn backend(&self) -> Did<Shared<dyn Backend>> {
+        locked(&self.backend).clone()
     }
 
     /// What an operation on `paths` acts through.
-    fn reach(&self, now: i64, paths: &[&str]) -> Did<&dyn Backend> {
+    fn reach(&self, now: i64, paths: &[&str]) -> Did<Shared<dyn Backend>> {
         for path in paths {
             let reason = match path {
                 &"" => "the path is empty",
@@ -238,9 +237,6 @@ impl FileSystem {
             };
             let path = (*path).into();
             return Err(IoError::InvalidPath { path, reason });
-        }
-        if self.released.load(Ordering::Relaxed) {
-            return Err(CLOSED);
         }
         let backend = self.backend()?;
         backend.clock(now);
@@ -261,8 +257,8 @@ impl FileSystem {
         }
     }
 
-    fn sandbox(&self) -> Result<&Memory, Halt> {
-        let sandbox = self.backend.as_ref().and_then(|b| b.sandbox());
+    fn sandbox(&self) -> Result<Shared<Memory>, Halt> {
+        let sandbox = self.backend().ok().and_then(|x| x.sandbox());
         sandbox.ok_or_else(|| fault("std::fs::testing: the file system is not a sandbox"))
     }
 }
@@ -504,7 +500,7 @@ fn on<T: Answer>(
     act: impl FnOnce(&dyn Backend) -> Did<T>,
 ) -> Result<Reply, Halt> {
     let files: Shared<FileSystem> = argument(args, 0)?;
-    let did = files.reach(cx.now(), paths).and_then(act);
+    let did = files.reach(cx.now(), paths).and_then(|files| act(&*files));
     reply(did)
 }
 
@@ -720,12 +716,14 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "fs/host.within" => |cx, a| {
             let path = argument(a, 1)?;
             on(cx, a, &[path], |files| {
-                Ok(FileSystem::of(Some(files.within(path)?), true))
+                Ok(FileSystem::of(Ok(files.within(path)?), true))
             })
         },
         "fs/host.release" => |_, a| {
             let files: Shared<FileSystem> = argument(a, 0)?;
-            files.released.store(files.confined, Ordering::Relaxed);
+            if files.confined {
+                *locked(&files.backend) = Err(CLOSED);
+            }
             Ok(Reply::Value(Value::Unit))
         },
         "fs/host.temp_dir" => |cx, a| {

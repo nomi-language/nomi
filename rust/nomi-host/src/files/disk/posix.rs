@@ -380,6 +380,17 @@ fn unmoved(error: Errno, from: &Place, to: &Place) -> Errno {
     }
 }
 
+/// Makes a directory of the whole disk with those above it, but for the ones
+/// that are there.
+pub(in crate::files) fn make_dirs(path: &str) -> Io<()> {
+    system::builder(0o755).recursive(true).create(path)
+}
+
+/// Makes a directory that is this user's alone.
+pub(in crate::files) fn make_private_dir(path: &str) -> Io<()> {
+    system::builder(0o700).create(path)
+}
+
 pub(in crate::files) fn read_at(file: &File, octets: &mut [u8], at: u64) -> Io<usize> {
     Ok(rustix::io::pread(file, octets, at)?)
 }

@@ -4,12 +4,13 @@
 //! An operation is one of a [`Place`], which [`Disk::at`] finds for both.
 //! `system` has the places, the paths and what else differs from one kind of
 //! system to another, under the same names for each: `posix` holds what Unix
-//! and a WASI host have in common.
+//! and a WASI host have in common, and `windows_paths` how Windows reads a path.
 //!
 //! A lock is one of the open file, which no other handle of the program has
 //! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
-//! Linux and `ofd` on macOS. A program on a WASI host keeps its own, and
-//! another system has none, as with Go.
+//! Linux and `ofd` on macOS. On Windows the standard library makes one on the
+//! whole of a file. A program on a WASI host keeps its own, and another system
+//! has none, as with Go.
 
 use std::io::{ErrorKind, Write};
 
@@ -28,10 +29,14 @@ use crate::writers::Sink;
 pub(super) use system::flock;
 use system::{Errno, Place, Stat};
 
+#[cfg(not(windows))]
 mod posix;
 #[cfg_attr(unix, path = "disk/unix.rs")]
 #[cfg_attr(target_os = "wasi", path = "disk/wasi.rs")]
+#[cfg_attr(windows, path = "disk/windows.rs")]
 pub(super) mod system;
+#[cfg(any(windows, test))]
+mod windows_paths;
 
 type File = std::fs::File;
 
@@ -186,9 +191,7 @@ impl Disk {
         let is_slash = failure.is(At::IsADirectory)
             && system::slashed(path).ends_with('/')
             && !there().is_some_and(|info| is_dir(&info));
-        // Windows says that a name below a file is missing.
-        let is_unsure = cfg!(windows) && failure.is(At::NotFound);
-        if !is_slash && !is_unsure && !failure.is(At::NotADirectory) {
+        if !is_slash && !failure.is(At::NotADirectory) {
             return failure;
         }
         let why = match self.not_a_directory(&system::slashed(path)) {
@@ -469,8 +472,7 @@ impl Backend for Disk {
                 if self.stat(native, true).is_ok_and(|info| !is_dir(&info)) {
                     return Err(IoError::at(At::NotADirectory, path));
                 }
-                let made = system::builder(0o755).recursive(true).create(native);
-                made.map_err(Fault::from)
+                system::make_dirs(native).map_err(Fault::from)
             }
         };
         made.map_err(|fault| match parents {
@@ -602,7 +604,7 @@ impl Backend for Disk {
         Ok(system::owner_name(id, group))
     }
 
-    fn within(&self, path: &str) -> Did<Box<dyn Backend>> {
+    fn within(&self, path: &str) -> Did<Shared<dyn Backend>> {
         let native = self.native(path)?;
         let whole = match system::is_rooted(&native) {
             true => native.clone(),
@@ -612,7 +614,7 @@ impl Backend for Disk {
         let dir = self.at(&native, Slash::Directory, |place| place.anchor());
         let root = dir.map(|dir| Root { dir, path: whole });
         let root = root.map_err(|fault| self.failure(OPEN, path, &fault))?;
-        Ok(Box::new(Disk::Under(Shared::new(root))))
+        Ok(Shared::new(Disk::Under(Shared::new(root))))
     }
 
     fn temp_dir(&self) -> Did<String> {
@@ -629,7 +631,7 @@ impl Backend for Disk {
         loop {
             let name = u32::from_le_bytes(random::drawn()?);
             let path = format!("{base}{slash}nomi-{name}");
-            match system::builder(0o700).create(&path) {
+            match system::make_private_dir(&path) {
                 Ok(()) => return Ok(path),
                 Err(error) if error.kind() == ErrorKind::AlreadyExists && tries < 10_000 => {
                     tries += 1;

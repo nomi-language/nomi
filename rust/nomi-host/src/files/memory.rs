@@ -741,8 +741,8 @@ impl Backend for View {
         self.memory.state().now = now;
     }
 
-    fn sandbox(&self) -> Option<&Memory> {
-        (!self.confined()).then_some(&self.memory)
+    fn sandbox(&self) -> Option<Shared<Memory>> {
+        (!self.confined()).then(|| self.memory.clone())
     }
 
     fn open(&self, path: &str) -> Did<Box<dyn Input>> {
@@ -1046,9 +1046,9 @@ impl Backend for View {
         Ok(None)
     }
 
-    fn within(&self, path: &str) -> Did<Box<dyn Backend>> {
+    fn within(&self, path: &str) -> Did<Shared<dyn Backend>> {
         let at = self.directory(&self.memory.state(), path)?;
-        Ok(Box::new(View {
+        Ok(Shared::new(View {
             memory: self.memory.clone(),
             cwd: at.clone(),
             floor: at,

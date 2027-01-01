@@ -62,6 +62,19 @@
 //! that a test fakes and the display come from the running call too
 //! ([`Context`]).
 //!
+//! The disk is written once (`files/disk.rs`) over a module for each kind of
+//! system, `posix` with `unix` or `wasi`, or `windows`. That says what one
+//! operation does at one place and how a path is read there. Windows differs in
+//! what it keeps of a file: no owner, no time of its last change, and one
+//! permission, that it is read-only. It takes either separator, and a program is
+//! answered `/`. A path under a directory is found one name at a time on every
+//! system. Unix finds each in the open directory of the one before it, whatever
+//! its path has become. Windows finds it by its path, and the directories on the
+//! way are held open so that none can be moved or replaced until the operation
+//! is over. The directory of a `Dir` is held so until the program closes it.
+//! What the disk of Windows lacks is a lock on a part of a file and how full a
+//! disk is: each needs a call that the standard library has not.
+//!
 //! A stream is read and written by one operation at a time, and another waits
 //! for its turn. Nothing of a stream goes on when nobody reads it.
 //!

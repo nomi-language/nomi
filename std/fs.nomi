@@ -173,8 +173,8 @@ derive Equatable for Entry
 /// | `device`, `inode` | yes | yes | yes | yes | yes |
 /// | `owner` | yes | yes | no | no | once `fs.set_owner` sets it |
 ///
-/// On Windows a symlink that `fs.link_metadata` describes as itself has
-/// no `links`, `device` or `inode`.
+/// On Windows a file that the program may not open has no `links`,
+/// `device` or `inode`.
 pub struct Metadata
     kind: Kind
     /// The size in bytes. A directory's is what its file system reports:
@@ -665,9 +665,10 @@ derive Equatable for LockAttempt
 ///
 /// On Linux and macOS a lock is an open file description lock
 /// (`F_OFD_SETLK`). On Windows it is `LockFileEx`'s, which differs in three
-/// ways: a lock is mandatory, so another handle's read or write of bytes
-/// locked exclusively fails; a handle changes a lock only by unlocking it
-/// first; and `fs.unlock` names bytes exactly as they were locked. In memory
+/// ways: it is on the whole file, and one on some of its bytes is
+/// `Unsupported`; it is mandatory, so another handle's read or write of a
+/// file locked exclusively fails, with `Other` and the code `EBUSY`; and a
+/// handle changes a lock only by unlocking it first. In memory
 /// (the browser, a sandbox) and in a wasip1 module, where WASI has no locks,
 /// the program keeps its locks itself: they exclude its own handles and
 /// nothing outside it.
@@ -750,8 +751,8 @@ end
 /// Lets go of the handle's lock on `length` bytes from `start`, or on every
 /// byte from `start` on when `length` is `None`: the whole file by default.
 /// Bytes the handle holds no lock on are left as they are, and a lock on
-/// bytes on either side of the range keeps them. On Windows the range is
-/// exactly one that was locked (`fs.lock`).
+/// bytes on either side of the range keeps them. On Windows only the whole
+/// file is unlocked, as it is locked (`fs.lock`).
 ///
 /// ```nomi
 /// try fs.unlock(f)
@@ -1204,7 +1205,8 @@ pub fn remove_all_quietly(path: String) -> Unit
 end
 
 /// Moves `from` to `to`, replacing a file at `to`. A symlink at `from` is
-/// moved, rather than what it points to.
+/// moved, rather than what it points to. Windows moves no directory while
+/// a file in it is open, which is `PermissionDenied`.
 ///
 /// ```nomi
 /// try fs.rename("draft.txt", "final.txt")
@@ -1359,7 +1361,10 @@ end
 /// Makes a symlink at `path` that points to `target`, as written: a
 /// relative target is resolved from the symlink's own directory when the
 /// link is followed, not from the working directory. The target need not
-/// exist. Something already at `path` is `AlreadyExists`.
+/// exist. Something already at `path` is `AlreadyExists`. On Windows it is
+/// `PermissionDenied` for a user who is no administrator, unless the machine
+/// is in developer mode, and a link to a directory has to be made after the
+/// directory.
 ///
 /// ```nomi
 /// try fs.create_symlink("current", target: "releases/2026-10")
@@ -1588,8 +1593,8 @@ end
 /// The size of the file system `path` is on, what is free on it and what
 /// this program's user may write, in bytes: `available` is at most `free`,
 /// which is at most `total`. Memory reports a size of 1 GiB, less what its
-/// files hold, and refuses nothing for space. WASI has no call that asks,
-/// so in a wasip1 module it is `Unsupported`.
+/// files hold, and refuses nothing for space. It is `Unsupported` in a
+/// wasip1 module, since WASI has no call that asks, and on Windows.
 ///
 /// ```nomi
 /// room = (try fs.disk_usage(".")).available
@@ -1788,9 +1793,12 @@ end
 /// a path is opened under the one before it, relative to the open
 /// directory, so a symlink swapped in while a call
 /// runs cannot lead out, and a `Dir` whose directory is renamed still
-/// reaches it. What is under the directory is reached whatever it is: a
-/// mount point, a device file, a Linux bind mount or `/proc` entry. On
-/// Windows a reserved device name (`NUL`, `COM1`) is refused, and on Unix
+/// reaches it. Windows opens a name by its whole path instead, and lets
+/// nobody rename or remove the directories that lead to it until the call
+/// is over, or the `Dir`'s own directory until `Dir.close`. What is under
+/// the directory is reached whatever it is: a mount point, a device file, a
+/// Linux bind mount or `/proc` entry. On Windows a reserved device name
+/// (`NUL`, `COM1`) and a stream of a file (`a:b`) are refused, and on Unix
 /// `Dir.set_mode` of a path that is changed to a symlink while it runs may
 /// set the link's target's mode.
 ///

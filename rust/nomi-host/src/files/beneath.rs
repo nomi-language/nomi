@@ -375,8 +375,13 @@ mod tests {
         for path in refused {
             assert_eq!(read(&root, path), "escapes", "{path}");
         }
-        assert_eq!(read(&root, "missing/../../secret"), code(Errno::NOENT));
-        assert_eq!(read(&root, "in/../../secret"), code(Errno::NOTDIR));
+        // Windows takes the `..` off before it looks for the name.
+        let [missing, file] = match cfg!(windows) {
+            true => ["escapes", "escapes"].map(str::to_owned),
+            false => [code(Errno::NOENT), code(Errno::NOTDIR)],
+        };
+        assert_eq!(read(&root, "missing/../../secret"), missing);
+        assert_eq!(read(&root, "in/../../secret"), file);
     }
 
     #[test]
@@ -411,8 +416,13 @@ mod tests {
         for path in ["in/", "file/", "slash", "in/x"] {
             assert_eq!(read(&root, path), code(Errno::NOTDIR), "{path}");
         }
+        // On Windows nothing is left of it but the last name.
         let long = "d/../".repeat(200) + "in";
-        assert_eq!(read(&root, &long), code(Errno::NAMETOOLONG));
+        let want = match cfg!(windows) {
+            true => "root/in".to_owned(),
+            false => code(Errno::NAMETOOLONG),
+        };
+        assert_eq!(read(&root, &long), want);
     }
 
     #[test]
@@ -441,13 +451,22 @@ mod tests {
         let done = AtomicBool::new(false);
         let [d, was, link] = ["root/d", "root/was", "root/link"].map(|name| tree.0.join(name));
         let (mut seen, mut refused) = (0, 0);
+        // Windows moves no directory that a search is in, so this waits for the
+        // search to leave it.
+        let moved = |from: &PathBuf, to: &PathBuf| {
+            while let Err(error) = fs::rename(from, to) {
+                if !cfg!(windows) {
+                    panic!("{error}");
+                }
+            }
+        };
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 while !done.load(Ordering::Relaxed) {
-                    fs::rename(&d, &was).unwrap();
-                    fs::rename(&link, &d).unwrap();
-                    fs::rename(&d, &link).unwrap();
-                    fs::rename(&was, &d).unwrap();
+                    moved(&d, &was);
+                    moved(&link, &d);
+                    moved(&d, &link);
+                    moved(&was, &d);
                 }
             });
             let mut wrong = None;
@@ -457,6 +476,8 @@ mod tests {
                     "escapes" => refused += 1,
                     // The name is there and is not, by turns.
                     other if other == code(Errno::NOENT) || other == code(Errno::NOTDIR) => {}
+                    // Windows opens nothing that is being moved.
+                    "Uncategorized" | "PermissionDenied" if cfg!(windows) => {}
                     other => wrong = Some(other.to_owned()),
                 }
             }
@@ -466,6 +487,8 @@ mod tests {
         println!("{seen} read, {refused} refused");
     }
 
+    /// On Windows it can be neither moved nor removed (`disk/windows.rs`).
+    #[cfg(not(windows))]
     #[test]
     fn a_root_is_the_directory_that_was_opened() {
         let tree = Tree::new("root");
