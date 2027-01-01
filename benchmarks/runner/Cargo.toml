@@ -1,0 +1,11 @@
+[package]
+name = "benchmark-runner"
+description = "Runs Nomi's benchmark suite and writes benchmarks/RESULTS.md."
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# For `-only`.
+[dependencies]
+regex = "1"
