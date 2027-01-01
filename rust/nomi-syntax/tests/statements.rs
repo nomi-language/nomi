@@ -264,3 +264,13 @@ fn a_body_is_too_deep_once() {
     let want = "code deeper than 1000 levels; move a part of it into a binding or a function";
     assert_eq!(said, [(2, want)]);
 }
+
+#[test]
+fn what_nests_too_deep_is_said_at_its_outermost_level() {
+    let (open, close) = ("(".repeat(300), ")".repeat(300));
+    let text = format!("fn f() -> Int\n    {open}1{close}\nend\n");
+    let errors = parse_all(&lex(text.as_bytes())).expect_err("too deep");
+    let said: Vec<_> = errors.iter().map(|x| (x.pos.col, &*x.message)).collect();
+    let want = "nesting deeper than 256 levels; move the inner part into a binding or a function";
+    assert_eq!(said, [(5, want)]);
+}

@@ -533,7 +533,10 @@ impl<'t> Parser<'t> {
 
     fn give_up<X>(&mut self, why: String) -> Parsed<X> {
         let pos = self.peek().pos;
-        let (pos, why) = self.too_deep.get_or_insert((pos, why)).clone();
+        let first = self.too_deep.get_or_insert((pos, why));
+        // Backtracking comes to the outermost level, which is the place to say.
+        first.0 = first.0.min(pos);
+        let (pos, why) = first.clone();
         fail(pos, why)
     }
 }
