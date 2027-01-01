@@ -664,7 +664,7 @@ impl<'a> Machine<'a> {
         match next {
             Step::Call(callee, mut args) => {
                 let base = self.stack.start(&mut args);
-                self.cx.spare = args;
+                self.cx.spares(args);
                 self.enter(callee, base)
             }
             Step::Done(value) => {

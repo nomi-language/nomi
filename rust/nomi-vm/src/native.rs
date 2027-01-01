@@ -241,6 +241,16 @@ impl Cx<'_> {
         list
     }
 
+    /// Keeps the memory of a list of arguments that is empty now for the next
+    /// call's.
+    #[inline(always)]
+    pub(crate) fn spares(&mut self, args: Vec<Value>) {
+        if self.spare.capacity() == 0 {
+            // Rust would call a function to free the one without memory.
+            std::mem::forget(std::mem::replace(&mut self.spare, args));
+        }
+    }
+
     /// Notes the call that a stage or a terminal needs the answer of. What
     /// they come to for each element says only that there is one, so it stays
     /// small.
