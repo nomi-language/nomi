@@ -8,8 +8,8 @@
 // produce some.
 //
 // This file is NOT in the corpus and is never run by `nomi test tests`.
-// It is run by TestIRAssertSubject_RepositoryFixturesRunWhole, which checks the
-// non-zero exit and the text above it against the recorded golden.
+// Its record holds the whole report and the exit status, which is that of a
+// run with a failed test.
 //
 // # What it compares that check_shape.nomi cannot
 //
@@ -17,8 +17,8 @@
 // pins the whole rendered object: the second case destructures a failing check
 // with `assert Ok(_) = …`, so the report's `actual:` row renders
 // the entire `AssertionFailure` value: eight fields including two `Option`s and
-// two `List`s, composed and sorted by rt.InspectStruct. That is the widest
-// rendering surface in the family and no field-by-field assertion reaches it.
+// two `List`s, in the order of the fields' names. That is the widest
+// rendering in the family, and no assertion on one field reaches it.
 import std::testing
 
 fn find_name(id: Int) -> Option<String>

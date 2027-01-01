@@ -796,7 +796,7 @@ the struct a brace literal with no name builds does:
   it. A list literal and a map literal have no name in front, since
   `[...]` and `{...}` are those already: `List[1, 2]` is the error
   ``a list literal has no name in front``, with the help ``write `[1, 2]` ``,
-  and `Map{"a" => 1}` and `Map{}` are the error
+  and `Map{"a" => 1}`, `Map{}` and `Map[]` are the error
   ``a map literal has no name in front``, with the help
   ``write `{"a" => 1}` `` or ``write `{}` ``.
 
@@ -5591,7 +5591,13 @@ its position expects, and its `where` bounds are checked at those types:
 parameter the position solves to a subtype, under a bound of an
 interface that makes a value, is solved to the base, as a call's arguments
 solve it (§4 *Chains and conversion*): `Iter.map(rows, Iter.sum)` with
-`rows` a `List<List<NonNegativeInt>>` sums Ints. A
+`rows` a `List<List<NonNegativeInt>>` sums Ints. An interface's function
+named as a value needs an impl at the type its position gives it, as a call of
+it does: with no `impl Show for User`, `f: (User) -> String = Show.show` is
+``no impl of `Show` for `User` (required by `Show.show`)``. An impl at other
+arguments does not answer either: where `Flag` has only `impl From<Bool> for
+Flag`, `f: (Int) -> Flag = From.from`, or the call `flag: Flag = From.from(1)`,
+is ``Flag does not implement From<Int> (required by `From.from`)``. A
 position that leaves a type parameter unsolved, as `f = ident` does, is
 ``cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected``.
 

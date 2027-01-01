@@ -5,7 +5,7 @@
 // about T. Neither argument determines the type on its own, which is why the
 // type arguments come from the instantiated signature the CHECKER solved and
 // not from the argument's kind. A lowering that read only the argument would
-// produce `rt.Result[int64, ?]` and either fail to compile or pick a wrong E —
+// have no type for E, and would fail or pick a wrong one,
 // so `both_directions` below builds one Result each way and reads both back.
 import std::io
 
@@ -88,18 +88,18 @@ fn main() -> Unit
     io.print(show_same(same_types(False)))
 
     // A Result as a struct FIELD type, read back out. The value is built by a
-    // function rather than inline because `Outcome{parsed: Ok(9)}` USED TO
-    // record `Result<Int, ?1>` — the checker did not propagate a field's
-    // declared type into the constructor's instantiation, so the builder refused
-    // it under `prelude constructor with an unsolved type argument`.
+    // function rather than inline, so both of its type arguments come from the
+    // function's declared result. `Outcome{parsed: Ok(9)}` is the other way to
+    // write it: `Ok(9)` says nothing of E by itself, and the field's declared
+    // type solves it.
     //
-    // That is closed: the checker now validates a field's VALUE against
-    // its declared type, and the admission it uses unifies, which solves the
-    // hole. The inline spelling lowers today. Left as a call because the
-    // function is what this row reads back and rewriting it would change what
-    // the fixture pins; the refusal it worked around is gone and
-    // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable is where that is
-    // asserted.
+    // The checker holds a field's VALUE to the field's declared type, and that
+    // unifies the two, which solves what the constructor leaves open. So no
+    // type argument reaches the builder unsolved from either form.
+    // prelude_unsolved.nomi has the rows where a declared type solves a
+    // constructor's open argument. The function is what this row reads back,
+    // so it is a value that crosses a call, a field and a pattern, in that
+    // order.
     o = Outcome{parsed: parse("1")}
     io.print(render(o.parsed))
 

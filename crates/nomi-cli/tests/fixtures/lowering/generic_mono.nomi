@@ -39,8 +39,8 @@ fn ids<T>(xs: List<T>) -> List<T>
 end
 
 /// CONSTRUCTION: the body builds the container. This is the row erasure cannot
-/// do at all — the body would build a `*rt.List[any]` and the caller wants a
-/// `*rt.List[int64]` — so it is the direct witness for monomorphization.
+/// do at all: the body would build a list of values of no type, and the caller
+/// wants a `List<Int>`. So it is the direct witness for monomorphization.
 fn wrapped<T>(x: T) -> List<T>
     [x]
 end
@@ -133,8 +133,8 @@ end
 
 test "the same instantiation reached twice is one function"
     // Two calls at the SAME type argument. Nothing here can observe the
-    // interning directly — that is TestMonoInstanceIsInternedPerInstantiation's
-    // job — but this row runs both calls through whatever the table interned,
+    // interning directly, such as whether the two calls share one
+    // instance, but this row runs both calls through whatever the table interned,
     // so a collision there shows up as a wrong or missing row.
     one =
         case recv(Half{slot: 1})

@@ -35929,7 +35929,7 @@ syntax
 |  error 1:1 "field-shorthand" "Nomi has no `.syntax` shorthand: to read a field in a function, write a lambda such as `fn x -> x.syntax`"
 |
 == test syntax export 3
-source 'internal/lexer/*_test.go'
+source 'internal/lexer/*_test.nomi'
 tokens
 |IDENT 1:1 "internal"
 |SLASH 1:9 "/"
@@ -35938,8 +35938,8 @@ tokens
 |STAR 1:16 "*"
 |IDENT 1:17 "_test"
 |DOT 1:22 "."
-|IDENT 1:23 "go"
-|EOF 1:25 ""
+|IDENT 1:23 "nomi"
+|EOF 1:27 ""
 |
 syntax
 |file error

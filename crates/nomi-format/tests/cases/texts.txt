@@ -9084,7 +9084,7 @@ out
 source '%s: line %d'
 err 'line 1, col 1: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor\'s sign'
 == test export 32
-source 'internal/format/*_test.go'
+source 'internal/format/*_test.nomi'
 err 'line 1, col 17: `*` needs an operand before it'
 == test export 33
 source 'test'
@@ -33818,12 +33818,12 @@ out
 source
 |//# Engine benchmark. Recursive calls and Int arithmetic: fib(27) is 635,621 activations.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -33838,12 +33838,12 @@ source
 out
 |//# Engine benchmark. Recursive calls and Int arithmetic: fib(27) is 635,621 activations.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -33860,14 +33860,14 @@ source
 |
 |//# Engine benchmark. A 300,000-element List<Int> through Iter.map, Iter.filter and a seeded Iter.reduce.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
 |
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |
 |import std::io
@@ -33907,12 +33907,12 @@ source
 out
 |//# Engine benchmark. A 300,000-element List<Int> through Iter.map, Iter.filter and a seeded Iter.reduce.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -33935,14 +33935,14 @@ source
 |
 |//# Engine benchmark. 50,000 Map.put calls into a Map<Int, Int>, then 50,000 Map.get lookups.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
 |
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |
 |import std::io
@@ -33988,12 +33988,12 @@ source
 out
 |//# Engine benchmark. 50,000 Map.put calls into a Map<Int, Int>, then 50,000 Map.get lookups.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -34019,12 +34019,12 @@ out
 source
 |//# Engine benchmark. 50,000 Map.put calls into a Map<Int, Int>, then 50,000 Map.get lookups.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -34048,12 +34048,12 @@ source
 out
 |//# Engine benchmark. 50,000 Map.put calls into a Map<Int, Int>, then 50,000 Map.get lookups.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -34076,7 +34076,7 @@ out
 |
 == joined benchmarks/engines/structs.nomi
 source
-|//# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
+|//# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce. //# //# One of six programs that the engine's benchmark //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Time a run of it with `time nomi run` and the path of //# this file.
 |
 |import std::io
 |
@@ -34099,7 +34099,7 @@ source
 |    io.print(last.x + last.y) end
 |
 out
-|//# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
+|//# Engine benchmark. 300,000 constructions and field reads of a four-field struct, driven by a range reduce. //# //# One of six programs that the engine's benchmark //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Time a run of it with `time nomi run` and the path of //# this file.
 |
 |import std::io
 |
@@ -34126,7 +34126,7 @@ out
 |
 == joined benchmarks/engines/variants.nomi
 source
-|//# Engine benchmark. 300,000 enum constructions and case matches on payload variants. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
+|//# Engine benchmark. 300,000 enum constructions and case matches on payload variants. //# //# One of six programs that the engine's benchmark //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Time a run of it with `time nomi run` and the path of //# this file.
 |
 |import std::io
 |
@@ -34153,7 +34153,7 @@ source
 |    io.print(total) end
 |
 out
-|//# Engine benchmark. 300,000 enum constructions and case matches on payload variants. //# //# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go) //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost //# -run TestEngineBench -v -count=1`.
+|//# Engine benchmark. 300,000 enum constructions and case matches on payload variants. //# //# One of six programs that the engine's benchmark //# loads and runs on the VM. It reports the median load time (front end and //# lowering) and the median run time separately, over five runs each. //# //# Time a run of it with `time nomi run` and the path of //# this file.
 |
 |import std::io
 |
@@ -34189,14 +34189,14 @@ source
 |
 |//# Engine benchmark. 300,000 enum constructions and case matches on payload variants.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
 |
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |
 |import std::io
@@ -34267,12 +34267,12 @@ source
 out
 |//# Engine benchmark. 300,000 enum constructions and case matches on payload variants.
 |//#
-|//# One of six programs that `TestEngineBench` (vmhost/engine_bench_test.go)
+|//# One of six programs that the engine's benchmark
 |//# loads and runs on the VM. It reports the median load time (front end and
 |//# lowering) and the median run time separately, over five runs each.
 |//#
-|//# Run it with `NOMI_ENGINE_BENCH=1 go test ./vmhost
-|//# -run TestEngineBench -v -count=1`.
+|//# Time a run of it with `time nomi run` and the path of
+|//# this file.
 |
 |import std::io
 |
@@ -42153,7 +42153,7 @@ source
 |// This file is NOT in the corpus and is never run by `nomi test tests`.
 |
 |
-|// It is run by TestIRAssertSubject_RepositoryFixturesRunWhole, which checks the
+|// Its record holds the whole report, and a check of it compares the
 |
 |
 |// non-zero exit and the text above it against the recorded golden.
@@ -42240,7 +42240,7 @@ out
 |// produce some.
 |//
 |// This file is NOT in the corpus and is never run by `nomi test tests`.
-|// It is run by TestIRAssertSubject_RepositoryFixturesRunWhole, which checks the
+|// Its record holds the whole report, and a check of it compares the
 |// non-zero exit and the text above it against the recorded golden.
 |//
 |// # What it compares that check_shape.nomi cannot
@@ -42605,7 +42605,7 @@ source
 | // c2
 |// alias-collision arm alone.
 |//
-|// A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+|// A mirror is named by an alias, and that alias must
 |// be declared once per merged package, not once per file. A merged package is
 |// one strongly-connected component, so two co-tenants mirroring this one type
 |
@@ -42637,7 +42637,7 @@ out
 |// c2
 |// alias-collision arm alone.
 |//
-|// A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+|// A mirror is named by an alias, and that alias must
 |// be declared once per merged package, not once per file. A merged package is
 |// one strongly-connected component, so two co-tenants mirroring this one type
 |// d7
@@ -42665,7 +42665,7 @@ out
 |
 == joined cotenant_existential/shared.nomi
 source
-|// A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the // merged package. Nothing here is an existential; this file exists for the // alias-collision arm alone. // // A mirror is named by an alias (foreign.go's aliasOwner), and that alias must // be declared once per merged package, not once per file. A merged package is // one strongly-connected component, so two co-tenants mirroring this one type // would otherwise declare the alias twice in one namespace. // // `tests/15-app-and-defer/effects/` has this shape: its `dev`/`prod`/`test` // co-tenants each mirror `log.ProdLogger`, `console.StdConsole` and // `clocks.FakeClock` from outside their component. It has nothing to do with // interfaces, which is why it needs its own arm here rather than riding on // `App`. // // This file must NOT import a cycle member, or it joins the component and there // is no cross-package alias left to collide.
+|// A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the // merged package. Nothing here is an existential; this file exists for the // alias-collision arm alone. // // A mirror is named by an alias, and that alias must // be declared once per merged package, not once per file. A merged package is // one strongly-connected component, so two co-tenants mirroring this one type // would otherwise declare the alias twice in one namespace. // // `tests/15-app-and-defer/effects/` has this shape: its `dev`/`prod`/`test` // co-tenants each mirror `log.ProdLogger`, `console.StdConsole` and // `clocks.FakeClock` from outside their component. It has nothing to do with // interfaces, which is why it needs its own arm here rather than riding on // `App`. // // This file must NOT import a cycle member, or it joins the component and there // is no cross-package alias left to collide.
 |pub struct Stamp
 |    s: String end
 |
@@ -42673,7 +42673,7 @@ source
 |    Stamp{s:} end
 |
 out
-|// A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the // merged package. Nothing here is an existential; this file exists for the // alias-collision arm alone. // // A mirror is named by an alias (foreign.go's aliasOwner), and that alias must // be declared once per merged package, not once per file. A merged package is // one strongly-connected component, so two co-tenants mirroring this one type // would otherwise declare the alias twice in one namespace. // // `tests/15-app-and-defer/effects/` has this shape: its `dev`/`prod`/`test` // co-tenants each mirror `log.ProdLogger`, `console.StdConsole` and // `clocks.FakeClock` from outside their component. It has nothing to do with // interfaces, which is why it needs its own arm here rather than riding on // `App`. // // This file must NOT import a cycle member, or it joins the component and there // is no cross-package alias left to collide.
+|// A type declared OUTSIDE the cycle and mirrored by TWO co-tenants of the // merged package. Nothing here is an existential; this file exists for the // alias-collision arm alone. // // A mirror is named by an alias, and that alias must // be declared once per merged package, not once per file. A merged package is // one strongly-connected component, so two co-tenants mirroring this one type // would otherwise declare the alias twice in one namespace. // // `tests/15-app-and-defer/effects/` has this shape: its `dev`/`prod`/`test` // co-tenants each mirror `log.ProdLogger`, `console.StdConsole` and // `clocks.FakeClock` from outside their component. It has nothing to do with // interfaces, which is why it needs its own arm here rather than riding on // `App`. // // This file must NOT import a cycle member, or it joins the component and there // is no cross-package alias left to collide.
 |pub struct Stamp
 |    s: String
 |end
@@ -42696,7 +42696,7 @@ source
 |//
 |
 |
-|// A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+|// A mirror is named by an alias, and that alias must
 |
 |
 |// be declared once per merged package, not once per file. A merged package is
@@ -42762,7 +42762,7 @@ out
 |// merged package. Nothing here is an existential; this file exists for the
 |// alias-collision arm alone.
 |//
-|// A mirror is named by an alias (foreign.go's aliasOwner), and that alias must
+|// A mirror is named by an alias, and that alias must
 |// be declared once per merged package, not once per file. A merged package is
 |// one strongly-connected component, so two co-tenants mirroring this one type
 |// would otherwise declare the alias twice in one namespace.
@@ -43934,7 +43934,7 @@ source
 |// expected; both leave the default to the call. Named bare anywhere else,
 |
 |
-|// it has both parameters (analysis/func_value_defaults.go).
+|// it has both parameters.
 |
 |
 |fn parse(s: String, strict: Bool = False) -> Option<Int>
@@ -44064,7 +44064,7 @@ out
 |// A function with a defaulted parameter is used as a one-parameter function
 |// through a lambda, or named bare where a one-parameter function is
 |// expected; both leave the default to the call. Named bare anywhere else,
-|// it has both parameters (analysis/func_value_defaults.go).
+|// it has both parameters.
 |fn parse(s: String, strict: Bool = False) -> Option<Int>
 |    if strict and String.starts_with?(s, "+") then
 |        None
@@ -44111,7 +44111,7 @@ out
 |
 == spaced defer_scope.nomi
 source
-|// `defer`: the three rules. See internal/irbuild/appfield.go.
+|// `defer`: the three rules.
 |
 |
 |//
@@ -44233,7 +44233,7 @@ source
 |
 |
 out
-|// `defer`: the three rules. See internal/irbuild/appfield.go.
+|// `defer`: the three rules.
 |//
 |//  1. A deferred call runs at the enclosing BLOCK's exit, not the function's —
 |//     `cleanup inner-b` and `cleanup inner-a` both print before `block-left`.
@@ -44529,7 +44529,7 @@ source
 |// unique, so there is no collision to blame.
 | // c2
 |//
-|// TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+|// The program prints what the impl of the type it names answers, which is
 |// `gadget 3`.
 |//
 |// Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
@@ -44556,7 +44556,7 @@ out
 |// unique, so there is no collision to blame.
 |// c2
 |//
-|// TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+|// The program prints what the impl of the type it names answers, which is
 |// `gadget 3`.
 |//
 |// Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
@@ -44584,7 +44584,7 @@ source
 |// An ALIASED type import, and nothing else unusual — the name it aliases is
 |// unique, so there is no collision to blame.
 |//
-|// TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+|// The program prints what the impl of the type it names answers, which is
 |// `gadget 3`.
 |//
 |// Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
@@ -44603,7 +44603,7 @@ out
 |// An ALIASED type import, and nothing else unusual — the name it aliases is
 |// unique, so there is no collision to blame.
 |//
-|// TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+|// The program prints what the impl of the type it names answers, which is
 |// `gadget 3`.
 |//
 |// Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
@@ -44630,7 +44630,7 @@ source
 |// ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 |
 |// "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-|// would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+|// would stop on the duplicate, which is the backstop that is there to
 |// provide so that registration order cannot decide such a case
 |
 |// silently.
@@ -44638,7 +44638,7 @@ source
 |// `announce` is declared HERE rather than imported from shout.nomi because a
 |
 |// cross-file call to a bounded generic is still refused — `generic sibling file
-|// function`, see siblings.go. That refusal is the remaining scope line on this
+|// function`. That refusal is the remaining scope line on this
 |// seam, and it does not weaken the fixture: what has to be distinguishable is
 |
 |// the two Widgets in one table, and two call sites into one table distinguish
@@ -44691,13 +44691,13 @@ out
 |// two types, two `rt.TypeID` values, and two bindings in
 |// ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 |// "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-|// would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+|// would stop on the duplicate, which is the backstop that is there to
 |// provide so that registration order cannot decide such a case
 |// silently.
 |//
 |// `announce` is declared HERE rather than imported from shout.nomi because a
 |// cross-file call to a bounded generic is still refused — `generic sibling file
-|// function`, see siblings.go. That refusal is the remaining scope line on this
+|// function`. That refusal is the remaining scope line on this
 |// seam, and it does not weaken the fixture: what has to be distinguishable is
 |// the two Widgets in one table, and two call sites into one table distinguish
 |// them exactly as one would.
@@ -44731,13 +44731,13 @@ source
 |// two types, two `rt.TypeID` values, and two bindings in
 |// ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 |// "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-|// would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+|// would stop on the duplicate, which is the backstop that is there to
 |// provide so that registration order cannot decide such a case
 |// silently.
 |//
 |// `announce` is declared HERE rather than imported from shout.nomi because a
 |// cross-file call to a bounded generic is still refused — `generic sibling file
-|// function`, see siblings.go. That refusal is the remaining scope line on this
+|// function`. That refusal is the remaining scope line on this
 |// seam, and it does not weaken the fixture: what has to be distinguishable is
 |// the two Widgets in one table, and two call sites into one table distinguish
 |// them exactly as one would.
@@ -44769,13 +44769,13 @@ out
 |// two types, two `rt.TypeID` values, and two bindings in
 |// ONE table. That is the pair a NAME-keyed table collapses: both would hash to
 |// "Widget" and one binding would overwrite the other — or, here, `rt.Method.Bind`
-|// would panic on the duplicate, which is the backstop rt/dispatch.go exists to
+|// would stop on the duplicate, which is the backstop that is there to
 |// provide so that registration order cannot decide such a case
 |// silently.
 |//
 |// `announce` is declared HERE rather than imported from shout.nomi because a
 |// cross-file call to a bounded generic is still refused — `generic sibling file
-|// function`, see siblings.go. That refusal is the remaining scope line on this
+|// function`. That refusal is the remaining scope line on this
 |// seam, and it does not weaken the fixture: what has to be distinguishable is
 |// the two Widgets in one table, and two call sites into one table distinguish
 |// them exactly as one would.
@@ -46798,7 +46798,7 @@ source
 |// Type-qualified calls into another file's impl functions, none of which
 |
 |
-|// this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+|// this file has in another row: a
 |
 |
 |// generic type's constructor skipping a default that names `Duration`,
@@ -46891,7 +46891,7 @@ source
 |
 out
 |// Type-qualified calls into another file's impl functions, none of which
-|// this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+|// this file has in another row: a
 |// generic type's constructor skipping a default that names `Duration`,
 |// which this file never imports, positionally and by name; and a concrete
 |// value entering an interface-typed parameter, with defaults left out.
@@ -46935,7 +46935,7 @@ out
 == stripped inst_impl_defaults/main.nomi
 source
 |// Type-qualified calls into another file's impl functions, none of which
-|// this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+|// this file has in another row: a
 |// generic type's constructor skipping a default that names `Duration`,
 |// which this file never imports, positionally and by name; and a concrete
 |// value entering an interface-typed parameter, with defaults left out.
@@ -46968,7 +46968,7 @@ source
 |
 out
 |// Type-qualified calls into another file's impl functions, none of which
-|// this file could lower before (instimplaccessor.go, qualEraseSlotted): a
+|// this file has in another row: a
 |// generic type's constructor skipping a default that names `Duration`,
 |// which this file never imports, positionally and by name; and a concrete
 |// value entering an interface-typed parameter, with defaults left out.
@@ -47973,7 +47973,7 @@ source
 |// only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
 |// the layout is the type's own Origin plus std's own validated declaration.
 |
-|// See preludeorigin.go.
+|// The prelude's types take the same route.
 |//
 |// Both instantiations are present because at `T = String` a `Fragment`'s two
 |
@@ -48036,7 +48036,7 @@ out
 |// off a sibling's signature, so `preludeAnchorsOf` — which builds an anchor
 |// only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
 |// the layout is the type's own Origin plus std's own validated declaration.
-|// See preludeorigin.go.
+|// The prelude's types take the same route.
 |//
 |// Both instantiations are present because at `T = String` a `Fragment`'s two
 |// payloads are the same type: a spec with them swapped is invisible there
@@ -48076,7 +48076,7 @@ source
 |// off a sibling's signature, so `preludeAnchorsOf` — which builds an anchor
 |// only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
 |// the layout is the type's own Origin plus std's own validated declaration.
-|// See preludeorigin.go.
+|// The prelude's types take the same route.
 |//
 |// Both instantiations are present because at `T = String` a `Fragment`'s two
 |// payloads are the same type: a spec with them swapped is invisible there
@@ -48110,7 +48110,7 @@ out
 |// off a sibling's signature, so `preludeAnchorsOf` — which builds an anchor
 |// only from `ModuleScope.Lookup` — has nothing to find here. What authorizes
 |// the layout is the type's own Origin plus std's own validated declaration.
-|// See preludeorigin.go.
+|// The prelude's types take the same route.
 |//
 |// Both instantiations are present because at `T = String` a `Fragment`'s two
 |// payloads are the same type: a spec with them swapped is invisible there
@@ -48139,7 +48139,7 @@ out
 |
 == joined literal_sibling_impl/main.nomi
 source
-|// All THREE typed-literal handler routes in one program, because // literal.go:117-121 keeps them under ONE key on purpose and a fixture holding // only the broken one cannot see the working ones regress. // //   - `Local"..."`   this file's own impl block           (NEGATIVE CONTROL) //   - `Date"..."`    a stdlib impl block                  (NEGATIVE CONTROL) //   - `Tally"..."`   a sibling file's impl block          (the route added here) //   - `Wrap"..."`    a SECOND sibling's, non-scalar result // // The two controls are what stop "the sibling arm works" being the whole // claim. Both go through // the same `lowerTaggedLiteral`, and an ordering mistake in `literalImpl`'s // three-route chain would take one of them out while every sibling row stayed // green. // // The last three lines are side effects printed from INSIDE the slots. The // desugaring builds a right-nested cons chain, so a lowering that let the // slots evaluate in nesting order rather than source order prints them // backward.
+|// All THREE typed-literal handler routes in one program, because // the three are under ONE key on purpose and a fixture holding // only the broken one cannot see the working ones regress. // //   - `Local"..."`   this file's own impl block           (NEGATIVE CONTROL) //   - `Date"..."`    a stdlib impl block                  (NEGATIVE CONTROL) //   - `Tally"..."`   a sibling file's impl block          (the route added here) //   - `Wrap"..."`    a SECOND sibling's, non-scalar result // // The two controls are what stop "the sibling arm works" being the whole // claim. Both go through // the same `lowerTaggedLiteral`, and an ordering mistake in `literalImpl`'s // three-route chain would take one of them out while every sibling row stayed // green. // // The last three lines are side effects printed from INSIDE the slots. The // desugaring builds a right-nested cons chain, so a lowering that let the // slots evaluate in nesting order rather than source order prints them // backward.
 |import
 |    std::calendar.Date std::io std::literals.{Fragment, Literal} tally.Tally wrap.{Slot, Slots, Wrap} end
 |
@@ -48162,7 +48162,7 @@ source
 |end
 |
 out
-|// All THREE typed-literal handler routes in one program, because // literal.go:117-121 keeps them under ONE key on purpose and a fixture holding // only the broken one cannot see the working ones regress. // //   - `Local"..."`   this file's own impl block           (NEGATIVE CONTROL) //   - `Date"..."`    a stdlib impl block                  (NEGATIVE CONTROL) //   - `Tally"..."`   a sibling file's impl block          (the route added here) //   - `Wrap"..."`    a SECOND sibling's, non-scalar result // // The two controls are what stop "the sibling arm works" being the whole // claim. Both go through // the same `lowerTaggedLiteral`, and an ordering mistake in `literalImpl`'s // three-route chain would take one of them out while every sibling row stayed // green. // // The last three lines are side effects printed from INSIDE the slots. The // desugaring builds a right-nested cons chain, so a lowering that let the // slots evaluate in nesting order rather than source order prints them // backward.
+|// All THREE typed-literal handler routes in one program, because // the three are under ONE key on purpose and a fixture holding // only the broken one cannot see the working ones regress. // //   - `Local"..."`   this file's own impl block           (NEGATIVE CONTROL) //   - `Date"..."`    a stdlib impl block                  (NEGATIVE CONTROL) //   - `Tally"..."`   a sibling file's impl block          (the route added here) //   - `Wrap"..."`    a SECOND sibling's, non-scalar result // // The two controls are what stop "the sibling arm works" being the whole // claim. Both go through // the same `lowerTaggedLiteral`, and an ordering mistake in `literalImpl`'s // three-route chain would take one of them out while every sibling row stayed // green. // // The last three lines are side effects printed from INSIDE the slots. The // desugaring builds a right-nested cons chain, so a lowering that let the // slots evaluate in nesting order rather than source order prints them // backward.
 |import
 |    std::calendar.Date
 |    std::io
@@ -48394,7 +48394,7 @@ out
 |
 == joined normalize.nomi
 source
-|// `String.normalize` end to end. The host package behind it, // nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this // fixture pins the four forms' answers through that dependency on the VM's // own host table. import std::strings.NormalForm
+|// `String.normalize` end to end. The normal forms are the host's, which has // them from the tables of Unicode and not from Nomi code, so this // fixture pins the four forms' answers through the VM's // own host table. import std::strings.NormalForm
 |
 |test "NFC composes and NFD decomposes"
 |    composed = "\u{00e9}"
@@ -48417,7 +48417,7 @@ source
 |    assert nfc_composed == nfc_decomposed end
 |
 out
-|// `String.normalize` end to end. The host package behind it, // nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this // fixture pins the four forms' answers through that dependency on the VM's // own host table. import std::strings.NormalForm
+|// `String.normalize` end to end. The normal forms are the host's, which has // them from the tables of Unicode and not from Nomi code, so this // fixture pins the four forms' answers through the VM's // own host table. import std::strings.NormalForm
 |test "NFC composes and NFD decomposes"
 |    composed = "é"
 |    decomposed = "é"
@@ -48443,13 +48443,13 @@ out
 |
 == spaced normalize.nomi
 source
-|// `String.normalize` end to end. The host package behind it,
+|// `String.normalize` end to end. The normal forms are the host's, which has
 |
 |
-|// nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this
+|// them from the tables of Unicode and not from Nomi code, so this
 |
 |
-|// fixture pins the four forms' answers through that dependency on the VM's
+|// fixture pins the four forms' answers through the VM's
 |
 |
 |// own host table.
@@ -48538,9 +48538,9 @@ source
 |
 |
 out
-|// `String.normalize` end to end. The host package behind it,
-|// nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this
-|// fixture pins the four forms' answers through that dependency on the VM's
+|// `String.normalize` end to end. The normal forms are the host's, which has
+|// them from the tables of Unicode and not from Nomi code, so this
+|// fixture pins the four forms' answers through the VM's
 |// own host table.
 |import std::strings.NormalForm
 |
@@ -56968,9 +56968,9 @@ source
 |// is `alpha = True` and `beta  = False`. Both mirrors carry the Nomi name
 |// `Point`, so a lookup that resolved the owner by NAME would give both types
 |// the same answer. Only the declaration NODE separates them, and the mirror
-|// carries the owner's node verbatim (foreign.go's importDef).
+|// carries the owner's node verbatim.
 |//
-|// TestSiblingFile_SameNamedTypesKeepTheirOwnEquality runs it.
+|// Each of the two types keeps its own equality.
 |import
 |std::io
 |alpha.{self, Point}
@@ -56998,9 +56998,9 @@ out
 |// is `alpha = True` and `beta  = False`. Both mirrors carry the Nomi name
 |// `Point`, so a lookup that resolved the owner by NAME would give both types
 |// the same answer. Only the declaration NODE separates them, and the mirror
-|// carries the owner's node verbatim (foreign.go's importDef).
+|// carries the owner's node verbatim.
 |//
-|// TestSiblingFile_SameNamedTypesKeepTheirOwnEquality runs it.
+|// Each of the two types keeps its own equality.
 |import
 |    std::io
 |    alpha.{self, Point}
@@ -58583,7 +58583,7 @@ out
 |
 == joined tail_callback_boundary.nomi
 source
-|// The two INLINED-callback boundaries, both inside a tail-cycle member. // // `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both // have to clear the tail label: for the closure because a `continue` cannot // cross one, and for the inline loop because `continue <tail label>` there // would be well formed and would abandon the wrong loop. // // A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an // ordinary call to `walk`'s own function, which trampolines itself. `walk` also // has a real tail self-call, so the module must contain exactly one hop. // // A `break` value is deliberately used for the `loop` half: `mark` has no // *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this // records that rather than leaving a reader to assume the loop arm is covered // by the reduce arm. import std::io
+|// The two INLINED-callback boundaries, both inside a tail-cycle member. // // `Iter.reduce`'s callback becomes a real closure, and // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both // have to clear the tail label: for the closure because a `continue` cannot // cross one, and for the inline loop because `continue <tail label>` there // would be well formed and would abandon the wrong loop. // // A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an // ordinary call to `walk`'s own function, which trampolines itself. `walk` also // has a real tail self-call, so the module must contain exactly one hop. // // A `break` value is deliberately used for the `loop` half: `mark` has no // *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this // records that rather than leaving a reader to assume the loop arm is covered // by the reduce arm. import std::io
 |
 |fn walk(n: Int, acc: Int) -> Int
 |    if n == 0 then
@@ -58605,7 +58605,7 @@ source
 |    io.print("loop = ${spin(1, 7)}") end
 |
 out
-|// The two INLINED-callback boundaries, both inside a tail-cycle member. // // `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both // have to clear the tail label: for the closure because a `continue` cannot // cross one, and for the inline loop because `continue <tail label>` there // would be well formed and would abandon the wrong loop. // // A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an // ordinary call to `walk`'s own function, which trampolines itself. `walk` also // has a real tail self-call, so the module must contain exactly one hop. // // A `break` value is deliberately used for the `loop` half: `mark` has no // *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this // records that rather than leaving a reader to assume the loop arm is covered // by the reduce arm. import std::io
+|// The two INLINED-callback boundaries, both inside a tail-cycle member. // // `Iter.reduce`'s callback becomes a real closure, and // `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both // have to clear the tail label: for the closure because a `continue` cannot // cross one, and for the inline loop because `continue <tail label>` there // would be well formed and would abandon the wrong loop. // // A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an // ordinary call to `walk`'s own function, which trampolines itself. `walk` also // has a real tail self-call, so the module must contain exactly one hop. // // A `break` value is deliberately used for the `loop` half: `mark` has no // *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this // records that rather than leaving a reader to assume the loop arm is covered // by the reduce arm. import std::io
 |fn walk(n: Int, acc: Int) -> Int
 |    if n == 0 then
 |        acc
@@ -58639,7 +58639,7 @@ out
 source
 |// The two INLINED-callback boundaries, both inside a tail-cycle member.
 |//
-|// `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and
+|// `Iter.reduce`'s callback becomes a real closure, and
 |// `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both
 |// have to clear the tail label: for the closure because a `continue` cannot
 |// cross one, and for the inline loop because `continue <tail label>` there
@@ -58687,7 +58687,7 @@ source
 out
 |// The two INLINED-callback boundaries, both inside a tail-cycle member.
 |//
-|// `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and
+|// `Iter.reduce`'s callback becomes a real closure, and
 |// `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both
 |// have to clear the tail label: for the closure because a `continue` cannot
 |// cross one, and for the inline loop because `continue <tail label>` there
@@ -65399,7 +65399,7 @@ out
 |
 == joined std/html/host.nomi
 source
-|//# The Go-backed half of std::html: the escaping an `Html` template's slots //# write their values with, and the decoding of character references //# (rt/html.go). It is internal; a program imports std::html.
+|//# The host's half of std::html: the escaping an `Html` template's slots //# write their values with, and the decoding of character references //# in text. It is internal; a program imports std::html.
 |
 |import
 |    option.Option strings.String end
@@ -65420,7 +65420,7 @@ source
 |host fn named_reference(name: String) -> Option<String>
 |
 out
-|//# The Go-backed half of std::html: the escaping an `Html` template's slots //# write their values with, and the decoding of character references //# (rt/html.go). It is internal; a program imports std::html.
+|//# The host's half of std::html: the escaping an `Html` template's slots //# write their values with, and the decoding of character references //# in text. It is internal; a program imports std::html.
 |
 |import
 |    option.Option
@@ -65444,13 +65444,13 @@ out
 |
 == spaced std/html/host.nomi
 source
-|//# The Go-backed half of std::html: the escaping an `Html` template's slots
+|//# The host's half of std::html: the escaping an `Html` template's slots
 |
 |
 |//# write their values with, and the decoding of character references
 |
 |
-|//# (rt/html.go). It is internal; a program imports std::html.
+|//# in text. It is internal; a program imports std::html.
 |
 |
 |
@@ -65527,9 +65527,9 @@ source
 |
 |
 out
-|//# The Go-backed half of std::html: the escaping an `Html` template's slots
+|//# The host's half of std::html: the escaping an `Html` template's slots
 |//# write their values with, and the decoding of character references
-|//# (rt/html.go). It is internal; a program imports std::html.
+|//# in text. It is internal; a program imports std::html.
 |
 |import
 |    option.Option
@@ -65559,7 +65559,7 @@ out
 |
 == commented std/key_exchange/host.nomi
 source
-|//# The Go-backed half of std::key_exchange: elliptic-curve Diffie-Hellman
+|//# The host's half of std::key_exchange: elliptic-curve Diffie-Hellman
 |//# over Go's crypto/ecdh (internal/stdcipher). A curve is 0 for X25519, 1
 | // c2
 |//# for P-256, 2 for P-384 and 3 for P-521. A private key crosses as its
@@ -65594,7 +65594,7 @@ source
 |, public: Bytes) -> Option<Bytes>
 |
 out
-|//# The Go-backed half of std::key_exchange: elliptic-curve Diffie-Hellman
+|//# The host's half of std::key_exchange: elliptic-curve Diffie-Hellman
 |//# over Go's crypto/ecdh (internal/stdcipher). A curve is 0 for X25519, 1
 |
 |// c2
@@ -65635,7 +65635,7 @@ out
 == split std/key_exchange/host.nomi
 source
 |
-|//# The Go-backed half of std::key_exchange: elliptic-curve Diffie-Hellman
+|//# The host's half of std::key_exchange: elliptic-curve Diffie-Hellman
 |//# over Go's crypto/ecdh (internal/stdcipher). A curve is 0 for X25519, 1
 |//# for P-256, 2 for P-384 and 3 for P-521. A private key crosses as its
 |
@@ -65690,7 +65690,7 @@ source
 |Bytes>
 |
 out
-|//# The Go-backed half of std::key_exchange: elliptic-curve Diffie-Hellman
+|//# The host's half of std::key_exchange: elliptic-curve Diffie-Hellman
 |//# over Go's crypto/ecdh (internal/stdcipher). A curve is 0 for X25519, 1
 |//# for P-256, 2 for P-384 and 3 for P-521. A private key crosses as its
 |//# scalar and a public key in its curve's standard encoding. It is
@@ -65721,8 +65721,8 @@ out
 |
 == stripped std/mail/host.nomi
 source
-|//# The Go-backed half of std::mail: the encodings its renderer takes from
-|//# Go's `mime/quotedprintable` and `time` (rt/mail.go). It is internal; a
+|//# The host's half of std::mail: the encodings its renderer takes from
+|//# the host: quoted-printable text, and dates. It is internal; a
 |//# program imports std::mail.
 |
 |import
@@ -65730,16 +65730,16 @@ source
 |strings.String
 |end
 |
-|/// `text` as Go's `quotedprintable.Writer` writes text.
+|/// `text` as quoted-printable text.
 |host fn quoted_printable(text: String) -> String
 |
-|/// The instant `nanos` nanoseconds after the Unix epoch in Go's `RFC1123Z`
+|/// The instant `nanos` nanoseconds after the Unix epoch in the `RFC1123Z`
 |/// layout, in UTC.
 |host fn date(nanos: Int) -> String
 |
 out
-|//# The Go-backed half of std::mail: the encodings its renderer takes from
-|//# Go's `mime/quotedprintable` and `time` (rt/mail.go). It is internal; a
+|//# The host's half of std::mail: the encodings its renderer takes from
+|//# the host: quoted-printable text, and dates. It is internal; a
 |//# program imports std::mail.
 |
 |import
@@ -65747,17 +65747,17 @@ out
 |    strings.String
 |end
 |
-|/// `text` as Go's `quotedprintable.Writer` writes text.
+|/// `text` as quoted-printable text.
 |host fn quoted_printable(text: String) -> String
 |
-|/// The instant `nanos` nanoseconds after the Unix epoch in Go's `RFC1123Z`
+|/// The instant `nanos` nanoseconds after the Unix epoch in the `RFC1123Z`
 |/// layout, in UTC.
 |host fn date(nanos: Int) -> String
 |
 == stripped std/path/host.nomi
 source
-|//# The Go-backed half of std::path: Go's `path` package over a path's text
-|//# (rt/path.go). It is internal; a program imports std::path, which builds
+|//# The host's half of std::path: the functions over a path's text
+|//# alone. It is internal; a program imports std::path, which builds
 |//# its functions from these and gives them their documentation.
 |
 |import
@@ -65779,8 +65779,8 @@ source
 |host fn dir(p: String) -> String
 |
 out
-|//# The Go-backed half of std::path: Go's `path` package over a path's text
-|//# (rt/path.go). It is internal; a program imports std::path, which builds
+|//# The host's half of std::path: the functions over a path's text
+|//# alone. It is internal; a program imports std::path, which builds
 |//# its functions from these and gives them their documentation.
 |
 |import

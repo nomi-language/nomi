@@ -60,10 +60,10 @@ end
 pub type Probe.Absent end
 
 // PARAMETER position on the dotted ENUM — the one the whole slice is about.
-// Never called: no construction form for a dotted enum lowers yet, so calling
-// it would refuse for a reason that is not this file's subject. The signature
-// still has to resolve, and TestNamespacedTypeNamesReachEverySignaturePosition
-// is what asserts it does.
+// Never called: making a value of a dotted enum is not this file's subject.
+// The signature and the patterns still have to resolve for the program to run,
+// which is what this function holds. Each of the enum's variants has an arm,
+// one for each form of payload.
 pub fn severity(r: Probe.Reading) -> Int
     case r
         .Steady    -> 0

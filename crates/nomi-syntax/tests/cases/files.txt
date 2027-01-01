@@ -288,7 +288,7 @@ a85dec78e87ff4df 14054c740d087fcd c534870572134d99 crates/nomi-cli/tests/fixture
 cd762556770a61b7 40b241b2fb933860 41287abcdd61c179 crates/nomi-cli/tests/fixtures/lowering/appnostage/main.nomi
 46fd0923aa51b59f a0555b1b939a62f8 b7fd57931eaac7d8 crates/nomi-cli/tests/fixtures/lowering/appnostage/reader.nomi
 ec40bd2c59e65f46 0f0f38f43dcab6a6 2e638a52d92f9e7a crates/nomi-cli/tests/fixtures/lowering/appnostage/settings.nomi
-6f5326b45418d0f7 b6ccc8f56ce43427 04602c9adc33732c crates/nomi-cli/tests/fixtures/lowering/arg_slots.nomi
+69de239bb164b175 9d2398982748e383 54752f2d89db30ea crates/nomi-cli/tests/fixtures/lowering/arg_slots.nomi
 cdd318519bcee097 fddeaaa950c19fff 845e6850458d7065 crates/nomi-cli/tests/fixtures/lowering/arithmetic.nomi
 c5eaa150b19ecd55 08d579526c189b08 056eea175edad6de crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi
 256fc0a545ee4248 370fad71ee1b04e9 eaf378bf48a23413 crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi
@@ -318,7 +318,7 @@ d488b3449260d648 3eb525ca7b719857 57b993ab9a1f323d crates/nomi-cli/tests/fixture
 063a8c7bfe8b9f3b 463cbbee9ae5b22f ae2d55c84bf41383 crates/nomi-cli/tests/fixtures/lowering/case_ordering.nomi
 c4fb760bb02365ae 6611e7beee714c01 b9c6ddeba0a9d964 crates/nomi-cli/tests/fixtures/lowering/case_zero_sized.nomi
 b6e73f304aab5e1e cd53856c369dd674 a411dcd20676d21d crates/nomi-cli/tests/fixtures/lowering/check_shape.nomi
-1899e23e6c40c519 5338bcd6c0bf190e 6e5fde5e0532b444 crates/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi
+b58dccedf9cbd2d2 f20eb056c2920069 d673e7f925f2076d crates/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi
 f0a0b29c458601b2 75fc2d4101374378 2add0a55a2886af9 crates/nomi-cli/tests/fixtures/lowering/closures.nomi
 3f2c8432e0b4a41e fbbd321c50194468 5f63a1233c08b7a9 crates/nomi-cli/tests/fixtures/lowering/codepoint.nomi
 f34879a9e80d53d6 d3389883b245a3b0 eb8e5ed8dd8cbbbb crates/nomi-cli/tests/fixtures/lowering/codepoint_literal.nomi
@@ -360,7 +360,7 @@ ae09720930d92d37 8233fde020d776d1 224ee382e0dc188e crates/nomi-cli/tests/fixture
 c70879af47afd095 7b43acbca1ad8c2f b7c9c68afc87df5b crates/nomi-cli/tests/fixtures/lowering/dict_std_bound.nomi
 cb9f4473aae1bc55 65bea96f330997c1 f1f5d4d5b83f68f7 crates/nomi-cli/tests/fixtures/lowering/dict_two_bounds.nomi
 78f0a78416e4da4f 12d8f7e8d696898a 0450f5950330f700 crates/nomi-cli/tests/fixtures/lowering/dict_two_instantiations/two_instantiations_test.nomi
-b6cb804abfa47228 0b70a4c79ac4caf8 d7db33451ae8800c crates/nomi-cli/tests/fixtures/lowering/dictalias/dictalias.nomi
+d7211cf9fb743091 18496e2d2c434571 6d95021c79e0bd0d crates/nomi-cli/tests/fixtures/lowering/dictalias/dictalias.nomi
 f48893c5337de00d 5a72f91f031c71c2 652b6f29e7b3fc9d crates/nomi-cli/tests/fixtures/lowering/dictalias/gadget.nomi
 c1a7f03b05e7e5cf 29886c1731264a95 fc1d6878ec08655d crates/nomi-cli/tests/fixtures/lowering/dictidentity/dictidentity.nomi
 bf47e55203181458 114e8883f82d259c 0fa3c9fa897cdb9f crates/nomi-cli/tests/fixtures/lowering/dictidentity/other.nomi
@@ -394,10 +394,10 @@ b21af9b462d7d3ba 45889d020819afab 8280fa9d65db4b0c crates/nomi-cli/tests/fixture
 ed5d3afe1200f200 abd436f32bd4484a 63a5ad5189cb15ed crates/nomi-cli/tests/fixtures/lowering/fromjson_expected_self.nomi
 ef4d0828181ffb75 76d743e255d81ed8 553848ea9e666706 crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi
 e3f583f6202d2d14 c5e8404f8cbf583a 0ced0f4698378da4 crates/nomi-cli/tests/fixtures/lowering/function_ref.nomi
-f1b602b836672b33 34d3e6caec5b18f5 1194870647bd9a71 crates/nomi-cli/tests/fixtures/lowering/generic_enum.nomi
+be273ce7e40b72ea 3dde70120726106e e1a1e64e74fee734 crates/nomi-cli/tests/fixtures/lowering/generic_enum.nomi
 17a32f77fced9cab 6ebccf4bf0954934 833f8d56405460d9 crates/nomi-cli/tests/fixtures/lowering/generic_func_value/main.nomi
 fb5835444f6c69e0 86075dd5a58c4191 ed75493fcfc4605d crates/nomi-cli/tests/fixtures/lowering/generic_func_value/span.nomi
-dd1c059b270bc055 1b653963a270e252 04f3323b916bbb9c crates/nomi-cli/tests/fixtures/lowering/generic_mono.nomi
+d8370b388b45745f e0dd3eb6803b08ba ab404ad90b7700fe crates/nomi-cli/tests/fixtures/lowering/generic_mono.nomi
 fdbbf85c49e0628a 0e2e5fc162d9203a 93b24c28defad2b7 crates/nomi-cli/tests/fixtures/lowering/generic_receiver_debug.nomi
 968ac38532e9912f 540d65018966ecdd 1ee4971b0d86d988 crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi
 86fb580927f9bcbb 6ef77fcd0309b599 ccb9aca7c6366f9b crates/nomi-cli/tests/fixtures/lowering/generic_variant_bare/tree.nomi
@@ -427,7 +427,7 @@ d68173f74136d7d1 5bb578aaf07e519b 4076eeda4271e209 crates/nomi-cli/tests/fixture
 80b503c9eabbd9ed 587a6d4c5a6fce79 729c17641ecd3990 crates/nomi-cli/tests/fixtures/lowering/int_sub_past_64.nomi
 846be716bab71975 f94b74c2081b463a 3d790436868a6486 crates/nomi-cli/tests/fixtures/lowering/interface_defaults.nomi
 261d0955fbe405d7 01f038ccb0ac80bd 2006810760429e0f crates/nomi-cli/tests/fixtures/lowering/io_files.nomi
-694b6195d76b5c2e f9fc7ef31adf042e 49e7f7292b474a84 crates/nomi-cli/tests/fixtures/lowering/io_inspect_surfaces.nomi
+67d305f2e273b7f9 33b2fac2a0bd2427 a0800cc9cf998a6f crates/nomi-cli/tests/fixtures/lowering/io_inspect_surfaces.nomi
 3cf8d51f50a49455 cce60188f3b0f933 9291d453a497de63 crates/nomi-cli/tests/fixtures/lowering/iter_adapter_ctrl.nomi
 248c619a38778309 65e83a4ccb536160 f1373146da943623 crates/nomi-cli/tests/fixtures/lowering/iter_loop.nomi
 579b94eead26f770 1915ab2a08b1708b d8ce7d9559a843d1 crates/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi
@@ -460,9 +460,9 @@ e623917808170ebe 46b76e9630e67c44 5a5e3fba96901bc2 crates/nomi-cli/tests/fixture
 2727181838047dd3 db740ba933321c65 2fa532010ca47884 crates/nomi-cli/tests/fixtures/lowering/named_arg_generic.nomi
 6a46b24730157171 34318868b55cad8f d254a10d0336d840 crates/nomi-cli/tests/fixtures/lowering/named_args.nomi
 5c21fca4fa58fb8b 922962b41424d067 a2f2ca00e9de9b5c crates/nomi-cli/tests/fixtures/lowering/named_type_arith.nomi
-c07d389dfd0b8031 149448db3578fb0d b865fd20c09c2cf8 crates/nomi-cli/tests/fixtures/lowering/namespaced_types.nomi
+c6eb6132f81056dd fb59cdee89fbdf17 0b7e95cc0a5ade46 crates/nomi-cli/tests/fixtures/lowering/namespaced_types.nomi
 2d445a8b43cdd6c2 c6943e3943089cd3 e2cb61860ec278d0 crates/nomi-cli/tests/fixtures/lowering/nested_fn.nomi
-40051f9f2b08ecd5 5b834be633bc1ebf 5c19e903352b0be5 crates/nomi-cli/tests/fixtures/lowering/normalize.nomi
+4d49075553c183e9 5c8137e4ddf0678b 41b7a0fa5b94ca65 crates/nomi-cli/tests/fixtures/lowering/normalize.nomi
 a452d031cdfaadb8 95dfc35368466e43 7746ed6f5472d8e9 crates/nomi-cli/tests/fixtures/lowering/once_alias/decoy.nomi
 ef8f936e58f9983a 1a3cc574d3c077bf 44b863611b99db33 crates/nomi-cli/tests/fixtures/lowering/once_alias/lib.nomi
 bb903947dd39b338 5f9d404551d62451 797a8fa91f5e7e69 crates/nomi-cli/tests/fixtures/lowering/once_alias/main.nomi
@@ -498,14 +498,14 @@ a5c428d255bae3ea 58c22a2ae02b3ffb fc54ce4bd2d3fedc crates/nomi-cli/tests/fixture
 8505cf7bd093f795 e18b4bc21107181f b5b8c5246cc89225 crates/nomi-cli/tests/fixtures/lowering/prelude_fn.nomi
 e5ded8aa34878f2f 3d5da5f5ad8e9db5 af8fcf0aba8c7c7d crates/nomi-cli/tests/fixtures/lowering/prelude_hof.nomi
 d1aef277d8d3395d 03e0c5c110a9e879 a48944d65f56f8be crates/nomi-cli/tests/fixtures/lowering/prelude_option.nomi
-87b5faea596b07a8 a126aeee9b3f1b26 8e9ea401cb1ee33b crates/nomi-cli/tests/fixtures/lowering/prelude_result.nomi
+ae50febc664103fb 0f2e430f7fc4f66f 6e4a3646794c4d68 crates/nomi-cli/tests/fixtures/lowering/prelude_result.nomi
 be4ac6e41edc828f b1f7f7e836b54b9d d6403d5e747ec5ec crates/nomi-cli/tests/fixtures/lowering/program_boot_scope.nomi
 b371ff01699199f0 bd48b2edc6129185 5714c2cd728715dd crates/nomi-cli/tests/fixtures/lowering/range_user_elements/main.nomi
 adab970ddbc045ba c9fbf9b63bb839c3 6104217ffdd33966 crates/nomi-cli/tests/fixtures/lowering/range_user_elements/units.nomi
 c3af00298b917a99 93c35542aefba612 b27f144c3a1e6a3b crates/nomi-cli/tests/fixtures/lowering/recursive.nomi
 5b29276370f2616f 80efcd1490e32a19 16f50f2297b3b72d crates/nomi-cli/tests/fixtures/lowering/rem_min_no_trap.nomi
 a69788c9e64f49f1 8a6cabb43dd423be 2d69ed2d9e2ab6d2 crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi
-a8f671d26a390a74 f6a5721624f0fa5a c112037fb2e81d7b crates/nomi-cli/tests/fixtures/lowering/run_file/main.nomi
+49c1d42a123c7309 f9b637f54dbb3faf 24077a2cabc25f66 crates/nomi-cli/tests/fixtures/lowering/run_file/main.nomi
 983f0b834dabac91 bb2e9e890965627b 0d20e9a305f8f388 crates/nomi-cli/tests/fixtures/lowering/run_file/target.nomi
 eb5b15a7c86f0cae 66da449895bcd276 b58511aeba4f1687 crates/nomi-cli/tests/fixtures/lowering/samename/geometry.nomi
 ae3544d9b4a0cf4a 1ceb06bc51ab0258 66d46e78131e8c79 crates/nomi-cli/tests/fixtures/lowering/samename/shapes.nomi
@@ -565,7 +565,7 @@ c77a0d93e2c18ace 4d64455367017abf bf2e5b779210b0a3 crates/nomi-cli/tests/fixture
 ad3ac9bd6373ca64 cd5b5e3d706f3e5d 1d19f22cadc30d6c crates/nomi-cli/tests/fixtures/lowering/sibling_private_typearg/span.nomi
 3fd0013ca3d336b0 f97e6f4bc8e9f161 ba141d35c01cf5a6 crates/nomi-cli/tests/fixtures/lowering/sibling_qualified_owner_default/lib.nomi
 e47c02387c9bf07c 1e99d460dc98139e f70161401aba6f64 crates/nomi-cli/tests/fixtures/lowering/sibling_qualified_owner_default/main.nomi
-16ba45c02c73e24b c0b1cf76c9d33c2a 6ca0da51e5c8df5b crates/nomi-cli/tests/fixtures/lowering/siblingcompare_alias/main.nomi
+9dae947d05112071 27d6ac21d962ef34 5312027f0bbee6d9 crates/nomi-cli/tests/fixtures/lowering/siblingcompare_alias/main.nomi
 a103be77bc79cb5f b7fb41b81cd0e6ee 74707a19056cabb9 crates/nomi-cli/tests/fixtures/lowering/siblingcompare_alias/widget.nomi
 ad56997ca90008a8 9eef1c49c8238598 368f4ee3c026ed6d crates/nomi-cli/tests/fixtures/lowering/siblings/deeper.nomi
 a328f51d997f4bc0 affc5d42192d2d14 b7373c2d0023bbe8 crates/nomi-cli/tests/fixtures/lowering/siblings/helpers.nomi

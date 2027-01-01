@@ -25,8 +25,8 @@ import std::io
 //
 // It stops being a constant the moment a DECLARED type is waiting: a struct
 // field or an annotation of `Result<Int, String>` fixes E, and defaulting there
-// would put a `rt.Result[int64, rt.Unit]` into a `rt.Result[int64, string]`
-// slot. `annotated` and `declared` are those positions and they must come out as
+// would put a `Result<Int, Unit>` into a place for a `Result<Int, String>`.
+// `annotated` and `declared` are those positions and they must come out as
 // the DECLARED type, not the default.
 //
 // # BOTH POSITIONS, which is why every group below is written twice
@@ -107,17 +107,17 @@ fn main()
     )
 
     // --- the declared positions that DO reach the builder already solved ----
-    // MEASURED, and it was the finding this fixture pinned: an ANNOTATED BINDING
+    // An ANNOTATED BINDING
     // arrives solved. The checker propagates the annotation into the
     // constructor's instantiation, so `Ok(11)` here is `Result<Int, String>` and
-    // no hole is defaulted. A struct FIELD did NOT, for the same well-typed
-    // program, and that half was pinned as a refusal instead of lowered.
+    // no hole is defaulted. A struct FIELD is the other declared position, and
+    // the answer there is to be the same one.
     //
-    // IT ARRIVES SOLVED TOO, because the checker validates a
-    // field's VALUE against its declared type — the admission it uses unifies,
-    // which solves the hole. So the struct-field asymmetry this fixture recorded
-    // is gone and the refusal it named has no witness; see
-    // TestPrelude_TheUnsolvedTypeArgumentKeyIsUnreachable.
+    // IT ARRIVES SOLVED TOO, because the checker holds a
+    // field's VALUE to its declared type, and that unifies the two,
+    // which solves the hole. So a binding and a field that declare one type
+    // give a constructor the same instance, and neither position leaves the
+    // builder an argument to default.
     //
     // Their printed output would be the same either way, so the check that
     // matters for these is that each LOWERS: a defaulted hole in a

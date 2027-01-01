@@ -46,7 +46,6 @@ cp "${CARGO_TARGET_DIR:-$ROOT/target}/wasm32-wasip1/release/nomi-web.wasm" "$OUT
 # mtime from the header, so the same wasm always gives the same .gz. `npm run
 # build` (check-dist.mjs) fails on any file over 25 MiB and on an uncompressed
 # nomi-web.wasm in dist/.
-rm -f "$SITE_NOMI"/{nomi.wasm,nomi-draw.wasm,nomi-web.wasm}{,.gz} "$SITE_NOMI"/{wasm_exec,go-memfs}.js
 gzip -9 -n -c "$OUT/nomi-web.wasm" > "$SITE_NOMI/nomi-web.wasm.gz"
 rm -rf "$SITE_NOMI/engine"
 cp -R "$SITE_LIB/engine" "$SITE_NOMI/engine"

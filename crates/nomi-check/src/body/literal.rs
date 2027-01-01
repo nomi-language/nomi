@@ -464,6 +464,27 @@ impl<'a> Checker<'_, 'a> {
         self.misshapen_fix(pos, what, title, (pos, end, String::new()));
     }
 
+    /// Reports `Map[...]`, whose type is a map: a map's entries are in braces.
+    fn map_in_brackets(&mut self, node: &'a Node, x: &'a ListLit, head: &TypeExpr) -> Ty {
+        let pos = head.head.pos;
+        let empty = x.items.is_empty() && x.spreads.is_empty();
+        let bare = if empty { "{}" } else { "{key => value}" };
+        let what = Misshapen::NamedLiteral {
+            kind: "map",
+            name: spelled(head).into(),
+            bare: Some(bare.into()),
+        };
+        if !empty {
+            self.misshapen(pos, what);
+            self.each(x.spreads.iter().map(|x| &*x.head).chain(&x.items));
+            return None;
+        }
+        let edit = (pos, node.head.span.end, bare.to_string());
+        self.misshapen_fix(pos, what, format!("Write `{bare}`"), edit);
+        let args = [self.hole(), self.hole()];
+        self.std(Item::Map, &args)
+    }
+
     fn list_as(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
@@ -483,8 +504,10 @@ impl<'a> Checker<'_, 'a> {
             let owner = self.intern(super::pattern::last_name(head));
             return self.sequence_into(x, kind, &target, owner);
         }
-        if let (Some(Item::List), Some(head)) = (std_head, x.type_name.as_deref()) {
-            self.named_literal(node, head, "list");
+        match (std_head, x.type_name.as_deref()) {
+            (Some(Item::List), Some(head)) => self.named_literal(node, head, "list"),
+            (Some(Item::Map), Some(head)) => return self.map_in_brackets(node, x, head),
+            _ => {}
         }
         // `Vector[1]` is a vector, and no `type` over one.
         let (whole, under) = match (std_head, want) {

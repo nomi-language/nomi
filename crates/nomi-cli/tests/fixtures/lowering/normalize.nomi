@@ -1,6 +1,6 @@
-// `String.normalize` end to end. The host package behind it,
-// nomi/stdstrings, has an EXTERNAL dependency (golang.org/x/text), so this
-// fixture pins the four forms' answers through that dependency on the VM's
+// `String.normalize` end to end. The normal forms are the host's, which has
+// them from the tables of Unicode and not from Nomi code, so this
+// fixture pins the four forms' answers through the VM's
 // own host table.
 import std::strings.NormalForm
 

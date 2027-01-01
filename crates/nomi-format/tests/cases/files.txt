@@ -220,7 +220,7 @@ b6da0d8cf5f6c1c5 - - - - docs/spec.md#96
 ae7857d3f65c65fd - - - - docs/spec.md#98
 5c7f0723a5ffa9bb - - - - docs/spec.md#99
 3fc6456bcbf4d6db b97478e88fbb5ee9 - - - crates/nomi-cli/tests/fixtures/lowering/dbg_shapes.nomi
-40051f9f2b08ecd5 74350fb94685f683 - - - crates/nomi-cli/tests/fixtures/lowering/normalize.nomi
+4d49075553c183e9 8fb956cd2230681f - - - crates/nomi-cli/tests/fixtures/lowering/normalize.nomi
 14355e8dd53ea2e3 - - - - tour/src/content/docs/app-fields.md#1
 ba497d103c8180bf - - - - tour/src/content/docs/app-fields.md#10
 cbf80271fff44321 - - - - tour/src/content/docs/app-fields.md#11

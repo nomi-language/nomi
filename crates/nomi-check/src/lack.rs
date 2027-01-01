@@ -13,6 +13,8 @@ use crate::unguaranteed::{Unguaranteed, Unknowable};
 pub enum Asks {
     /// A call of the interface's function, as it is written.
     Call(Box<str>),
+    /// The interface's function named as a value, as it is written.
+    Function(Box<str>),
     /// What a type parameter is bounded by.
     Bound,
     Interpolation,
@@ -88,6 +90,14 @@ pub enum Lack {
     Receiver {
         ty: TypeId,
         interface: DeclId,
+        by: Box<str>,
+    },
+    /// The type that a function written as `by` is called for, whose impls have
+    /// the interface as `has` and not as `asked`.
+    Arguments {
+        ty: TypeId,
+        asked: TypeId,
+        has: Vec<TypeId>,
         by: Box<str>,
     },
     /// The type of no struct that a function of `Struct`, written as `by`, is
@@ -172,6 +182,7 @@ impl Asks {
     pub(crate) fn how(&self, program: &Program) -> String {
         match self {
             Asks::Call(by) => format!("by the call `{by}`"),
+            Asks::Function(by) => format!("by `{by}`"),
             Asks::Bound => "by a `where` bound".to_string(),
             Asks::Interpolation => "to interpolate it".to_string(),
             Asks::Dbg => "via call site".to_string(),
@@ -336,6 +347,11 @@ impl Lack {
                 "{} does not implement {} (required by `{by}`)",
                 program.display(*ty),
                 name(interface)
+            ),
+            Lack::Arguments { ty, by, .. } => format!(
+                "{} does not implement {} (required by `{by}`)",
+                program.display(*ty),
+                program.beside_impls(self)[0]
             ),
             Lack::NoStruct { ty, by } => format!(
                 "{} does not implement Struct (required by {by} — only structs, named or \
