@@ -18,7 +18,7 @@ use nomi_host::{
     Context, Display, Embedded, Ending, FakeProcesses, FileSystem, Got, LocaleFiles, Locales,
     PhraseTables, Standard,
 };
-use nomi_rt::{Halt, Handle, Shared, Step, Value};
+use nomi_rt::{Fault, Halt, Handle, Shared, Step, Value};
 
 use crate::capture::Capture;
 use crate::frame::Paused;
@@ -89,6 +89,21 @@ pub(crate) struct Cx<'a> {
     pub(crate) nodes: Vec<Option<Node>>,
     /// And for the text of the next join ([`Cx::gathered`]).
     pub(crate) text: String,
+}
+
+impl Cx<'_> {
+    /// What ended `who`, a function that runs under a token of its own. A cancel
+    /// that nobody asked of that token is of a task that the function awaited.
+    /// There is no task of its own for it to end, so the function trapped.
+    pub(crate) fn ended_by(&self, halt: Halt, who: &str) -> Halt {
+        match halt {
+            Halt::Canceled if !self.own.token.is_canceled() => Halt::Fault(Fault::new(format!(
+                "task canceled: {who} awaited a task that was canceled, so it did not finish; \
+                 use `Task.outcome` to read a cancellation you asked for"
+            ))),
+            halt => halt,
+        }
+    }
 }
 
 /// What a host function reaches of a run.

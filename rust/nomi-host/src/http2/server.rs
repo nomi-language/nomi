@@ -562,16 +562,21 @@ impl Stream {
         !self.trailing().is_empty()
     }
 
+    /// Tells the client that the rest does not come.
+    fn reset(&mut self) {
+        match &mut self.to {
+            To::Answer(to) => to.send_reset(Reason::INTERNAL_ERROR),
+            To::Body(to) => to.send_reset(Reason::INTERNAL_ERROR),
+            To::Over => {}
+        }
+    }
+
     fn push(&mut self, now: i64, last: bool) -> Option<Result<(), ()>> {
         if self.lost.is_some() || self.is_gone() {
             return Some(Err(()));
         }
         if self.is_late(Way::Write) {
-            match &mut self.to {
-                To::Answer(to) => to.send_reset(Reason::INTERNAL_ERROR),
-                To::Body(to) => to.send_reset(Reason::INTERNAL_ERROR),
-                To::Over => {}
-            }
+            self.reset();
             return Some(Err(()));
         }
         if self.head.is_none() {
@@ -661,6 +666,11 @@ impl Answers for Stream {
         if !trailers.is_empty() {
             self.trailers = trailers;
         }
+    }
+
+    fn fail(&mut self) {
+        self.reset();
+        self.lost = Some("http2: stream closed");
     }
 
     fn send(&mut self, waker: &Waker, now: i64, last: bool) -> Turn<Result<(), String>> {

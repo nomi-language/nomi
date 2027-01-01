@@ -206,6 +206,10 @@ impl Answers for Stream {
         match *self {}
     }
 
+    fn fail(&mut self) {
+        match *self {}
+    }
+
     fn send(&mut self, _: &Waker, _: i64, _: bool) -> Turn<Result<(), String>> {
         match *self {}
     }

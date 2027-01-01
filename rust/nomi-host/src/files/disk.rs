@@ -19,7 +19,9 @@ use nomi_rt::{Halt, Shared, Str};
 
 use super::beneath::{ends_in_slash, Fault, Root, Slash, Stop};
 use super::{
-    escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode, NO_TEMP_DIR,
+    escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, Word, WriteMode, CHMOD, CHOWN,
+    CHTIMES, LCHOWN, LINK, LSTAT, MKDIR, NO_TEMP_DIR, OPEN, READLINK, REMOVE, REMOVE_ALL, RENAME,
+    STAT, SYMLINK,
 };
 use crate::io_error::{At, Did, IoError};
 use crate::random;
@@ -61,24 +63,6 @@ pub(super) enum How {
     /// alone.
     Temporary,
 }
-
-/// What an error calls an operation: of the whole disk, and under a directory.
-type Word = [&'static str; 2];
-
-const OPEN: Word = ["open", "openat"];
-const STAT: Word = ["stat", "statat"];
-const LSTAT: Word = ["lstat", "statat"];
-const MKDIR: Word = ["mkdir", "mkdirat"];
-const REMOVE: Word = ["remove", "removeat"];
-const REMOVE_ALL: Word = ["unlinkat", "RemoveAll"];
-const RENAME: Word = ["rename", "renameat"];
-const SYMLINK: Word = ["symlink", "symlinkat"];
-const READLINK: Word = ["readlink", "readlinkat"];
-const CHMOD: Word = ["chmod", "chmodat"];
-const CHTIMES: Word = ["chtimes", "chtimesat"];
-const LINK: Word = ["link", "linkat"];
-const CHOWN: Word = ["chown", "chownat"];
-const LCHOWN: Word = ["lchown", "lchownat"];
 
 #[derive(Clone)]
 pub(crate) enum Disk {

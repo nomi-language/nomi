@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use nomi_check::arena::{DeclId, Id, ParamId, TypeId};
 use nomi_check::print::spelled;
-use nomi_check::program::{ImplOrigin, Program, Shape};
+use nomi_check::program::{ImplOrigin, Meaning, Program, Shape};
 use nomi_hover::signature;
 use nomi_hover::tree::Function;
 use nomi_lsp::view::View;
@@ -220,13 +220,16 @@ fn entry(owner: &Owner, of: &Function, signature: String, doc: &str) -> Entry {
     }
 }
 
-/// The function `decl`, which a type's rule makes and no text writes. What it
-/// takes has a name that no program writes.
+/// The function `decl`, which a type's rule makes and no text writes.
 fn option_from(program: &Program, module: &str, decl: DeclId) -> Option<Entry> {
     let of = &program.decls[decl];
     if of.visibility != Visibility::Public {
         return None;
     }
+    let Meaning::Function(own) = program.meaning(decl) else {
+        return None;
+    };
+    let own = program.types.as_func(own.ty)?;
     let owner = program.impls[of.holder?].receiver?;
     let name = program.text(program.decls[owner].name);
     let params = names(program, &program.type_decl(owner)?.params);
@@ -234,7 +237,8 @@ fn option_from(program: &Program, module: &str, decl: DeclId) -> Option<Entry> {
         true => String::new(),
         false => format!("<{}>", params.join(", ")),
     };
-    let (takes, answers) = (format!("base({name})"), format!("Option<{name}{params}>"));
+    let takes = program.display(*own.params.first()?);
+    let answers = program.display(own.ret);
     Some(Entry {
         name: format!("{name}.option_from"),
         module: module.to_string(),

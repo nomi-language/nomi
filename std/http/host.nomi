@@ -239,9 +239,10 @@ host fn produce(
     full_duplex:   Bool,
 ) -> Writer
 
-/// The program has responded: sets the trailers, and sends a 500 when
-/// nothing was written.
-host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
+/// The program is done with the request. It sends a 500 when nothing was
+/// written. `trailers` end a body that `produce` began; without them, a response
+/// whose body did not come to its end is given up, which its client sees.
+host fn finish(incoming: Incoming, trailers: Option<List<String>>) -> Unit
 
 /// A router's patterns, registered.
 host type Mux end

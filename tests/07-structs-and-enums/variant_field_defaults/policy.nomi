@@ -1,13 +1,13 @@
 /// Enums whose struct-shaped variants carry field defaults, declared
 /// here so the importing file exercises them across a file boundary.
 ///
-/// The boundary is the point. Field defaults on a variant used to be
-/// registered only in the defining file's environment and left out of
-/// the file's exports, so an importer constructing one found no
-/// definition — and the construction path reads a missing definition as
-/// "no fields to default and none to require". The result was a variant
-/// whose payload was missing fields, matching no `case` branch, with
-/// nothing reported anywhere.
+/// A field's default belongs to the declaration, and the file that
+/// constructs the variant is another one. A field that is left out
+/// there takes the default declared here, so the variant has all of
+/// its fields and matches the `case` branches that name them.
+///
+/// `policy/nested.nomi` declares one in a directory below, which the
+/// importing file reaches by another path.
 pub enum Backoff
     Exponential {max_restarts: Int = 10, max_elapsed: Int = 900}
     Off

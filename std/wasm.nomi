@@ -698,12 +698,12 @@ pub fn compile(bytes: Bytes) -> Result<Module, CompileError>
     |> Result.map_err(fn message -> CompileError{message:})
 end
 
-/// An instance of `module`, its imports answered by `imports`, by their
-/// module and name. An `Import` the module does not name is unused. Its
-/// memory may grow to `memory_limit` bytes, 256 MiB unless given, in whole
-/// 64 KiB pages: past it, `memory.grow` returns -1 inside the module. If
-/// the module exports `_initialize`, as a reactor's toolchain writes it,
-/// it runs first.
+/// An instance of `module`, its imports answered by `imports`, by module and
+/// name; one the module does not name is unused. Its memory may grow to
+/// `memory_limit` bytes, 256 MiB unless given, in whole 64 KiB pages: past
+/// it, `memory.grow` returns -1 inside the module. The module's start
+/// function runs first, then its `_initialize`, as a reactor's toolchain
+/// writes it. An import fails in either as it does in an `Instance.call`.
 //! import std::hex
 //!
 //! // (module (memory (export "memory") 1)

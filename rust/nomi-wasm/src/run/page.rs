@@ -217,8 +217,8 @@ impl Module {
     }
 
     /// Whether the memory it starts with is within this many bytes.
-    pub fn starts_within(&self, limit: usize) -> bool {
-        self.contents.memory.unwrap_or(0) as usize <= limit / PAGE
+    pub fn starts_within(&self, limit: u64) -> bool {
+        u64::from(self.contents.memory.unwrap_or(0)) <= limit / PAGE
     }
 
     /// It with at most this many pages of memory.
@@ -238,7 +238,7 @@ impl Module {
 
     /// Makes an instance, whose memory has at most this many bytes, and runs
     /// the module's start function.
-    pub fn instantiate(self: &Arc<Module>, limit: usize) -> Now {
+    pub fn instantiate(self: &Arc<Module>, limit: u64) -> Now {
         let pages = u32::try_from(limit / PAGE).unwrap_or(u32::MAX);
         match self.within(pages) {
             Ok(id) => {
@@ -263,10 +263,10 @@ pub struct Memory<'a>(Option<&'a Id>);
 
 impl Memory<'_> {
     /// How many bytes it has.
-    pub fn size(&self) -> usize {
+    pub fn size(&self) -> u64 {
         let said = self.0.and_then(|id| ask(Op::Size, id.0, &[]).ok());
         let size = said.and_then(|said| said.try_into().ok());
-        size.map_or(0, |size| f64::from_le_bytes(size) as usize)
+        size.map_or(0, |size| f64::from_le_bytes(size) as u64)
     }
 
     /// What `see` makes of so many bytes from `at`, or `None` when they are not

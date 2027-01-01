@@ -49,6 +49,23 @@ fn handle(request: Request) -> Response
                 trailers: Headers[("X-Sum", "8")],
             }
 
+        "/errs" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "one")
+                    Err(io.Error.Closed)
+                end),
+            }
+
+        "/traps" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "one")
+                    try Writer.flush(w)
+                    unreachable "halfway"
+                end),
+            }
+
         "/long" ->
             Response{
                 body:    Body.Text("x"),

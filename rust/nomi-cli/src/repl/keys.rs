@@ -7,8 +7,9 @@ pub enum Key {
     Char(char),
     Enter,
     Interrupt,
-    /// Deletes the character at the cursor, or ends the input when the line is
-    /// empty.
+    /// Ends the input when the line is empty, and else deletes as `Delete`.
+    EndInput,
+    /// Deletes the character at the cursor.
     Delete,
     Backspace,
     Back,
@@ -59,7 +60,7 @@ pub fn next(input: &mut impl Read) -> Option<Key> {
         '\x01' => Key::Start,
         '\x02' => Key::Back,
         '\x03' => Key::Interrupt,
-        '\x04' => Key::Delete,
+        '\x04' => Key::EndInput,
         '\x05' => Key::End,
         '\x06' => Key::Forward,
         '\x07' => Key::Cancel,

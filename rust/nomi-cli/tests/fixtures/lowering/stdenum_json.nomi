@@ -1,61 +1,45 @@
 // `std/json.Json` end to end: construction, pattern matching including the
 // nested map-pattern form, `decode`, `encode`, and Display/Debug rendering.
 //
-// # WHY THIS FIXTURE HAS TO EXIST RATHER THAN A UNIT TEST
+// # What is here, by section
 //
-// `Json` is the FIRST SELF-REFERENTIAL type in any of the shared-def families --
-// `Arr List<Json>` and `Obj Map<String, Json>` name the type being declared --
-// and the reflection guards beside it (TestStdEnumSlotsMatchRT,
-// TestStdEnumDefsArePackageNeutral) check the LAYOUT without ever building a
-// value. What they cannot see is whether a `case` over seven variants reads the
-// right rt field back out, whether a Map payload's entries survive the boundary
-// in insertion order, or whether the emitted value resolves to std's own
-// `impl Display for Json` rather than to something of the same shape.
+// `Json` names itself in two of its variants, `Arr List<Json>` and
+// `Obj Map<String, Json>`. Each section makes values of it and reads them back.
 //
-// # WHAT IS PROVED HERE AND NOWHERE ELSE, per section
+//   - Every payload. The six variants that carry one carry six different types,
+//     and `describe` has an arm for each, which reads the payload back.
 //
-//   - Six payload positions, one per rt field. `CalendarError`'s five variants
-//     share one `Msg`, so no existing fixture distinguishes a spec that pointed
-//     two variants at one field. Here every field is a different type, so a
-//     collapsed pair does not lower -- and the read-back below is what proves
-//     each `case` arm names the field its own variant stores into.
-//   - The NESTED MAP PATTERN. `Obj({"name" => String(n)})` is the whole point of
-//     std/json being a typed tagged enum rather than `Dynamic`: it descends a
-//     Map payload, matches a String key, and matches the VARIANT of the value
-//     found there. Three mechanisms in one arm.
-//   - TWO KEY ORDERINGS, which is the pair a single-direction test cannot see.
-//     `decode` inserts object keys SORTED and `encode` emits a Map's INSERTION
-//     order, so a decoded object re-encodes sorted while a hand-built one keeps
-//     its own spelling. Both are asserted, and they disagree on purpose.
-//   - DISPLAY AND DEBUG. `12-derives-and-standard-interfaces/display_debug_test.nomi`
-//     asserts `Display.to_string(Json.Int(42)) == "42"`, so a wrong rendering is
-//     a wrong ANSWER in the corpus and not a missing feature. `impl Display for
-//     Json` is `Json.encode(jv)` in std/json.nomi, so this row only reads
-//     correctly if the emitted value reaches THAT impl.
-//   - `Json.DecodeError`, through the TYPE-QUALIFIED spelling
-//     `Json.DecodeError.to_string(e)`. That spelling skipped `implCall`
-//     entirely until this slice -- a dotted qualifier was not one of the callee
-//     shapes the guard enumerated -- so `Display.to_string(e)` lowered and this
-//     one did not. It is the spelling the corpus file uses.
+//   - A pattern of a map inside one of a variant. `Obj({"name" => String(n)})`
+//     goes into the Map of an `Obj`, matches a key that is a String, and matches
+//     the variant of the value at that key.
 //
-// # THE NEGATIVE CONTROL
+//   - Two orders of keys. `decode` has an object's keys sorted, and `encode`
+//     writes those of a Map in the order they were inserted. So an object that
+//     was decoded is written sorted, and one that was made here is written as it
+//     was made. Both are asserted.
 //
-// `Local` is an enum declared HERE, with a container payload of its own, and
-// `describe_local` reads it. It is not decoration: every arm above routes
-// through the process-wide std def, so a change that made the std path the ONLY
-// path would leave this fixture green while breaking every user enum. The
-// control fails in that case and nothing else here would.
+//   - `Display` and `Debug`. `impl Display for Json` in std/json.nomi is
+//     `Json.encode(jv)`, so the text here is that of JSON and not that of an
+//     enum. `tests/12-derives-and-standard-interfaces/display_debug_test.nomi`
+//     asserts `Display.to_string(Json.Int(42)) == "42"`.
 //
-// Deliberately absent: `Json.to_dynamic`. `Dynamic` is a `pub host type` with no
-// rt representation, so it refuses by name, and a fixture that reached for it
+//   - `Json.DecodeError`, by `Json.DecodeError.to_string(e)`, which names the
+//     type and not the interface.
+//
+//   - An enum of this file. `Local` has a List as a payload too, and
+//     `describe_local` reads it, so an enum that is not std's is beside the one
+//     that is.
+//
+// `Json.to_dynamic` is not here: this file is about `Json`, and `Dynamic` is a
+// type of its own.
+//
 // would fail for a reason it is not about.
 import
     std::io
     std::json.Json
 end
 
-// A user enum with a container payload, so the local route is exercised beside
-// the shared-def one.
+// An enum of this file with a List as a payload, beside std's.
 enum Local
     Items List<Int>
     Named Map<String, Int>
@@ -108,7 +92,7 @@ fn decode_kind(src: String) -> String
 end
 
 fn main()
-    // --- every payload position, read back out of its own rt field ----------
+    // --- every payload, read back out of its variant ------------------------
     io.print(describe(Json.String("hi")))
     io.print(describe(Json.Int(7)))
     io.print(describe(Json.Float(2.5)))
@@ -117,12 +101,12 @@ fn main()
     io.print(describe(Json.Obj{"a" => Json.Int(1), "b" => Json.Null}))
     io.print(describe(Json.Null))
 
-    // --- the empty container shapes: a nil List and a zero Map --------------
+    // --- the empty containers: a List and a Map of nothing ------------------
     //
     // The empty Obj is reached through `decode` rather than through a literal.
     // `Json.Obj{}` has no key or value type to solve from, since an empty
-    // brace literal in variant position carries none, so the fixture does not
-    // spell it. Decoding `{}` produces the same zero Map.
+    // brace literal in variant position carries none. Decoding `{}` gives the
+    // same empty Map.
     io.print(describe(Json.Arr[]))
 
     case Json.decode("{}")
@@ -167,7 +151,7 @@ fn main()
     io.print("display:" + Display.to_string(Json.Int(42)))
     io.print("display_obj:" + Display.to_string(Json.Obj{"k" => Json.Bool(False)}))
 
-    // --- the negative control: a user enum with a container payload --------
+    // --- an enum of this file with a List as a payload ----------------------
     io.print(describe_local(Local.Items[1, 2]))
     io.print(describe_local(Local.Named{"k" => 9}))
     io.print(describe_local(Local.Empty))

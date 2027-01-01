@@ -8,9 +8,8 @@ fn note(label: String, n: Int) -> Int
     n
 end
 
-// `Option<Int>` has no Display on either path — string interpolation refuses it
-// as `rendering a non-scalar value`, which is a renderer gap and not an `Iter`
-// one. Spelling the two arms out keeps this fixture about the iteration.
+// `Option<Int>` has no `Display`, so an interpolation does not take it. Writing
+// the two arms out keeps this file about the iteration.
 fn show(m: Option<Int>) -> String
     case m
         Some(n) -> "Some(${n})"
@@ -20,13 +19,13 @@ end
 
 fn main()
     // --- String.graphemes as a push source -------------------------------------
-    // Grapheme CLUSTERS, not bytes and not code points: "e" plus U+0301 is one
-    // element. A walk over runes prints six here and a walk over bytes seven.
+    // Grapheme clusters, not bytes and not codepoints: "e" plus U+0301 is one
+    // element. Codepoints would be six here and bytes seven.
     io.print("${String.graphemes("héllo") |> Iter.to_list()}")
     io.print("${String.graphemes("héllo") |> Iter.count()}")
 
-    // A FUSED chain over a String's graphemes. Three lazy stages compose into one walk, and
-    // the element type changes on the way through.
+    // A chain over a String's graphemes: three lazy stages that read the String
+    // once, and the type of the elements changes on the way.
     labeled =
         String.graphemes("abcde")
         |> Iter.drop(1)
@@ -121,7 +120,7 @@ fn main()
         )
     )
 
-    // --- the lazy adapters this slice adds -------------------------------------
+    // --- the lazy adapters, each over a source that ends ------------------------
     io.print("${[1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list()}")
     io.print("${[1, 2] |> Iter.drop(9) |> Iter.to_list()}")
     io.print("${Iter.concat([1, 2], [3, 4]) |> Iter.to_list()}")
@@ -139,11 +138,9 @@ fn main()
     )
 
     // --- the three whose declaration carries a `where` bound -------------------
-    // The bound is discharged by the CONCRETE type argument at each call site,
-    // so these are `sort_with` plus a comparator built from the element's own
-    // `Comparable.compare`. Four element kinds and a projected key, because the
-    // comparator is resolved per kind and one of them proving nothing about the
-    // others is the whole point.
+    // The element's own `Comparable.compare` says what comes first, and each call
+    // has its own element type. So there are four kinds of element here and a key
+    // that a function makes, since one of them says nothing about the others.
     io.print("${Iter.sort([3, 1, 2])}")
     io.print("${Iter.sort([3.5, 1.5, 2.5])}")
     io.print("${Iter.sort(["c", "a", "b"])}")
@@ -165,10 +162,10 @@ fn main()
     descending = Iter.map([3, 1, 2], fn x -> x * 2)
     io.print("${descending |> Iter.sort_with(fn a, b -> Int.compare(b, a))}")
 
-    // --- FUSION, which is the property a single-stage fixture cannot see -------
-    // Four lazy stages over an UNBOUNDED source. Nothing here terminates unless
-    // every wrapper forwards the consumer's "stop" all the way up; a stage that
-    // swallowed it would hang rather than print a wrong answer.
+    // --- fusion, which takes more than one stage to see -----------------------
+    // Four lazy stages over a source with no end. This ends only when each stage
+    // passes on that the consumer has enough; one that did not would run
+    // forever.
     bounded =
         Iter.from(1)
         |> Iter.drop(2)
@@ -182,9 +179,9 @@ fn main()
 
     io.print("${bounded}")
 
-    // Per-element interleaving through the NEW wrappers. A chain that
-    // materialized between stages would print the same list and a different
-    // order of notes.
+    // One element goes through every stage before the next one starts. A chain
+    // that made a whole list between stages would answer the same list and print
+    // the notes in another order.
     fused =
         [1, 2, 3]
         |> Iter.map(fn x -> note("outer", x))
@@ -199,10 +196,10 @@ fn main()
 
     io.print("${fused}")
 
-    // Replay. std/iter promises a bound pipeline consumed twice yields the same
-    // sequence, so every counter and buffer these wrappers keep must live in the
-    // RUN and not in the sequence value. `drop`, `with_index`, `chunks` and
-    // `cycle` each hold one.
+    // A pipeline that is bound to a name and consumed twice gives the same
+    // elements twice, so what a stage counts or keeps belongs to one run and not
+    // to the sequence. `drop`, `with_index`, `chunks` and `cycle` each keep
+    // something.
     replayable =
         [1, 2, 3, 4, 5]
         |> Iter.drop(1)

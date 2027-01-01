@@ -199,7 +199,8 @@ What differs from crate to crate:
   no text can hold, such as a Regex, is written as the call that makes it.
   `files.txt` has scripts of file operations, each on the disk, on a sandbox of
   `std::fs::testing` or on a directory that `fs.within` confines it to, and ends
-  with all that its file system holds. The functions with an effect are held by
+  with all that its file system holds. A script of the disk is played on a sandbox
+  too, which must answer as the disk did. The functions with an effect are held by
   recorded programs and by unit tests.
 - `nomi-crypto`: a key, a signature, a ciphertext or a stored hash that is made at
   random has no answer to compare. The crate must read what is recorded and what

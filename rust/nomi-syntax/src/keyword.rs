@@ -153,6 +153,28 @@ pub fn concurrent_head(tokens: &[Token], i: usize) -> Option<ConcurrentHead> {
     None
 }
 
+/// Whether the function of an interface whose header ends before `rest` has a
+/// default body there, rather than the interface's next member or its `end`.
+pub fn default_body_follows(rest: &[Token]) -> bool {
+    use TokenKind::*;
+    let is_said = |t: &Token| !matches!(t.kind, Newline | Comment | BlankLine);
+    let Some(at) = rest.iter().position(is_said) else {
+        return false;
+    };
+    let (t, next, after) = (&rest[at], rest.get(at + 1), rest.get(at + 2));
+    if next.is_some_and(|next| is_visibility_modifier(t, next)) {
+        return false;
+    }
+    match t.kind {
+        End | DocComment | TestPrompt | Eof => false,
+        Fn => {
+            let is_named = next.is_some_and(|x| matches!(x.kind, Ident | TypeIdent));
+            !(is_named && after.is_some_and(|x| matches!(x.kind, LParen | Lt)))
+        }
+        _ => !["open", "field", "host"].iter().any(|w| t.is_word(w)),
+    }
+}
+
 /// Whether `t`, followed by `next`, is a visibility modifier: `pub`, or
 /// `private` where a declaration's keyword, a name or another modifier
 /// follows. `private` anywhere else is a name.

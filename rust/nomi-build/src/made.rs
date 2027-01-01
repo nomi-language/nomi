@@ -260,7 +260,6 @@ impl<'c> Maker<'c> {
             block: Block { pos: HERE, stmts },
             before: Vec::new(),
             scopes,
-            in_comment: false,
             made,
         }
     }

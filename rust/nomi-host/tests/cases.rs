@@ -9,6 +9,8 @@
 //! which are written in the same way, each on a disk's directory or a sandbox
 //! of its own. Their answers are those of macOS, and [`on`] has the ones that
 //! Linux and Windows give otherwise, or says that Windows has no such answer.
+//! A third asks a sandbox for what each script of the disk does, and takes the
+//! disk's answers.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -199,14 +201,7 @@ fn every_script_of_file_operations_agrees() {
             .iter()
             .any(|x| case.name.contains(x));
         has_read = !case.name.ends_with("set_times") && (has_read || reads);
-        let args: Vec<Value> = case
-            .args
-            .iter()
-            .map(|text| match text.strip_prefix('@') {
-                Some(slot) => kept[slot.parse::<usize>().expect("a number")].clone(),
-                None => Reader::value(text).unwrap_or_else(|| panic!("line {}", number + 1)),
-            })
-            .collect();
+        let args: Vec<Value> = case.args.iter().map(|text| value_of(text, &kept)).collect();
         // What an operation that Windows is not asked for changed has not changed.
         let has_changed = |r: &Result<String, String>| r.as_ref().is_ok_and(|x| is_change(x));
         let changes = has_changed(&theirs.want);
@@ -225,22 +220,10 @@ fn every_script_of_file_operations_agrees() {
             skipping = changes;
             continue;
         }
-        let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         total += 1;
-        let mut reply = host.call(&mut program, &args);
-        while let Ok(Reply::Ask(ask)) = reply {
-            let nanos = match ask.wants() {
-                Wants::Time(nanos) => *nanos,
-                // It looks again.
-                Wants::Outside(_) => 100_000,
-                _ => panic!("line {}: it waits for a program", number + 1),
-            };
-            std::thread::sleep(std::time::Duration::from_nanos(nanos));
-            reply = ask.answer(&mut program, &Value::Unit);
-        }
+        let reply = answer_of(&case.name, &mut program, &args);
         let got = match reply {
-            Ok(Reply::Value(value)) => Ok(kept_or_text(&case.name, &value, &mut kept)),
-            Ok(Reply::Ask(_)) => unreachable!("the loop ends at an answer"),
+            Ok(value) => Ok(kept_or_text(&case.name, &value, &mut kept)),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(Halt::Unsupported(what)) => {
                 *refused.entry(what.to_string()).or_default() += 1;
@@ -318,6 +301,123 @@ fn every_script_of_file_operations_agrees() {
     if !json::write("files.txt", &file, &failures) {
         assert_eq!(differ, 0, "scripts that differ");
     }
+}
+
+/// The value of an argument, which may be one that was kept.
+fn value_of(text: &str, kept: &[Value]) -> Value {
+    match text.strip_prefix('@') {
+        Some(slot) => kept[slot.parse::<usize>().expect("a number")].clone(),
+        None => Reader::value(text).unwrap_or_else(|| panic!("the argument {text}")),
+    }
+}
+
+/// What a function answers once it has waited for the time it asks for.
+fn answer_of(name: &str, program: &mut Program, args: &[Value]) -> Result<Value, Halt> {
+    let host = find(name).unwrap_or_else(|| panic!("no host function {name}"));
+    let mut reply = host.call(program, args)?;
+    loop {
+        let ask = match reply {
+            Reply::Value(value) => return Ok(value),
+            Reply::Ask(ask) => ask,
+        };
+        let nanos = match ask.wants() {
+            Wants::Time(nanos) => *nanos,
+            // It looks again.
+            Wants::Outside(_) => 100_000,
+            _ => panic!("{name} waits for a program"),
+        };
+        std::thread::sleep(std::time::Duration::from_nanos(nanos));
+        reply = ask.answer(program, &Value::Unit)?;
+    }
+}
+
+/// Plays each script of the disk in a sandbox too, whose answers are to be those
+/// of the disk but for what [`of_sandbox`] says.
+#[test]
+fn the_sandbox_answers_what_the_disk_does() {
+    std::env::set_var("NOMI_HASH_SEED", SEED);
+    let mut program = Program::default();
+    let (mut total, mut differ) = (0, 0);
+    let mut unasked: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut kept: Vec<Value> = Vec::new();
+    let (mut skipping, mut has_read) = (true, false);
+    for (number, line) in json::cases("files.txt").lines().enumerate() {
+        if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
+            (skipping, has_read) = (!kind.starts_with("disk"), false);
+            kept.clear();
+            let now = program.now();
+            program.files = Some(FileSystem::memory("/ROOT", now, &[]));
+            continue;
+        }
+        if skipping {
+            continue;
+        }
+        let line = in_digits(line).replace(&hex("/TMP"), &hex("/tmp"));
+        let case = Case::read(&line).unwrap_or_else(|| panic!("line {}", number + 1));
+        has_read |= ["read", "list", "copy"]
+            .iter()
+            .any(|x| case.name.contains(x));
+        has_read &= !case.name.ends_with("set_times");
+        let of_both = |answer: &Result<String, String>| match answer {
+            Ok(text) if case.name.ends_with("metadata") => Ok(of_sandbox(text, has_read)),
+            answer => answer.clone(),
+        };
+        if let Some(why) = why_not_of_sandbox(&case) {
+            *unasked.entry(why).or_default() += 1;
+            // The sandbox did what the disk refused, or has no such answer.
+            skipping = true;
+            continue;
+        }
+        let args: Vec<Value> = case.args.iter().map(|text| value_of(text, &kept)).collect();
+        let got = match answer_of(&case.name, &mut program, &args) {
+            Ok(value) => Ok(kept_or_text(&case.name, &value, &mut kept)),
+            Err(Halt::Fault(fault)) => Err(fault.to_string()),
+            Err(other) => Err(format!("{other:?}")),
+        };
+        total += 1;
+        let (got, want) = (of_both(&got), of_both(&case.want));
+        if got != want {
+            differ += 1;
+            println!(
+                "line {}: {}({}): the sandbox answers {}, the disk {}",
+                number + 1,
+                case.name,
+                readable(&case.args.join(", ")),
+                readable(&format!("{got:?}")),
+                readable(&format!("{want:?}")),
+            );
+            skipping = true;
+        }
+    }
+    println!("{total} operations, {differ} of which differ; not asked: {unasked:?}");
+    assert!(total > 1000, "the file holds few scripts of the disk");
+    assert_eq!(differ, 0);
+}
+
+/// Why the sandbox is not asked what the disk was, or `None` when it is. It has
+/// no users, and it refuses nothing for a permission or for a name's length.
+fn why_not_of_sandbox(case: &Case) -> Option<&'static str> {
+    let has = |kind: &str| case.want.as_ref().is_ok_and(|text| text.contains(kind));
+    let is_long = |arg: &String| arg.len() > 2 * 255;
+    match () {
+        () if case.name.ends_with("owner_name") => Some("users"),
+        () if case.name.ends_with("disk_usage") => Some("sizes"),
+        () if has("rio.Error#PermissionDenied(") => Some("permissions"),
+        () if case.args.iter().any(is_long) => Some("long names"),
+        () => None,
+    }
+}
+
+/// The text of metadata with what a sandbox has of it: no owner, every
+/// permission for a symlink, and nothing of what a disk makes up. The time a
+/// file was made, which macOS moves back to when it was modified, is left out.
+fn of_sandbox(text: &str, has_read: bool) -> String {
+    let text = of_any_disk(&steady_metadata(text), has_read);
+    with_fields(&text, |kind, n, field| match n {
+        3 if kind == LINK => "roption.Option#Some(~)".to_owned(),
+        6 | 10 | 11 => NONE.to_owned(),
+        _ => field.to_owned(),
+    })
 }
 
 /// An answer's text, or its number when it is kept: a handle, or a name made

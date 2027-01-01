@@ -1,21 +1,19 @@
-// A `?` inside a `concurrent` block, in a test body, where the three
-// boundaries a `?` can have meet.
+// A `try` inside a `concurrent` block, in a test.
 //
-// The three boundaries a `?` can have here are lexically adjacent and produce
-// three DIFFERENT programs, so a fixture that exercised one would pass on an
-// builder that confused it with either other:
+// A `try` ends what is around it, and here that is one of three, which are next
+// to each other and make three different programs:
 //
-//   - `?` in the BLOCK        ends the function around the block, so neither
-//                             the rest of the block nor what follows it runs.
-//   - `?` in a LAMBDA         ends the lambda; the block continues.
-//   - `?` in the TEST body    ends the CASE as an early-return failure.
+//   - in the block       it ends the function around the block, so neither the
+//                        rest of the block nor what follows it runs.
+//   - in a lambda        it ends the lambda, and the block goes on.
+//   - in the test        it ends the case, which fails.
 //
-// Every line below is printed, so getting any boundary wrong changes the text
-// rather than only the tally. The `after ...` lines are the discriminators: an
-// builder that let a block's `?` end only the block would print them.
+// The functions print where they got to, so an end at the wrong place shows in
+// the output and not only in the tally. If a `try` ended only the block, the
+// `after ...` lines would be there.
 //
-// Deliberately NO task and NO stream — a task would make the ordering a
-// scheduling question, and the subject here is purely where a `return` lands.
+// There is no task and no stream: a task would make the order of the lines a
+// question of scheduling.
 import std::io
 
 fn fails() -> Result<Int, String>
@@ -33,9 +31,7 @@ fn spell(r: Result<Int, String>) -> String
     end
 end
 
-// The `?` propagates out of the FUNCTION, so `after block` never prints. If
-// the block were the boundary, `after block` would print and the report would
-// show it.
+// The `try` ends the function, so `after block` is not printed.
 fn block_boundary() -> Result<Int, String>
     n =
         concurrent _scope
@@ -47,9 +43,7 @@ fn block_boundary() -> Result<Int, String>
     Ok(n)
 end
 
-// The same shape with a successful operand, so the Ok path through the block's
-// own guard is exercised too. A guard emitted with an inverted condition passes
-// the Err case and fails this one.
+// The same with an operand that is `Ok`: the block and the function go on.
 fn block_boundary_ok() -> Result<Int, String>
     n =
         concurrent _scope
@@ -61,8 +55,8 @@ fn block_boundary_ok() -> Result<Int, String>
     Ok(n)
 end
 
-// A `?` in a LAMBDA nested inside the block is the lambda's. The lambda's Err
-// becomes an ordinary value and the block runs on.
+// A `try` in a lambda inside the block is the lambda's. Its `Err` is an ordinary
+// value there, and the block goes on.
 fn lambda_boundary() -> String
     inner =
         concurrent _scope
@@ -86,22 +80,20 @@ fn lambda_boundary() -> String
     end
 end
 
-test "a `?` in a concurrent block ends the function"
+test "a `try` in a concurrent block ends the function"
     assert spell(block_boundary()) == "err nope"
 end
 
-test "a `?` in a concurrent block with an Ok operand runs on"
+test "a `try` in a concurrent block with an Ok operand runs on"
     assert spell(block_boundary_ok()) == "ok 4"
 end
 
-test "a `?` in a lambda inside a block ends only the lambda"
+test "a `try` in a lambda inside a block ends only the lambda"
     assert lambda_boundary() == "err nope"
 end
 
-// The block's value is the whole of what the block produces, and a block with no
-// `?` at all still has to route its tail. Kept because the two guards above
-// would both pass on a builder that always returned the Err.
-test "a concurrent block with no `?` produces its tail"
+// The block's value is its last expression, in a block with no `try` too.
+test "a concurrent block with no `try` answers its last expression"
     value =
         concurrent _scope
             io.print("in block")
