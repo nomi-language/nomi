@@ -64,8 +64,11 @@ Linux:
 curl -fsSL https://nomi-lang.org/install.sh | sh
 ```
 
-No release has a build for Windows yet
-([feature status](docs/feature-status.md#platforms)).
+On Windows, in PowerShell:
+
+```text
+irm https://nomi-lang.org/install.ps1 | iex
+```
 
 [Installing Nomi](docs/install.md) covers the rest: Homebrew, putting
 `nomi` on your `PATH`, and building from source.

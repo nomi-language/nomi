@@ -75,9 +75,9 @@ $ curl -fsSL https://nomi-lang.org/install.sh | sh
 
 <p class="nomi-tablabel">Windows</p>
 
-No release has a build for Windows yet.
-[Installing Nomi](/tooling/install/#windows) says what is
-missing.
+```console
+PS> irm https://nomi-lang.org/install.ps1 | iex
+```
 
 </div>
 

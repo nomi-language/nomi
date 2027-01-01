@@ -21,14 +21,10 @@ fn the_workflow_builds_each_platform_of_the_script() {
     let script = read(root().join(SCRIPT));
     let workflow = read(root().join(".github/workflows/release.yml"));
     let platforms = firsts("(?m)^\t\"(\\S+) \\w+\"$", &script);
-    assert_eq!(platforms.len(), 4, "{SCRIPT} names {platforms:?}");
+    assert_eq!(platforms.len(), 5, "{SCRIPT} names {platforms:?}");
     let built = firsts(r"(?m)^\s+- triple: (\S+)$", &workflow);
     assert_eq!(built, platforms);
 }
-
-/// The system that `nomi build` writes for only with an engine that the user
-/// built, since no release has one.
-const UNRELEASED: &str = "windows/amd64";
 
 /// `nomi build` asks for the archive of a platform, and for a module in the one
 /// of the modules, by these names.
@@ -40,13 +36,7 @@ fn the_script_writes_what_nomi_downloads() {
     let systems = systems.split_once("];").unwrap().0;
     let systems = firsts(r#""(\w+/\w+)""#, systems);
     let platforms = firsts("(?m)^\t\"\\S+ (\\w+)\"$", &script);
-    let released = systems.iter().filter(|x| *x != UNRELEASED);
-    let named: Vec<_> = released.map(|x| x.replace('/', "_")).collect();
-    assert_eq!(
-        named.len() + 1,
-        systems.len(),
-        "{ENGINES} names {systems:?}"
-    );
+    let named: Vec<_> = systems.iter().map(|x| x.replace('/', "_")).collect();
     assert_eq!(platforms, named);
 
     let modules = firsts(r"(?m)^modules=\((.*)\)$", &script);
@@ -95,6 +85,6 @@ fn a_release_with_an_archive_missing_is_refused() {
 
     std::fs::write(archive("linux_arm64_engines"), "again").unwrap();
     run().ends(0);
-    assert_eq!(read(sums).lines().count(), 9);
+    assert_eq!(read(sums).lines().count(), 11);
     assert!(read(dir.join("nomi.rb")).contains("version \"0.0.0-dryrun\""));
 }
