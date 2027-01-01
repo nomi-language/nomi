@@ -265,6 +265,12 @@ impl FileSystem {
     }
 }
 
+/// A path of the system's as a program has it.
+#[cfg(windows)]
+pub(crate) fn slashed(path: &str) -> String {
+    disk::system::slashed(path).into_owned()
+}
+
 /// The error of a path that leaves the directory it is confined to.
 fn escapes(path: &str) -> IoError {
     IoError::InvalidPath {
