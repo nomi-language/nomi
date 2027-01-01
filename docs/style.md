@@ -230,10 +230,11 @@ lengths = Iter.reduce(words, {}, fn acc, word -> Map.put(acc, word, String.lengt
 ```
 
 Write the type when nothing else pins the value down, such as an empty
-literal (`[]`, `Vector[]`, `Set[]`, `{}`) or a `None`: the
-checker rejects it with "type is not locally determined" until it has an
-annotation (`once routes: Map<String, Handler> = {}`,
-`seen: Set<String> = []`).
+literal (`[]`, `Vector[]`, `Set[]`, `{}`), a `None`, or an `Ok` or `Err`, which
+says half of its `Result`: the checker rejects it with "type is not locally
+determined" until it has an annotation (`once routes: Map<String, Handler> = {}`,
+`seen: Set<String> = []`) or a type argument
+(`bad = fn why: String -> Err<Unit, Error>(Error.Invalid(why))`).
 
 A struct field or a parameter with a default follows the same rule (spec §4
 *Field types from defaults*, §7 *Parameter types from defaults*): `misses =

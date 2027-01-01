@@ -669,18 +669,6 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Whether nothing of `ty` is known but the type at its head.
-    fn wholly_open(&mut self, ty: TypeId) -> bool {
-        let ty = self.resolved(ty);
-        let is_var = |x: &TypeId| matches!(self.kind(*x), TypeKind::Var(_));
-        match self.kind(ty) {
-            TypeKind::Var(_) => true,
-            TypeKind::Tuple(items) => !items.is_empty() && items.iter().all(is_var),
-            TypeKind::Named(_, args) => !args.is_empty() && args.iter().all(is_var),
-            _ => false,
-        }
-    }
-
     /// The names that patterns bound since `before`, a length of
     /// `Body::defined`, each once.
     fn bound_since(&self, before: usize) -> Vec<LocalId> {

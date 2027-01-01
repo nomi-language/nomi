@@ -330,7 +330,11 @@ fn annotation(path: String, number: Int, line: String, rest: String) -> Result<Q
     start = skip_spaces(chars, first)
     name_end = skip_while(chars, start, name_char?)
     name = slice(chars, start, name_end)
-    bad = fn col: Int, message: String -> Err(problem(path, number, col + 1, message, [usage()]))
+
+    bad =
+        fn col: Int, message: String ->
+            Err<Query, Problem>(problem(path, number, col + 1, message, [usage()]))
+        end
 
     if not sqltext.name?(name) then
         return bad(start, "a query's name is lower case letters, digits and `_`")

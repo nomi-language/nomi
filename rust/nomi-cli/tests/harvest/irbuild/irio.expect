@@ -30,7 +30,7 @@ A run main.nomi
 E 0
 N 0
 H 47fe1c495e8fb016bbc2c25b56ac6a4d5151277caf49b7d044daf672e57ba161
-S -- main.nomi 319 --
+S -- main.nomi 332 --
 S import std::io as out
 S fn text() -> String
 S     out.print("text")
@@ -46,7 +46,7 @@ S  out.inspect(1.5)
 S  out.inspect([[1], [2, 3]])
 S  empty = fn ->
 S      out.print("empty")
-S      []
+S      [] as List<Int>
 S  end
 S  out.inspect(empty())
 S end

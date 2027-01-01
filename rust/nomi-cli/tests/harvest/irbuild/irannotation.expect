@@ -64,12 +64,12 @@ A run main.nomi
 E 0
 N 0
 H f88fa54df41f37d36cad3564294828e873e1ca215192f2d5fc72a04ea77aecb0
-S -- main.nomi 187 --
+S -- main.nomi 200 --
 S import std::io
 S fn main()
 S  empty = fn ->
 S      io.print("empty")
-S      []
+S      [] as List<Int>
 S  end
 S  xs: List<Int> = empty()
 S  _drop: List<Int> = empty()

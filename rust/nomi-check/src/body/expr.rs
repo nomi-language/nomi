@@ -198,7 +198,7 @@ impl<'a> Checker<'_, 'a> {
                 let defined = self.body.defined.len();
                 self.bound_once(&x.pattern);
                 self.pattern(&x.pattern, ty);
-                self.all_decided(defined);
+                self.all_decided(defined, &x.value);
                 self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
                 Some(self.unit())

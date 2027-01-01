@@ -32,7 +32,7 @@ fn counted_at_close(owned: Bool) -> Option<Result<Int, actors.Error>>
         seen: Actor<Option<Result<Int, actors.Error>>> = Actor.new(outer, None)
 
         concurrent scope
-            store = Actor.new(scope, None)
+            store = Actor.new<Option<Actor<Int>>>(scope, None)
             counters: ConcurrentScope = if owned then Actor.as_scope(store) else scope
             _ = Actor.new(scope, Unit, on_stop: fn _ -> report(seen, count(store, counters)))
             _ = count(store, counters)

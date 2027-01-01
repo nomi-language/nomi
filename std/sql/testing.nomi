@@ -528,7 +528,7 @@ pub fn conformance_answer(
                 |> Iter.map(fn (n, _) -> Row.new(query, [("n", Value.Int(n))]))
                 |> Iter.to_list()
 
-            Ok(rows)
+            Ok<List<Row>, sql.Error>(rows)
         end
 
     by_n = fn (n, _): (Int, Instant) -> n

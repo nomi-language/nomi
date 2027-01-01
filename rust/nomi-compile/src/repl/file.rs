@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::input::{Decl, Input, Kind};
 use super::{module, Meaning, Retired};
 
-/// What the input's last expression is bound to.
+/// What a `case` over the input's last expression names it. A binding would
+/// settle its whole type, and who types `Ok(1)` binds nothing.
 pub(super) const VALUE: &str = "nomi_repl_value";
 /// What each name that it binds is bound to, for its type to be asked.
 pub(super) const PROBE: &str = "nomi_repl_probe_";
@@ -267,15 +268,18 @@ impl Source {
         let last = input.statements.len();
         for (i, x) in input.statements.iter().enumerate() {
             let is_value = i + 1 == last && input.ends_in_a_value;
-            let is_bound = is_value && (plan.probes || plan.shows);
-            if is_bound {
-                self.made(&format!("{VALUE} ="));
+            let is_named = is_value && (plan.probes || plan.shows);
+            if is_named {
+                self.made("case (");
             }
             self.add(&x.text, Origin::Typed(x.first));
-            if is_bound && plan.probes {
-                self.made(&format!("_ = {VALUE}"));
-            } else if is_bound {
-                self.made(&format!("{IO}.inspect({VALUE})"));
+            if is_named {
+                let used = if plan.probes {
+                    format!("_ = {VALUE}\nUnit")
+                } else {
+                    format!("{IO}.inspect({VALUE})")
+                };
+                self.made(&format!(")\n{VALUE} ->\n{used}\nend"));
             }
         }
         for x in &plan.stores {

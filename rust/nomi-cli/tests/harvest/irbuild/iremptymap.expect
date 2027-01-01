@@ -54,7 +54,7 @@ A run main.nomi
 E 0
 N 0
 H 9a07fe2e78355f21fbf8c14e5603fb14ad1d57ab67e202ddbd7412fac304c69f
-S -- main.nomi 464 --
+S -- main.nomi 484 --
 S import std::io
 S fn size(m: Map<String, Int>) -> Int
 S     Map.size(m)
@@ -69,7 +69,7 @@ S end
 S fn main()
 S   empty = fn ->
 S       io.print("empty")
-S       {}
+S       {} as Map<String, Int>
 S   end
 S   io.print(size(empty()))
 S   io.print(take(empty(), mark()))

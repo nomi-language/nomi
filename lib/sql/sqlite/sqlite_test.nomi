@@ -566,14 +566,14 @@ group "a connection's turns"
     end
 
     test "a rolled-back transaction leaves another task's write standing"
-        failed = Err(sql.Error.Database{code: "X", message: "undo"})
+        failed = Err<Unit, sql.Error>(sql.Error.Database{code: "X", message: "undo"})
         assert beside_a_transaction(failed) == Ok((failed, Ok(1), [2], [2]))
     end
 
     // The other task's statement arrives while the savepoint is open, and
     // runs after the transaction around it rolls back.
     test "a statement from another task waits for a savepoint's transaction to end"
-        failed = Err(sql.Error.Database{code: "X", message: "undo"})
+        failed = Err<Unit, sql.Error>(sql.Error.Database{code: "X", message: "undo"})
         assert beside_a_transaction(failed, nested: True) == Ok((failed, Ok(1), [2], [2]))
     end
 

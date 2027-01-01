@@ -11,15 +11,14 @@ A run main.nomi
 E 0
 N 0
 H 41d47be2620b3d5340d089090fe28bbb3dfbdf55485233d2ded09b50582670d1
-S -- main.nomi 174 --
+S -- main.nomi 166 --
 S import std::io
 S
 S fn main()
 S   io.print(Option.to_string(None))
 S   io.print(Option.to_string(Some(4)))
 S   io.print(Display.to_string(Err("x")))
-S   c = Ok(3)
-S   io.print("${c}")
+S   io.print("${Ok(3)}")
 S end
 S
 S

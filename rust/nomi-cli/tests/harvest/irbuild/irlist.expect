@@ -82,7 +82,7 @@ A run main.nomi
 E 0
 N 0
 H 766eb737381d7f7a71a970d2dee70bc6030e9156eb13d0bfbf7924c5425e0bab
-S -- main.nomi 272 --
+S -- main.nomi 285 --
 S import std::io
 S fn accept(xs: List<Int>) -> List<Int>
 S     xs
@@ -90,7 +90,7 @@ S end
 S fn main()
 S  empty = fn ->
 S      io.print("empty")
-S      []
+S      [] as List<Int>
 S  end
 S  dbg accept(empty())
 S  defaulted = fn xs: List<Int> = [] -> xs
@@ -183,7 +183,7 @@ A run main.nomi
 E 0
 N 0
 H 8d4cab746f11e04330d45e3460f1c8b4c9a9b6b7c191a6849ac50348b242dc71
-S -- main.nomi 256 --
+S -- main.nomi 269 --
 S import std::io
 S fn pair(xs: List<Int>, n: Int) -> List<Int>
 S     [n, ..xs]
@@ -195,7 +195,7 @@ S end
 S fn main()
 S  empty = fn ->
 S      io.print("empty")
-S      []
+S      [] as List<Int>
 S  end
 S  dbg pair(empty(), mark())
 S  dbg pair(n: mark(), xs: empty())
@@ -228,12 +228,12 @@ A run main.nomi
 E 0
 N 0
 H 0e8ea810409c7ca2159bd3494bd1d4836d60212667f81268d9b175db3e968112
-S -- main.nomi 113 --
+S -- main.nomi 126 --
 S import std::io
 S fn main()
 S  empty = fn ->
 S      io.print("empty")
-S      []
+S      [] as List<Int>
 S  end
 S  dbg [..empty(), ..empty()]
 S  Unit

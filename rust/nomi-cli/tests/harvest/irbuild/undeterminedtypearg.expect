@@ -75,7 +75,7 @@ A run entry.nomi
 E 0
 N 0
 H fad3447c6f74178bc4546e9214cd93b6d08d5a82074f2c4d0f1daf1477497878
-S -- entry.nomi 473 --
+S -- entry.nomi 457 --
 S import std::io
 S
 S fn ident<T>(x: T) -> T
@@ -97,8 +97,7 @@ S     io.inspect(ident(Err("e")) |> Result.ok?())
 S     io.inspect(count_all([]))
 S     io.inspect(Option.some?(first([])))
 S     f: (Int) -> Int = fn x -> x + 1
-S     held = (1, Ok(f)).second
-S     io.inspect(held)
+S     io.inspect((1, Ok(f)).second)
 S end
 S
 S

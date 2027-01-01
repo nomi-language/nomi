@@ -1402,7 +1402,7 @@ fn rule_within_escape(dir: String) -> Option<String>
 
     escaped =
         fn p: String ->
-            Err(
+            Err<String, Error>(
                 Error.InvalidPath{
                     path:   p,
                     reason: "the path leads outside the directory it is confined to",

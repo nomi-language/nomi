@@ -52,10 +52,8 @@ group "Task.map_ok"
 
     test "every Ok answers in the order of the source"
         start = Monotonic.now()
-        got = Task.map_ok([3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
-
-        result: Result<List<Int>, String> = got
-        assert result == Ok([30, 10, 20])
+        got = Task.map_ok([3, 1, 2], fn n -> after(n, Ok<Int, String>(n * 10)), max_running: 3)
+        assert got == Ok([30, 10, 20])
         assert elapsed_seconds(start) == 3
     end
 
@@ -103,10 +101,8 @@ group "Task.map_ok"
 
     test "no source elements is Ok with no values"
         none: List<Int> = []
-        got = Task.map_ok(none, fn n -> after(n, Ok(n)), max_running: 1)
-
-        result: Result<List<Int>, String> = got
-        assert result == Ok([])
+        got = Task.map_ok(none, fn n -> after(n, Ok<Int, String>(n)), max_running: 1)
+        assert got == Ok([])
     end
 
     test "a task that traps stops the wait with its fault"

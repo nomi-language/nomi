@@ -138,9 +138,10 @@
 //! Errors are in the order they are found, and `check` then sorts them by file
 //! and by stage. The order is part of what is printed, so the walk of a body
 //! keeps it: what is checked first is said first. A name that a statement binds,
-//! by itself or by a pattern, has its type settled when the statement ends, and
-//! is reported there when it is not. One that an `if` or an arm binds may have
-//! its type from the rest of the body, and is reported at the end of its file.
+//! by itself or by a pattern, has its whole type settled when the statement
+//! ends, and is reported there when a part of it is not known. One that an `if`
+//! or an arm binds may have its type from the rest of the body, and is reported
+//! at the end of its file.
 //!
 //! # Diagnostic codes
 //!
@@ -187,7 +188,9 @@
 //! (`body::call`). So a stage of a pipe has the records and the errors of the
 //! call it means, and one rule places arguments and one solves type
 //! parameters. That value is checked before the other arguments, for what the
-//! call's type arguments say of its parameter.
+//! call's type arguments say of its parameter, or the type that qualifies the
+//! call (`Checker::first_param`). So is the left operand of an operator
+//! interface's function, piped or not.
 //!
 //! A call's type parameters come from its arguments first. What its place asks
 //! of the result is worked out before them, as a seed, and is kept back. An

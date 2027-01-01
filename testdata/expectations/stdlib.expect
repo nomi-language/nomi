@@ -863,7 +863,7 @@ T
 C http
 E 0
 N 79
-H b2008edfc8acd4fd8978ad5026eb49ad903d7c48d0f1cebd5f92faf503494ef4
+H 478e7d85d167de92940be95dd60805494c87b5dd7a83196829a51239898383d8
 T ok <root>/std/http.nomi :: Method.text //! test lines 97-100
 T ok <root>/std/http.nomi :: Method.parse //! test lines 118-121
 T ok <root>/std/http.nomi :: Status.from_code //! test lines 215-218
@@ -919,30 +919,30 @@ T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3649-3658
 T ok <root>/std/http.nomi :: timeout //! test lines 3678-3698
 T ok <root>/std/http.nomi :: Origin //! test lines 3714-3718
 T ok <root>/std/http.nomi :: Origin.parse //! test lines 3723-3727
-T ok <root>/std/http.nomi :: CrossOrigin.check //! test lines 3793-3810
-T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3828-3840
-T ok <root>/std/http.nomi :: limit_body //! test lines 3879-3883
-T ok <root>/std/http.nomi :: wrap_routes //! test lines 3892-3916
-T ok <root>/std/http.nomi :: cors //! test lines 3976-4012
-T ok <root>/std/http.nomi :: log_requests //! test lines 4105-4122
-T ok <root>/std/http.nomi :: security_headers //! test lines 4196-4227
-T ok <root>/std/http.nomi :: request_id //! test lines 4258-4278
-T ok <root>/std/http.nomi :: compress //! test lines 4356-4381
-T ok <root>/std/http.nomi :: basic_auth //! test lines 4565-4599
-T ok <root>/std/http.nomi :: method_override //! test lines 4634-4657
-T ok <root>/std/http.nomi :: serve_file //! test lines 4709-4731
-T ok <root>/std/http.nomi :: file_server //! test lines 4826-4840
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 4888-4935
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 5009-5043
-T ok <root>/std/http.nomi :: page_route? //! test lines 5071-5086
-T ok <root>/std/http.nomi :: detect_content_type //! test line 5242
-T ok <root>/std/http.nomi :: format_time //! test lines 5250-5252
-T ok <root>/std/http.nomi :: Cookie.parse_header //! test lines 5318-5321
-T ok <root>/std/http.nomi :: Cookie.parse_set_cookie //! test lines 5331-5336
-T ok <root>/std/http.nomi :: CookieJar.cookies //! test lines 5469-5478
-T ok <root>/std/http.nomi :: ConnState.to_string //! test lines 5510-5512
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5987-5991
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 6042-6053
+T ok <root>/std/http.nomi :: CrossOrigin.check //! test lines 3795-3812
+T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3830-3842
+T ok <root>/std/http.nomi :: limit_body //! test lines 3881-3885
+T ok <root>/std/http.nomi :: wrap_routes //! test lines 3894-3918
+T ok <root>/std/http.nomi :: cors //! test lines 3978-4014
+T ok <root>/std/http.nomi :: log_requests //! test lines 4107-4124
+T ok <root>/std/http.nomi :: security_headers //! test lines 4198-4229
+T ok <root>/std/http.nomi :: request_id //! test lines 4260-4280
+T ok <root>/std/http.nomi :: compress //! test lines 4358-4383
+T ok <root>/std/http.nomi :: basic_auth //! test lines 4567-4601
+T ok <root>/std/http.nomi :: method_override //! test lines 4636-4659
+T ok <root>/std/http.nomi :: serve_file //! test lines 4711-4733
+T ok <root>/std/http.nomi :: file_server //! test lines 4828-4842
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 4890-4937
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 5011-5045
+T ok <root>/std/http.nomi :: page_route? //! test lines 5073-5088
+T ok <root>/std/http.nomi :: detect_content_type //! test line 5244
+T ok <root>/std/http.nomi :: format_time //! test lines 5252-5254
+T ok <root>/std/http.nomi :: Cookie.parse_header //! test lines 5320-5323
+T ok <root>/std/http.nomi :: Cookie.parse_set_cookie //! test lines 5333-5338
+T ok <root>/std/http.nomi :: CookieJar.cookies //! test lines 5471-5480
+T ok <root>/std/http.nomi :: ConnState.to_string //! test lines 5512-5514
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5989-5993
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 6044-6055
 T test result: ok. 79 passed, 0 failed
 T
 C http/testing

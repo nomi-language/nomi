@@ -3552,7 +3552,7 @@ C TestFrontEndAcceptsSoItLowers@16c50b34
 A run main.nomi
 E 1
 N 0
-H db0f5d474e1deba9967e003e5a9d8a5fc8266edc909c8305a50a76858450ff1b
+H 27d32312652068e814988ff2606850126fca001398dfe695ccfa3d85cf0470f5
 S -- main.nomi 122 --
 S struct Point
 S   x: Int
@@ -3572,12 +3572,6 @@ T   |
 T 6 |   a = Iter.map([1], Int) |> Iter.to_list()
 T   |                     ^^^
 T   = help: a type is not a function; pass a function that converts, such as a lambda
-T
-T error: binding 'a' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`a: T = …`) or a type argument (`f<T>(…)`)
-T  --> main.nomi:6:3
-T   |
-T 6 |   a = Iter.map([1], Int) |> Iter.to_list()
-T   |   ^
 T
 T error: `Point` is a type, not a value
 T  --> main.nomi:7:7
@@ -7547,7 +7541,7 @@ A test --all --timeout 0 main.nomi
 E 0
 N 1
 H 8512f608dff46a2f315e6b4a5416f2678e22f16f21e0c181f9ba1f83083c7307
-S -- main.nomi 1762 --
+S -- main.nomi 1778 --
 S import std::io.{self, Captured}
 S
 S fn ident<T>(x: T) -> T
@@ -7629,7 +7623,7 @@ S test "generated"
 S     s0 = Shape.Dot
 S
 S     v1 =
-S         Ok("bc")
+S         Ok<String, String>("bc")
 S         |> ident()
 S         |> tap fn tapped -> io.inspect(tapped)
 S
@@ -8680,7 +8674,7 @@ A test --all --timeout 0 main.nomi
 E 0
 N 1
 H 79444b837069302bfa7711d051d110c0965d66da8bac8486d1377548fe04d9bc
-S -- main.nomi 4264 --
+S -- main.nomi 4287 --
 S import
 S     std::io.inspect as peek
 S     std::tasks.Task
@@ -8837,7 +8831,7 @@ S     v2: Result<(Int, String), String> = Result.with_default(
 S         Err("no"),
 S         begin
 S             fn attempt1() -> Result<Result<(Int, String), String>, String>
-S                 t2 = try ok(Ok((75, "a")))
+S                 t2 = try ok(Ok<(Int, String), String>((75, "a")))
 S                 Ok(t2)
 S             end
 S
@@ -12831,7 +12825,7 @@ C TestFrontEndAcceptsSoItLowers@58d2b792
 A run main.nomi
 E 1
 N 0
-H 598635a5c72d6b7bbd80eed085d717d0976e9b5d6d69720d051cba2672c8d2b2
+H 6bd89ab0ed51afa68cc3954c1af72ad0ca11e8f38084289f885e8c10c8e726e7
 S -- main.nomi 4907 --
 S import
 S     std::io.{self, inspect as peek}
@@ -13087,12 +13081,6 @@ T    --> main.nomi:191:18
 T     |
 T 191 |     v3 = Opt.Has(ident)
 T     |                  ^^^^^
-T
-T error: binding 'v3' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`v3: T = …`) or a type argument (`f<T>(…)`)
-T    --> main.nomi:191:5
-T     |
-T 191 |     v3 = Opt.Has(ident)
-T     |     ^^
 T
 C TestFrontEndAcceptsSoItLowers@598c2c24
 A run main.nomi
@@ -28418,7 +28406,7 @@ A test --all --timeout 0 main.nomi
 E 0
 N 1
 H 3bb564c2fe964c299967ebed05750b574e293ed6176c0e7f2313817d33df7333
-S -- main.nomi 3270 --
+S -- main.nomi 3283 --
 S import
 S     std::io.{self, inspect as peek}
 S     std::testing
@@ -28523,7 +28511,7 @@ S end
 S
 S test "generated"
 S     s0 = Shape.Dot
-S     v1 = [Ok(82)]
+S     v1 = [Ok<Int, String>(82)]
 S     peek(v1)
 S
 S     begin
@@ -35640,7 +35628,7 @@ C TestFrontEndAcceptsSoItLowers@edd93602
 A run main.nomi
 E 1
 N 0
-H fad8fb3f169862e31a228d2a8c84498e9635d676156e4cd679c139102edec073
+H afd81d4cf7d1cecf78685e7019a17c0967eef7f3d155f982bd44998dc41377de
 S -- main.nomi 4692 --
 S import std::io.{self, inspect as peek}
 S
@@ -35929,12 +35917,6 @@ T    --> main.nomi:204:26
 T     |
 T 204 |                     b2 = ident
 T     |                          ^^^^^
-T
-T error: binding 'v2' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`v2: T = …`) or a type argument (`f<T>(…)`)
-T    --> main.nomi:199:5
-T     |
-T 199 |     v2 = first_or(
-T     |     ^^
 T
 C TestFrontEndAcceptsSoItLowers@ee37bf34
 A test --all --timeout 0 main.nomi
@@ -40845,7 +40827,7 @@ A run main.nomi
 E 1
 N 0
 H 629bb6e40ef5fed576f3d412aa2032d6b139b22ef25811f1aead7b59ae7776b8
-S -- main.nomi 6154 --
+S -- main.nomi 6170 --
 S import
 S     std::io
 S     std::tasks.TimedOut
@@ -40967,7 +40949,7 @@ S                     lam4(Ok<Meters, String>(Meters(67)))
 S                 end,
 S                 begin
 S                     fn attempt6() -> Result<Result<Meters, String>, String>
-S                         t7 = try ok(Ok(Meters(80)))
+S                         t7 = try ok(Ok<Meters, String>(Meters(80)))
 S                         Ok(t7)
 S                     end
 S
@@ -60448,7 +60430,7 @@ A run main.nomi
 E 0
 N 0
 H e71166ec02feb293a51dc62436c95e0101fe536ac28ff449b7afd2adf3ffe5e2
-S -- main.nomi 1961 --
+S -- main.nomi 1993 --
 S import
 S     std::io.{self, inspect as peek}
 S     std::tasks.Task
@@ -60524,7 +60506,7 @@ S derive Equatable for Shape
 S
 S fn main()
 S     s0 = Shape.Square(0)
-S     v1 = Ok(Ok<Meters, String>(Meters(20)))
+S     v1 = Ok<Result<Meters, String>, String>(Ok<Meters, String>(Meters(20)))
 S     peek(v1)
 S
 S     begin
@@ -69540,7 +69522,7 @@ C TestFrontEndAcceptsSoItLowersRotating@cedde383
 A run main.nomi
 E 1
 N 0
-H 73fe4bfdeae2293f787885f7a6ed5784adf34e70a063b85b2347143c481bb0b5
+H 69a2e39160061a3107f60333d0da3214901108ec8dc23992dfcb2ea97c5f2d4a
 S -- main.nomi 4880 --
 S import
 S     std::io
@@ -69817,12 +69799,6 @@ T    --> main.nomi:236:24
 T     |
 T 236 |                 ident((ident, ""))
 T     |                        ^^^^^
-T
-T error: binding 'v3' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`v3: T = …`) or a type argument (`f<T>(…)`)
-T    --> main.nomi:224:5
-T     |
-T 224 |     v3 =
-T     |     ^^
 T
 C TestFrontEndAcceptsSoItLowersRotating@cfe04b6c
 A test --all --timeout 0 main.nomi
@@ -74809,7 +74785,7 @@ A test --all --timeout 0 main.nomi
 E 1
 N 1
 H c681fb6a0a305b9b3269f6c0a559d15cc3461d27d922316a7bfc5218240db2e4
-S -- main.nomi 10285 --
+S -- main.nomi 10313 --
 S import std::io
 S
 S fn ident<T>(x: T) -> T
@@ -75004,7 +74980,7 @@ S
 S                 begin
 S                     fn attempt13() -> Result<Result<(String) -> Meters, String>, String>
 S                         t14 = try ok(
-S                             Ok(fn x15: String ->
+S                             Ok<(String) -> Meters, String>(fn x15: String ->
 S                                 _ = x15
 S                                 Meters(78)
 S                             end)

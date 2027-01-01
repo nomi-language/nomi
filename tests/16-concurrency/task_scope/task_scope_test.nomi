@@ -87,7 +87,7 @@ group "on a virtual clock"
 
         (result, notes) =
             concurrent outer
-                log = Actor.new(outer, [])
+                log = Actor.new<List<String>>(outer, [])
                 result = discard_then_fail(log)
                 (result, Actor.get(log, fn notes -> notes))
             end
@@ -102,7 +102,7 @@ group "on a virtual clock"
 
         (result, notes) =
             concurrent outer
-                log = Actor.new(outer, [])
+                log = Actor.new<List<String>>(outer, [])
                 result = bind_then_fail(log)
                 (result, Actor.get(log, fn notes -> notes))
             end
@@ -117,7 +117,7 @@ group "on a virtual clock"
 
         (result, notes) =
             concurrent outer
-                log = Actor.new(outer, [])
+                log = Actor.new<List<String>>(outer, [])
                 result = help_then_fail(log)
                 (result, Actor.get(log, fn notes -> notes))
             end
@@ -189,7 +189,7 @@ group "on an actor's scope"
 
         notes =
             concurrent outer
-                log = Actor.new(outer, [])
+                log = Actor.new<List<String>>(outer, [])
 
                 concurrent scope
                     worker = Actor.new(scope, Unit)

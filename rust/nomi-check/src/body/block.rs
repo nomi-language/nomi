@@ -197,7 +197,7 @@ impl<'a> Checker<'_, 'a> {
                     return Some(self.unit());
                 }
                 let name = self.intern(&x.name);
-                self.decided(node.head.pos, name, ty, false);
+                self.decided(node.head.pos, name, ty, &x.value, false);
                 ty
             }
         };
@@ -209,13 +209,14 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// Reports a name that a statement bound to a value of `ty` of which
-    /// nothing is known, by itself or by a pattern.
-    pub(super) fn decided(&mut self, pos: Pos, name: Name, ty: Ty, by_pattern: bool) {
-        let Some(ty) = ty.filter(|&x| self.wholly_open(x)) else {
+    /// Reports a name that a statement bound, by itself or by a pattern,
+    /// where a part of its type `ty` is not known. What an error in the
+    /// `value` left open follows from that one.
+    pub(super) fn decided(&mut self, pos: Pos, name: Name, ty: Ty, value: &Node, by_pattern: bool) {
+        let Some(ty) = ty.filter(|&x| self.open(x)) else {
             return;
         };
-        if is_discard(self.text(name)) {
+        if is_discard(self.text(name)) || self.has_error_in(value.head.span) {
             return;
         }
         let how = match by_pattern {
@@ -227,12 +228,12 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// [`Checker::decided`], for each name that the pattern of a statement
-    /// bound since `before`.
-    pub(super) fn all_decided(&mut self, before: usize) {
+    /// bound to a part of `value` since `before`.
+    pub(super) fn all_decided(&mut self, before: usize, value: &Node) {
         for local in self.bound_since(before) {
             let of = &self.program().locals[local];
             let (pos, name, ty) = (of.pos, of.name, of.ty);
-            self.decided(pos, name, ty, true);
+            self.decided(pos, name, ty, value, true);
         }
     }
 
@@ -313,7 +314,7 @@ impl<'a> Checker<'_, 'a> {
             let problem = Problem::Coverage(Coverage::MayFail { ty });
             self.problem_helped(pos, problem, help, None);
         }
-        self.all_decided(defined);
+        self.all_decided(defined, &x.value);
         Some(self.unit())
     }
 
