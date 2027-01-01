@@ -892,11 +892,16 @@ impl Builder<'_> {
     /// Reads `code` and goes on in it.
     fn enter_code(&mut self, code: &Code, args: &[(Str, Ty)]) -> Result<Rc<body::Body>> {
         let body = self.code(code)?;
+        self.enter_body(&body, matches!(code, Code::Function(_)), args);
+        Ok(body)
+    }
+
+    /// Goes on in `body`. `answers`: it is a function's own.
+    fn enter_body(&mut self, body: &Rc<body::Body>, answers: bool, args: &[(Str, Ty)]) {
         self.args = args.to_vec();
         self.file = body.file;
-        self.last = exits::last_calls(&body, matches!(code, Code::Function(_)));
-        self.body = Some(Rc::clone(&body));
-        Ok(body)
+        self.last = exits::last_calls(body, answers);
+        self.body = Some(Rc::clone(body));
     }
 
     fn made_decl(&self, file: FileId, pos: Point, result: Ty) -> FnDecl {
@@ -982,9 +987,7 @@ impl Builder<'_> {
     }
 
     fn site(&mut self, site: &body::Site) -> Result<Func> {
-        self.args.clear();
-        self.file = site.body.file;
-        self.body = Some(Rc::clone(&site.body));
+        self.enter_body(&site.body, false, &[]);
         let (reads, rules) = match site.check {
             Check::Reads(ty) => (self.plain(ty), None),
             Check::Rules(ty) => {
