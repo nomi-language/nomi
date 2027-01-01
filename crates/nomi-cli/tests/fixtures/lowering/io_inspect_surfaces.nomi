@@ -26,8 +26,8 @@
 // The struct rows are FIELD ORDER (declaration versus sorted), which is why
 // `Rev` declares `zeta` before `alpha`: with `Point{x, y}` the two orders are
 // one string and this file would be vacuous.
-// `TestIoInspect_DeclarationOrderIsNotSortedOrder` is the anti-vacuity guard, the
-// same one dbg_surfaces.nomi carries for the same reason.
+// dbg_surfaces.nomi declares its struct's fields out of order for the same
+// reason.
 //
 // THE ALIASED IMPORT IS NOT DECORATION. `stdFreeCall` keys on the CANONICAL
 // module name, and the tour's own first example writes `import std::io as

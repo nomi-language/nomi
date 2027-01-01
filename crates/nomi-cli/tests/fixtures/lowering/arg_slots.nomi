@@ -49,11 +49,11 @@ fn main()
     // The same with two defaulted slots skipped at once.
     io.print("labeled = ${labeled(fn n: Int -> n + 7)}")
 
-    // The bare-function-NAME form of the same rule — `transform(5, double)`,
-    // which answers 30 under the same rule, is deliberately absent: a bare
-    // module-function reference is not an expression this builder lowers yet (it
-    // reports `unbound name`, since module functions live in g.funcs and not in
-    // any scope), so including it would refuse the whole fixture for somebody
-    // else's gap. argSlots implements that arm and TestArgSlots_BareNameRouting
-    // covers it directly instead.
+    // A function NAMED in the lambda's place, as in `transform(5, double)`,
+    // follows the same rule and is not here: how a name becomes a function
+    // value is another subject, and a fault there would read as one of the
+    // slots. Each function that this file passes is a lambda written where it
+    // is used, so what differs between two of those rows is only which
+    // parameters have an argument and which are left to their default.
+    //
 end

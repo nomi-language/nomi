@@ -1,10 +1,10 @@
 # The recorded answer suggests a function of std that the program does not
 # reach. The image has only those it does.
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"crates/nomi-dap/tests/testdata/tiny_bank.nomi"},"verified":true},{"id":2,"line…
+function breakpoints, stop at a function's first statement/1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"crates/nomi-dap/tests/testdata/tiny_bank.nomi"},"verified":true},{"id":2,"li…
 
 # The recorded conversation has a replay that does not match its recording.
 # Nothing alters a recording here, and the program goes on.
-TestTravel_ARecordingMismatchIsAnInternalError-1 step 10: thread 1 stopped for no exception
-TestTravel_ARecordingMismatchIsAnInternalError-1 step 11: {"command":"stepBack","success":true,"type":"response"}
-TestTravel_ARecordingMismatchIsAnInternalError-1 step 14: {"body":{"allThreadsStopped":true,"reason":"step","threadId":1},"event":"stopped","type":"event"}
-TestTravel_ARecordingMismatchIsAnInternalError-1 step 9: {"body":{"allThreadsStopped":true,"reason":"step","threadId":1},"event":"stopped","type":"event"}
+travel, a recording mismatch is an internal error/1 step 10: thread 1 stopped for no exception
+travel, a recording mismatch is an internal error/1 step 11: {"command":"stepBack","success":true,"type":"response"}
+travel, a recording mismatch is an internal error/1 step 14: {"body":{"allThreadsStopped":true,"reason":"step","threadId":1},"event":"stopped","type":"event"}
+travel, a recording mismatch is an internal error/1 step 9: {"body":{"allThreadsStopped":true,"reason":"step","threadId":1},"event":"stopped","type":"event"}
