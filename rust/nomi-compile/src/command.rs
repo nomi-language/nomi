@@ -16,7 +16,7 @@ pub mod build;
 pub mod build_vm;
 pub mod check;
 pub mod effects;
-mod engine;
+pub mod engine;
 pub mod files;
 pub mod fmt;
 mod kept;
