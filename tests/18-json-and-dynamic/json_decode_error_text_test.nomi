@@ -64,6 +64,9 @@ group "Json.decode error text (Nomi-owned contract)"
     test "trailing content is reported with its column"
         assert decode_error("{} extra")
             == "json decode error at line 1, col 4: trailing content after JSON value"
+
+        assert decode_error("1 ]")
+            == "json decode error at line 1, col 3: trailing content after JSON value"
     end
 
     test "a leading zero is rejected as trailing content"

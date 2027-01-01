@@ -233,7 +233,7 @@ end
 ///   inside a value.
 /// - `unexpected end of input: expected a JSON value`: the input was empty
 ///   or blank.
-/// - `trailing content after JSON value`: a second value follows the first.
+/// - `trailing content after JSON value`: more than blanks follows the value.
 /// - `number out of range: <lexeme>`: a well-formed number that cannot be
 ///   held.
 /// - `malformed JSON`: a failure with no position to report.

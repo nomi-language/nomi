@@ -4,6 +4,8 @@
 //! A `Url` crosses as a list of its parts ([`Url::of`]). Each is a String, so
 //! text with an escape that is not UTF-8 is no URL.
 
+use std::borrow::Cow;
+
 use nomi_rt::Halt;
 use nomi_text::quote::quote;
 
@@ -382,14 +384,18 @@ impl Url {
 
     /// The host's name, out of its brackets, and its port.
     pub(crate) fn host_and_port(&self) -> (&str, &str) {
-        let host = &self.host[..];
-        let colon = host.rfind(':').filter(|&i| is_port(&host[i..]));
-        let (host, port) = match colon {
-            Some(i) => (&host[..i], &host[i + 1..]),
-            None => (host, ""),
-        };
+        let (host, port) = self.host.split_at(port_start(&self.host));
+        let port = port.strip_prefix(':').unwrap_or(port);
         let inner = host.strip_prefix('[').and_then(|h| h.strip_suffix(']'));
         (inner.unwrap_or(host), port)
+    }
+
+    /// The same with its host as [`ascii_host`] has it, unless that has none.
+    pub(crate) fn in_ascii(mut self) -> Url {
+        if let Ok(Cow::Owned(host)) = ascii_host(&self.host) {
+            self.host = host;
+        }
+        self
     }
 
     /// `reference` as this URL's page would follow it (RFC 3986, 5.2).
@@ -487,6 +493,38 @@ fn split_scheme(s: &str) -> Result<(&str, &str), String> {
         },
         _ => Ok(("", s)),
     }
+}
+
+/// Where a host's port begins, with its colon, or the end when it has none.
+fn port_start(host: &str) -> usize {
+    let colon = host.rfind(':').filter(|&i| is_port(&host[i..]));
+    colon.unwrap_or(host.len())
+}
+
+/// A host, and its port when it has one, as a connection, a server and a jar
+/// know it, or why it has no such name. A name outside ASCII is in Punycode, as
+/// browsers ask for it (IDNA).
+pub(crate) fn ascii_host(host: &str) -> Result<Cow<'_, str>, &'static str> {
+    if host.is_ascii() {
+        return Ok(Cow::Borrowed(host));
+    }
+    let (name, port) = host.split_at(port_start(host));
+    Ok(Cow::Owned(punycode(name)? + port))
+}
+
+#[cfg(all(feature = "net", not(target_family = "wasm")))]
+fn punycode(name: &str) -> Result<String, &'static str> {
+    let ascii = idna::domain_to_ascii_cow(name.as_bytes(), idna::AsciiDenyList::URL);
+    let ascii = ascii.ok().filter(|ascii| !ascii.is_empty());
+    ascii
+        .map(Cow::into_owned)
+        .ok_or("the host is not a domain name")
+}
+
+/// An engine that reaches no host does without the tables.
+#[cfg(not(all(feature = "net", not(target_family = "wasm"))))]
+fn punycode(_: &str) -> Result<String, &'static str> {
+    Err("this program runs where no host outside ASCII is known")
 }
 
 /// Whether this is nothing, or a colon and any number of digits.

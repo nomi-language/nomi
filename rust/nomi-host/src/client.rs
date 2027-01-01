@@ -25,7 +25,7 @@ use crate::get::Page;
 use crate::http::{canonical_key, is_token};
 use crate::http1::{
     asks_for_gzip, chunk, flat, rarely_has_body, request_head, unsendable, with_agent, Encoding,
-    Outgoing, Response, UNKNOWN_SCHEME,
+    Outgoing, Response, INVALID_HOST, UNKNOWN_SCHEME,
 };
 use crate::http2::{self, Session};
 use crate::io_error::{Did, IoError};
@@ -37,7 +37,7 @@ use crate::sockets::{dial, Dialing, Refusal};
 use crate::streams::{locked, Chunks, Reader, Stage};
 use crate::tls::{self, Broke, Shaking, TlsConfig};
 use crate::trace::Trace;
-use crate::url::Url;
+use crate::url::{ascii_host, Url};
 use crate::value::{Answer, Arg, Tried};
 use crate::{argument, fault, Acting, Context, Reply};
 
@@ -209,13 +209,19 @@ impl Hop {
         !matches!(self.content, Content::Stream(_)) && (is_safe || has_key)
     }
 
-    /// Why it is not sent, if it is not. `own` is where the program sent its
-    /// request, which is the URL that an error names, also after a redirect.
-    fn is_wrong(&self, own: &Url) -> Option<Parts> {
+    /// Why it is not sent, if it is not.
+    fn is_wrong(&self) -> Option<Parts> {
+        let wrong_url = |why: &str| parts(["InvalidUrl", &self.url.format(), why]);
+        if let Err(why) = ascii_host(&self.url.host) {
+            return Some(wrong_url(why));
+        }
+        if ascii_host(&self.host).is_err() {
+            return Some(parts(["Protocol", INVALID_HOST]));
+        }
         let (headers, trailers) = (borrowed(&self.headers), borrowed(&self.trailers));
         let why = unsendable(&self.url, &self.outgoing(&headers, &trailers));
         why.map(|why| match why.starts_with(UNKNOWN_SCHEME) {
-            true => parts(["InvalidUrl", &own.format(), &why]),
+            true => wrong_url(&why),
             false => parts(["Protocol", &why]),
         })
     }
@@ -230,12 +236,12 @@ impl Hop {
     }
 
     /// Takes along what the jar has for it.
-    fn with_cookies(mut self, jar: Option<&Jar>) -> Result<Hop, Halt> {
+    fn with_cookies(mut self, jar: Option<&Jar>) -> Hop {
         let Some(jar) = jar else {
-            return Ok(self);
+            return self;
         };
         let mut header = first(&self.headers, "Cookie").to_owned();
-        let added = jar.cookies(&self.site(), |cookie| cookie.added(""))?;
+        let added = jar.cookies(&self.site(), |cookie| cookie.added(""));
         if !added.is_empty() {
             if !header.is_empty() {
                 header.push_str("; ");
@@ -244,7 +250,7 @@ impl Hop {
             drop_header(&mut self.headers, "Cookie");
             self.headers.extend(["Cookie".to_owned(), header]);
         }
-        Ok(self)
+        self
     }
 
     /// Drops the cookies the program gave that a response gives anew.
@@ -523,7 +529,7 @@ impl Send {
         };
         let first_goes_ahead = out.frame(has_body);
         let host = self.host();
-        let mut head = match request_head(&hop.url, &host, &out, via.is_some(), &extra)? {
+        let mut head = match request_head(&hop.url, &host, &out, via.is_some(), &extra) {
             Ok(head) => {
                 self.trace.head(&head);
                 head.into_bytes()
@@ -585,7 +591,7 @@ impl Send {
             [kind, ..] if kind == "Timeout" => too_late(),
             [kind, name, why, ..] if kind == "Dns" => parts(["Dns", name, why]),
             _ if self.via.is_some() => parts(["Protocol", &format!("{TO_PROXY}{}", refusal.text)]),
-            _ => parts(["Connect", &self.own.url.host, &refusal.text]),
+            _ => parts(["Connect", &self.hop.url.host, &refusal.text]),
         })
     }
 
@@ -637,12 +643,10 @@ impl Send {
         let options = &self.client.transport.options;
         let headers = &options.connect_headers;
         let to = format!("{host}:{port}");
-        Ok(
-            match Tunnel::http(line, &via, &to, headers, options.head)? {
-                Ok(tunnel) => Go::On(At::Tunnels(Box::new(tunnel))),
-                Err(why) => Go::Done(Err(parts(["Protocol", &why]))),
-            },
-        )
+        Ok(match Tunnel::http(line, &via, &to, headers, options.head) {
+            Ok(tunnel) => Go::On(At::Tunnels(Box::new(tunnel))),
+            Err(why) => Go::Done(Err(parts(["Protocol", &why]))),
+        })
     }
 
     /// Goes on over a connection that the proxy opened to the server.
@@ -769,7 +773,7 @@ impl Send {
             None => Vec::new(),
         };
         if let Some(jar) = &jar {
-            jar.set(&self.hop.site(), &given)?;
+            jar.set(&self.hop.site(), &given);
         }
         let location = first(&exchange.headers, "Location").to_owned();
         let next = match self.hop.follow(status, &self.own.content) {
@@ -811,7 +815,7 @@ impl Send {
                 return Ok(Err(parts(["Protocol", &why])));
             }
         };
-        let url = last.url.resolve(&to);
+        let url = last.url.resolve(&to).in_ascii();
         let has_own_host = !last.host.is_empty() && last.host != last.url.host;
         let host = match has_own_host && to.scheme.is_empty() {
             true => last.host.clone(),
@@ -863,7 +867,7 @@ impl Send {
         let waker = &cx.waker();
         Ok(match at {
             At::Starts => {
-                if let Some(why) = self.hop.is_wrong(&self.own.url) {
+                if let Some(why) = self.hop.is_wrong() {
                     return Ok(Go::Done(Err(why)));
                 }
                 let options = &self.client.transport.options;
@@ -1035,7 +1039,7 @@ impl Send {
                             let sent = self.before.to_string();
                             return Ok(Go::Done(Err(parts(["TooManyRedirects", &sent]))));
                         }
-                        self.hop = next.with_cookies(self.client.jar.as_deref())?;
+                        self.hop = next.with_cookies(self.client.jar.as_deref());
                         self.tries = 0;
                         Go::On(At::Starts)
                     }
@@ -1081,7 +1085,7 @@ impl Send {
         let jar = client.jar.clone();
         Ok(Send {
             client,
-            hop: own.clone().with_cookies(jar.as_deref())?,
+            hop: own.clone().with_cookies(jar.as_deref()),
             own,
             tries: 0,
             before: 0,
@@ -1261,7 +1265,8 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
                 let at = nomi_text::quote::quote(url.as_bytes());
                 let wrong =
                     |why| fault(format!("http: the proxy URL is invalid: parse {at}: {why}"));
-                Proxy::Given(Shared::new(Url::parse(url, false).map_err(wrong)?))
+                let proxy = Url::parse(url, false).map_err(wrong)?;
+                Proxy::Given(Shared::new(proxy.in_ascii()))
             }
             _ => Proxy::None,
         },
@@ -1336,7 +1341,7 @@ fn asked(target: &str) -> Result<Url, Parts> {
     if url.host.ends_with(':') {
         url.host.pop();
     }
-    Ok(url)
+    Ok(url.in_ascii())
 }
 
 /// Asks for `url` with GET and std's own options, and waits here for the
@@ -1765,6 +1770,106 @@ mod tests {
         );
         let kept = caller.call("http/host.jar_cookies", &[jar, url.answer()]);
         assert!(shown(&kept).starts_with("[[\"a\", \"2\""));
+    }
+
+    #[test]
+    fn a_host_outside_ascii_is_asked_for_in_punycode() {
+        let moved = "HTTP/1.1 302 Found\r\nLocation: http://b\u{fc}cher.test/b\r\n\
+                     Content-Length: 0\r\n\r\n";
+        let ok = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+        let (at, heads) = serves(&[moved, ok, ok]);
+        let mut caller = Caller::default();
+        let client = made(&mut caller, Some(&format!("http://{at}")), 0);
+        for url in [
+            "http://M\u{dc}NCHEN.test/",
+            "http://m%C3%BCnchen.test:8080/",
+        ] {
+            let sent = ask_of(&mut caller, client.clone(), url, Vec::new(), -1, false);
+            exchange_of(&sent);
+        }
+        let heads = heads.join().unwrap();
+        for (head, want) in heads.iter().zip([
+            "GET http://xn--mnchen-3ya.test/ HTTP/1.1\r\nHost: xn--mnchen-3ya.test\r\n",
+            "GET http://xn--bcher-kva.test/b HTTP/1.1\r\nHost: xn--bcher-kva.test\r\n",
+            "GET http://xn--mnchen-3ya.test:8080/ HTTP/1.1\r\nHost: xn--mnchen-3ya.test:8080\r\n",
+        ]) {
+            assert!(head.starts_with(want), "{head}");
+        }
+    }
+
+    /// The server's name in a handshake is the one that a proxy is asked for.
+    #[test]
+    fn tls_names_a_host_outside_ascii_in_punycode() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = listener.local_addr().unwrap();
+        let hello = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut seen = Vec::new();
+            let mut octet = [0];
+            while !seen.ends_with(b"\r\n\r\n") {
+                stream.read_exact(&mut octet).unwrap();
+                seen.extend(octet);
+            }
+            stream.write_all(b"HTTP/1.1 200 OK\r\n\r\n").unwrap();
+            // A record's head, whose last two octets are its length.
+            let mut record = [0; 5];
+            stream.read_exact(&mut record).unwrap();
+            let mut hello = vec![0; usize::from(u16::from_be_bytes([record[3], record[4]]))];
+            stream.read_exact(&mut hello).unwrap();
+            (String::from_utf8(seen).unwrap(), hello)
+        });
+        let mut caller = Caller::default();
+        let client = made(&mut caller, Some(&format!("http://{at}")), 0);
+        let url = "https://m\u{fc}nchen.test/";
+        ask_of(&mut caller, client, url, Vec::new(), -1, false);
+        let (head, hello) = hello.join().unwrap();
+        assert!(
+            head.starts_with("CONNECT xn--mnchen-3ya.test:443 "),
+            "{head}"
+        );
+        let name = b"xn--mnchen-3ya.test";
+        assert!(hello.windows(name.len()).any(|at| at == name));
+    }
+
+    #[test]
+    fn a_host_that_has_no_punycode_is_an_error() {
+        let mut caller = Caller::default();
+        let url = "http://a\u{fffd}b.test/";
+        let moved = format!("HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\n\r\n");
+        let (at, _) = serves(&[moved]);
+        for asked in [url, &format!("http://{at}/")] {
+            let client = made(&mut caller, None, 0);
+            let sent = shown(&ask_of(&mut caller, client, asked, Vec::new(), -1, false));
+            let want = "Err([\"InvalidUrl\", \"http://a%EF%BF%BDb.test/\", ";
+            assert!(sent.starts_with(want), "{sent}");
+        }
+    }
+
+    #[test]
+    fn an_error_after_a_redirect_names_where_it_led() {
+        let door = TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = door.local_addr().unwrap().to_string();
+        drop(door);
+        assert!(crate::testing::is_shut(&closed));
+        for (to, want) in [
+            (
+                format!("http://{closed}/"),
+                format!("[\"Connect\", {closed:?}, "),
+            ),
+            (
+                "ftp://x/".to_owned(),
+                "[\"InvalidUrl\", \"ftp://x/\", ".to_owned(),
+            ),
+        ] {
+            let moved =
+                format!("HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\n\r\n");
+            let (at, _) = serves(&[moved]);
+            let mut caller = Caller::default();
+            let client = made(&mut caller, None, 0);
+            let url = format!("http://{at}/");
+            let sent = shown(&ask_of(&mut caller, client, &url, Vec::new(), -1, false));
+            assert!(sent.starts_with(&format!("Err({want}")), "{sent}");
+        }
     }
 
     fn exchange_of(sent: &Value) -> Value {
