@@ -13,19 +13,24 @@
 //! for the mode of a terminal or for the end of a process, and fails when that
 //! has not come in [`child::LONGEST`].
 //!
-//! All of it is of a Unix system. `signals` could hold Windows to the same: a
-//! program that is started there in a process group of its own
-//! (`CREATE_NEW_PROCESS_GROUP`) can be sent Ctrl-Break, which is its SIGINT. That
-//! takes `GenerateConsoleCtrlEvent`, which needs `unsafe` or a crate for it.
-
-#![cfg(unix)]
+//! `limits` and `input` run on every system, but for the test of `input` that has
+//! a shell close the standard input. The others are of a Unix system. `signals`
+//! could hold Windows to the same: a program that is started there in a process
+//! group of its own (`CREATE_NEW_PROCESS_GROUP`) can be sent Ctrl-Break, which is
+//! its SIGINT. That takes `GenerateConsoleCtrlEvent`, which needs `unsafe` or a
+//! crate for it.
 
 mod child;
+#[cfg(unix)]
 #[path = "../engine/mod.rs"]
 mod engine;
 mod input;
 mod limits;
+#[cfg(unix)]
 mod pty;
+#[cfg(unix)]
 mod signals;
+#[cfg(unix)]
 mod sockets;
+#[cfg(unix)]
 mod terminal;
