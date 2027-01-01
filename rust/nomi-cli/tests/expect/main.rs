@@ -21,9 +21,10 @@
 //!
 //! `harvest` is a directory of them, `tests/harvest` beside this one, for the
 //! programs that are in no other file of this repository. Its records hold
-//! their programs, and [`harvest`] reads and writes it. Its `differ.txt`
-//! lists the records that do not come out: the check fails on one that is not
-//! there, and on one there that comes out.
+//! their programs, and [`harvest`] reads and writes it. Each line of its
+//! `differ.txt` is a record whose answer the command does not give yet, with the
+//! reason: the check fails on a record that differs and is not there, and on one
+//! there that comes out.
 //!
 //! `NOMI_EXPECT` says which records, and without it nothing is run. `all` is
 //! every one. Else it has parts with a space between: a file (`failure`), those
@@ -337,7 +338,7 @@ impl Run {
             println!("{file}: {name}: is recorded, and there is no such program");
         }
         for (name, made) in chosen.iter().zip(made) {
-            let why_behind = listed.as_ref().and_then(|x| x.is_behind(name));
+            let why_behind = listed.as_ref().and_then(|x| x.why_behind(name));
             if let Some(why) = why_behind.filter(|_| !self.is_written) {
                 let recorded = golden.records.get(*name);
                 match made {
