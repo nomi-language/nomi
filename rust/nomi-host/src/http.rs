@@ -1,5 +1,4 @@
-//! The functions of std's `http/host` that open no connection, as Go's
-//! `net/http`, `net`, `crypto/tls` and `mime/multipart` answer them.
+//! The functions of std's `http/host` that open no connection.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +12,7 @@ use crate::encoding::{base64_encode, base64_padded, hex_encode};
 use crate::router::{bad_target, Answered};
 use crate::url::Url;
 use crate::value::Tried;
-use crate::{fault, gotime, html, path, text};
+use crate::{fault, html, layout, path, text};
 
 /// Whether `s` may name a header, a cookie or a method.
 pub(crate) fn is_token(s: &str) -> bool {
@@ -29,7 +28,7 @@ pub(crate) fn trim(s: &str) -> &str {
     s.trim_matches([' ', '\t', '\n', '\r'])
 }
 
-/// A header's name as Go writes it: a capital at the start and after each
+/// A header's name in its canonical form: a capital at the start and after each
 /// dash. A name that is no token is as it was.
 pub(crate) fn canonical_key(name: &str) -> String {
     if !is_token(name) {
@@ -473,7 +472,7 @@ pub(crate) fn file_disposition(field: &str, file: &str) -> String {
     String::from_utf8_lossy(&written).into_owned()
 }
 
-/// What `net/http` answers for a redirect.
+/// What a redirect is answered with.
 pub(crate) fn answer_redirect(
     method: &str,
     target: &str,
@@ -528,7 +527,7 @@ fn resolve(from: &Url, to: &str) -> String {
 
 /// A moment as HTTP writes it, in nanoseconds from the start of 1970.
 pub(crate) fn format_time(nanos: &Int) -> String {
-    write_date(&gotime::instant(nanos), "GMT")
+    write_date(&layout::instant(nanos), "GMT")
 }
 
 /// A moment in the layout of RFC 1123, in the zone it says it is in.
@@ -541,9 +540,9 @@ pub(crate) fn write_date(at: &Naive, zone: &str) -> String {
     let sign = if date.year.is_negative() { "-" } else { "" };
     format!(
         "{}, {:02} {} {sign}{:0>4} {:02}:{:02}:{:02} {zone}",
-        name(&gotime::DAYS, date.day_of_week()),
+        name(&layout::DAYS, date.day_of_week()),
         date.day,
-        name(&gotime::MONTHS, date.month - 1),
+        name(&layout::MONTHS, date.month - 1),
         date.year.abs().to_string(),
         time.hour,
         time.minute,
@@ -552,8 +551,8 @@ pub(crate) fn write_date(at: &Naive, zone: &str) -> String {
 }
 
 pub(crate) fn parse_time(text: &str) -> Tried<Int, String> {
-    let layouts = [gotime::HTTP, gotime::RFC_850, gotime::ANSI_C];
-    Tried(gotime::read_any(&layouts, text).map(|at| at.nanos()))
+    let layouts = [layout::HTTP, layout::RFC_850, layout::ANSI_C];
+    Tried(layout::read_any(&layouts, text).map(|at| at.nanos()))
 }
 
 /// The words for a status, or nothing for one HTTP does not name.

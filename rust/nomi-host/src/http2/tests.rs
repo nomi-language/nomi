@@ -47,7 +47,7 @@ fn address(cx: &mut Caller, server: &Value) -> String {
     at.as_str().unwrap().to_string()
 }
 
-/// A client with this much room for the head of a response, or Go's.
+/// A client with this much room for the head of a response, or the default.
 fn client(cx: &mut Caller, speaks: Speaks, head: i64) -> Value {
     let int = |n: i64| n.answer();
     let mut args = vec![int(20_000_000_000), int(10), int(1), "".answer()];

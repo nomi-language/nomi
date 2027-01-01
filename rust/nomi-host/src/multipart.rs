@@ -1,5 +1,4 @@
-//! A form sent in parts, as Go's `mime/multipart` reads one that is all there
-//! and one on its way, and writes one.
+//! A form sent in parts, read when it is all there or on its way, and written.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
@@ -118,7 +117,7 @@ fn read_form(data: &[u8], boundary: &[u8]) -> Result<Vec<Bytes>, String> {
     Ok(all.flatten().flatten().collect())
 }
 
-/// What Go counts for a file's headers.
+/// What a file's headers count against the limit.
 fn size(headers: &[&(String, Vec<u8>)]) -> i64 {
     let mut size = 400;
     let mut names = Vec::new();
@@ -357,7 +356,7 @@ impl Parts {
         (octets, after)
     }
 
-    /// Go's `scanUntilBoundary`.
+    /// How many octets are the part's, and what comes after them.
     fn scan(&self, fresh: bool) -> (usize, After) {
         let rest = self.rest();
         let cut = match self.ended {
@@ -465,7 +464,7 @@ impl Content {
                 let (decoded, wrong) = from_quoted_printable(&held[..known], after == After::Over);
                 held.drain(..known);
                 octets = decoded;
-                // Go goes on after the piece it reads the mistake in.
+                // It goes on after the piece that the mistake is in.
                 self.over = wrong.map(Ending::Malformed).or(self.over.take());
             }
             if !octets.is_empty() {
@@ -499,7 +498,7 @@ struct Coming {
 }
 
 impl Coming {
-    /// Reads on, as far as Go does, or answers what that waits for.
+    /// Reads on as far as it can, or answers what that waits for.
     fn read(
         &mut self,
         cx: &mut dyn Context,
@@ -586,7 +585,7 @@ impl Operation for NextPart {
                     continue;
                 }
                 Ok(Next::End) => Ok(None),
-                // Go tells the two apart where a whole form is read alone.
+                // The two are told apart where a whole form is read alone.
                 Err(Bad::Ended) => Ok(None),
                 Err(Bad::Said(why)) => Err(why),
                 Ok(Next::Is(headers)) => {

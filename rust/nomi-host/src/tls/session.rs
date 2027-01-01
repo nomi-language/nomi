@@ -38,8 +38,8 @@ mod setup;
 use setup::{hearing, own, Chosen, Heard, Side};
 pub(super) use setup::{suites, Made};
 
-/// What a client tells a server that it is reaching: Go's `hostnameInSNI`,
-/// which is nothing for an address.
+/// What a client tells a server that it is reaching, which is nothing for an
+/// address.
 fn told_name(name: &str) -> &str {
     let bare = name
         .strip_prefix('[')
@@ -62,7 +62,7 @@ fn wired(protocols: &[String]) -> Vec<Vec<u8>> {
         .collect()
 }
 
-/// Go's words for an alert.
+/// The words for an alert.
 fn alert_text(alert: AlertDescription) -> String {
     let text = match u8::from(alert) {
         0 => "close notify",
@@ -104,7 +104,7 @@ fn alert_text(alert: AlertDescription) -> String {
     format!("tls: {text}")
 }
 
-/// The alert Go sends for a record that it cannot take, without `tls: `.
+/// The alert for a record that cannot be taken, without `tls: `.
 fn wrong_record(error: &rustls::Error) -> &'static str {
     use rustls::Error;
     match error {
@@ -131,7 +131,7 @@ struct Records {
 
 const HEAD: usize = 5;
 
-/// Go's limits on what a record holds, before TLS 1.3 and since.
+/// The most that a record holds, before TLS 1.3 and since.
 const MOST: usize = 16_384 + 2048;
 const MOST_13: usize = 16_384 + 256;
 
@@ -144,7 +144,7 @@ impl Records {
         Ok(count > 0)
     }
 
-    /// The next record that is whole, or why Go takes nothing for one.
+    /// The next record that is whole, or why what came is none.
     fn next(&mut self, is_13: bool) -> Result<Option<Vec<u8>>, String> {
         let Some(&[kind, major, minor, high, low]) = self.held.first_chunk::<HEAD>() else {
             return Ok(None);
@@ -297,7 +297,7 @@ impl Shaking {
         };
         let mut made = ClientConfig::clone(made);
         made.alpn_protocols = wired(&shaking.protocols);
-        // Go takes the brackets off an address too.
+        // The brackets come off an address too.
         let bare = shaking.name.trim_start_matches('[').trim_end_matches(']');
         let name = match ServerName::try_from(bare.to_owned()) {
             Ok(name) => name,
@@ -367,7 +367,7 @@ impl Shaking {
         self.at = At::Speaks(Box::new(session));
     }
 
-    /// What Go says of an error of rustls in a handshake.
+    /// What is said of an error of rustls in a handshake.
     fn broke(&self, error: &rustls::Error) -> Broke {
         use rustls::Error;
         Broke::Other(match error {
@@ -449,7 +449,7 @@ impl Shaking {
         if !hello.protocols.is_empty() && !self.protocols.iter().any(both) {
             let has = |list: &[String], name: &str| list.iter().any(|one| one == name);
             if has(&self.protocols, "h2") && has(&hello.protocols, "http/1.1") {
-                // Go takes such a client for one that names no protocol.
+                // Such a client is taken for one that names no protocol.
                 self.protocols.clear();
             } else if !self.protocols.is_empty() {
                 let quoted = hello.protocols.iter();
@@ -564,7 +564,7 @@ impl Shaking {
                         let broke = broke.unwrap_or_else(|| self.broke(&error));
                         let is_12 = session.protocol_version() == Some(ProtocolVersion::TLSv1_2);
                         let tells = match error {
-                            // Go has the alert for it in TLS 1.3 alone.
+                            // TLS 1.3 alone has an alert for it.
                             rustls::Error::NoCertificatesPresented if is_12 => {
                                 alert_record(AlertDescription::HandshakeFailure)
                             }
@@ -593,7 +593,7 @@ impl Shaking {
                     self.asked = Some(Asked::Log(writing));
                     return Ok(Some(wants));
                 }
-                // Go goes on without a log that cannot be written.
+                // A log that cannot be written ends nothing.
             }
             Asked::Choice => {
                 let chosen = answer.and_then(Option::<Shared<Certificate>>::read);
@@ -625,7 +625,7 @@ impl Shaking {
         let resumed = session.handshake_kind() == Some(HandshakeKind::Resumed);
         let suite = session.negotiated_cipher_suite();
         let suite = suite.map_or(CipherSuite::Unknown(0), |suite| suite.suite());
-        // Go knows the curve of TLS 1.2 only once a client has answered.
+        // The curve of TLS 1.2 is known only once a client has answered.
         let is_early = version == 12 && !self.config.asks.is_server && session.is_handshaking();
         let group = session.negotiated_key_exchange_group();
         let curve = match group.filter(|_| !is_early).map(|group| group.name()) {

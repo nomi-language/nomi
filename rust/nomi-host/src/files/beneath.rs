@@ -1,5 +1,4 @@
-//! A directory that no path leads out of, by the rules of Go's `os.Root`
-//! (os/root_openat.go).
+//! A directory that no path leads out of.
 //!
 //! [`Root`] holds the directory open and finds a path beneath it one name at
 //! a time, each in the open directory of the one before it. No call it makes
@@ -38,14 +37,12 @@ pub(super) enum Fault {
 }
 
 impl Fault {
-    /// What Go says when the directory to be confined to is none, which has no
-    /// code.
+    /// That the directory to be confined to is none. It has no code.
     pub(super) fn no_directory() -> Fault {
         Fault::Step("open", Error::other("not a directory"))
     }
 
-    /// This one where Go's error no longer says that the path leads out
-    /// (rust/go-defects.md).
+    /// This one without saying that the path leads out.
     pub(super) fn unsaid(self) -> Fault {
         match self {
             Fault::Escapes => Fault::Os(Error::other("the path leads out")),
@@ -253,7 +250,7 @@ pub(super) fn ends_in_slash(place: &Place, slash: Slash) -> Result<(), Stop> {
 /// A `.` is left out unless it is the last name of all.
 fn split(path: &[u8], rest: Vec<Vec<u8>>) -> Result<(Vec<Vec<u8>>, bool), Fault> {
     match path.first() {
-        // A link to nothing. What Go says of it has no code.
+        // A link to nothing. The error has no code.
         None => return Err(Error::other("empty path").into()),
         Some(b'/') => return Err(Fault::Escapes),
         Some(_) => {}

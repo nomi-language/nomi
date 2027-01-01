@@ -163,7 +163,7 @@ impl Dynamic {
         let found = usize::try_from(at).ok().and_then(|at| list.skip(at));
         match found.and_then(List::first) {
             Some(value) => Tried(Ok(of(value))),
-            // Go's sum of 64 bits wraps.
+            // The sum wraps at 64 bits.
             None => error(
                 path,
                 format!("list with at least {} elements", at.wrapping_add(1)),

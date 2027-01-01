@@ -1,5 +1,4 @@
-//! A TOML document's values, as BurntSushi/toml's parser finds them (its
-//! parse.go), with its error text.
+//! A TOML document's values, with the text of what is wrong with one.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,7 +6,7 @@ use nomi_rt::Halt;
 use nomi_text::quote::quote;
 
 use super::lex::{Kind, Lexer, Token, Wrong};
-use crate::gotime;
+use crate::layout;
 
 /// A value. Those that hold others are numbers of the document's, so that one
 /// nested however deep is read, copied and dropped without recursion.
@@ -15,7 +14,7 @@ use crate::gotime;
 pub(super) enum Item {
     /// Its kind, and its text.
     Scalar(&'static str, String),
-    /// A moment whose offset std's `calendar` cannot hold, in Go's words.
+    /// A moment whose offset std's `calendar` cannot hold, as text.
     FarOffset(String),
     Array(usize),
     /// The tables of `[[a]]` headers.
@@ -415,7 +414,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// A mistake Go puts at the last key.
+    /// A mistake at the last key.
     fn wrong_key(&self, why: String) -> Wrong {
         Wrong::At(self.key_start, why)
     }
@@ -537,7 +536,7 @@ const MOMENTS: [(&str, &str); 7] = [
 fn datetime(token: &Token) -> Result<Item, Wrong> {
     let text = token.text.replace('z', "Z").replace([' ', 't'], "T");
     let mut read = MOMENTS.iter().filter_map(|&(form, kind)| {
-        let read = gotime::read(form, &text).ok()?;
+        let read = layout::read(form, &text).ok()?;
         Some((form, kind, read))
     });
     let read = read.next().filter(|(form, ..)| !lacks_a_zero(&text, form));
@@ -562,8 +561,8 @@ fn datetime(token: &Token) -> Result<Item, Wrong> {
     Ok(Item::Scalar(kind, text))
 }
 
-/// Whether a number has fewer digits than `form` does. Go reads an hour of one
-/// digit and TOML has none.
+/// Whether a number has fewer digits than `form` does. A layout takes an hour
+/// of one digit, and TOML has none.
 fn lacks_a_zero(text: &str, form: &str) -> bool {
     let form = form.bytes().take_while(|b| !matches!(b, b'.' | b'Z'));
     let mut pairs = form.zip(text.bytes());

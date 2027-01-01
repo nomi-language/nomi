@@ -2,14 +2,14 @@
 
 use nomi_num::Int;
 
-use crate::gotime;
 use crate::http::write_date;
+use crate::layout;
 
 /// The octets a line has at most, the `=` of a break in it included.
 const LONGEST: usize = 76;
 
-/// `text` as Go's `mime/quotedprintable` writes it: each line end as `\r\n`,
-/// and an octet that is not to stand for itself as `=` and its number.
+/// `text` in quoted-printable: each line end as `\r\n`, and an octet that is
+/// not to stand for itself as `=` and its number.
 pub(crate) fn quoted_printable(text: &str) -> String {
     let mut out = Lines::default();
     let mut after_return = false;
@@ -25,8 +25,8 @@ pub(crate) fn quoted_printable(text: &str) -> String {
                 out.line.push(b.into());
                 after_return = false;
             }
-            // Go's writer leaves the return it saw before one of these as it
-            // was, so a line feed after them ends no line.
+            // The return before one of these still counts as just seen, so a
+            // line feed after them ends no line.
             _ => out.encode(b),
         }
     }
@@ -77,5 +77,5 @@ impl Lines {
 
 /// A moment as a message's `Date` has it, in UTC.
 pub(crate) fn date(nanos: &Int) -> String {
-    write_date(&gotime::instant(nanos), "+0000")
+    write_date(&layout::instant(nanos), "+0000")
 }

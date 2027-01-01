@@ -1,15 +1,14 @@
-//! `Json.decode` and `Json.encode` (Go's `encoding/json`).
+//! `Json.decode` and `Json.encode`.
 //!
 //! Both walks keep what is left to do in a `Vec`, so a text nested as deep as
 //! the depth limit needs no Rust stack.
 //!
-//! A decoding error's text and place are observable, and they are those Go's
-//! decoder gives. It says how many bytes it had read when it met the error,
-//! and `rt` names the last of them, so the place is not always where a reader
-//! would put it: a bad character of two bytes or more is named by its last
-//! byte, and a bad `\u` escape by its last character. How many bytes Go takes
-//! an error to cover depends on how much of the text it has buffered, which
-//! [`Scanner::window`] follows.
+//! A decoding error's text and place are observable. The place is the last byte
+//! that was read of what is wrong, so it is not always where a reader would put
+//! it: a bad character of two bytes or more is named by its last byte, and a
+//! bad `\u` escape by its last character. How many bytes an error covers
+//! depends on how much of the text has been read by then, which
+//! [`Scanner::window`] counts.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -29,7 +28,7 @@ const VARIANTS: [&str; 6] = ["String", "Int", "Float", "Bool", "Arr", "Obj"];
 /// How many arrays and objects may stand inside each other.
 const MAX_DEPTH: usize = 10_000;
 
-/// What Go's decoder reads first, and doubles whenever it needs more.
+/// How much is read first. It doubles whenever more is needed.
 const FIRST_WINDOW: usize = 64;
 
 /// Makes the values of `Json`.
@@ -102,7 +101,7 @@ impl DecodeError {
 
 /// Why the scan stopped.
 enum Stop {
-    /// The byte at this offset is the last Go read of what is wrong.
+    /// The byte at this offset is the last that was read of what is wrong.
     At(usize),
     /// The text ends inside a value.
     End,
@@ -166,8 +165,8 @@ pub(crate) fn decode(source: &str) -> Result<Tried<Value, DecodeError>, Halt> {
             return wrong(message, offset);
         }
     };
-    // Go's decoder takes a closing bracket here for the end of what holds
-    // the value, though nothing does, and lets it pass.
+    // A closing bracket here passes for the end of what holds the value, though
+    // nothing does.
     if !matches!(scanner.next(), None | Some(b']' | b'}')) {
         return wrong("trailing content after JSON value".into(), scanner.at);
     }
@@ -241,9 +240,9 @@ pub(crate) fn put(map: Map, key: Value, value: Value) -> Result<Map, Halt> {
 struct Scanner<'a> {
     source: &'a str,
     at: usize,
-    /// How much of the text Go's decoder has read by here. It reads more only
-    /// when it needs a byte past it, so what it says of an error near the end
-    /// of it covers fewer bytes.
+    /// How much of the text has been read by here. More is read only when a
+    /// byte past it is needed, so what is said of an error near the end of it
+    /// covers fewer bytes.
     window: usize,
 }
 
@@ -517,7 +516,7 @@ pub(crate) const INSPECT: Style = Style {
     sorted: true,
 };
 
-/// What Go calls an Int past 64 bits in a Dynamic: the type that holds it.
+/// What an Int past 64 bits in a Dynamic is called.
 pub(crate) const BIG_INT: &str = "<*big.Int>";
 
 /// What is still to be written, the next of it last.
@@ -598,7 +597,7 @@ fn no_json(value: &Value) -> Halt {
     Halt::malformed(format!("a Json that holds a {}", value.kind()))
 }
 
-/// Writes a string with Go's escapes: those JSON needs, and those that keep
+/// Writes a string with its escapes: those JSON needs, and those that keep
 /// the text whole inside HTML and JavaScript.
 fn write_string(out: &mut String, s: &str) {
     out.push('"');
@@ -629,7 +628,7 @@ mod tests {
     }
 
     #[test]
-    fn a_value_nests_to_gos_limit_without_the_stack() {
+    fn a_value_nests_to_the_limit_without_the_stack() {
         for (open, close) in [("[", "]"), (r#"{"a":"#, "}")] {
             let nested = |n| format!("{}1{}", open.repeat(n), close.repeat(n));
             let text = nested(MAX_DEPTH);
@@ -644,7 +643,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_is_where_go_puts_it() {
+    fn an_error_is_at_the_last_byte_read_of_it() {
         let cases = [
             ("", "unexpected end of input: expected a JSON value", 0),
             ("[1,", "unexpected end of input: incomplete JSON value", 3),

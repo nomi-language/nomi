@@ -1,5 +1,4 @@
-//! What a body holds, by how it begins, as Go's `http.DetectContentType`
-//! tells (the MIME Sniffing Standard).
+//! What a body holds, by how it begins (the MIME Sniffing Standard).
 
 const HTML: [&str; 17] = [
     "<!DOCTYPE HTML",

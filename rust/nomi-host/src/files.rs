@@ -842,11 +842,11 @@ fn write_mode(mode: i64) -> Did<WriteMode> {
     })
 }
 
-/// The last moment, in nanoseconds, of the 2^62 seconds that Go's times are
-/// held to.
+/// The last moment, in nanoseconds, of the 2^62 seconds that a time is held
+/// to.
 const FURTHEST: i128 = (1 << 62) * 1_000_000_000;
 
-/// A file system keeps the low 64 bits of a time, as Go does.
+/// A file system keeps the low 64 bits of a time.
 fn moment(at: Option<&Int>) -> Option<i64> {
     let at = at?;
     let furthest = Int::from(nomi_num::BigInt::from(FURTHEST));

@@ -1,11 +1,10 @@
 //! `std::tls`: a certificate with its key, the configuration of either side of
-//! a connection, and what is known of one once its handshake is done (Go's
-//! crypto/tls).
+//! a connection, and what is known of one once its handshake is done.
 //!
-//! `nomi_crypto::x509` reads and checks certificates as Go does, and rustls
-//! speaks TLS with ring's ciphers (`session`). Where there is no ring, which
-//! is a module in a browser or on a WASI host, or an engine without the feature
-//! `net`, `session` is `tls/none.rs`, and whatever would open a connection is
+//! `nomi_crypto::x509` reads and checks certificates, and rustls speaks TLS
+//! with ring's ciphers (`session`). Where there is no ring, which is a module
+//! in a browser or on a WASI host, or an engine without the feature `net`,
+//! `session` is `tls/none.rs`, and whatever would open a connection is
 //! unsupported.
 
 use std::io::{Error, ErrorKind};
@@ -46,7 +45,7 @@ impl Opaque for Certificate {
     }
 }
 
-/// What a file holds, or what Go says of one that is not read.
+/// What a file holds, or why it is not read.
 fn file(path: &str) -> Result<Vec<u8>, String> {
     use std::io::Read;
 
@@ -73,7 +72,7 @@ enum Roots {
     Own(Shared<Pool>),
 }
 
-/// `http/host`'s `TlsConfig`: Go's `tls.Config` for one side.
+/// `http/host`'s `TlsConfig`, for one side.
 pub(crate) struct TlsConfig {
     asks: Asks,
     certificates: Vec<Shared<Certificate>>,
@@ -101,7 +100,8 @@ struct Asks {
     /// How many sessions a client keeps.
     sessions: usize,
     renegotiates: bool,
-    /// Go's `ClientAuthType`.
+    /// How a server asks for a client's certificate: 0 does not, 2 and 4 need
+    /// one, and 3 and 4 verify it.
     client_auth: i64,
     certificate_for: Option<Value>,
     verify: Option<Value>,
@@ -115,7 +115,7 @@ impl Opaque for TlsConfig {
 }
 
 impl TlsConfig {
-    /// What Go's client has unless it is told otherwise.
+    /// What a client has unless it is told otherwise.
     pub(crate) fn usual() -> Shared<TlsConfig> {
         TlsConfig::of(
             Asks {
@@ -375,7 +375,7 @@ pub(crate) enum Broke {
 }
 
 impl Broke {
-    /// What Go says of it.
+    /// What is said of it.
     pub(crate) fn text(&self) -> String {
         match self {
             Broke::Verification { text, .. } => {
@@ -416,8 +416,8 @@ impl Broke {
     }
 }
 
-/// What a server's client says of itself first: Go's `ClientHelloInfo`, which
-/// is a `Handle` to `certificate_for`.
+/// What a server's client says of itself first, which is a `Handle` to
+/// `certificate_for`.
 pub(crate) struct Hello {
     config: Shared<TlsConfig>,
     name: String,
@@ -460,7 +460,7 @@ fn pairs(octets: &[u8]) -> Vec<u16> {
     pairs.map(|&pair| u16::from_be_bytes(pair)).collect()
 }
 
-/// Go's numbers for the versions 10 to 13.
+/// The numbers on the wire for the versions 10 to 13.
 fn wire_version(version: i64) -> u16 {
     0x0300 + (version - 9) as u16
 }
@@ -540,7 +540,7 @@ impl Hello {
         versions.find(|&version| self.versions.contains(&wire_version(version)))
     }
 
-    /// Which of the curves of a server, the best first, Go chooses.
+    /// Which of the curves of a server, the best first, is used.
     fn curve(&self, own: &[u16]) -> Option<u16> {
         if self.version() == Some(12) {
             let mut curves = self.curves.iter().copied();
@@ -553,8 +553,7 @@ impl Hello {
         shared.or(both.first()).copied()
     }
 
-    /// Why the client cannot use the certificate: Go's
-    /// `ClientHelloInfo.SupportsCertificate`.
+    /// Why the client cannot use the certificate.
     fn supports(&self, own: &Certificate) -> Result<(), String> {
         use nomi_crypto::signatures::KeyKind;
 
@@ -653,7 +652,7 @@ pub(crate) fn shaken(done: Result<&Line, &str>) -> Vec<Vec<String>> {
     let event = |why: &str| vec!["TlsDone".to_owned(), why.to_owned()];
     match done {
         Ok(line) => [vec![event("")], state(line).unwrap_or_default()].concat(),
-        // Go's state of no connection.
+        // The state of no connection.
         Err(why) => {
             let nothing = ["0", "false", "false", "0", "", "", ""];
             let nothing = nothing.map(str::to_owned).to_vec();

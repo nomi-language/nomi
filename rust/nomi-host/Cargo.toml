@@ -76,8 +76,8 @@ socket2 = { version = "0.6", features = ["all"], optional = true }
 tokio = { version = "1", default-features = false, features = ["net", "rt", "time"], optional = true }
 
 # What this machine trusts. macOS and iOS answer whether they trust a
-# certificate, which Go asks them too. `macos-12` has the chain that macOS found,
-# which iOS has without it. Elsewhere it is a list of roots.
+# certificate. `macos-12` has the chain that macOS found, which iOS has without
+# it. Elsewhere it is a list of roots.
 [target.'cfg(target_vendor = "apple")'.dependencies]
 security-framework = { version = "3.7", default-features = false, features = ["macos-12"], optional = true }
 

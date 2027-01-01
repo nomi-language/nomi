@@ -1,6 +1,5 @@
 //! HTTP/1.1 as octets: a message's head read and written, and a body read out
-//! of its framing (Go's `net/http`: request.go, response.go, transfer.go and
-//! internal/chunked.go).
+//! of its framing.
 //!
 //! Nothing here waits. What reads is given the octets that have come and
 //! whether there are no more, and answers that it needs more when it does.
@@ -18,7 +17,7 @@ use crate::url::Url;
 /// The longest line of a chunk, and the longest trailer.
 const LONGEST: usize = 4096;
 
-/// What Go says of a chunk whose line is longer.
+/// What is said of a chunk whose line is longer.
 const LINE_TOO_LONG: &str = "header line too long";
 
 /// No limit on what a head counts.
@@ -434,7 +433,7 @@ impl std::fmt::Display for BadRecord {
 
 impl std::error::Error for BadRecord {}
 
-/// What Go says of an error of a body.
+/// What an error of a body is in words.
 pub(crate) fn says(error: &Error) -> String {
     let record = error.get_ref().and_then(|inner| inner.downcast_ref());
     if let Some(BadRecord(why)) = record {
@@ -512,7 +511,7 @@ impl Decoder {
                 State::UntilEnd if held.is_empty() && ended => self.state = State::Done,
                 State::Exactly(_) | State::Chunk(_) if held.is_empty() && ended => {
                     if let State::Exactly(_) = self.state {
-                        // Go fails once and then has read it all.
+                        // It fails once and then has read it all.
                         self.state = State::Done;
                     }
                     return Err(ErrorKind::UnexpectedEof.into());
@@ -695,8 +694,7 @@ impl Encoding {
     }
 }
 
-/// A message on its way out, but for its first lines and its body (Go's
-/// `transferWriter`).
+/// A message on its way out, but for its first lines and its body.
 pub(crate) struct Outgoing<'a> {
     /// The request's, of a response too.
     pub(crate) method: &'a str,
@@ -771,7 +769,7 @@ impl Outgoing<'_> {
 
     /// Settles how the body of a request goes, once it is known whether it has
     /// one, and answers whether its first octet goes ahead of the rest, which
-    /// is how Go finds out that a body is there where there is rarely one.
+    /// is how a body is found to be there where there is rarely one.
     pub(crate) fn frame(&mut self, has_body: bool) -> bool {
         if self.method.is_empty() {
             self.method = "GET";
@@ -950,7 +948,7 @@ pub(crate) fn unsendable(url: &Url, out: &Outgoing) -> Option<String> {
 /// How the text about a scheme no client speaks starts.
 pub(crate) const UNKNOWN_SCHEME: &str = "unsupported protocol scheme";
 
-/// Whether Go's client asks for a compressed body, which it then decompresses.
+/// Whether the client asks for a compressed body, which it then decompresses.
 pub(crate) fn asks_for_gzip(out: &Outgoing) -> bool {
     let sent = headers(out.headers);
     let given = |name| sent.get(name).is_some_and(|values| !values[0].is_empty());
@@ -995,7 +993,7 @@ pub(crate) fn write_response(
         None if out.length == 0 => Some(&[][..]),
         body => body,
     };
-    // Go looks at what there is of a body that is said to be none.
+    // What there is of a body that is said to be none is looked at.
     let is_wrong = out.length == 0 && body.is_some_and(|body| !body.is_empty());
     if is_wrong {
         out.length = -1;
@@ -1024,8 +1022,7 @@ pub(crate) fn write_response(
     Ok(head)
 }
 
-/// A request as a server received it, for a program to look at (Go's
-/// `httputil.DumpRequest`).
+/// A request as a server received it, for a program to look at.
 pub(crate) fn dump_request(
     url: &Url,
     host: &str,

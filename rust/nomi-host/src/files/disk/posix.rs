@@ -53,7 +53,7 @@ pub(in crate::files) fn id(info: &Stat) -> Option<(u64, u64)> {
     Some((device, info.st_ino))
 }
 
-/// When a file was made. Go does not ask Linux for it.
+/// When a file was made. Linux is not asked for it.
 #[cfg(target_os = "macos")]
 fn created(info: &Stat) -> Option<Int> {
     match (info.st_birthtime, info.st_birthtime_nsec) {
@@ -291,7 +291,6 @@ impl<'a> Place<'a> {
         Ok(self.remove_tree()?)
     }
 
-    /// `removeAllFrom` in os/removeall_at.go.
     fn remove_tree(&self) -> rustix::io::Result<()> {
         let failed = match self.unlink(AtFlags::empty()) {
             Ok(()) | Err(Errno::NOENT) => return Ok(()),
@@ -399,8 +398,7 @@ pub(in crate::files) fn write_at(file: &File, octets: &[u8], at: u64) -> Io<usiz
     Ok(rustix::io::pwrite(file, octets, at)?)
 }
 
-/// On macOS both wait for the drive to write its cache, where Go's
-/// `sync_data` does not.
+/// On macOS both wait for the drive to write its cache.
 pub(in crate::files) fn sync(file: &File, data_only: bool) -> Io<()> {
     match data_only {
         true => file.sync_data(),
