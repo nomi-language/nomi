@@ -213,15 +213,11 @@ impl Checked {
             (Some(held), For::Check | For::Effects(_)) => held.lower(program, setting)?,
             _ => lower(&loaded.sources, program, setting)?.into(),
         };
-        // Whether a build writes the image, and whether for a host to call.
-        let (is_built, is_called) = match what {
-            For::Build => (true, false),
-            For::Calls | For::Page => (true, true),
-            _ => (false, false),
-        };
+        let is_built = matches!(what, For::Build | For::Calls | For::Page);
         let is_for_a_page = matches!(what, For::Page);
         let image = &whole.made.image;
-        let loads = matches!(what, For::Run) && super::locales::loads_catalogs(image);
+        let is_run = matches!(what, For::Run | For::Tests(_));
+        let loads = is_run && super::locales::loads_catalogs(image);
         let needs = match &what {
             For::Run | For::Build => Needs::Main,
             For::Calls | For::Page => Needs::Calls,
@@ -248,7 +244,7 @@ impl Checked {
             return Err(unlowered(missing));
         }
         let is_cut = is_built || loads;
-        let read = is_cut.then(|| cut(&mut made, is_called)).transpose()?;
+        let read = is_cut.then(|| cut(&mut made, needs)).transpose()?;
         let locales = match read.filter(|_| is_built) {
             Some(read) if is_for_a_page => split(&mut made, manifest, &read),
             Some(read) => crate::std::locales_read(manifest, &[], &read),
@@ -261,14 +257,17 @@ impl Checked {
     }
 }
 
-/// Leaves in `made` only what a run of its `main` reaches and, when a host is to
-/// call the program, what the exports do. Answers what of the locale data that
-/// reads.
+/// Leaves in `made` only what `needs` reaches, its `main`, the exports that a
+/// host is to call or its tests. Answers what of the locale data that reads.
+///
+/// The tests of a file run in one image, so it has what any of them reaches,
+/// whichever of them are to run.
 ///
 /// Whatever is not left is not reached: a program that the walk is wrong of is
 /// not built.
-fn cut(made: &mut Compiled, is_called: bool) -> Result<Selection, Unmade> {
-    if !is_called {
+fn cut(made: &mut Compiled, needs: Needs) -> Result<Selection, Unmade> {
+    let are_tests = needs == Needs::Tests;
+    if needs != Needs::Calls {
         made.image.exports.clear();
         made.image.host_fns.clear();
     }
@@ -277,8 +276,13 @@ fn cut(made: &mut Compiled, is_called: bool) -> Result<Selection, Unmade> {
             "internal error: the built program is without {name}, which it reaches"
         ))
     };
-    let walk = nomi_effects::built(&made.image);
-    if let Some((sym, _)) = walk.lacks().next() {
+    let walk = match are_tests {
+        true => nomi_effects::tested(&made.image),
+        false => nomi_effects::built(&made.image),
+    };
+    // A test that reaches what is not lowered is not run.
+    let lacks = walk.lacks().next().filter(|_| !are_tests);
+    if let Some((sym, _)) = lacks {
         let name = String::from_utf8_lossy(&made.image[made.image[sym].name]);
         return Err(without(&format!("`{name}`")));
     }

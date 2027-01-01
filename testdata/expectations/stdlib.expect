@@ -1540,9 +1540,9 @@ T
 C phrase
 E 0
 N 2
-H 069da3daab46e21a45a346d95c303a09e0846b3888c8ed51fa5d11c8e83c53fe
-T ok <root>/std/phrase.nomi :: integer //! test lines 597-598
-T ok <root>/std/phrase.nomi :: list //! test line 650
+H b18478c12f19b0f1d5806fc189c8e40e3846082a6d53f3ff53c0a2919b37238d
+T ok <root>/std/phrase.nomi :: integer //! test lines 598-599
+T ok <root>/std/phrase.nomi :: list //! test line 651
 T test result: ok. 2 passed, 0 failed
 T
 C phrase/format

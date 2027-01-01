@@ -324,3 +324,25 @@ test "a catalog names what the program has, in a locale it lists"
         ": `text` is outside any phrase: a catalog's keys are in `[file.name]` tables",
     ]
 end
+
+test "the program is what the tests of this file reach"
+    pl = Locale"pl"
+
+    // The tests above load entries for these, which only this one formats.
+    assert cart.order_status(cart.Status.Shipped)
+    |> Phrase.format(pl) == "Zamówienie zostało wysłane"
+
+    assert order.watching(["Anna"]) |> Phrase.format(pl) == "Anna ogląda ten produkt"
+    assert order.sold_out(order.phone_case) |> Phrase.format(pl) == "Brak etui."
+
+    // No test here formats this one.
+    in_cart = """
+        [order.in_cart]
+        source = '''{$count} {$product :nomi:noun count=$count} in your cart'''
+        text = '''{$count} {$product :nomi:noun count=$count}'''
+        """
+
+    assert reasons(in_cart, pl) == [
+        "order.in_cart: `order.in_cart` is not a phrase or noun the program uses",
+    ]
+end

@@ -173,5 +173,5 @@ pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use unused::{nothing_has, Unused};
-pub use walk::{built, host_roots, lacks, main_roots, test_roots, Roots, Walk};
+pub use walk::{built, host_roots, lacks, main_roots, test_roots, tested, Roots, Walk};
 pub use write::written;
