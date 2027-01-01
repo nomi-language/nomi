@@ -59,7 +59,10 @@ rustix = { version = "1.1", default-features = false, features = ["std", "event"
 # What says the number of a file and how many names it has on Windows, and
 # whether it is one: the standard library has no stable call for either. tokio
 # has the system say when a program ends, for which the standard library blocks.
+# `winapi-util` has the modes and the size of a console too, and
+# `crossterm_winapi` the keys that are typed at one.
 [target.'cfg(windows)'.dependencies]
+crossterm_winapi = "0.9.1"
 tokio = { version = "1", default-features = false, features = ["process"] }
 winapi-util = "0.1.11"
 

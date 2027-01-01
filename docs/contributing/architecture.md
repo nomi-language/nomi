@@ -191,7 +191,8 @@ here does not cover.
   `nomi-embed` has on by default.
 - `getrandom` has the system's random bytes, and `signal-hook` hears signals.
   On Windows `tokio` hears the console's events, and says when a program that was
-  started ends.
+  started ends. There `winapi-util` sets a console's modes and reads its size,
+  and `crossterm_winapi` reads the keys that are typed at it.
 - On a Unix system, `rustix` and `nix` have what the standard library has no call
   for (the machine's name, a terminal's modes, a file's times, users and groups,
   network interfaces, the lock on a part of a file), and `listenfd` takes the

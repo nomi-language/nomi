@@ -483,6 +483,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crossterm_winapi"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "acdd7c62a3665c7f6830a51635d9ac9b23ed385797f70a83bb8bafe9c572ab2b"
+dependencies = [
+ "winapi",
+]
+
+[[package]]
 name = "crypto-bigint"
 version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1353,6 +1362,7 @@ dependencies = [
  "blake2",
  "bytes",
  "crc32fast",
+ "crossterm_winapi",
  "getrandom 0.4.4",
  "h2",
  "hmac",

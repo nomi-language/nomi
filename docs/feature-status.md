@@ -271,6 +271,6 @@ Not yet implemented:
   - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
   - No test stops a program from the console there: to send Ctrl-Break to another process needs `GenerateConsoleCtrlEvent`.
   - A kill reaches the program alone and not those that it started, since Windows sends no signal to a process group.
-  - The engine reads no key at a time from a console and does not know its size, and answers no `system.memory`. A program that reaches one stops as not supported yet.
+  - The engine answers no `system.memory`. A program that reaches it stops as not supported yet.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
   - The editor extensions, the grammar and the site are not checked there.

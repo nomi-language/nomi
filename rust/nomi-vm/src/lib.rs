@@ -491,7 +491,7 @@ pub use inputs::{Input, Inputs};
 pub use instance::{Answer, Exported, Instance, Refusal, Unanswered};
 pub use intrinsics::is_answered;
 pub use json::Json;
-pub use nomi_host::Standard;
+pub use nomi_host::{standard_input, Standard};
 pub use output::{drop_standard, write_standard, Output, Sink};
 pub use phrases::phrase_tables;
 pub use program::Program;

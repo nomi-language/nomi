@@ -120,7 +120,7 @@ fn run_program(program: Program, args: &[OsString]) -> Outcome {
 
 fn host(args: &[OsString]) -> Host {
     Host {
-        input: Box::new(std::io::stdin()),
+        input: nomi_host::standard_input(),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
         output: Some(Box::new(write_standard)),
         ..Host::default()
