@@ -9,7 +9,7 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population failure
-what one record per deliberately-red fixture under rust/nomi-cli/tests/fixtures/lowering, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. The records are the list of the fixtures.
+what one record per deliberately-red fixture under crates/nomi-cli/tests/fixtures/lowering, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. The records are the list of the fixtures.
 records 52
 declared-cases 282
 failing 52
