@@ -772,7 +772,7 @@ f6139d6368df4654 40eaf77ed8b37a02 ad4a9353e5ee2329 std/hash.nomi
 8f984195171b0f68 a66932fb3e9e9fe0 a75a8608e335d7a2 std/hashable.nomi
 89bd8a0c0f004faa e0537cf3e4622a78 8117f589d1dc9c5c std/hex.nomi
 011efc1ef0f79848 09d67531aa956722 ed14d2cab34bfe42 std/html/host.nomi
-3e75f2e50180e7ab 6d2d9f89ff24bceb 7db955313f0f5aa6 std/http/host.nomi
+8191d5fc3a868014 c4cd5f58d324e59e ceccb188e49a121b std/http/host.nomi
 839d2d4f719e2402 24a860c3e1454bf2 3520289fe13b2a72 std/http/testing.nomi
 c9dd0634fdca649b 1404b3a637b512f3 86d62be1d3362455 std/instant.nomi
 be1072fc980acb82 b01ac20424aaea45 58d64563677e8db1 std/int.nomi

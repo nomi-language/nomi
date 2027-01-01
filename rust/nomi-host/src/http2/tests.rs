@@ -146,7 +146,7 @@ fn respond_with(
         false.answer(),
     ];
     let said = cx.call("http/host.respond", &args);
-    cx.call("http/host.finish", &[request.clone(), words(trailers)]);
+    cx.call("http/host.finish", &[request.clone(), None::<()>.answer()]);
     shown(&said)
 }
 
@@ -286,7 +286,7 @@ fn requests_share_a_connection_and_go_on_at_once() {
     let two = next(&mut cx, &server);
     peers.push(facts(&mut cx, &two, &["in_remote"]));
     respond(&mut cx, &two, 200, &[], b"2");
-    cx.call("http/host.finish", &[one, words(&[])]);
+    cx.call("http/host.finish", &[one, None::<()>.answer()]);
     until(&mut cx, &server, |_| there.is_finished());
     there.join().unwrap();
     assert!(peers.iter().all(|peer| *peer == peers[0]), "{peers:?}");
@@ -395,7 +395,7 @@ fn a_response_that_is_given_up_stops_the_call_for_it() {
     cx.must("io.Writer.write_text", &[writer.clone(), "2".answer()]);
     let wrote = cx.call("io.Writer.flush", &[writer]);
     assert_eq!(shown(&wrote), "Err(Closed())");
-    cx.call("http/host.finish", &[request, words(&[])]);
+    cx.call("http/host.finish", &[request, None::<()>.answer()]);
     let second = next(&mut cx, &server);
     respond(&mut cx, &second, 204, &[], b"");
     until(&mut cx, &server, |_| there.is_finished());
@@ -500,7 +500,7 @@ fn an_answer_is_what_its_status_and_its_length_allow() {
     assert!(said.contains("does not allow body"), "{said}");
     let request = next(&mut cx, &server);
     // It says nothing at all.
-    cx.call("http/host.finish", &[request, words(&[])]);
+    cx.call("http/host.finish", &[request, None::<()>.answer()]);
     until(&mut cx, &server, |_| there.is_finished());
     let [head, none, silent] = there.join().unwrap();
     assert_eq!(head, ["200", "3", "[]"]);

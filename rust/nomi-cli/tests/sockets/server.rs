@@ -580,6 +580,37 @@ fn a_handler_that_awaits_a_canceled_task_is_a_500_and_the_server_goes_on() {
     assert!(ran.status.success());
 }
 
+/// The body of an answer that fails does not look whole: over HTTP/1.1 the
+/// connection closes before the last chunk, and over HTTP/2 the stream is reset.
+#[test]
+fn a_body_that_fails_does_not_look_whole() {
+    let server = Server::new("fails.nomi", "");
+    for path in ["/errs", "/traps"] {
+        let all = server.all(&get(path));
+        assert!(
+            all.contains("\r\nTransfer-Encoding: chunked\r\n")
+                && all.ends_with("\r\n\r\n3\r\none\r\n"),
+            "{path}: {all}"
+        );
+    }
+    let mut wire = Wire::sends(&server.at, get("/a"));
+    assert_eq!(wire.message().body, "GET /a HTTP/1.1");
+
+    let each = |version: &str| {
+        format!(
+            "{version} /errs: a body that fails\n{version} /errs/at/once: no answer\n\
+             {version} /none: \n{version} /stream: a body that fails\n{version} /: begun and whole\n"
+        )
+    };
+    let source = include_str!("programs/failed_bodies.nomi");
+    let ran = Program::run("failed_bodies.nomi", source).end();
+    let want = ["1.1", "h2c", "h2"].map(each).concat();
+    assert_eq!(
+        (text(&ran.stdout), text(&ran.stderr)),
+        (want, String::new())
+    );
+}
+
 /// Past `request_timeout` a handler is stopped and its client told, on a server
 /// of the program and on one of a test. Writing the answer is not counted.
 #[test]
