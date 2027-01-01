@@ -154,11 +154,13 @@ fn every_script_of_file_operations_agrees() {
     let mut names: Vec<(String, String)> = Vec::new();
     let mut script = String::new();
     let mut skipping = false;
+    // Whether the script read something since it last set a file's times.
+    let mut has_read = false;
     for (number, line) in file.lines().enumerate() {
         if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
             scripts += 1;
             script = format!("{} {scripts}", kind.trim_end_matches("\"}"));
-            (kept, skipping) = (Vec::new(), false);
+            (kept, skipping, has_read) = (Vec::new(), false, false);
             let temp = temp.to_str().expect("a path that is text");
             names = vec![(hex("/TMP"), hex(temp))];
             if script.starts_with("disk") {
@@ -182,9 +184,13 @@ fn every_script_of_file_operations_agrees() {
         let theirs = Case::read(&line).expect("the same line");
         let is_linux = cfg!(target_os = "linux") && script.starts_with("disk");
         let want = match is_linux {
-            true => on_linux(&theirs),
+            true => on_linux(&theirs, has_read),
             false => theirs.want,
         };
+        let reads = ["read", "list", "copy"]
+            .iter()
+            .any(|x| case.name.contains(x));
+        has_read = !case.name.ends_with("set_times") && (has_read || reads);
         let args: Vec<Value> = case
             .args
             .iter()
@@ -223,7 +229,7 @@ fn every_script_of_file_operations_agrees() {
                 .iter()
                 .fold(text, |text, (theirs, ours)| text.replace(ours, theirs));
             match case.name.ends_with("metadata") {
-                true if is_linux => of_any_directory(&steady_metadata(&text)),
+                true if is_linux => of_any_disk(&steady_metadata(&text), has_read),
                 true => steady_metadata(&text),
                 false => text,
             }
@@ -284,7 +290,9 @@ fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
 /// What Linux answers a call that macOS answers as its case has it. std::fs
 /// reads no time of creation there, a symlink has every permission, the group
 /// with the number 0 has another name, and what may not be moved (`.`) is busy.
-fn on_linux(case: &Case) -> Result<String, String> {
+/// A read since a file's times were set (`has_read`) is noted there, where macOS
+/// may keep the time that was set.
+fn on_linux(case: &Case, has_read: bool) -> Result<String, String> {
     let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
     let text = case.want.clone()?;
     if case.name.ends_with("owner_name") {
@@ -301,7 +309,7 @@ fn on_linux(case: &Case) -> Result<String, String> {
     if !case.name.ends_with("metadata") {
         return Ok(text);
     }
-    let text = of_any_directory(&text);
+    let text = of_any_disk(&text, has_read);
     Ok(with_fields(&text, |kind, n, field| match n {
         3 if kind == LINK => "roption.Option#Some(i511)".to_owned(),
         6 => "roption.Option#None()".to_owned(),
@@ -309,11 +317,13 @@ fn on_linux(case: &Case) -> Result<String, String> {
     }))
 }
 
-/// The text of metadata without what a file system makes up for a directory:
-/// its size, and how many names it has.
-fn of_any_directory(text: &str) -> String {
+/// The text of metadata without what a disk makes up for a directory, which is
+/// its size and how many names it has, and without the time of a read when there
+/// was one, which a disk may not note (std::fs, `Metadata.accessed`).
+fn of_any_disk(text: &str, has_read: bool) -> String {
     with_fields(text, |kind, n, field| match (kind, n) {
         (DIRECTORY, 1 | 7) => "roption.Option#Some(~)".to_owned(),
+        (_, 4) if has_read => "roption.Option#Some(~)".to_owned(),
         _ => field.to_owned(),
     })
 }
@@ -349,7 +359,7 @@ fn what_linux_answers_is_known_from_what_macos_does() {
     };
     let answer = |name: &str, args: &str, want: &str| {
         let line = format!(r#"{{"name":"fs/host.{name}","args":[{args}],"want":"{want}"}}"#);
-        on_linux(&Case::read(&in_digits(&line)).unwrap()).unwrap()
+        on_linux(&Case::read(&in_digits(&line)).unwrap(), false).unwrap()
     };
     let of = |kind, size, mode, made, names| {
         metadata([
@@ -373,7 +383,17 @@ fn what_linux_answers_is_known_from_what_macos_does() {
         assert_eq!(answer("link_metadata", r#""@0","s'd'""#, &macos), linux);
     }
     let directory = of("i1", "i4096", "i493", "", "i2");
-    assert_eq!(of_any_directory(&directory), of("i1", "~", "i493", "", "~"));
+    assert_eq!(
+        of_any_disk(&directory, false),
+        of("i1", "~", "i493", "", "~")
+    );
+    let read = |at| {
+        metadata([
+            "i0", "i6", "~", "i420", at, "~", "", "i1", "~", "~", "~", "~",
+        ])
+    };
+    assert_eq!(of_any_disk(&read("i-1"), false), read("i-1"));
+    assert_eq!(of_any_disk(&read("i-1"), true), read("~"));
 
     let group = |name: &str| some(&format!("s'{name}'"));
     let named = answer("owner_name", r#""@0","i0","ttrue""#, &group("wheel"));
