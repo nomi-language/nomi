@@ -830,3 +830,53 @@ end
     assert_eq!(errors(of_part), ["2:12 unknown type \"Nope\""]);
     assert_eq!(errors(of_rule), [format!("1:12 {rule}")]);
 }
+
+/// A use that asks for an impl more than once says so once, where it is.
+#[test]
+fn a_lacking_impl_is_asked_for_once_at_a_place() {
+    let text = "interface Named
+    fn name(x: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    unit: P
+end
+
+impl Equatable for Measure<P> where P: Named
+    fn equal?(_a: Measure<P>, _b: Measure<P>) -> Bool
+        True
+    end
+end
+
+impl Hashable for Measure<P> where P: Named
+    fn hash(_m: Measure<P>) -> Int
+        1
+    end
+end
+
+fn same?<T>(x: T) -> Bool where T: Equatable
+    x == x
+end
+
+fn main()
+    m = Measure{unit: Bare{n: 0}}
+    _ = m in Set[m]
+    _ = same?(([m], 1))
+end
+";
+    let program = checked(&[], text);
+    let found: Vec<_> = program.diagnostics.iter().collect();
+    assert_eq!(found.len(), 1, "{:?}", errors(text));
+    let message = found[0].problem.message(&program);
+    assert_eq!(
+        message,
+        "no impl of `Named` for `Bare` (required by a `where` bound)"
+    );
+    let at = |x: nomi_syntax::token::Pos| (x.line, x.col);
+    let beside: Vec<_> = found[0].related.iter().map(|x| at(x.pos)).collect();
+    assert_eq!((at(found[0].pos), &beside[..]), ((31, 14), &[(32, 9)][..]));
+}

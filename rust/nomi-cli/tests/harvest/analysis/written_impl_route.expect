@@ -696,7 +696,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1a2a8ab6
 A check main.nomi
 E 1
 N 0
-H 2d1a811630d5c7abacba9123fb7f9ed0ea43561c0bf14c064699cee86789ec1d
+H 6c418a3410a3c2911b245af1ea16d0ce96c0dfa434383953dcbc4ba3a8637419
 S -- main.nomi 1177 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -777,7 +777,6 @@ T 68 |     _ = Set[Some(m)]
 T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:9
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1b783c69
 A check main.nomi
@@ -1192,7 +1191,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da
 A check main.nomi
 E 1
 N 0
-H af46aa3e02bbcb62e26cd452fb54dc11c69b6bf516f06a6238df4e2662de9ebb
+H 83c2603686102ae4f7e69ab58a3675023ab5dab978e4012935c5ff89c60d92c3
 S -- main.nomi 1176 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -1273,7 +1272,6 @@ T 68 |     _ = m in Set[m]
 T    |              ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:14
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@2f9720b0
 A check main.nomi
@@ -1523,7 +1521,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3adf414e
 A check main.nomi
 E 1
 N 0
-H f1571caf5c8e86b177ddba72a3373d92889ecd4d500ac0393b83160b475ee5cc
+H 2e4d656a8a6cf37a5329a3ee81fca3a89adabb7896d27d5cec10426cc48aee51
 S -- main.nomi 1171 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -1604,7 +1602,6 @@ T 68 |     _ = Set[m]
 T    |         ^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:9
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3b016927
 A check main.nomi
@@ -1954,7 +1951,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4ef07529
 A check main.nomi
 E 1
 N 0
-H ba61c2d67c0b58af2b0fbc1c49320b91966d677fc710423c78bf8d871247c44a
+H a88e507baa9ec3d32909feb2ff3d7bc1f17decae9840e825446911cb809d3f44
 S -- main.nomi 1185 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -2035,7 +2032,6 @@ T 68 |     _ = Map.get({m => 1}, m)
 T    |                 ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:17
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4f6966db
 A check main.nomi
@@ -3835,7 +3831,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f54dc8a
 A check main.nomi
 E 1
 N 0
-H 061c55bcf177315c2cb0cce052d6e1ba788d2845a99a3ac7e5f6dd314fb92725
+H f04729d8a86bb50ea9bf24847a7100ee88539fd3146d3fbd946951389b69d8f0
 S -- main.nomi 1177 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -3916,7 +3912,6 @@ T 68 |     _ = dbg {m => 1}
 T    |         ^^^
 T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:13
 T    = note: also required here by a `where` bound: main.nomi:68:13
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f8ae5f2
@@ -4002,7 +3997,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a016a104
 A check main.nomi
 E 1
 N 0
-H 627c7287b5949ff6d9bce6be23e25234e6346196171353ecd602a726afbe9dab
+H cfb00bb5c59b9a10ef9a17bd13fd1be246308eb89c077c639d300dd32e29f270
 S -- main.nomi 1180 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -4077,10 +4072,10 @@ S
 S
 T --- stderr ---
 T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
-T   --> main.nomi:68:14
+T   --> main.nomi:68:9
 T    |
 T 68 |     _ = same?(([m], 1))
-T    |              ^
+T    |         ^^^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
@@ -4088,7 +4083,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a28b2049
 A check main.nomi
 E 1
 N 0
-H cd801358367082268983d9b316e7f656b64e893708cfed9300cc3d176f7fa9fa
+H 711514b8ca984b50611cd7b9749bbf5a5ab7dce522187b6cf420ae660d9a2d38
 S -- main.nomi 1175 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -4169,7 +4164,6 @@ T 68 |     _ = {[m] => 1}
 T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:9
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a58e4db3
 A check main.nomi
@@ -4742,7 +4736,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@bc42ddac
 A check main.nomi
 E 1
 N 0
-H 6ca990b80c71e403427ef775aa670e49f6a5c4eb77fc2a6315d1d9edf9b93158
+H 941601adcf92e0fa666dbced108c0f86b2b98178cc38ca163f7240eb1caf5f28
 S -- main.nomi 1178 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -4823,7 +4817,6 @@ T 68 |     _ = {(m, 1) => 1}
 T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:9
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@beea7b4e
 A check main.nomi
@@ -4994,7 +4987,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2d1b3e3
 A check main.nomi
 E 1
 N 0
-H 71f318af8568092bf587c096aa1fc34e4db05aa19d56a8ed4aca14b64bfd7bbe
+H 02dac22f875052b52a79eb5e02473dec33c5375fc329e1c904c443cde71f2b62
 S -- main.nomi 1173 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -5075,7 +5068,6 @@ T 68 |     _ = {m => 1}
 T    |         ^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
-T    = note: also required here by a `where` bound: main.nomi:68:9
 T
 C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2f8c902
 A check main.nomi
@@ -5648,7 +5640,7 @@ C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0
 A check main.nomi
 E 1
 N 0
-H bcf5236a3939e0e9b30785435ab0aa55d2dd49e090a5e588b5f9e504141536c5
+H c09a351c603fe8d6f1a753e991f9811bd90ead791daf04fd0093b039c370c5ce
 S -- main.nomi 1175 --
 S interface Unit2
 S     fn symbol(unit: self) -> String
@@ -5723,10 +5715,10 @@ S
 S
 T --- stderr ---
 T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
-T   --> main.nomi:68:14
+T   --> main.nomi:68:9
 T    |
 T 68 |     _ = same?([m])
-T    |              ^
+T    |         ^^^^^
 T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
 T    = help: write an `impl Unit2 for Bare` block
 T
