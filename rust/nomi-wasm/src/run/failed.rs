@@ -1,17 +1,22 @@
-//! What is said of a call that failed, where wasmtime says it in other words.
+//! How a call failed, and what is said of it where wasmtime has other words.
 
 use wasmtime::{Error, WasmBacktrace};
 
 use crate::contents::Contents;
+use crate::run::Failed;
 use crate::trap::Trap;
 
-/// How the call failed.
-pub(crate) fn trap_of(error: &Error) -> Trap {
-    match &text(error)[..] {
+/// How a call failed, whose memory was refused more than its limit or was not.
+pub(crate) fn failed(error: &Error, refused: bool) -> Failed {
+    if error.is::<Stopped>() {
+        return Failed::Stopped;
+    }
+    Failed::Trap(match &text(error)[..] {
+        _ if refused => Trap::MemoryLimit,
         "unreachable" => Trap::Unreachable,
         MEMORY | TABLE => Trap::OutOfBounds,
         other => Trap::Other(other.to_owned()),
-    }
+    })
 }
 
 const MEMORY: &str = "out of bounds memory access";
@@ -34,9 +39,9 @@ fn text(error: &Error) -> String {
     text.to_owned()
 }
 
-/// Stops a module whose import, by its index, did not answer.
+/// Stops a module whose import did not answer.
 #[derive(Debug)]
-pub(crate) struct Stopped(pub(crate) usize);
+pub(crate) struct Stopped;
 
 impl std::fmt::Display for Stopped {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -46,45 +51,19 @@ impl std::fmt::Display for Stopped {
 
 impl std::error::Error for Stopped {}
 
-/// The most functions a trace names.
-pub(crate) const MOST_FRAMES: usize = 30;
-
 /// Why an instance was not made.
-pub(crate) fn uninstantiated(contents: &Contents, error: &Error) -> String {
+pub(crate) fn uninstantiated(contents: &Contents, error: &Error, refused: bool) -> Failed {
     let trace = error.downcast_ref::<WasmBacktrace>();
-    let stopped = error.downcast_ref::<Stopped>();
-    if stopped.is_none() && trace.is_none_or(|trace| trace.frames().is_empty()) {
-        // No function ran.
-        return match error.downcast_ref::<wasmtime::Trap>() {
-            Some(wasmtime::Trap::TableOutOfBounds) => format!("element: {TABLE}"),
-            Some(_) => format!("data[{}]: {MEMORY}", contents.outside.unwrap_or(0)),
-            None => text(error),
-        };
+    let ran = trace.is_some_and(|trace| !trace.frames().is_empty());
+    // A stack that is full leaves no trace.
+    let is_full = matches!(error.downcast_ref(), Some(wasmtime::Trap::StackOverflow));
+    if ran || is_full || error.is::<Stopped>() {
+        // The start function ran, and failed as in any call.
+        return failed(error, refused);
     }
-    let start = contents.start.as_deref().unwrap_or_default();
-    if let Some(wasmtime::Trap::StackOverflow) = error.downcast_ref() {
-        // That one has no trace.
-        return format!("start {start} failed: {}", text(error));
-    }
-    let import = stopped.and_then(|&Stopped(index)| contents.imports.get(index));
-    let import = import.map(|of| format!("{}.{}{}", of.module, of.name, of.signature.traced()));
-    let frames = trace.into_iter().flat_map(WasmBacktrace::frames);
-    let frames = frames.map(|frame| {
-        let index = frame.func_index();
-        let name = contents.names.get(&index).filter(|name| !name.is_empty());
-        let name = name.cloned().unwrap_or_else(|| format!("${index}"));
-        let signature = contents.functions.get(index as usize);
-        let signature = signature.map(|of| of.traced()).unwrap_or_default();
-        format!(".{name}{signature}")
-    });
-    let mut lines: Vec<_> = import.into_iter().chain(frames).take(MOST_FRAMES).collect();
-    if lines.len() == MOST_FRAMES {
-        lines.push("... maybe followed by omitted frames".to_owned());
-    }
-    let what = match stopped {
-        Some(stopped) => format!("{stopped} (recovered by wazero)"),
-        None => format!("wasm error: {}", text(error)),
-    };
-    let lines = lines.join("\n\t");
-    format!("start {start} failed: {what}\nwasm stack trace:\n\t{lines}")
+    Failed::Uninstantiated(match error.downcast_ref() {
+        Some(wasmtime::Trap::TableOutOfBounds) => format!("element: {TABLE}"),
+        Some(_) => format!("data[{}]: {MEMORY}", contents.outside.unwrap_or(0)),
+        None => text(error),
+    })
 }

@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::future::{poll_fn, Future};
 use std::mem::take;
-use std::num::NonZeroUsize;
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -16,7 +15,7 @@ use wasmtime::{
 };
 
 use crate::contents::{read, Contents, MOST_PAGES, PAGE};
-use crate::run::failed::{trap_of, uninstantiated, Stopped, MOST_FRAMES};
+use crate::run::failed::{failed, uninstantiated, Stopped};
 use crate::trap::Trap;
 
 mod failed;
@@ -35,7 +34,6 @@ fn engine(cache: Option<Cache>) -> Result<Engine, String> {
         .cache(cache)
         .max_wasm_stack(STACK)
         .async_stack_size(STACK + SPARE)
-        .wasm_backtrace_max_frames(NonZeroUsize::new(MOST_FRAMES))
         .wasm_tail_call(false)
         .wasm_extended_const(false)
         .wasm_multi_memory(false)
@@ -359,8 +357,8 @@ impl Module {
                     Ok((live, Vec::new()))
                 }
                 Err(error) => {
-                    let why = uninstantiated(&module.contents, &error);
-                    Err(Failed::Uninstantiated(why))
+                    let refused = store.data().refused;
+                    Err(uninstantiated(&module.contents, &error, refused))
                 }
             }
         });
@@ -405,7 +403,7 @@ fn import_of(
                         look(&mut Memory(memory.unwrap_or_default()));
                         Poll::Pending
                     }
-                    _ => Poll::Ready(Err(Stopped(index).into())),
+                    _ => Poll::Ready(Err(Stopped.into())),
                 }
             }))
         },
@@ -438,9 +436,7 @@ impl Live {
             let called = function.call_async(&mut self.store, &args, &mut results);
             match called.await {
                 Ok(()) => Ok((self, results.iter().map(bits_of).collect())),
-                Err(error) if error.is::<Stopped>() => Err(Failed::Stopped),
-                Err(_) if self.store.data().refused => Err(Failed::Trap(Trap::MemoryLimit)),
-                Err(error) => Err(Failed::Trap(trap_of(&error))),
+                Err(error) => Err(failed(&error, self.store.data().refused)),
             }
         });
         go(running, line)

@@ -62,16 +62,6 @@ impl Type {
             _ => "reference",
         }
     }
-
-    /// Its name in a trace, which has fewer.
-    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
-    fn traced(self) -> &'static str {
-        match self {
-            Type::EXTERNREF => "externref",
-            other if other.kind().is_some() => other.name(),
-            _ => "unknown",
-        }
-    }
 }
 
 /// A function's parameters and results.
@@ -90,22 +80,6 @@ impl Signature {
         };
         format!("{}_{}", names(&self.params), names(&self.results))
     }
-
-    /// As it follows a function's name in a trace. A page's engine
-    /// gives none.
-    #[cfg(all(feature = "wasmtime", not(target_family = "wasm")))]
-    pub(crate) fn traced(&self) -> String {
-        let names = |types: &[Type]| {
-            let names: Vec<_> = types.iter().map(|t| t.traced()).collect();
-            names.join(",")
-        };
-        let results = match &self.results[..] {
-            [] => String::new(),
-            [one] => format!(" {}", one.traced()),
-            many => format!(" ({})", names(many)),
-        };
-        format!("({}){results}", names(&self.params))
-    }
 }
 
 /// A function that a module imports.
@@ -115,13 +89,8 @@ pub struct Import {
     pub signature: Signature,
 }
 
-/// What a module holds. A page's engine names what failed by itself, and so
-/// reads less of it.
+/// What a module holds.
 #[derive(Default)]
-#[cfg_attr(
-    any(target_family = "wasm", not(feature = "wasmtime")),
-    expect(dead_code)
-)]
 pub struct Contents {
     /// The functions it imports, in order.
     pub imports: Vec<Import>,
@@ -136,12 +105,12 @@ pub struct Contents {
     pub(crate) memory_name: String,
     /// Whether it has a memory that it does not export.
     hidden: bool,
-    /// The type of each function, the imported ones first.
-    pub(crate) functions: Vec<Signature>,
-    /// The functions that its name section names.
-    pub(crate) names: BTreeMap<u32, String>,
-    /// Its start function, as it is named when that fails.
-    pub(crate) start: Option<String>,
+    /// Whether it has a start function. wasmtime says when one ran.
+    #[cfg_attr(
+        all(feature = "wasmtime", not(target_family = "wasm")),
+        allow(dead_code)
+    )]
+    pub(crate) starts: bool,
     /// The first segment of its data that lies outside the memory it starts
     /// with.
     pub(crate) outside: Option<usize>,
@@ -189,7 +158,8 @@ struct Decoded {
     /// is, or `None` for one that only an instruction copies.
     data: Vec<Option<(u64, usize)>>,
     data_count: Option<u32>,
-    names: Option<BTreeMap<u32, String>>,
+    /// Whether it has a name section.
+    is_named: bool,
 }
 
 /// Reads a module, or says why it is none.
@@ -381,10 +351,6 @@ impl Decoded {
         let functions = self.imported(FUNCTION) + self.functions.len();
         let functions = (0..functions).filter_map(|i| self.signature(i as u32).cloned());
         let functions: Vec<_> = functions.collect();
-        // What it is exported as is looked up as if its index counted no
-        // import.
-        let start = self.start.map(|start| start as usize);
-        let start = start.map(|start| self.described(start, start + self.imported(FUNCTION)));
         let size = u64::from(self.memory.unwrap_or(0)) * PAGE;
         let outside = |segment: &Option<(u64, usize)>| matches!(segment, Some((at, length)) if at + *length as u64 > size);
         let exported = self.exports.iter().find(|export| export.1 == MEMORY);
@@ -397,9 +363,8 @@ impl Decoded {
             memory: self.memory,
             hidden: self.memory.is_some() && exported.is_none(),
             memory_name: exported.unwrap_or(free),
-            start,
+            starts: self.start.is_some(),
             outside: self.data.iter().position(outside),
-            names: self.names.unwrap_or_default(),
             sections,
             ..Contents::default()
         };
@@ -426,7 +391,6 @@ impl Decoded {
                 contents.exports.extend(signature.map(|of| (name, of)));
             }
         }
-        contents.functions = functions;
         Ok(contents)
     }
 }
@@ -724,10 +688,11 @@ impl<'a> Reader<'a> {
             return Err(Refused::Of(format!("malformed custom section {name}")));
         };
         if name == NAMES {
-            if found.names.is_some() {
+            if found.is_named {
                 return Err(Refused::Of(format!("redundant custom section {name}")));
             }
-            found.names = Some(self.names(left)?);
+            self.names(left)?;
+            found.is_named = true;
             return Ok(());
         }
         if self.at == self.data.len() {
@@ -740,10 +705,8 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// The names of the functions, from a name section with so many bytes
-    /// left.
-    fn names(&mut self, left: usize) -> Read<BTreeMap<u32, String>> {
-        let mut functions = BTreeMap::new();
+    /// Checks a name section with so many bytes left.
+    fn names(&mut self, left: usize) -> Read<()> {
         let mut left = left as i64;
         while left > 0 {
             let from = self.at;
@@ -773,8 +736,7 @@ impl<'a> Reader<'a> {
                 1 => {
                     for _ in 0..count(self)? {
                         let index = index(self)?;
-                        let name = self.text(&format!("function[{index}] name"))?;
-                        functions.insert(index, name);
+                        self.text(&format!("function[{index}] name"))?;
                     }
                 }
                 2 => {
@@ -791,7 +753,7 @@ impl<'a> Reader<'a> {
             }
             left -= i64::from(size);
         }
-        Ok(functions)
+        Ok(())
     }
 
     /// The names of the locals of a function.

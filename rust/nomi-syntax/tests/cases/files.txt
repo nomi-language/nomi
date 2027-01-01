@@ -847,7 +847,7 @@ b42eb891c4b342f0 28583632946e9ed5 2684d32dd3aef067 std/type.nomi
 c3b4b52599b644ad de100a6e979612a1 13131304edd73bd7 std/uuid.nomi
 b214717a0bf309b5 948cf7f192bc5fc7 bf9a767c48403498 std/variants.nomi
 6e389fd862f6bcb1 f37e747a11f12da2 4b7b59b043c665fa std/vectors.nomi
-fc68bb601a7b5809 e4096316cacecebd c449959431bb7bb4 std/wasm.nomi
+0ef54561a25c01ba b40af679e7f09fce c815fa95d6c056c3 std/wasm.nomi
 6b2581905381396c d4fb65a2fc50888a 1c80a3f3f5453ba8 std/wasm/host.nomi
 909a7bc4081aa93b 930cb66f9c34bd4b a800a79725bb937a std/xml/host.nomi
 69daa51202664275 e64c46fc0b56df7c 753271125a3d8bba tests/01-foundations/block_scoping/block_scoping_test.nomi

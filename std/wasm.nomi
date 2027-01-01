@@ -703,7 +703,7 @@ end
 /// `memory_limit` bytes, 256 MiB unless given, in whole 64 KiB pages: past
 /// it, `memory.grow` returns -1 inside the module. The module's start
 /// function runs first, then its `_initialize`, as a reactor's toolchain
-/// writes it. An import fails in either as it does in an `Instance.call`.
+/// writes it. A trap or a failed import there is as in an `Instance.call`.
 //! import std::hex
 //!
 //! // (module (memory (export "memory") 1)
