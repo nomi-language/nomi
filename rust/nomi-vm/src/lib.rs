@@ -10,7 +10,7 @@
 //! A function is linked when it first runs (`link.rs`). Linked code is the
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
-//! reaches, a constant's value, the descriptor of the record it builds, and
+//! reaches, a constant's value, the shape of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). For a field or a
 //! variant it settles the place that the static type keeps it (`parts.rs`): a
 //! record with the same name there is read at once, and any other by its

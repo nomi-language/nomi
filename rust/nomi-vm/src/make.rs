@@ -3,7 +3,7 @@
 use nomi_image::{Func, Make, MakeKind, SymbolId, Temp};
 use nomi_rt::{
     short_type_name, Halt, Layout, List, Map, Record, RecordKind, Shape, Shared, Str, TypeDesc,
-    Value, Values, VariantDesc, VariantShape,
+    Value, VariantDesc, VariantShape,
 };
 
 use crate::collections::Puts;
@@ -146,8 +146,8 @@ impl Plan {
             }
             Plan::Range(start, stop, _) => start.iter_mut().chain(stop).for_each(see),
             Plan::Update(base, changes, _) => {
-                changes.iter_mut().for_each(|change| see(&mut change.value));
                 see(base);
+                changes.iter_mut().for_each(|change| see(&mut change.value));
             }
         }
     }
@@ -186,7 +186,6 @@ impl Plan {
                 cx.program.prelude.range(start, read(*stop)?, *inclusive)
             }
             Plan::Update(base, changes, shape) => {
-                let values = Values::build(changes.len(), |at| temps.take(changes[at].value))?;
                 let mut base = temps.take(*base)?;
                 let record = base.as_record().filter(|r| {
                     let kind = r.desc().kind;
@@ -198,21 +197,17 @@ impl Plan {
                 let Some((layout, fields)) = Record::to_change(&mut base) else {
                     return Err(Halt::malformed("an update of no record"));
                 };
-                let mut changes = changes.iter();
-                let mut missing = None;
-                values.each(|value| {
-                    let Some(change) = changes.next() else { return };
+                for change in changes {
                     let at = match is_known {
                         true => Some(change.at),
                         false => layout.index_of(&change.name),
                     };
                     match at.and_then(|at| fields.get_mut(at)) {
-                        Some(field) => std::mem::replace(field, value).free(),
-                        None => missing = Some(change),
+                        Some(field) => {
+                            std::mem::replace(field, temps.take(change.value)?).free();
+                        }
+                        None => return Err(no_field(&change.name, &base)),
                     }
-                });
-                if let Some(change) = missing {
-                    return Err(no_field(&change.name, &base));
                 }
                 base
             }
