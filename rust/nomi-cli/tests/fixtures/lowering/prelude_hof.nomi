@@ -1,54 +1,16 @@
-// The HIGHER-ORDER half of `impl Option<T>` and `impl Result<T, E>`: `map` and
-// `flat_map` on both enums, and `map_err`.
+// The functions of `Option<T>` and `Result<T, E>` that take a function: `map` and
+// `flat_map` of both, and `map_err`.
 //
-// A TEST file rather than a program. The VM answers `map`, `flat_map` and
-// `map_err` through rt/preludehof.go, while std/option.nomi and
-// std/results.nomi state the same rules as Nomi `case` bodies; the asserted
-// answers below are what both must agree with.
+// Each has rows where the callback is not called. There the answer is the value
+// that came in:
 //
-// # THE ABSENT CASE IS WHERE A WRONG ANSWER HIDES, SO EVERY METHOD HAS ONE
+//   - `map` of a None is that None.
+//   - `Result.map` leaves the error as it is, and `map_err` the value: an
+//     `Err("oops")` still has `"oops"` and an `Ok(3)` still has `3`.
+//   - Both variants of both types come back as what they were.
 //
-// Nomi has no zero values but a host representation does, so the arm that does
-// NOT run the callback is the arm a lowering can get wrong while type-checking
-// perfectly. Three distinct wrong answers are foreclosed here and none is
-// visible in the lowered code to a reader:
-//
-//   - CALLING THE CALLBACK ANYWAY. `OptionMap` on a None would pass a zero
-//     value and answer `Some(0)`, so every absent row asserts the result equals
-//     the absent value rather than merely that it is absent.
-//   - DROPPING THE UNTOUCHED PAYLOAD. `Result.map` leaves `E` alone and
-//     `map_err` leaves `T` alone, so an `Err("oops")` mapped over its Ok side
-//     must still carry `"oops"` and an `Ok(3)` mapped over its Err side must
-//     still carry `3`. A lowering that rebuilt the struct without copying the
-//     other field would answer `Err("")` and `Ok(0)`.
-//   - NAMING THE VARIANT INSTEAD OF COPYING THE TAG. rt/preludehof.go's header
-//     argues this at length; the observable half is that both variants of both
-//     enums round-trip.
-//
-// # WHY EVERY CALLBACK HERE IS A LAMBDA, AND WHY TWO ARE NOT
-//
-// A lambda's lowering is more than an inline expression. An arm that lowers
-// its arguments and then declines leaves that work behind for a later arm to
-// lower a second time. That double lowering is invisible for as long as every
-// argument is inline, so the callbacks here are lambdas ON PURPOSE. If the
-// route to preludeHofCall is ever moved below preludefn.go's own `callArgs`,
-// this fixture is where that should show.
-//
-// Two rows use a bare FUNCTION REFERENCE instead, because that is the spelling
-// `08-pattern-matching/option_result_test.nomi` actually writes and a fixture
-// covering only lambdas would not exercise it. A funcref lowers to the same
-// function kind as a lambda of its signature, so the two spellings
-// are one shape here — but that is a claim about the builder, and the two rows
-// stop it being an assumption.
-//
-// # DELIBERATELY ABSENT
-//
-// Every absent comparison is written against a typed `None`-valued helper
-// rather than against a bare `None`. A callback answering an UNTYPED
-// literal (`fn x -> []`, `fn x -> None`) is
-// refused by name as `prelude function over an unsolved instance` and is
-// asserted in preludehof_test.go rather than here, because a refused construct
-// cannot appear in a run fixture at all.
+// Most callbacks are lambdas. Some rows name a function instead, as
+// `08-pattern-matching/option_result_test.nomi` does.
 fn none_int() -> Option<Int>
     None
 end
@@ -89,16 +51,7 @@ test "Option.map may change the payload TYPE"
     assert Option.map(none_int(), Int.to_string) == none_string()
 end
 
-// The FUNCTION-REFERENCE spelling, in a BINDING rather than as an assertion
-// operand — and the binding is the corpus spelling as well as the necessary one.
-//
-// A funcref written directly inside an `assert` is refused as
-// `recording a non-scalar operand ((Int) -> Int)`, which is somebody else's key
-// and a position this lowering newly reaches: the builder has no
-// rendering for a function value in a `values:` row, so it declines the
-// rendering for a function value. `08-pattern-matching/option_result_test.nomi`
-// writes both of its `map` calls in a binding for its own reasons, so the corpus
-// does not reach that position and this fixture does not manufacture it.
+// A function by its name, in a binding.
 test "Option.map takes a function reference, which is the corpus spelling"
     some: Option<Int> = Some(5)
     mapped = Option.map(some, double)

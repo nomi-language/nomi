@@ -1,11 +1,9 @@
-// THE SCALAR OPERATOR IMPLS written out by name: `Divide.divide(20, 5)` is
-// the operation `20 / 5` is, lowered by scalararith.go's arm to the same rt
-// call, so each spelling answers what the operator answers.
+// The operators of the scalars, called by name: `Divide.divide(20, 5)` is the
+// operation that `20 / 5` is, and answers the same.
 //
-// A zero divisor is no case here: `/` and `Int.remainder` take a NonZeroInt, so
-// `Divide.divide(20, zero)` with `zero` an Int is refused before the program
-// runs (internal/analysis/operand_subtype.go), and the VM's division-by-zero
-// fault is a backstop no checked program reaches.
+// No case divides by zero: `/` and `Int.remainder` take a NonZeroInt, so
+// `Divide.divide(20, zero)` with `zero` an Int is an error before the program
+// runs.
 test "the written-out impls agree on every non-trapping answer"
     assert Add.add(9, 4) == 13
     assert Subtract.subtract(9, 4) == 5
@@ -37,18 +35,13 @@ test "the written-out impls are exact past 64 bits, as the operators are"
 end
 
 test "a Float divide by zero is IEEE and does not trap"
-    // Not an oversight and not symmetric with Int: a Float `/` is IEEE
-    // division, so a zero divisor is +/-Infinity and 0.0/0.0 is NaN. The
-    // builder must therefore NOT reach for a trapping helper here.
-    //
-    // Every Float division goes through rt.DivFloat, so both spellings agree on
-    // these answers by construction. The operands are bound to names first, so each divide runs
-    // on runtime values.
+    // A Float `/` is IEEE division, unlike that of an Int: with a zero divisor
+    // it is +/-Infinity, and 0.0/0.0 is NaN. The operands are bound to names, so
+    // the program divides while it runs.
     zero = 0.0
     one = 1.0
     assert Divide.divide(one, zero) > 0.0
-    // Nomi's Float equality is REFLEXIVE on NaN, so this is the spelling that
-    // observes 0.0/0.0 without depending on IEEE's answer to `nan == nan`.
+    // Nomi's Float equality holds for NaN, so `nan == nan` shows it.
     nan = Divide.divide(zero, zero)
     assert nan == nan
 end

@@ -3,10 +3,10 @@
 //! The Examples section and the cheat sheet's page are in the repository. For
 //! the others, `cases/pages.txt` has a small set of documents with the pages
 //! of each, and modules of std with what the reference and the text for models
-//! say of each. A module has the digest of the text it had, and one that was
-//! edited since is no case until the cases are written again.
+//! say of each. A module has the digest of the text that they are of, and one
+//! that was edited since fails the test until the cases are written again.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -155,14 +155,14 @@ fn the_pages_of_the_cases_are_theirs() {
         .collect();
     let modules = cases.iter().filter(|x| x.population == "std");
     let is_writing = json::is_writing();
-    let (mut all, mut edited) = (0, 0);
+    let (mut all, mut edited) = (0, BTreeSet::new());
     for x in modules {
         all += 1;
-        let text =
-            fs::read(root().join("std").join(format!("{}.nomi", x.name))).unwrap_or_default();
+        let file = format!("std/{}.nomi", x.name);
+        let text = fs::read(root().join(&file)).unwrap_or_else(|e| panic!("{file}: {e}"));
         let of = format!("{:016x}", digest(&text));
         if !x.answers["of"].is(of.as_bytes()) && !is_writing {
-            edited += 1;
+            edited.insert(file);
             continue;
         }
         let said = api[&x.name.replace('/', "::")[..]];
@@ -176,8 +176,10 @@ fn the_pages_of_the_cases_are_theirs() {
         ]);
         hold(x, &own, &mut wrong);
     }
-    println!("{pages} pages of documents, {all} modules of std, {edited} edited since");
-    assert!(edited < all, "each module was edited since");
+    println!("{pages} pages of documents, {all} modules of std");
+    if !edited.is_empty() {
+        sources::refuse("pages.txt", &edited);
+    }
     let count = wrong.len();
     if sources::correct("pages.txt", wrong) {
         return;

@@ -1,19 +1,9 @@
-// The two INLINED-callback boundaries, both inside a tail-cycle member.
+// A call in the callback of `Iter.reduce` and of `Iter.loop`, inside a function
+// that also calls itself last.
 //
-// `Iter.reduce`'s callback becomes a real closure (ctrlflow.go), and
-// `Iter.loop`'s becomes an INLINE loop, not a closure at all. Both
-// have to clear the tail label: for the closure because a `continue` cannot
-// cross one, and for the inline loop because `continue <tail label>` there
-// would be well formed and would abandon the wrong loop.
-//
-// A callback body's tail is the CALLBACK's tail, so `walk(0, a + x)` here is an
-// ordinary call to `walk`'s own function, which trampolines itself. `walk` also
-// has a real tail self-call, so the module must contain exactly one hop.
-//
-// A `break` value is deliberately used for the `loop` half: `mark` has no
-// *ast.Break arm, so `break walk(...)` is not tail-marked at all, and this
-// records that rather than leaving a reader to assume the loop arm is covered
-// by the reduce arm.
+// The end of a callback is not the end of the function around it, so
+// `walk(0, a + x)` here is an ordinary call, and so is the one in
+// `break spin(...)`.
 import std::io
 
 fn walk(n: Int, acc: Int) -> Int

@@ -1,8 +1,5 @@
 // App fields: staging by `boot`, `with` statements, and the flow to a deep
 // callee that never mentions the field.
-//
-// Every assertion here pins a rule of the language rather than one reasoned
-// from the construct's name. See internal/irbuild/appfield.go.
 pub struct Settings
     label: String
     size:  Int
@@ -14,10 +11,9 @@ end
 
 fn main() end
 
-// deep never mentions an app field of its own and is two calls from any
-// `with`, which is the property AGENTS.md states and a struct-passing lowering
-// cannot express: overrides flow down the call chain to callees that read the
-// field even when intermediates never mention it.
+// deep mentions no app field and is two calls from any `with`. An override
+// flows down the call chain to a callee that reads the field, past callers
+// that never mention it.
 fn deep() -> String
     Settings.label
 end

@@ -1,10 +1,7 @@
 import std::io
 
-// A predicate field name beside its underscore-suffixed twin. Both are legal
-// Nomi, they are two DISTINCT fields, and before predSpelling they reached one
-// Go-spelled identifier, so both reads resolved to the first field. No corpus
-// program writes this shape, which is why the builder
-// shipped it.
+// A field `is_ok` beside a field `ok_`. They are two fields, and each read gives
+// its own.
 struct Flags
     is_ok: Int
     ok_:   Int
@@ -18,7 +15,7 @@ struct Flags
     end
 end
 
-// The same collision one level out: a predicate function beside its twin.
+// The same for two functions.
 fn is_ready() -> Int
     10
 end

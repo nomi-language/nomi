@@ -1,8 +1,7 @@
-// Type-qualified calls into another file's impl functions, none of which
-// this file could lower before (instimplaccessor.go, qualEraseSlotted): a
-// generic type's constructor skipping a default that names `Duration`,
-// which this file never imports, positionally and by name; and a concrete
-// value entering an interface-typed parameter, with defaults left out.
+// Type-qualified calls into another file's functions: a generic type's
+// constructor skipping a default that names `Duration`, which this file never
+// imports, positionally and by name; and a concrete value entering an
+// interface-typed parameter, with defaults left out.
 import lib.{Box, Greeter, Named}
 
 struct Cat

@@ -1,17 +1,13 @@
 import std::io
 
-/// `Link` carries a `Chain`, so a flat inline struct would have infinite size.
-/// The payload slot is boxed and construction
-/// allocates; see types.go's boxing rule, which boxes every payload that can
-/// reach its own container.
+/// `Link` holds a `Chain`, the enum that it is a variant of.
 enum Chain
     End
     Link Chain
 end
 
-/// Mutual recursion through a struct: `Cell` holds a `Chain`, and one of
-/// `Chain`'s variants holds a `Cell`. Neither edge is direct, so a rule that
-/// only looked one level deep would produce two types of infinite size.
+/// Recursion through a struct: `Cell` holds a `Loop`, and a variant of `Loop`
+/// holds a `Cell`.
 struct Cell
     next:   Loop
     weight: Int

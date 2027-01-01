@@ -1,52 +1,18 @@
 import std::io
 
-// Probe: AN UNTYPED LITERAL IN THE FIRST BRANCH OF A `case` OR `if`.
+// A literal with no type of its own in the first branch of a `case` or `if`.
 //
-// `case x { A -> [] , B -> [v] }` was refused as
-// `case branches with different types (List<_> and List<Display>)`, and the
-// refusal is ORDER-DEPENDENT rather than general — which is the whole finding.
-// The reconciliation lowers branch one with the caller's `want`, adopts its kind
-// as `result`, and lowers every later branch with `result` as ITS want, so
-// gen.assign's coerce discharges an untyped literal that arrives SECOND and
-// nothing discharges one that arrives FIRST.
+// `[]`, `None`, `{}` and `Set[]` are the values whose type comes from the
+// context. Here another branch gives it: in `case x { A -> [] , B -> [v] }`
+// the second branch types the first. What varies:
 //
-// So the same two arms in the other order already lowered, and both orders are
-// here. A fixture with only the failing order cannot see a "fix" that broke the
-// working one.
-//
-// THE FOUR UNTYPED LITERALS, NOT THE ONE THE CORPUS NEEDED. `[]`, `None`,
-// `{}` and `Set[]` are the four values whose type the CHECKER solves from
-// context (types.go's untypedLiteral), and the widening delegates to gen.coerce
-// rather than restating a list of tags — so all four are exercised, because a
-// table-driven guard is only as wide as its table and a rule that named only
-// `tagEmptyList` would be a list of one wearing a general name.
-//
-// WHICH DERIVATIONS ARE LET DISAGREE HERE
-//
-//   - THE BRANCH THAT DECIDES THE KIND vs THE BRANCH THAT SUPPLIES THE VALUE.
-//     `first_empty` takes its kind from arm TWO and its emitted value for arm
-//     ONE from a line already written, so the retype has to reach backward. If
-//     it did not, arm one would hold a `List<Unit>` where the case's kind is
-//     `List<Int>`.
-//
-//   - THE POSITION OF THE UNTYPED ARM. `middle_empty` puts it between two typed
-//     arms and `last_empty` puts it last, so a fix keyed on "the first arm"
-//     rather than on "an untyped arm" answers one and not the others.
-//   - `case` vs `if`. Two separate reconciliations (case.go's caseInto and
-//     native.go's ifInto) with two separate keys, sharing one helper. Both are
-//     here so they cannot disagree about the same literal.
-//   - THE CASCADE. `Bag` is the corpus shape: a struct literal whose FIELD VALUE
-//     is such a `case`. litFieldValues suppresses a field whose value has no
-//     kind and then reports that same field as ABSENT, so one gap presented as
-//     `case branches with different types` AND `struct literal missing field`.
-//     The second row is a cascade and `bag` is what proves it: fixing the cause
-//     retires both.
-//   - AN EXISTENTIAL ELEMENT. `describe` widens `[]` into `List<Shown>` rather
-//     than `List<Int>`, mirroring the corpus's own element type
-//     (17-typed-literals/typed_literals/sql.nomi's `params: List<Display>`; the
-//     name here is a user interface because `Display` is reserved).
-//     An erased element is where a retype could plausibly need a conversion
-//     rather than a nil, so it is not left to the Int case to stand for.
+//   - The place of the untyped branch: first, between two typed ones, last.
+//   - `case` and `if`, and an `else if` chain.
+//   - The literal: each of the four.
+//   - The element type. `describe` widens `[]` into `List<Shown>`, a list of an
+//     interface type.
+//   - The place of the `case`: a function's body, an unannotated binding, and
+//     the value of a struct literal's field.
 enum Tag
     Keep
     Drop
@@ -71,7 +37,7 @@ impl Shown for Amount
     end
 end
 
-// The failing order: the untyped literal FIRST.
+// The untyped literal first.
 fn first_empty(t: Tag, n: Int) -> List<Int>
     case t
         Tag.Drop -> []
@@ -79,7 +45,7 @@ fn first_empty(t: Tag, n: Int) -> List<Int>
     end
 end
 
-// The order that already lowered, so a regression in it is visible.
+// The untyped literal last.
 fn last_empty(t: Tag, n: Int) -> List<Int>
     case t
         Tag.Keep -> [n]
@@ -87,7 +53,7 @@ fn last_empty(t: Tag, n: Int) -> List<Int>
     end
 end
 
-// The untyped arm BETWEEN two typed ones.
+// The untyped branch between two typed ones.
 fn middle_empty(n: Int) -> List<Int>
     case n
         0 -> [0]
@@ -96,13 +62,12 @@ fn middle_empty(n: Int) -> List<Int>
     end
 end
 
-// `if` rather than `case`, untyped arm first.
+// `if` instead of `case`, the untyped branch first.
 fn if_empty(keep: Bool, n: Int) -> List<Int>
     if keep then [] else [n]
 end
 
-// An `else if` chain, so the untyped arm is reconciled through ifInto's
-// recursive else route rather than through its block route.
+// An `else if` chain.
 fn if_chain(n: Int) -> List<Int>
     if Int.equal?(n, 0) then
         []
@@ -129,16 +94,9 @@ fn first_empty_map(t: Tag, n: Int) -> Map<String, Int>
     end
 end
 
-// An `if` in a WANT-FREE position: a local binding with no annotation, so
-// ifInto is entered with want == kindInvalid and the then arm's kind is what
-// would otherwise be handed to the else arm.
-//
-// THIS ROW EXISTS BECAUSE A MUTANT SURVIVED WITHOUT IT. Dropping
-// `!untypedLiteral(thenKind)` from ifInto's elseWant rule left every other row
-// in this fixture green: `if_empty` and `if_chain` are function BODIES, so
-// their `want` is the declared return kind and the kindInvalid branch is never
-// taken. A real coverage gap, not a redundancy — and the two are told apart by
-// asking which `want` each arrival carries, not by how the mutant presented.
+// An `if` bound to a name with no annotation, so nothing but its branches gives
+// its type. The `if`s above are function bodies, which have the declared return
+// type.
 fn bound(keep: Bool, n: Int) -> String
     ys = if keep then [] else [n]
 
@@ -153,15 +111,8 @@ fn first_empty_set(t: Tag, n: Int) -> Set<Int>
     end
 end
 
-// The existential element: `[]` widened into a list of an INTERFACE type.
-//
-// The typed arm's element is ALREADY `Shown` rather than a concrete `Amount`,
-// and that is not decoration. `[a]` with `a: Amount` is `List<Amount>` to this
-// builder, and reconciling it with `List<Shown>` is list-element COVARIANCE —
-// a different gap (`list element type mismatch`), somebody else's, and one this
-// fixture must not trip over. The corpus witness has the same shape: in
-// 17-typed-literals/typed_literals/sql.nomi the arm is `[v]` where `v` is
-// already the interface-typed payload of `.Dynamic(v)`.
+// The element is an interface type: `[]` is a `List<Shown>` like the typed
+// branch.
 fn describe(t: Tag, s: Shown) -> List<Shown>
     case t
         Tag.Drop -> []
@@ -169,7 +120,7 @@ fn describe(t: Tag, s: Shown) -> List<Shown>
     end
 end
 
-// The CASCADE shape: the case is a struct literal's FIELD VALUE.
+// The `case` is the value of a struct literal's field.
 fn bag(t: Tag, n: Int) -> Bag
     Bag{
         items:
@@ -181,9 +132,7 @@ fn bag(t: Tag, n: Int) -> Bag
     }
 end
 
-// An `Option` is not a renderable value in this builder (`rendering a non-scalar
-// value`), so it is shown through a `case` rather than interpolated — the same
-// reason `Result` is in testdata/pipe_keyword_stages.nomi.
+// Shows an `Option` through a `case`.
 fn show_option(m: Option<Int>) -> String
     case m
         Some(n) -> "Some(${n})"
