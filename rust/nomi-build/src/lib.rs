@@ -197,6 +197,37 @@
 //! keeps none: it runs with the fields of whoever calls it, as the function it
 //! stands for does.
 //!
+//! # Regions
+//!
+//! A lambda written in the call of an `Iter` function is no function of its
+//! own in the image. Its body is a region of the function that it is written in
+//! (nomi-image crate doc, "Regions"), so the machine runs it in that function's
+//! frame, where what it captures already is. Every function is finished in one
+//! place, and there `lower/regions.rs` looks at each `Iter` instruction that
+//! walks a sequence. It takes in the functions that the instruction is given,
+//! and those given to the stages that make its sequence:
+//!
+//! ```text
+//! xs.map(fn x -> x * k).reduce(0, fn sum, x -> sum + x)
+//! ```
+//!
+//! It goes by the instructions. A function value qualifies when one
+//! instruction makes it, one reads it, and it has no name. Its body can have
+//! regions itself. These stay functions, and are called:
+//!
+//! - One that has a name, or is part of a sequence that has one. A debugger can
+//!   hand it to an expression, which runs it outside its function.
+//! - One that is read twice, returned, stored, or given to any other function,
+//!   and one that is an element or the state of an iteration
+//!   ([`nomi_image::IterOp::uses`]).
+//! - One that calls itself. Its cells are one set, and each call needs its own.
+//! - One that a conversion wraps, since what runs is the wrapper.
+//! - One inside a type's own walk, which has frames of its own.
+//! - A function with a declaration, which others call.
+//!
+//! `Iter.loop` runs its function in the frame of its caller without a region:
+//! its body is a loop of blocks (`lower/loops.rs`).
+//!
 //! # A type's own `each_while?`
 //!
 //! A source may go on to call `yield` after it has answered `False`. The

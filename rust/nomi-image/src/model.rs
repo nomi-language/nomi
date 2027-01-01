@@ -1004,32 +1004,49 @@ codes! {
     }
 }
 
+/// What an [`IterOp`] does with its arguments. One that is neither walked nor
+/// called is a value, which may end up anywhere.
+pub struct IterUse {
+    /// It walks its sequences now. Without that it answers a sequence, and does
+    /// so when that one is walked.
+    pub runs: bool,
+    /// How many of its first arguments are sequences that it walks.
+    pub walks: usize,
+    /// Those of its arguments that are functions that it calls.
+    pub calls: std::ops::Range<usize>,
+}
+
 impl IterOp {
-    /// Whether it answers a sequence and runs nothing. Its function is called
-    /// when that sequence is run.
-    pub fn is_lazy(self) -> bool {
+    pub fn uses(self) -> IterUse {
+        let stage = |walks, calls| IterUse {
+            runs: false,
+            walks,
+            calls,
+        };
+        let run = |calls| IterUse {
+            runs: true,
+            walks: 1,
+            calls,
+        };
         match self {
-            IterOp::View
-            | IterOp::From
-            | IterOp::Repeat
-            | IterOp::Iterate
-            | IterOp::Graphemes
-            | IterOp::Map
-            | IterOp::Filter
-            | IterOp::Take
-            | IterOp::TakeWhile
-            | IterOp::DropWhile
+            // A view is of a collection, or a type's own walk.
+            IterOp::View | IterOp::From | IterOp::Repeat | IterOp::Graphemes => stage(0, 0..0),
+            IterOp::Iterate => stage(0, 1..2),
+            IterOp::Take
             | IterOp::Drop
             | IterOp::WithIndex
             | IterOp::Cycle
-            | IterOp::Concat
             | IterOp::Chunks
-            | IterOp::Windows
+            | IterOp::Windows => stage(1, 0..0),
+            IterOp::Concat | IterOp::Zip => stage(2, 0..0),
+            IterOp::Map
+            | IterOp::Filter
+            | IterOp::TakeWhile
+            | IterOp::DropWhile
             | IterOp::ChunkBy
             | IterOp::FlatMap
-            | IterOp::FlatMapList
-            | IterOp::Zip
-            | IterOp::Scan => true,
+            | IterOp::FlatMapList => stage(1, 1..2),
+            IterOp::Scan => stage(1, 2..3),
             IterOp::ToList
             | IterOp::Count
             | IterOp::KnownCount
@@ -1037,24 +1054,23 @@ impl IterOp {
             | IterOp::First
             | IterOp::Last
             | IterOp::Get
-            | IterOp::Each
-            | IterOp::Any
-            | IterOp::All
-            | IterOp::Find
-            | IterOp::Reduce
-            | IterOp::EachWhile
             | IterOp::ToSet
             | IterOp::ToVector
             | IterOp::ToMap
-            | IterOp::GroupBy
             | IterOp::Reverse
             | IterOp::Join
+            | IterOp::Infinite => run(0..0),
+            IterOp::Each
+            | IterOp::EachWhile
+            | IterOp::Any
+            | IterOp::All
+            | IterOp::Find
+            | IterOp::GroupBy
             | IterOp::Partition
-            | IterOp::SortWith
-            | IterOp::SortBy
-            | IterOp::MapReduce
-            | IterOp::Infinite
-            | IterOp::Sort => false,
+            | IterOp::Sort
+            | IterOp::SortWith => run(1..2),
+            IterOp::SortBy => run(1..3),
+            IterOp::Reduce | IterOp::MapReduce => run(2..3),
         }
     }
 }

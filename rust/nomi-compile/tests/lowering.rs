@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use nomi_build::program::Missing;
 use nomi_check::arena::FileId;
 use nomi_compile::{Compiled, Refused, Setting};
+use nomi_image::FuncId;
 use nomi_vm::{run_on, run_tests, Clock, Host, Program, Stopper, TestFile, Unit};
 
 /// More functions than any of these programs has with what it calls of std.
@@ -1174,4 +1175,107 @@ end
 ",
     );
     assert!(report.contains("1 passed, 0 failed"), "{report}");
+}
+
+/// How many functions of the program's own file are regions, and how many are
+/// called.
+fn lambdas(made: &Compiled) -> (usize, usize) {
+    let image = &made.image;
+    let homes = image.homes();
+    let own = (0..image.funcs.len() as u32).map(FuncId).filter(|id| {
+        let func = &image[*id];
+        !func.pos.stdlib && &image[func.name] == b"lambda"
+    });
+    let (regions, called): (Vec<_>, Vec<_>) = own.partition(|id| homes.of(*id).1.is_some());
+    (regions.len(), called.len())
+}
+
+/// The names are those of a debugger, which can give what they hold to an
+/// expression.
+#[test]
+fn a_lambda_in_the_call_of_an_iter_function_is_a_region() {
+    let program = |body: &str| {
+        let text = format!(
+            "import std::io\n\nfn twice(f: (Int) -> Int, x: Int) -> Int\n    f(f(x))\nend\n\n\
+             fn main()\n    xs = [1, 2, 3]\n{body}\nend\n"
+        );
+        let made = compiled(&text);
+        let found = lambdas(&made);
+        (found, printed(made))
+    };
+    let cases = [
+        ("    io.print(Iter.reduce(xs, 0, fn sum, x -> sum + x))", (1, 0), "6\n"),
+        ("    xs |> Iter.map(fn x -> x * 2) |> Iter.filter(fn x -> x > 2) |> Iter.each(fn x -> io.print(x))", (3, 0), "4\n6\n"),
+        ("    io.print(Iter.to_list(Iter.map(xs, fn x -> Iter.count(Iter.map(xs, fn y -> x + y)))))", (2, 0), "[3, 3, 3]\n"),
+        ("    f = fn x: Int -> x + 1\n    io.print(Iter.to_list(Iter.map(xs, f)))", (0, 1), "[2, 3, 4]\n"),
+        ("    ys = Iter.map(xs, fn x -> x + 1)\n    io.print(Iter.to_list(ys))", (0, 1), "[2, 3, 4]\n"),
+        ("    io.print(Iter.to_list(Iter.map(xs, fn x -> twice(fn y -> y * x, x))))", (1, 1), "[1, 8, 27]\n"),
+        (
+            "    io.print(Iter.repeat(fn x: Int -> x + 1) |> Iter.take(Iter.count(xs)) |> Iter.map(fn f -> f(1)) |> Iter.to_list())",
+            (1, 1),
+            "[2, 2, 2]\n",
+        ),
+        (
+            "    f = Iter.reduce(xs, fn x: Int -> x, fn _, n -> fn x: Int -> x * n)\n    io.print(f(5))",
+            (1, 2),
+            "15\n",
+        ),
+        (
+            "    io.print(Iter.to_list(Iter.reduce(1..=2, Iter.map(xs, fn x -> x * 2), fn ys, _ -> ys)))",
+            (1, 1),
+            "[2, 4, 6]\n",
+        ),
+    ];
+    for (body, want, prints) in cases {
+        assert_eq!(program(body), (want, prints.to_string()), "{body}");
+    }
+}
+
+/// `try` and `return` leave the lambda, a deferred call runs for each element,
+/// and `break` and `continue` are the iteration's.
+#[test]
+fn a_region_ends_as_its_lambda_does() {
+    let text = r#"
+import std::io
+
+fn but_three(x: Int) -> Option<Int>
+    if x == 3 then None else Some(x)
+end
+
+fn main()
+    xs = [4, 3, 2]
+    base = [10, 20]
+    tried =
+        xs
+        |> Iter.map(fn x ->
+            y = try but_three(x)
+            Some(y + Iter.sum(base))
+        end)
+        |> Iter.to_list()
+    io.print(tried)
+
+    Iter.each(xs, fn x ->
+        defer io.print("after ${x}")
+        if x == 3 then
+            return
+        end
+        io.print("at ${x}")
+    end)
+
+    sum = Iter.reduce(1..=10, 0, fn sum, x ->
+        if x == 3 then
+            continue
+        end
+        if x == 6 then
+            break sum
+        end
+        sum + x
+    end)
+    io.print("${sum} ${base}")
+end
+"#;
+    let made = compiled(text);
+    assert_eq!(lambdas(&made), (3, 0));
+    let want = "[Some(34), None, Some(32)]\nat 4\nafter 4\nafter 3\nat 2\nafter 2\n12 [10, 20]\n";
+    assert_eq!(printed(made), want);
 }

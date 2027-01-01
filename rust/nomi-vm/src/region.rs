@@ -6,12 +6,17 @@
 //! cells are the cells of the function that it is in. What the lambda captures
 //! it reads there, and only its arguments are written.
 
-use nomi_image::{BlockId, Func, Region, Temp};
+use nomi_image::{BlockId, Func, FuncId, Region, Temp};
 
+use nomi_rt::{Halt, Value};
+
+use crate::frame::{put, unwritten};
 use crate::link::{Code, Operand};
 
 /// One region.
 pub(crate) struct Inlined {
+    /// The function of the lambda.
+    pub(crate) func: FuncId,
     pub(crate) first: BlockId,
     count: u32,
     /// The cells that its arguments go to, or `Temp::NONE` for one of a type
@@ -34,12 +39,35 @@ impl Inlined {
             }
         });
         Inlined {
+            func: region.func,
             first: region.first,
             count: region.count,
             params: params.collect(),
             cells: Box::default(),
             app: None,
         }
+    }
+
+    /// Puts the arguments of a call of it on the cells of its function.
+    #[inline(always)]
+    pub(crate) fn give(
+        &self,
+        cells: &mut [Option<Value>],
+        arguments: impl ExactSizeIterator<Item = Value>,
+    ) -> Result<(), Halt> {
+        let (given, taken) = (arguments.len(), self.params.len());
+        if given != taken {
+            return Err(Halt::malformed(format!(
+                "{given} arguments for a function of {taken} parameters"
+            )));
+        }
+        for (argument, &param) in arguments.zip(&self.params) {
+            if param != Temp::NONE {
+                let cell = cells.get_mut(param.0 as usize);
+                put(cell.ok_or_else(unwritten)?, argument);
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn holds(&self, block: u32) -> bool {

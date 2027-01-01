@@ -249,7 +249,7 @@ impl Builder<'_> {
                         };
                         let seen = self.own_view(at, x, own)?;
                         self.give_back(at, Some(seen.t), Ctl::None);
-                        let body = self.made_function("view");
+                        let body = self.made_function("view")?;
                         let ty = self.tables.ty(Type::Func([made].into(), parts));
                         let view = self.func_of(at, body, ty, Vec::new(), false);
                         let mapped = self.tables.ty(Type::Seq(made));

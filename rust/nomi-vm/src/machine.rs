@@ -7,7 +7,7 @@ use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, Values, OPTION, RE
 use crate::assertion::{self, Verdict};
 use crate::debug::{self, Debug, Thread};
 use crate::frame::{
-    Activation, Caller, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack,
+    clear_at, Activation, Caller, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack,
 };
 use crate::link::{Calling, Code, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
@@ -15,6 +15,7 @@ use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
 use crate::profile::Standing;
 use crate::program::Program;
+use crate::region::Inlined;
 use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope};
 use crate::served::ConcurrentScope;
@@ -739,6 +740,54 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// Gives the answer of a region, whose frame is the innermost, to the
+    /// operation that called it. That mostly calls a region of the same
+    /// function again, which then has the frame that is there.
+    #[inline(always)]
+    fn yields(&mut self, answer: Value) -> Progress {
+        let Some(op) = self.stack.caller_of_region() else {
+            self.stack.end();
+            return self.settle(Entered::Gives(Given::Answer(answer)));
+        };
+        let mut next = op.resume(&mut self.cx, Some(answer));
+        if let Ok(Step::Call(callee, args)) = &mut next {
+            if let Some((at, region)) = self.next_region(callee) {
+                if let Err(halt) = self.safe_point() {
+                    self.stack.end();
+                    return Err(halt);
+                }
+                self.stack.start_region(at, region, args.drain(..))?;
+                self.cx.spare = std::mem::take(args);
+                return Ok(Came::On);
+            }
+        }
+        self.stack.end();
+        self.go_on(next?)
+    }
+
+    /// The region that `callee` is, when the frame of the region that ends can
+    /// be its own: it is in the same function and has the same app fields.
+    #[inline(always)]
+    fn next_region(&mut self, callee: &Callee) -> Option<(usize, &'a Inlined)> {
+        let Callee {
+            runs: Runs::Value(f),
+            scope: None,
+            shielded: false,
+        } = callee
+        else {
+            return None;
+        };
+        let Body::Func(func) = f.body else {
+            return None;
+        };
+        if self.kept(f, None).is_some() {
+            return None;
+        }
+        let code = self.cx.program.code(self.stack.nomi()?.func).ok()?;
+        let mut regions = code.regions.iter().enumerate();
+        regions.find(|(_, region)| region.func.0 == func)
+    }
+
     /// Ends the innermost call, after what it deferred.
     #[inline(always)]
     fn end(&mut self, end: End) -> Progress {
@@ -1076,9 +1125,8 @@ impl<'a> Machine<'a> {
                                 goes_on!(self.end(End::Return(value)));
                             }
                             let base = at.as_caller().base;
-                            stack.yields(base, frees);
-                            *answer = Some(value);
-                            continue 'innermost;
+                            clear_at(stack.cells(base), frees);
+                            goes_on!(self.yields(value));
                         }
                         Exit::Missing => return Err(Halt::malformed("a block with no end")),
                     };

@@ -61,7 +61,8 @@
 //! a failed `Try` in a region ends the region. A region can hold others, and
 //! [`Func::blocks_of`] tells the blocks of each apart.
 //!
-//! [`Image::inline`] makes a region of a function.
+//! [`Image::inline`] makes a region of a function. Which ones it makes them of
+//! is the builder's to say (nomi-build crate doc, "Regions").
 //!
 //! # Names
 //!

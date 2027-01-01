@@ -317,12 +317,12 @@ impl Builder<'_> {
             self.give_back(at, Some(v.t), Ctl::None);
         }
         let captures = std::mem::take(&mut self.frame().captures);
-        let body = self.made_function("widen");
+        let body = self.made_function("widen")?;
         Ok(self.func_of(at, body, ty, captures, recursive).t)
     }
 
     /// Ends a function the builder writes, called `name`.
-    pub(super) fn made_function(&mut self, name: &str) -> FuncId {
+    pub(super) fn made_function(&mut self, name: &str) -> Result<FuncId> {
         let func = self.close();
         let name = self.pool.str(name);
         self.built(Func {
@@ -361,7 +361,7 @@ impl Builder<'_> {
         let made = self.emit_call(at, out, args, *answers);
         let made = self.converted(at, made, *wanted)?;
         self.give_back(at, Some(made.t), Ctl::None);
-        let body = self.made_function("widen");
+        let body = self.made_function("widen")?;
         Ok(self.func_of(at, body, ty, vec![v.t], false))
     }
 

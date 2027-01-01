@@ -442,7 +442,7 @@ impl Builder<'_> {
         let (a, b) = (param("a"), param("b"));
         let made = self.tuple_order(at, a, b)?;
         self.give_back(at, Some(made.t), Ctl::None);
-        let body = self.made_function("tuple compare");
+        let body = self.made_function("tuple compare")?;
         let ty = self.tables.ty(Type::Func([ty, ty].into(), made.ty));
         Ok(self.func_of(at, body, ty, Vec::new(), false).t)
     }
@@ -608,7 +608,7 @@ impl Builder<'_> {
             label,
             name: label,
             ..func
-        });
+        })?;
         Ok(self.closure(at, body, ty, Vec::new(), false).t)
     }
 

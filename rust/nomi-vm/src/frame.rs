@@ -77,7 +77,7 @@ struct Segment {
 
 /// Writes a cell.
 #[inline(always)]
-fn put(cell: &mut Option<Value>, value: Value) {
+pub(crate) fn put(cell: &mut Option<Value>, value: Value) {
     if let Some(old) = cell.replace(value) {
         old.free();
     }
@@ -675,7 +675,7 @@ impl Stack {
             Some((region, own)) => {
                 let region = code.regions.get(region);
                 let region = region.ok_or_else(|| Halt::malformed("a region of no function"))?;
-                self.top.hand(entry.base, own, &region.params)?;
+                self.top.hand(entry.base, own, region)?;
                 (own, region.first.0)
             }
         };
@@ -752,11 +752,35 @@ impl Stack {
         self.end();
     }
 
-    /// Ends the innermost frame, which is a region's, as [`Stack::leave`] does.
+    /// The operation that called the region whose frame is the innermost, when
+    /// that frame can be the next call's as well: it holds nothing of its own.
     #[inline(always)]
-    pub(crate) fn yields(&mut self, base: usize, frees: &[u32]) {
-        clear_at(self.cells(base), frees);
-        self.end();
+    pub(crate) fn caller_of_region(&mut self) -> Option<&mut dyn Native> {
+        let [.., Frame::Native(op), Frame::Nomi(at)] = &mut *self.top.frames else {
+            return None;
+        };
+        let holds = at.rest.is_some() || at.scoped || at.test;
+        (!holds).then_some(&mut **op)
+    }
+
+    /// Has the innermost frame, which is a region's, start the region `next`
+    /// of the same function with these arguments, as a call of it would.
+    #[inline(always)]
+    pub(crate) fn start_region(
+        &mut self,
+        next: usize,
+        region: &Inlined,
+        arguments: impl ExactSizeIterator<Item = Value>,
+    ) -> Result<(), Halt> {
+        let Some((at, cells, _)) = self.running() else {
+            return Err(Halt::malformed("a region that nothing calls"));
+        };
+        region.give(cells, arguments)?;
+        at.region = Some(next);
+        at.block = region.first.0;
+        at.index = 0;
+        at.begun = false;
+        Ok(())
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
@@ -781,7 +805,7 @@ impl Stack {
     /// Takes away the innermost frame, whose cells are gone, and goes back to
     /// the segment below once the innermost has no frame.
     #[inline(always)]
-    fn end(&mut self) {
+    pub(crate) fn end(&mut self) {
         let scoped = self.top.frames.end();
         self.top.scopes.end(scoped);
         if self.top.frames.is_empty() {
@@ -860,22 +884,10 @@ impl Segment {
     /// Gives the arguments that stand on the cells from `base` on to these
     /// cells of the frame whose cells start at `own`.
     #[inline(always)]
-    fn hand(&mut self, base: usize, own: usize, params: &[Temp]) -> Result<(), Halt> {
-        let given = self.used - base - 1;
-        if given != params.len() {
-            let taken = params.len();
-            return Err(Halt::malformed(format!(
-                "{given} arguments for a function of {taken} parameters"
-            )));
-        }
-        let (cells, arguments) = self.cells.split_at_mut(base + 1);
-        for (argument, &param) in arguments.iter_mut().zip(params) {
-            let value = argument.take().unwrap_or_default();
-            if param != Temp::NONE {
-                let cell = cells.get_mut(own + param.0 as usize);
-                put(cell.ok_or_else(unwritten)?, value);
-            }
-        }
+    fn hand(&mut self, base: usize, own: usize, region: &Inlined) -> Result<(), Halt> {
+        let (cells, arguments) = self.cells[own..self.used].split_at_mut(base + 1 - own);
+        let arguments = arguments.iter_mut();
+        region.give(cells, arguments.map(|x| x.take().unwrap_or_default()))?;
         self.used = base;
         Ok(())
     }
@@ -917,7 +929,7 @@ impl Code {
     }
 }
 
-fn unwritten() -> Halt {
+pub(crate) fn unwritten() -> Halt {
     Halt::malformed("a temporary is read before it is written")
 }
 

@@ -9,6 +9,7 @@ mod iter;
 mod loops;
 mod pattern;
 mod record;
+mod regions;
 mod routes;
 mod tests;
 mod value;
@@ -473,11 +474,12 @@ impl<'c> Builder<'c> {
     }
 
     /// Adds the function that was just closed to the image.
-    fn built(&mut self, func: Func) -> FuncId {
+    fn built(&mut self, func: Func) -> Result<FuncId> {
+        let func = self.with_regions(func)?;
         let id = self.pool.func(func);
         let shows = self.shows.drain(..).map(|(t, ty)| (id, t, ty));
         self.shown.extend(shows);
-        id
+        Ok(id)
     }
 
     fn close(&mut self) -> Func {

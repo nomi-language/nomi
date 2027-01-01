@@ -825,7 +825,7 @@ impl Builder<'_> {
                 let site = self.checker.site(*n)?;
                 let mut func = self.site(&site)?;
                 func.name = self.pool.str(&site.name);
-                return Ok(self.built(func));
+                return self.built(func);
             }
             Item::Check(file, _) => {
                 let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
@@ -866,7 +866,7 @@ impl Builder<'_> {
             Item::Site(_) => None,
             _ => Some(sym),
         };
-        Ok(self.built(func))
+        self.built(func)
     }
 
     /// The body of `code`: the checker's, or the one that is made here.
@@ -1578,7 +1578,7 @@ impl Builder<'_> {
         self.give_back(e.pos, Some(v.t), Ctl::None);
         let func = self.close();
         let name = self.pool.str(&name);
-        let body = self.built(Func { name, ..func });
+        let body = self.built(Func { name, ..func })?;
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(e.pos, body, ty, Vec::new(), false))
     }
