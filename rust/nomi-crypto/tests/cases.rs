@@ -304,8 +304,8 @@ impl Case {
         if decoded(&made) != expected {
             return vec!["ok".into(), "does not decode".into()];
         }
-        // From level 7, a case can have a short preset dictionary in the
-        // stream where the data does not compress (rust/go-defects.md).
+        // The recorded bytes of a case from level 7 up can hold a short preset
+        // dictionary where the data does not compress, and decode to both.
         let short = dictionary.as_ref().is_some_and(|d| d.len() < 3000);
         if decoded(&wanted) != expected && !(short && self.int(2) >= 7) {
             return ok(made);

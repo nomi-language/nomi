@@ -939,7 +939,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// What a derived `FromJson` of the struct `decl` says a second time of a
     /// field whose own type `ty` has none, at the struct's name: its function reads
-    /// each field with a call that asks for the impl (rust/go-defects.md).
+    /// each field with a call that asks for the impl.
     fn read_as(&mut self, ty: TypeId, (interface, decl): (DeclId, DeclId)) -> Vec<Diagnostic> {
         let program = self.program();
         let of = program.type_decl(decl).map(|x| &x.shape);

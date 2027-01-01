@@ -36,7 +36,7 @@ fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
 }
 
 #[test]
-fn errors_say_what_go_says() {
+fn errors_have_a_place_and_these_words() {
     let cases: &[(&str, &[&str])] = &[
         (
             "fn a() end\n\nfn a() end\n",

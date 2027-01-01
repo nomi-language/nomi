@@ -159,7 +159,8 @@ impl Place {
     }
 }
 
-/// Looks for `package`.
+/// Looks for `package`. Its hash is of the list of sums, and the files are not
+/// held to that list.
 pub(crate) fn look(cache: &Path, package: &Release) -> Result<Held, String> {
     let place = Place::of(cache, &package.id.repo, &package.version);
     let tree = fs::symlink_metadata(&place.tree).map(|x| x.is_dir());

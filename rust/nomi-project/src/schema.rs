@@ -410,8 +410,7 @@ impl Walk<'_> {
                 }
                 return Ok(());
             }
-            // A map that is no table is read as an empty one
-            // (rust/go-defects.md).
+            // A value that is no table is read as an empty map.
             (Shape::Entries(_), _) => return Ok(()),
             (Shape::Texts, DeValue::Array(list)) => {
                 let other = list.iter().find(|x| !x.get_ref().is_str());
@@ -424,7 +423,7 @@ impl Walk<'_> {
             (Shape::Flag, _) => "boolean",
             (Shape::Texts, _) => "slice",
             (Shape::Table(table), other) => {
-                let (at, found) = (self.place(value), go_type(other));
+                let (at, found) = (self.place(value), type_name(other));
                 let name = table.name;
                 return Err(format!(
                     "{at}type mismatch for {name}: expected table but found {found}"
@@ -435,7 +434,7 @@ impl Walk<'_> {
     }
 
     fn mismatch(&self, at: &Spanned<DeValue>, found: &DeValue, expected: &str) -> String {
-        let (at, found) = (self.place(at), go_type(found));
+        let (at, found) = (self.place(at), type_name(found));
         format!(
             "{at}incompatible types: TOML value has type {found}; destination has type {expected}"
         )
@@ -457,7 +456,7 @@ impl Walk<'_> {
 }
 
 /// What a message calls the type of a value.
-fn go_type(of: &DeValue) -> &'static str {
+fn type_name(of: &DeValue) -> &'static str {
     match of {
         DeValue::String(_) => "string",
         DeValue::Integer(_) => "int64",

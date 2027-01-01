@@ -319,6 +319,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         manifest: None,
         takes_broken: true,
     };
+    // Only the first line is indented.
     let errors = |lines: String| Ok(Made::Errors(format!("analysis errors:\n  {lines}")));
     let loaded = match read(of)? {
         Ok(loaded) => loaded,

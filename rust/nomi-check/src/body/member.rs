@@ -1684,7 +1684,7 @@ impl<'a> Checker<'_, 'a> {
     /// what `opening` solved, and calls it with a number of arguments.
     fn refers(&mut self, node: &Node, found: Reference, place: Option<(Option<&Opening>, usize)>) {
         // As a value, a function that a type has from several impls of one
-        // interface is the first one's (rust/go-defects.md).
+        // interface is the first one's.
         let shared = |c: &mut Self, x| c.shared_member(x, found.owner).is_some();
         let owner = match found.decl {
             Some(decl) if shared(self, decl) => None,

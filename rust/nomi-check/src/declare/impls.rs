@@ -255,8 +255,8 @@ impl<'a> Declaring<'a> {
         let name = self.program.decls[interface].name;
         let bound = self.program.types.named(interface, &[]);
         // The bound is looked up by its name in the file, so a file that does
-        // not import the interface gets a parameter without it
-        // (rust/go-defects.md). It imports std/json for itself.
+        // not import the interface gets a parameter without it. It imports
+        // std/json for itself.
         let text = self.program.text(name).to_string();
         let known = &self.program.known;
         let named = known.is(interface, Item::ToJson)
