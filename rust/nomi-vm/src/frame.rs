@@ -159,6 +159,7 @@ impl Frames {
     #[inline(always)]
     fn end(&mut self) -> bool {
         let Some(Frame::Nomi(at)) = self.last_mut() else {
+            // An operation, which is freed here with all it still holds.
             self.used = self.used.saturating_sub(1);
             self.places.truncate(self.used);
             return false;

@@ -366,6 +366,15 @@ impl Pipeline {
         }
     }
 
+    /// The sequence, before it is asked for an element. It is let go then: an
+    /// element that the run has gone past is freed when nothing else holds it.
+    pub(crate) fn sequence(&self) -> Result<&Value, Halt> {
+        match &self.root {
+            Input::Later(seq) => Ok(seq),
+            _ => Err(wrong("that is open already")),
+        }
+    }
+
     /// Asks for the next element.
     pub(crate) fn ask(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         let at = match std::mem::take(&mut self.root) {
