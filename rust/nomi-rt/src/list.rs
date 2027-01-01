@@ -109,6 +109,17 @@ impl List {
         })
     }
 
+    /// Takes the first element off. It is moved out of a cell that nothing
+    /// else holds, and the cell is freed.
+    pub(crate) fn pop(&mut self) -> Option<Value> {
+        let (first, rest) = match Shared::try_unwrap(self.0.take()?) {
+            Ok(cell) => cell.into_parts(),
+            Err(cell) => (cell.head.another(), cell.tail.clone()),
+        };
+        *self = rest;
+        Some(first)
+    }
+
     pub(crate) fn is_last_holder(&self) -> bool {
         self.0
             .as_ref()
@@ -117,11 +128,16 @@ impl List {
 
     /// The first cell's parts when nothing else holds the cell.
     pub(crate) fn into_last_cell(self) -> Option<(Value, List)> {
-        let mut cell = Shared::into_inner(self.0?)?;
-        Some((
-            std::mem::take(&mut cell.head),
-            std::mem::take(&mut cell.tail),
-        ))
+        Shared::into_inner(self.0?).map(Cell::into_parts)
+    }
+}
+
+impl Cell {
+    fn into_parts(mut self) -> (Value, List) {
+        (
+            std::mem::take(&mut self.head),
+            std::mem::take(&mut self.tail),
+        )
     }
 }
 
