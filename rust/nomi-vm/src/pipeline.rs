@@ -383,6 +383,7 @@ impl Pipeline {
     }
 
     /// Asks for the next element.
+    #[inline(always)]
     pub(crate) fn ask(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         let at = match take(&mut self.root) {
             Input::Open(at) => at,

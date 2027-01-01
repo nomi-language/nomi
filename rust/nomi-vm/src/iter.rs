@@ -259,6 +259,7 @@ impl Drive {
     }
 
     /// Goes on with what the terminal came to with an element.
+    #[inline(always)]
     fn took(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Out, Halt> {
         match took {
             Took::More => {
