@@ -54,7 +54,7 @@ pub(crate) fn now(cx: &mut Cx<'_>, _: Pos, _: Values) -> Result<Answer, Halt> {
     let now = i64::try_from(cx.world.now()).unwrap_or(i64::MAX);
     let reading = Record::new(MONOTONIC.clone(), vec![Value::Int(now.into())]);
     let malformed = || Halt::malformed("a reading of the clock");
-    Ok(Answer::Value(reading.ok_or_else(malformed)?.into()))
+    Ok(Answer::Value(reading.ok_or_else(malformed)?))
 }
 
 /// `timer.sleep`.

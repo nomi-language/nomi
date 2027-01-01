@@ -868,9 +868,7 @@ fn constant(program: &Program, c: &Const) -> Result<Link, Halt> {
 pub(crate) fn marker(program: &Program, sym: nomi_image::SymbolId) -> Result<Value, Halt> {
     let desc = Shared::new(TypeDesc::marker(program.symbol(sym).clone()));
     let marker = Record::new(desc, Vec::new());
-    marker
-        .map(Value::from)
-        .ok_or_else(|| Halt::malformed("a marker with fields"))
+    marker.ok_or_else(|| Halt::malformed("a marker with fields"))
 }
 
 fn target(program: &Program, call: &Call) -> Result<Target, Halt> {

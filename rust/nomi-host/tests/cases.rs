@@ -716,13 +716,13 @@ fn record(name: &str, names: Option<Layout>, fields: Vec<Value>) -> Option<Value
             }
         };
         let desc = TypeDesc::enumeration(name.into(), none, vec![variant]);
-        return Record::variant(Shared::new(desc), 0, fields).map(Value::from);
+        return Record::variant(Shared::new(desc), 0, fields);
     }
     let desc = match names {
         Some(layout) => TypeDesc::structure(name.into(), none, layout),
         None => TypeDesc::distinct(name.into(), none, false),
     };
-    Record::new(Shared::new(desc), fields).map(Value::from)
+    Record::new(Shared::new(desc), fields)
 }
 
 /// A Map whose keys are Strings, which no impl takes part in.

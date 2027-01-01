@@ -343,7 +343,7 @@ mod tests {
     }
 
     fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Value::from(Record::new(Shared::new(desc), fields).unwrap())
+        Record::new(Shared::new(desc), fields).unwrap()
     }
 
     #[test]
@@ -408,7 +408,7 @@ mod tests {
         let desc = Shared::new(desc);
         let shape = |tag, fields: Vec<Value>| {
             let record = Record::variant(desc.clone(), tag, fields).unwrap();
-            inspected(&Value::from(record))
+            inspected(&record)
         };
         assert!(shape(0, vec![]).is_empty());
         assert_eq!(names(&shape(1, vec![int(5)])), ["0 = 5"]);
