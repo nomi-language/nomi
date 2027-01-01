@@ -10,7 +10,7 @@ C TestDocumentManager_ADependencyManifestInErrorIsOneError@bda23ecc
 A check app/main.nomi
 E 1
 N 0
-H 25e56c2f36f3498c200142e66ddad7834827fd1e4c7a9c3522ef1e04a9b51947
+H 1414bff0aaf41f4b5c21e2a95b1914ca99efdb2389f416ee2a5e57fb053c8bd1
 S -- app/main.nomi 71 --
 S import
 S   std::io
@@ -68,11 +68,11 @@ S end
 S
 S
 T --- stderr ---
-T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
-T  --> dep/nomi.toml:2:1
+T error: toml: line 1: unclosed table, expected `]`
+T  --> dep/nomi.toml:1:1
 T   |
-T 2 | name = "dep"
-T   | ^^^^^^^^^^^^
+T 1 | [package
+T   | ^^^^^^^^
 T   = note: [dependencies] dep of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
 T
 C TestDocumentManager_AManifestEditedIntoErrorIsOneError@c963a16d
@@ -166,7 +166,7 @@ C TestDocumentManager_AManifestInErrorIsOneError@8e2a1dba
 A check lox/main.nomi
 E 1
 N 0
-H 3247a12f4b0239b8eecdd3875821ab4b4e54f8385e764106c96312bd50f4503f
+H 97e0c4e293efc51ac58355ccf0ca309fa287a0adb2f80646787646a5d05cd08a
 S -- lox/interpreter.nomi 127 --
 S import lox::value.Value
 S
@@ -201,11 +201,11 @@ S end
 S
 S
 T --- stderr ---
-T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
-T  --> lox/nomi.toml:2:1
+T error: toml: line 1: unclosed table, expected `]`
+T  --> lox/nomi.toml:1:1
 T   |
-T 2 | name = "lox"
-T   | ^^^^^^^^^^^^
+T 1 | [package
+T   | ^^^^^^^^
 T
 C TestDocumentManager_AManifestInErrorIsOneError@a02c9d64
 A check lox/main.nomi
@@ -302,7 +302,7 @@ C TestDocumentManager_AManifestInErrorIsOneError@d001f499
 A check lox/interpreter.nomi
 E 1
 N 0
-H 3247a12f4b0239b8eecdd3875821ab4b4e54f8385e764106c96312bd50f4503f
+H 97e0c4e293efc51ac58355ccf0ca309fa287a0adb2f80646787646a5d05cd08a
 S -- lox/interpreter.nomi 127 --
 S import lox::value.Value
 S
@@ -337,11 +337,11 @@ S end
 S
 S
 T --- stderr ---
-T error: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
-T  --> lox/nomi.toml:2:1
+T error: toml: line 1: unclosed table, expected `]`
+T  --> lox/nomi.toml:1:1
 T   |
-T 2 | name = "lox"
-T   | ^^^^^^^^^^^^
+T 1 | [package
+T   | ^^^^^^^^
 T
 C TestDocumentManager_AManifestInErrorIsOneError@d5cb85f5
 A check lox/main.nomi

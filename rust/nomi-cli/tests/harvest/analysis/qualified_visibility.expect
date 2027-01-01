@@ -1047,7 +1047,7 @@ C TestQualifiedPrivateTypeIsRejected@96ed8c0c
 A check main.nomi
 E 1
 N 0
-H 467e16bcc2da412eef24119b787bc286f567dfc2d50bae21f4eb6fbdb770e391
+H f7f4fd296560356b9fce3656669a2a378d2ad78f88014a440278532536717aec
 S -- main.nomi 78 --
 S import other
 S
@@ -1098,23 +1098,24 @@ S
 S
 T --- stderr ---
 T error: `Hidden` is private to `other.nomi`
+T  --> main.nomi:4:12
+T   |
+T 4 |   h: other.Hidden = other.Hidden.make()
+T   |            ^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+T error: `Hidden` is private to `other.nomi`
 T  --> main.nomi:4:27
 T   |
 T 4 |   h: other.Hidden = other.Hidden.make()
 T   |                           ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-T error: type 'other.Hidden' has no member 'make'
+T error: `other.Hidden.make` is private to `other.nomi`
 T  --> main.nomi:4:34
 T   |
 T 4 |   h: other.Hidden = other.Hidden.make()
 T   |                                  ^^^^
-T
-T error: `Hidden` is private to `other.nomi`
-T  --> main.nomi:4:12
-T   |
-T 4 |   h: other.Hidden = other.Hidden.make()
-T   |            ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
 C TestQualifiedPrivateTypeIsRejected@98d78645
@@ -1379,7 +1380,7 @@ C TestQualifiedPrivateTypeIsRejected@b2c8f910
 A check main.nomi
 E 1
 N 0
-H d4e6345270e7ef0ce5002f3aacfeb927441196d6c8068f8b91129cab4b9c803c
+H 288eb463d62b22bc6f74f1befd7f7d90dc8a1a8cc3c6d1bf3d2325f0a2e80837
 S -- main.nomi 64 --
 S import other
 S
@@ -1436,11 +1437,12 @@ T 4 |   h = other.Hidden.make()
 T   |             ^^^^^^
 T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
-T error: type 'other.Hidden' has no member 'make'
+T error: `other.Hidden.make` is private to `other.nomi`
 T  --> main.nomi:4:20
 T   |
 T 4 |   h = other.Hidden.make()
 T   |                    ^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 T
 C TestQualifiedPrivateTypeIsRejected@cbd0664d
 A check main.nomi

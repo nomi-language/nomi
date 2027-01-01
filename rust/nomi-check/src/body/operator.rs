@@ -278,10 +278,18 @@ impl<'a> Checker<'_, 'a> {
             (None, Some(ty)) => self.expr_as(left.node, ty),
             _ => self.expr(left.node),
         };
+        // The left operand is the implementor that the type argument names.
+        let named = have.zip(called_for);
+        let is_named = named.is_none_or(|(have, named)| {
+            self.must_fit(Misfit::Argument(1), argument(left.node), named, have)
+        });
         let asked = have
-            .filter(|_| is_number(right.node))
+            .filter(|_| is_named && is_number(right.node))
             .and_then(|ty| self.literal_operand(item, right.node, ty, true));
         let other = self.expr_wanting(right.node, asked);
+        if !is_named {
+            return Applied::default();
+        }
         let (Some(have), Some(other)) = (have, other) else {
             return Applied::default();
         };
@@ -545,7 +553,13 @@ impl<'a> Checker<'_, 'a> {
             Some(&(operand, out, by)) => {
                 self.right_operand(of, left, operand, right);
                 let through = through([operand, out], Some(by));
-                (Some(self.resolved(out)), through)
+                // One that names no type was refused where the impl writes it.
+                let program = self.program();
+                let own = program.type_decl(interface).and_then(|x| x.params.last());
+                let said = program.head(by).and_then(|x| *x.args.last()?);
+                let kind = said.map(|x| program.types.kind(x));
+                let is_refused = matches!(kind, Some(TypeKind::Param(x)) if Some(x) == own);
+                ((!is_refused).then(|| self.resolved(out)), through)
             }
             None => {
                 let written = OPERATORS.iter().find(|x| x.1 == of.interface);

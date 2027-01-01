@@ -10,6 +10,7 @@ nomi-syntax = { path = "../nomi-syntax" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
 nomi-phrase = { path = "../nomi-phrase" }
+nomi-regex = { path = "../nomi-regex" }
 nomi-text = { path = "../nomi-text" }
 rustc-hash = "2.1"
 

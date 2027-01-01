@@ -10,17 +10,11 @@ C TestSynthesizeAutoDebug_ExternIsBareName@7c95eee3
 A check main.nomi
 E 1
 N 0
-H 632e82501cc62e803ba4abfb653aa3de9623d9a549e21f1fa309e6266dd4b81e
+H 771217cb810c8c392588294194d8ed3e0ad964f2f63c6d83e9c5344783212341
 S -- main.nomi 22 --
 S pub host type True end
 S
 T --- stderr ---
-T error: duplicate impl: `Debug` is implemented for `True` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:15
-T   |
-T 1 | pub host type True end
-T   |               ^^^^
-T
 T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:1:15
 T   |
@@ -72,7 +66,7 @@ C TestSynthesizeUniversalDebug_CoversExternTypes@b8f87424
 A check main.nomi
 E 1
 N 0
-H 4bb8a2e19f11ef15ca0088fe1fe14fc4e36fb2004e98a1b47c58dcad94407757
+H 64e620125c9bdacd784d9f2107178ca5aa6cd0f844389adc79b1211fed651d18
 S -- main.nomi 167 --
 S
 S pub host type True end
@@ -89,12 +83,6 @@ S end
 S
 S
 T --- stderr ---
-T error: duplicate impl: `Debug` is implemented for `True` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:2:15
-T   |
-T 2 | pub host type True end
-T   |               ^^^^
-T
 T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:15
 T   |

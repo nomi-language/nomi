@@ -225,6 +225,17 @@ impl RenderHooks for Hooks<'_> {
         part_type(self.program, (*at)?, part)
     }
 
+    fn held(&self, value: &Value, at: Self::At) -> Self::At {
+        if at.is_some_and(|ty| !self.program.is_erased(ty)) {
+            return at;
+        }
+        let desc = value.as_record()?.desc();
+        let mut named = [&desc.inst, &desc.name]
+            .into_iter()
+            .filter(|x| !x.is_empty());
+        named.find_map(|name| self.program.type_named(name))
+    }
+
     fn body(&self, value: &Value, at: &Self::At) -> Result<Option<Callee>, Halt> {
         let record = value.as_record().filter(|r| {
             let kind = r.desc().kind;

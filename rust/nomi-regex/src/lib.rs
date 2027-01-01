@@ -1,6 +1,8 @@
 //! Nomi's regular expressions: what std's `Regex` and `String.captures` ask of
 //! the host, with the answers Go's `regexp` package gives them.
 //!
+//! [`groups`] is what the checker asks, for the type of a `Regex` literal.
+//!
 //! Three steps make the two agree. `parse` is Go's own parser, so what
 //! compiles, the text of each error, and what a pattern means are Go's,
 //! Unicode classes and case folding by its tables included. `emit` writes
@@ -31,6 +33,8 @@ use std::sync::OnceLock;
 
 use nomi_text::{codepoint, quote};
 
+use crate::parse::Kind;
+
 /// A compiled pattern. Two are equal in Nomi when their [`Regex::pattern`]s
 /// are.
 #[derive(Debug)]
@@ -49,6 +53,39 @@ type Span = (usize, usize);
 /// Where each group of a match is, from group 1, and `None` for one that took
 /// no part in it.
 type Groups = Vec<Option<Span>>;
+
+/// A group of a pattern.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Group {
+    /// Empty for one without.
+    pub name: String,
+    /// Whether the pattern can match without it: under `?`, `*`, a repetition
+    /// from 0 or one side of a `|`, or in a group that is.
+    pub optional: bool,
+}
+
+/// The groups of a pattern, from group 1, or `None` when it does not compile.
+pub fn groups(pattern: &str) -> Option<Vec<Group>> {
+    let tree = parse::parse(pattern).ok()?;
+    let named = tree.names.iter().map(|name| Group {
+        name: name.clone(),
+        optional: false,
+    });
+    let mut groups: Vec<Group> = named.collect();
+    let mut left = vec![(tree.root, false)];
+    while let Some((id, optional)) = left.pop() {
+        let kind = &tree.nodes[id].kind;
+        if let Kind::Capture(number, _) = kind {
+            groups[number - 1].optional = optional;
+        }
+        let skips = matches!(
+            kind,
+            Kind::Star(_) | Kind::Quest(_) | Kind::Repeat(0, ..) | Kind::Alternate(_)
+        );
+        left.extend(kind.subs().iter().map(|&x| (x, optional || skips)));
+    }
+    Some(groups)
+}
 
 impl Regex {
     /// `Regex.compile`. The error is the text of Go's.

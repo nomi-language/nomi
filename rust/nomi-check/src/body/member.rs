@@ -739,8 +739,9 @@ impl<'a> Checker<'_, 'a> {
         if self.known(Item::Unit) == Some(decl) {
             return Some(self.unit());
         }
+        let named = self.declared.stands_for(decl);
         for item in [Item::True, Item::False] {
-            if self.known(item) == Some(decl) {
+            if self.known(item) == Some(named) {
                 return self.std(Item::Bool, &[]);
             }
         }

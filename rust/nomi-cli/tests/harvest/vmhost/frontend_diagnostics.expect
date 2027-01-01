@@ -27,7 +27,7 @@ C TestExternStdImplsCannotBeReplaced@220a3647
 A run main.nomi
 E 1
 N 0
-H 9291319907778bde44db845bec3fe13af87521122e31efaad0ae6d698dc7c4eb
+H e477e4eec7f861340bb09742a3395eff7c76c36c44a2ed0534e86c2bbd65b962
 S -- main.nomi 104 --
 S impl Display for Int
 S   fn to_string(_n: Int) -> String
@@ -41,12 +41,6 @@ S end
 S
 S
 T --- stderr ---
-T error: duplicate impl: `Display` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Display for Int
-T   | ^^^^
-T
 T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -57,7 +51,7 @@ C TestExternStdImplsCannotBeReplaced@71db1f8f
 A run main.nomi
 E 1
 N 0
-H 8f35622a933513d5dea4567f3746ca04f0accb13836b2eda85385c64513b2f1f
+H e345e03bd383888ceb34bc3e95d21b99fa74c5899421ab5741057e214d70cd51
 S -- main.nomi 94 --
 S impl Hashable for String
 S   fn hash(_s: String) -> Int
@@ -71,12 +65,6 @@ S end
 S
 S
 T --- stderr ---
-T error: duplicate impl: `Hashable` is implemented for `strings.String` by modules <project entry>, std/strings; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Hashable for String
-T   | ^^^^
-T
 T error: orphan impl: `Hashable` (declared in package "std") for `String` (declared in package "std") cannot be implemented in package "<dir>" (function `hash`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -87,7 +75,7 @@ C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@59256e1f
 A run main.nomi
 E 1
 N 0
-H ffb0d1d0e7fb3cb8df57e5b45d94730833adf123867a0a528410f1329a057618
+H a64be9b5c947922491692058f6e8132dc0a3a82a12d104e37c8b00f8ae955f3b
 S -- main.nomi 134 --
 S import
 S   std::io
@@ -118,12 +106,6 @@ T 6 |   fn equal?(a: Bool, b: Bool) -> Bool
 T   |                      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:5:1
-T   |
-T 5 | impl Equatable for Bool
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:6:6
 T   |
@@ -134,7 +116,7 @@ C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@d50325c7
 A run main.nomi
 E 1
 N 0
-H eda74fccdc46079847a86492afa73c2eed933015dcf951b3ed7b78a83b18885f
+H 4e92fe3b7f9024d3e3d21ead885da3924af1311cc89c9fb8f30a692f52e8dcdc
 S -- main.nomi 131 --
 S import
 S   std::io
@@ -165,12 +147,6 @@ T 6 |   fn equal?(a: Int, b: Int) -> Bool
 T   |                     ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> main.nomi:5:1
-T   |
-T 5 | impl Equatable for Int
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:6:6
 T   |
@@ -181,7 +157,7 @@ C TestImplCollisionAnchorsAtAPositionTheUserCanOpen@e23211f9
 A run main.nomi
 E 1
 N 0
-H dbcafca8b26fdca9f6997548dd3b8d89e45b23174048fa42f0e9226849a37745
+H af683652603b34b53f176677e33355f9ae5a95ba64127e7dc8962ba5728cef32
 S -- main.nomi 137 --
 S import
 S   std::io
@@ -211,12 +187,6 @@ T   |
 T 6 |   fn equal?(a: Float, b: Float) -> Bool
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
-T
-T error: duplicate impl: `Equatable` is implemented for `float.Float` by modules <project entry>, std/float; a type implements an interface once at each set of type arguments
-T  --> main.nomi:5:1
-T   |
-T 5 | impl Equatable for Float
-T   | ^^^^
 T
 T error: orphan impl: `Equatable` (declared in package "std") for `Float` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:6:6
@@ -287,7 +257,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@4c551e68
 A run main.nomi
 E 1
 N 0
-H 231c2e1c7b384e1d9120bad391484f538877ab05ca7841ee82f6444e451f030c
+H c96aab105cbc31d52e7f1a16c5dc75d2b2bc465902a7c25b83190078091054f9
 S -- main.nomi 104 --
 S impl Equatable for Bool
 S   fn equal?(a: Bool, b: Bool) -> Bool
@@ -315,12 +285,6 @@ T 2 |   fn equal?(a: Bool, b: Bool) -> Bool
 T   |                      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `bool.Bool` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for Bool
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -331,7 +295,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@5d849293
 A run main.nomi
 E 1
 N 0
-H 27eb8585ba5e4dd414fa1e0c4467eed99f37c0152117f2b277619506478eff7f
+H f9c30b5cfd9c76467a13b38cc8af84802acd59ff5dac92975a72d6b3ed73ffb4
 S -- main.nomi 89 --
 S impl Hashable for Float
 S   fn hash(a: Float) -> Int
@@ -352,12 +316,6 @@ T 2 |   fn hash(a: Float) -> Int
 T   |           ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Hashable` is implemented for `float.Float` by modules <project entry>, std/float; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Hashable for Float
-T   | ^^^^
-T
 T error: orphan impl: `Hashable` (declared in package "std") for `Float` (declared in package "std") cannot be implemented in package "<dir>" (function `hash`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -368,7 +326,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@799a96df
 A run main.nomi
 E 1
 N 0
-H b61af82fafac5c58416b62e0e07d5d28c2e0c866624db37c903c6cdad3cc03aa
+H ab07b588e9e5eca2486885e7cdcfb4b22a37ca09c0e8c9419ccf38499e5dfc44
 S -- main.nomi 110 --
 S impl Equatable for String
 S   fn equal?(a: String, b: String) -> Bool
@@ -396,12 +354,6 @@ T 2 |   fn equal?(a: String, b: String) -> Bool
 T   |                        ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `strings.String` by modules <project entry>, std/strings; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for String
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `String` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -412,7 +364,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@800aa802
 A run main.nomi
 E 1
 N 0
-H 0186ea85f47ac5c4b02b377fe09ddd5cc9404bad54a90ead76076d698c479db4
+H 785382a77e7925d064ed93c2c9fa7fb632b6bf031e233fb5891a26e93ad5ffab
 S -- main.nomi 107 --
 S impl Equatable for Bytes
 S   fn equal?(a: Bytes, b: Bytes) -> Bool
@@ -440,12 +392,6 @@ T 2 |   fn equal?(a: Bytes, b: Bytes) -> Bool
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `bytes.Bytes` by modules <project entry>, std/bytes; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for Bytes
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Bytes` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -456,7 +402,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@877a0f64
 A run main.nomi
 E 1
 N 0
-H f850ee3a197ebf7fc4c4e581a69002524c87a16e6147918f5f2c2c45f160e193
+H 3620afc72b74c83cc5a843a91fe0e9b1c07b5d6bed5cc608b4f430ac658baf32
 S -- main.nomi 101 --
 S impl Equatable for Int
 S   fn equal?(a: Int, b: Int) -> Bool
@@ -484,12 +430,6 @@ T 2 |   fn equal?(a: Int, b: Int) -> Bool
 T   |                     ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for Int
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -500,7 +440,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@c74f39d9
 A run main.nomi
 E 1
 N 0
-H c28dd921371e8aa177015a922b84167303facc6edc285d8b57713768e7a7dac1
+H 035d7368b1adc39517e52479a206df8ac22ae1b3eef0c04fb84133dd3f28c172
 S -- main.nomi 107 --
 S impl Equatable for Float
 S   fn equal?(a: Float, b: Float) -> Bool
@@ -528,12 +468,6 @@ T 2 |   fn equal?(a: Float, b: Float) -> Bool
 T   |                       ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Equatable` is implemented for `float.Float` by modules <project entry>, std/float; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for Float
-T   | ^^^^
-T
 T error: orphan impl: `Equatable` (declared in package "std") for `Float` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -544,7 +478,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@deb65cbb
 A run main.nomi
 E 1
 N 0
-H 56a115add67efa825def27350b8c3c2a32951bbd6574495daf63172dfc7e84b3
+H 6b9d37d753d58c6094756ab705a7e465eba1609361c54a712b07c5a2786e0238
 S -- main.nomi 85 --
 S impl Hashable for Int
 S   fn hash(a: Int) -> Int
@@ -565,12 +499,6 @@ T 2 |   fn hash(a: Int) -> Int
 T   |           ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: duplicate impl: `Hashable` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Hashable for Int
-T   | ^^^^
-T
 T error: orphan impl: `Hashable` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `hash`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6
 T   |
@@ -581,7 +509,7 @@ C TestUserImplForAPrimitiveIsADuplicateOfStdlibs@febec5e6
 A run main.nomi
 E 1
 N 0
-H a75a043141044ccef4a74104e307fe9354b8399bde52ce05ee2fc8b9c32fe6fd
+H ca605284044d4463010f9d64166e8bd619a8762702c12790f6b5f900cdbff4fc
 S -- main.nomi 104 --
 S impl Equatable for Byte
 S   fn equal?(a: Byte, b: Byte) -> Bool
@@ -608,12 +536,6 @@ T   |
 T 2 |   fn equal?(a: Byte, b: Byte) -> Bool
 T   |                      ^
 T   = help: read it in the body, or prefix it with '_' if the function does not need it
-T
-T error: duplicate impl: `Equatable` is implemented for `bytes.Byte` by modules <project entry>, std/bytes; a type implements an interface once at each set of type arguments
-T  --> main.nomi:1:1
-T   |
-T 1 | impl Equatable for Byte
-T   | ^^^^
 T
 T error: orphan impl: `Equatable` (declared in package "std") for `Byte` (declared in package "std") cannot be implemented in package "<dir>" (function `equal?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6

@@ -473,7 +473,7 @@ C TestImplCollision_CrossModuleRejected@03eebce6
 A check main.nomi
 E 1
 N 0
-H 612c5b2e69824a0f378b79be6fb60ba9e5449c27911fad253c7b201841ebcaed
+H c0bf68b070bbc6ae8ab196b9600124d4d3a2c519b2c006fd6ba2978f0363ee1a
 S -- legacy.nomi 81 --
 S impl Display for Int
 S   fn to_string(_n: self) -> String
@@ -501,13 +501,6 @@ S end
 S
 S
 T --- stderr ---
-T error: duplicate impl: `Display` is implemented for `int.Int` by modules legacy, std/int, widgets; a type implements an interface once at each set of type arguments
-T  --> widgets.nomi:1:1
-T   |
-T 1 | impl Display for Int
-T   | ^^^^
-T   = note: the other impl is here: legacy.nomi:1:1
-T
 T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> legacy.nomi:2:6
 T   |
@@ -536,7 +529,7 @@ C TestImplCollision_SameFileRejected@2565e695
 A check main.nomi
 E 1
 N 0
-H c3bbca00e2f40a90de11b580967eabcb29eda2319fd79a9746ccf06208a82ce8
+H 5a19adce63b6f06c9fb5a39258478731b95016a28d43f62ff95d1c9ea8ea64ba
 S -- main.nomi 177 --
 S impl Display for Int
 S   fn to_string(_n: self) -> String
@@ -565,13 +558,6 @@ T  --> main.nomi:8:20
 T   |
 T 8 |   fn to_string(_n: self) -> String
 T   |                    ^^^^
-T
-T error: duplicate impl: `Display` is implemented for `int.Int` by modules <project entry>, std/int; a type implements an interface once at each set of type arguments
-T  --> main.nomi:7:1
-T   |
-T 7 | impl Display for Int
-T   | ^^^^
-T   = note: the other impl is here: main.nomi:1:1
 T
 T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:6

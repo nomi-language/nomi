@@ -440,6 +440,11 @@ impl Program {
         self.types.instance(ty)
     }
 
+    /// The type that a value, or a box of one, is known by as `name`.
+    pub(crate) fn type_named(&self, name: &str) -> Option<ValTypeId> {
+        self.types.named(&self.image, &self.strings, name)
+    }
+
     /// What a temporary holds, as far as the compiler knows.
     pub(crate) fn temp_type(&self, func: &Func, temp: nomi_image::Temp) -> Option<ValTypeId> {
         func.types.get(temp.0 as usize).copied().flatten()

@@ -69540,7 +69540,7 @@ C TestFrontEndAcceptsSoItLowersRotating@cedde383
 A run main.nomi
 E 1
 N 0
-H c6daebebb2300ef958919cf1bc259157c7ef269a230aae9453d3148060aaaf15
+H 73fe4bfdeae2293f787885f7a6ed5784adf34e70a063b85b2347143c481bb0b5
 S -- main.nomi 4880 --
 S import
 S     std::io
@@ -69823,12 +69823,6 @@ T    --> main.nomi:224:5
 T     |
 T 224 |     v3 =
 T     |     ^^
-T
-T error: argument 1: expected ((Int) -> Int, String), got _
-T    --> main.nomi:248:31
-T     |
-T 248 |         io.inspect(Local2.Has(v3))
-T     |                               ^^
 T
 C TestFrontEndAcceptsSoItLowersRotating@cfe04b6c
 A test --all --timeout 0 main.nomi

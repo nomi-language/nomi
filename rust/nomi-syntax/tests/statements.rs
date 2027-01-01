@@ -252,3 +252,25 @@ fn members_of_a_declaration_stand_on_lines_of_their_own() {
         accepted(&format!("{before}\n{second}")).unwrap();
     }
 }
+
+/// A body that is too deep says so once, where it is, and not at each
+/// statement below.
+#[test]
+fn a_body_is_too_deep_once() {
+    let row = " + 1".repeat(2000);
+    let text = format!("fn f() -> Int\n    _x = 1{row}\n    y = f()\n    f()\nend\n");
+    let errors = parse_all(&lex(text.as_bytes())).expect_err("too deep");
+    let said: Vec<_> = errors.iter().map(|x| (x.pos.line, &*x.message)).collect();
+    let want = "code deeper than 1000 levels; move a part of it into a binding or a function";
+    assert_eq!(said, [(2, want)]);
+}
+
+#[test]
+fn what_nests_too_deep_is_said_at_its_outermost_level() {
+    let (open, close) = ("(".repeat(300), ")".repeat(300));
+    let text = format!("fn f() -> Int\n    {open}1{close}\nend\n");
+    let errors = parse_all(&lex(text.as_bytes())).expect_err("too deep");
+    let said: Vec<_> = errors.iter().map(|x| (x.pos.col, &*x.message)).collect();
+    let want = "nesting deeper than 256 levels; move the inner part into a binding or a function";
+    assert_eq!(said, [(5, want)]);
+}

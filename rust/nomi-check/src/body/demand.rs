@@ -527,10 +527,9 @@ impl<'a> Checker<'_, 'a> {
             of_parts &= named || of.interface != interface;
         }
         if of_parts && !found.is_empty() {
-            let pos = if named { site.start.start } else { site.pos };
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(pos, lack);
+                self.lack(site.start.start, lack);
             }
             return false;
         }
@@ -1097,7 +1096,10 @@ impl<'a> Checker<'_, 'a> {
         found.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| place(a).cmp(&place(b))));
         found.dedup_by(|b, a| {
             let again = key(a) == key(b);
-            if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again, &b.problem) {
+            let at = (b.file, b.pos);
+            let is_told = (a.file, a.pos) == at || a.related.iter().any(|x| (x.file, x.pos) == at);
+            if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again && !is_told, &b.problem)
+            {
                 let end = Pos::default();
                 a.related.push(Related {
                     file: b.file,

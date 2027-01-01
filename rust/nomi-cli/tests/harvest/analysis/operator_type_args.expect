@@ -10,7 +10,7 @@ C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@355445e5
 A check main.nomi
 E 1
 N 0
-H 830fa015d8e36bd1cdd1784aff6117fa4fde6cf5c093479059f4fdf0558e8203
+H 4cb479edf4321fb1be8b10527a12dde1f54c39928251b5d63a8cc36ae48caac8
 S -- main.nomi 49 --
 S fn run() -> Float
 S     1 |> Add.add<Float>(2)
@@ -23,6 +23,7 @@ T  --> main.nomi:2:5
 T   |
 T 2 |     1 |> Add.add<Float>(2)
 T   |     ^
+T   = help: write `1.0`, a Float
 T
 C TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand@440e272b
 A check main.nomi

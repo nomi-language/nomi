@@ -19,6 +19,7 @@ use crate::program::{DeclKind, Impl, ImplHead, ImplOrigin, Means, Program, Shape
 use crate::related::Beside;
 use crate::scope::dependencies_first;
 use crate::source::{Package, Sources};
+use crate::table::HashSet;
 use crate::types::{each_part, TypeKind, Types};
 
 #[derive(Clone, Debug)]
@@ -358,10 +359,10 @@ impl Stray {
 /// Reports what the impls of the whole program are not to be together.
 pub(crate) fn run(declared: &mut Declaring<'_>) {
     let mut stage = Coherence { declared };
-    stage.duplicates();
+    let orphans = stage.orphans();
+    stage.duplicates(&orphans);
     stage.functions();
     stage.blocks();
-    stage.orphans();
     stage.elsewhere();
 }
 
@@ -485,9 +486,13 @@ impl<'a> Coherence<'_, 'a> {
         written.unwrap_or_else(name).into()
     }
 
-    fn duplicates(&mut self) {
+    /// One of `orphans` has its error, and the impl that it repeats is right.
+    fn duplicates(&mut self, orphans: &HashSet<ImplId>) {
         let mut groups: BTreeMap<_, Vec<ImplId>> = BTreeMap::new();
         for id in self.program().impls.ids() {
+            if orphans.contains(&id) {
+                continue;
+            }
             let block = self.block(id);
             let (Some(interface), Some(receiver)) = (block.interface, block.receiver) else {
                 continue;
@@ -495,7 +500,7 @@ impl<'a> Coherence<'_, 'a> {
             let program = self.program();
             let module = |decl: DeclId| self.sources()[program.decls[decl].file].module.clone();
             let name = |decl| Box::<str>::from(self.name_of(decl));
-            let receiver = self.stands_for(receiver);
+            let receiver = self.declared.stands_for(receiver);
             let of = match program.decls[receiver].kind {
                 DeclKind::HostType => Receiver::Host(name(receiver)),
                 _ => Receiver::Declared(module(receiver), name(receiver)),
@@ -598,7 +603,7 @@ impl<'a> Coherence<'_, 'a> {
     /// A type with the name of its module before it, unless the entry
     /// declares it.
     fn receiver_text(&self, receiver: DeclId) -> Box<str> {
-        let receiver = self.stands_for(receiver);
+        let receiver = self.declared.stands_for(receiver);
         let of = &self.program().decls[receiver];
         let name = self.name_of(receiver);
         let plain =
@@ -913,7 +918,10 @@ impl<'a> Coherence<'_, 'a> {
         }
     }
 
-    fn orphans(&mut self) {
+    /// Reports the impls that their package does not get to write, and answers
+    /// them.
+    fn orphans(&mut self) -> HashSet<ImplId> {
+        let mut orphans = HashSet::default();
         let mut found = Vec::new();
         for id in self.own() {
             let block = self.block(id).clone();
@@ -921,7 +929,7 @@ impl<'a> Coherence<'_, 'a> {
                 continue;
             };
             let receiver = block.receiver.or_else(|| self.namesake(&block));
-            let receiver = receiver.map(|x| self.stands_for(x));
+            let receiver = receiver.map(|x| self.declared.stands_for(x));
             let Some((ty_package, why)) = self.stray(id, &block, interface, receiver) else {
                 continue;
             };
@@ -932,6 +940,7 @@ impl<'a> Coherence<'_, 'a> {
                 (None, None) => continue,
             };
             for &item in &block.items {
+                orphans.insert(id);
                 let of = &program.decls[item];
                 let pos = match of.node {
                     Some(_) => of.pos,
@@ -957,6 +966,7 @@ impl<'a> Coherence<'_, 'a> {
         for (_, file, pos, what) in found {
             self.report(file, pos, what);
         }
+        orphans
     }
 
     /// Whether `file` declares a typealias of this name.
@@ -975,33 +985,8 @@ impl<'a> Coherence<'_, 'a> {
     fn namesake(&self, block: &Impl) -> Option<DeclId> {
         let program = self.program();
         let written = receiver_of(self.node(block)?)?;
-        self.std_named(program.names.find(&crate::scope::head_name(written)?.1)?)
-    }
-
-    /// The type of std with the name of the host type `decl`, when the prelude
-    /// has that name: a declaration of another with it does not count. Or
-    /// `decl`.
-    fn stands_for(&self, decl: DeclId) -> DeclId {
-        let program = self.program();
-        let of = &program.decls[decl];
-        let reserved = program
-            .prelude
-            .is_some_and(|x| program.scopes[x].names.contains_key(&of.name));
-        let taken = of.kind == DeclKind::HostType && reserved;
-        let std = taken.then(|| self.std_named(of.name)).flatten();
-        std.unwrap_or(decl)
-    }
-
-    fn std_named(&self, name: Name) -> Option<DeclId> {
-        let program = self.program();
-        let mut std = self
-            .sources()
-            .ids()
-            .filter(|&x| &*self.sources()[x].package == "std");
-        std.find_map(|file| {
-            let found = program.module_scope(file).names.get(&name)?.target.decl()?;
-            program.decls[found].kind.is_type().then_some(found)
-        })
+        self.declared
+            .std_named(program.names.find(&crate::scope::head_name(written)?.1)?)
     }
 
     /// The package of the type of an impl that its own package does not get

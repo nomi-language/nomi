@@ -263,6 +263,73 @@ fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }
 
+/// A list says once that its bare variants have no enum, and still says that
+/// one stands where another type is asked for.
+#[test]
+fn a_variant_where_a_number_is_asked_for_is_refused() {
+    let size = "enum Size\n    Small\n    Large\nend\n\n";
+    let list = "    _ = [(.Small, 1), (.Large, Int.abs(.Red))]\n";
+    let found = errors(&format!("{size}fn main()\n{list}end\n"));
+    assert_eq!(
+        found,
+        [
+            "7:11 .Small requires a determinable enum type at this position; annotate the \
+             binding or qualify the variant",
+            "7:40 .Red resolves only to enum variants, but the expected type at this position \
+             is Int",
+        ]
+    );
+}
+
+/// An import of a subtype is used where a call of its rule proves it, unless
+/// the rule's own file names the subtype.
+#[test]
+fn an_import_that_a_call_of_a_rule_needs() {
+    let checks = "pub fn email?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub fn checked?(s: String) -> Bool\n    s != \"\"\nend\n\n\
+                  pub subtype Checked String\n    when checked?\nend\n";
+    let mail = "import checks\n\npub subtype Email String\n    when checks.email?\nend\n\n\
+                pub fn send(to: Email) -> String\n    to\nend\n";
+    let main = |import: &str, call: &str| {
+        let text = format!(
+            "import checks\nimport mail\nimport {import}\n\nfn main()\n    s = \"a\"\n    \
+             if checks.{call}(s) then\n        _ = mail.send(s)\n    end\nend\n"
+        );
+        errors_beside(&[("checks", checks), ("mail", mail)], &text)
+    };
+    assert_eq!(main("mail.{Email}", "email?"), [""; 0]);
+    let unused = main("checks.{Checked}", "checked?");
+    assert!(
+        unused
+            .iter()
+            .any(|x| x.starts_with("3:") && x.contains("'Checked' is unused")),
+        "{unused:?}"
+    );
+}
+
+/// The groups of a `Regex` are a struct when each has a name that a field can
+/// have, and those of a pattern that is none are not known.
+#[test]
+fn a_regex_has_the_type_of_its_groups() {
+    for (pattern, want) in [
+        (
+            r"(?P<key>\w+)=(?<n>\d+)?",
+            "{key: String, n: Option<String>}",
+        ),
+        (r"(?P<Key>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<fn>\w+)=(?P<value>\w+)", "(String, String)"),
+        (r"(?P<1st>\w+)=(?P<value>\w+)", "(String, String)"),
+        ("(?P<a>x)(?P<a>y)", "(String, String)"),
+        ("(?P<a>x)(y)|z", "(Option<String>, Option<String>)"),
+        ("(", "List<Option<String>>"),
+    ] {
+        let text =
+            format!("import std::regex.Regex\n\nfn main()\n    _: Int = Regex`{pattern}`\nend\n");
+        let want = format!("4:19 type mismatch: expected Int, got Regex<{want}>");
+        assert_eq!(errors(&text), [want]);
+    }
+}
+
 /// The errors of a function whose body is `body`, below some declarations.
 fn errors_in(body: &str) -> Vec<String> {
     let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
@@ -666,6 +733,182 @@ end
          remove the `must`: the value is not wrapped",
         "`try` requires a Result or Option, got Url; a `Url` literal is checked when the program \
          is checked, so this one is already a Url: remove the `try`",
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), want);
+}
+
+/// An impl that its package does not get to write has that one error, though
+/// std has the impl too.
+#[test]
+fn an_orphan_is_not_a_duplicate_too() {
+    let text = "impl Display for Int
+    fn to_string(_n: Int) -> String
+        \"x\"
+    end
+end
+";
+    let orphan = "orphan impl: `Display` (declared in package \"std\") for `Int` (declared in \
+                  package \"std\") cannot be implemented in package";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with(&format!("2:8 {orphan}")), "{found:?}");
+}
+
+/// A host type with a name of the prelude is refused, and the name still means
+/// the prelude's.
+#[test]
+fn a_host_type_does_not_take_the_name_of_true() {
+    let text = "host type True end
+
+fn same?() -> Bool
+    True == True
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("1:11 orphan impl: `Debug`"),
+        "{found:?}"
+    );
+}
+
+/// The left operand of an operator's function called by name is what the type
+/// argument names.
+#[test]
+fn an_operators_type_argument_names_its_left_operand() {
+    let text = "fn bound() -> Float
+    i = 1
+    Add.add<Float>(i, 2.0)
+end
+
+fn literals() -> Float
+    Add.add<Float>(1, 2)
+end
+";
+    assert_eq!(errors(text), ["3:20 argument 1: expected Float, got Int"]);
+}
+
+/// A type that was refused has its error, and what the program does with it
+/// adds none.
+#[test]
+fn a_refused_type_is_one_error() {
+    let of_operator = "type Day Int end
+
+impl Add<Int, Dya> for Day
+    fn add(lhs: Day, _rhs: Int) -> Day
+        lhs
+    end
+end
+
+fn main()
+    day = Day(10) + 4
+    dbg day
+end
+";
+    let of_part = "struct Changes
+    email: Nope
+end
+
+fn label(x: Display) -> String
+    \"${x}\"
+end
+
+fn main()
+    _ = label(Changes{email: 1})
+end
+";
+    let of_rule = "struct Box<T>
+    value: T
+    count: Int
+    when count >= 0
+end
+";
+    let rule = "a validated struct takes no type parameters: `Box`'s rule is checked on values of \
+                one struct; a generic subtype narrows a type, `subtype Box<T> ...` with a `when` \
+                rule";
+    assert_eq!(errors(of_operator), ["3:15 unknown type \"Dya\""]);
+    assert_eq!(errors(of_part), ["2:12 unknown type \"Nope\""]);
+    assert_eq!(errors(of_rule), [format!("1:12 {rule}")]);
+}
+
+/// A use that asks for an impl more than once says so once, where it is.
+#[test]
+fn a_lacking_impl_is_asked_for_once_at_a_place() {
+    let text = "interface Named
+    fn name(x: self) -> String
+end
+
+struct Bare
+    n: Int
+end
+
+struct Measure<P>
+    unit: P
+end
+
+impl Equatable for Measure<P> where P: Named
+    fn equal?(_a: Measure<P>, _b: Measure<P>) -> Bool
+        True
+    end
+end
+
+impl Hashable for Measure<P> where P: Named
+    fn hash(_m: Measure<P>) -> Int
+        1
+    end
+end
+
+fn same?<T>(x: T) -> Bool where T: Equatable
+    x == x
+end
+
+fn main()
+    m = Measure{unit: Bare{n: 0}}
+    _ = m in Set[m]
+    _ = same?(([m], 1))
+end
+";
+    let program = checked(&[], text);
+    let found: Vec<_> = program.diagnostics.iter().collect();
+    assert_eq!(found.len(), 1, "{:?}", errors(text));
+    let message = found[0].problem.message(&program);
+    assert_eq!(
+        message,
+        "no impl of `Named` for `Bare` (required by a `where` bound)"
+    );
+    let at = |x: nomi_syntax::token::Pos| (x.line, x.col);
+    let beside: Vec<_> = found[0].related.iter().map(|x| at(x.pos)).collect();
+    assert_eq!((at(found[0].pos), &beside[..]), ((31, 14), &[(32, 9)][..]));
+}
+
+/// A function that fits where it is asked for does not fit where another
+/// argument fixed the type parameter.
+#[test]
+fn a_type_parameter_takes_a_function_of_exactly_its_type() {
+    let text = "fn shown(x: Display) -> String
+    Display.to_string(x)
+end
+
+fn float_str(x: Float) -> String
+    Float.to_string(x)
+end
+
+fn pick<T>(c: Bool, a: T, b: T) -> T
+    if c then a else b
+end
+
+fn main()
+    _ = pick(True, float_str, shown)
+end
+";
+    let program = checked(&[], text);
+    let found = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        format!("{message}; {}", x.help.join("; "))
+    });
+    let want = [
+        "argument 3: expected (Float) -> String, got (Display) -> String; a type parameter takes \
+         a function of exactly its type; pass a lambda of that type instead",
     ];
     assert_eq!(found.collect::<Vec<_>>(), want);
 }

@@ -221,6 +221,7 @@ impl Checked {
         };
         let is_for_a_page = matches!(what, For::Page);
         let image = &whole.made.image;
+        let loads = matches!(what, For::Run) && super::locales::loads_catalogs(image);
         let needs = match &what {
             For::Run | For::Build => Needs::Main,
             For::Calls | For::Page => Needs::Calls,
@@ -246,8 +247,9 @@ impl Checked {
         if matches!(needs, Needs::Main | Needs::Calls) && !missing.is_empty() {
             return Err(unlowered(missing));
         }
-        let read = is_built.then(|| cut(&mut made, is_called)).transpose()?;
-        let locales = match read {
+        let is_cut = is_built || loads;
+        let read = is_cut.then(|| cut(&mut made, is_called)).transpose()?;
+        let locales = match read.filter(|_| is_built) {
             Some(read) if is_for_a_page => split(&mut made, manifest, &read),
             Some(read) => crate::std::locales_read(manifest, &[], &read),
             None => crate::std::locales_of(manifest),

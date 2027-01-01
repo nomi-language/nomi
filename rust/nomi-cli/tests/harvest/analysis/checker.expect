@@ -6496,7 +6496,7 @@ C TestEqualityBoolSingletonVariantsOk@5ed27020
 A check main.nomi
 E 1
 N 0
-H 0cc458514bfd9c305f430a27d4415c7244f0ee14e9ce80300bbd2069344ded69
+H 9f9926889b06a736ef313d51b1e57db033970a338b3ff781517cd8c05c9d330b
 S -- main.nomi 105 --
 S
 S host type True end
@@ -6522,18 +6522,6 @@ T   |
 T 7 |   different = True == False
 T   |   ^^^^^^^^^
 T   = help: prefix it with '_' if the value is intentionally ignored
-T
-T error: duplicate impl: `Debug` is implemented for `False` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:3:11
-T   |
-T 3 | host type False end
-T   |           ^^^^^
-T
-T error: duplicate impl: `Debug` is implemented for `True` by modules <project entry>, std/bool; a type implements an interface once at each set of type arguments
-T  --> main.nomi:2:11
-T   |
-T 2 | host type True end
-T   |           ^^^^
 T
 T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 T  --> main.nomi:2:11

@@ -13,7 +13,8 @@ use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Fix;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
-    Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp, Why,
+    Entry, EntryKind, Folder, Imports, Lacks, Locale, Locales, Need, Package, Sources, Stamp,
+    Unread as UnreadCatalog, Why,
 };
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
@@ -667,17 +668,78 @@ fn describe_package(
             }
         }
     }
+    let disk = Disk::new(root.clone(), basis);
+    let unread = match manifest.is_some() {
+        true => unread(&disk, &locales, text),
+        false => Vec::new(),
+    };
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
         root: root.to_string_lossy().into(),
         locales,
-        files: Some(Arc::new(Disk::new(root.clone(), basis))),
+        unread,
+        files: Some(Arc::new(disk)),
         fetched: matches!(of.origin, Origin::Fetched(_)),
         needs: { manifest.iter() }
             .flat_map(|x| x.dependencies.iter().map(need))
             .collect(),
     };
     sources.describe(package, of);
+}
+
+/// The catalogs of a package that no Nomi file reads, in the order of their
+/// paths: those of a locale that it does not list, and those at the path of a
+/// file that it does not have.
+fn unread(
+    disk: &Disk,
+    locales: &Locales,
+    text: &dyn Fn(&Path) -> io::Result<String>,
+) -> Vec<UnreadCatalog> {
+    let is_listed = |tag: &str| locales.listed.iter().any(|x| *x.tag == *tag);
+    let below = |dir: &str| {
+        let all = disk.entries(dir).unwrap_or_default().into_iter();
+        all.filter(|x| !x.name.starts_with('.'))
+    };
+    let is_directory = |x: &Entry| x.kind == EntryKind::Directory;
+    // What each directory of Nomi files that a catalog could be for holds.
+    let mut beside: HashMap<String, HashSet<Box<str>>> = HashMap::new();
+    let mut out = Vec::new();
+    for locale in below(&locales.dir).filter(is_directory) {
+        // Each directory's path below the locale's, with a `/` after it.
+        let mut work = vec![String::new()];
+        while let Some(inside) = work.pop() {
+            let dir = format!("{}/{}/{inside}", locales.dir, locale.name);
+            for x in below(dir.trim_end_matches('/')) {
+                if is_directory(&x) {
+                    work.push(format!("{inside}{}/", x.name));
+                    continue;
+                }
+                let Some(name) = x.name.strip_suffix(".toml") else {
+                    continue;
+                };
+                let source = format!("{name}.nomi");
+                if is_listed(&locale.name) {
+                    let held = beside.entry(inside.clone()).or_insert_with(|| {
+                        let dir = inside.trim_end_matches('/');
+                        let all = below(if dir.is_empty() { "." } else { dir });
+                        all.map(|x| x.name).collect()
+                    });
+                    if held.contains(&*source) {
+                        continue;
+                    }
+                }
+                let path = format!("{dir}{}", x.name);
+                out.push(UnreadCatalog {
+                    text: text(&disk.root.join(&path)).unwrap_or_default().into(),
+                    locale: locale.name.clone(),
+                    source: format!("{inside}{source}").into(),
+                    path: path.into(),
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
 }
 
 /// What an entry of `[dependencies]` names, and where it is from.

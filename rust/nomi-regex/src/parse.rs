@@ -101,7 +101,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn subs(&self) -> &[Id] {
+    pub(crate) fn subs(&self) -> &[Id] {
         match self {
             Kind::Concat(subs) | Kind::Alternate(subs) => subs,
             Kind::Capture(_, sub)
