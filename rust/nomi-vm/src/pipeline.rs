@@ -13,6 +13,7 @@
 
 use std::cmp::Ordering;
 use std::collections::VecDeque;
+use std::mem::take;
 
 use nomi_num::Int;
 use nomi_rt::{
@@ -25,7 +26,7 @@ use crate::debug::{Debug, Tap};
 use crate::frame::Paused;
 use crate::function;
 use crate::iter::VIEW;
-use crate::known::pipeline;
+use crate::known::into_pipeline;
 use crate::native::Cx;
 use crate::range::{Along, Range, Steps, Walk};
 use crate::scope::Runs;
@@ -160,7 +161,10 @@ enum Stage {
     },
     Windows {
         size: usize,
-        items: VecDeque<Value>,
+        /// The elements before the first window.
+        items: Vec<Value>,
+        /// The window it gave last.
+        window: List,
     },
     ChunkBy {
         function: Value,
@@ -212,33 +216,32 @@ fn codepoint(value: &Value) -> Result<i64, Halt> {
 impl Node {
     /// The start of a run of `value`, which is a sequence, or the List that a
     /// `flat_map`'s function answered.
-    fn new(value: &Value, to: Option<Place>) -> Result<Node, Halt> {
+    fn new(value: Value, to: Option<Place>, tap: Option<Shared<Tap>>) -> Result<Node, Halt> {
         let (stage, inputs) = match value {
-            Value::List(xs) => (
-                Stage::Elements(Elements::List(xs.clone())),
-                Default::default(),
-            ),
-            _ => opened(pipeline(value)?)?,
+            Value::List(xs) => (Stage::Elements(Elements::List(xs)), Default::default()),
+            _ => opened(value)?,
         };
         Ok(Node {
             to,
             inputs,
             finished: matches!(stage, Stage::Take(n) if n <= 0),
             stage,
-            tap: None,
+            tap,
         })
     }
 }
 
-/// What a stage starts from, and the sequences it is over.
-fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
-    let malformed = || Halt::malformed(format!("{:?} of {:?}", seq.kind, seq.operands));
+/// What a stage starts from, and the sequences it is over. They are moved out
+/// of a sequence that nothing else holds.
+fn opened(seq: Value) -> Result<(Stage, [Input; 2]), Halt> {
+    let (kind, mut operands) = Seq::into_parts(into_pipeline(seq)?);
+    let malformed = || Halt::malformed(format!("the operands of a sequence of {kind:?}"));
     let unit = Value::default;
-    let over = |source: &Value| [Input::Later(source.clone()), Input::None];
+    let over = |source: &mut Value| [Input::Later(take(source)), Input::None];
     let none = <[Input; 2]>::default;
-    Ok(match (seq.kind, &seq.operands[..]) {
+    Ok(match (kind, &mut operands[..]) {
         (SeqKind::Elements, [items]) => {
-            let items = Elements::of(items).ok_or_else(malformed)?;
+            let items = Elements::of(take(items)).map_err(|_| malformed())?;
             (Stage::Elements(items), none())
         }
         (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), none()),
@@ -248,9 +251,9 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
         }
         (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), none()),
         (SeqKind::Graphemes, [Value::String(text)]) => (Stage::Graphemes(text.clone(), 0), none()),
-        (SeqKind::From, [start @ Value::Int(next)]) => {
-            let range = Range::from(start.clone());
+        (SeqKind::From, [Value::Int(next)]) => {
             let (next, stop) = (next.clone(), None);
+            let range = Range::from(Value::Int(next.clone()));
             (Stage::Ints { next, stop, range }, none())
         }
         (SeqKind::IntRange, [range]) => {
@@ -271,39 +274,39 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
             (Stage::Codepoints { next, range }, none())
         }
         (SeqKind::Range, [range, compare, next, ..]) => {
-            let walk = Walk::new(Range::of(range)?, compare.clone(), next.clone());
+            let walk = Walk::new(Range::of(range)?, take(compare), take(next));
             (Stage::Range(walk), none())
         }
         (SeqKind::StepBy, [range, by, compare, step]) => {
-            let [by, compare, step] = [by, compare, step].map(Value::clone);
+            let [by, compare, step] = [by, compare, step].map(take);
             let steps = Steps::new(Range::of(range)?, by, compare, step);
             (Stage::StepBy(Box::new(steps)), none())
         }
         (SeqKind::User, [source, each_while, ..]) => {
             let stage = Stage::User {
-                source: source.clone(),
-                each_while: each_while.clone(),
+                source: take(source),
+                each_while: take(each_while),
                 walk: None,
             };
             (stage, none())
         }
-        (SeqKind::Repeat, [value]) => (Stage::Repeat(value.clone()), none()),
+        (SeqKind::Repeat, [value]) => (Stage::Repeat(take(value)), none()),
         (SeqKind::Iterate, [state, step]) => {
-            let [state, step] = [state, step].map(Value::clone);
+            let [state, step] = [state, step].map(take);
             (Stage::Iterate { state, step }, none())
         }
         (SeqKind::WithIndex, [source]) => (Stage::WithIndex(0), over(source)),
         (SeqKind::Cycle, [source]) => {
-            let source = source.clone();
-            let inputs = over(&source);
+            let inputs = over(&mut source.clone());
+            let source = take(source);
             (Stage::Cycle { source, any: false }, inputs)
         }
         (SeqKind::Concat, [first, second]) => {
-            let inputs = [first, second].map(|s| Input::Later(s.clone()));
+            let inputs = [first, second].map(|s| Input::Later(take(s)));
             (Stage::Concat { second: false }, inputs)
         }
         (SeqKind::Zip, [left, right]) => {
-            let inputs = [left, right].map(|s| Input::Later(s.clone()));
+            let inputs = [left, right].map(|s| Input::Later(take(s)));
             (Stage::Zip { left: unit() }, inputs)
         }
         (SeqKind::Take, [source, Value::Int(n)]) => (Stage::Take(n.saturated()), over(source)),
@@ -313,15 +316,19 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
             (Stage::Chunks { size, items }, over(source))
         }
         (SeqKind::Windows, [source, Value::Int(n)]) => {
-            let (size, items) = (n.saturated().max(1) as usize, VecDeque::new());
-            (Stage::Windows { size, items }, over(source))
+            let stage = Stage::Windows {
+                size: n.saturated().max(1) as usize,
+                items: Vec::new(),
+                window: List::EMPTY,
+            };
+            (stage, over(source))
         }
         (SeqKind::Scan, [source, state, function]) => {
-            let [state, function] = [state, function].map(Value::clone);
+            let [state, function] = [state, function].map(take);
             (Stage::Scan { function, state }, over(source))
         }
         (kind, [source, function]) => {
-            let (function, held) = (function.clone(), unit());
+            let (function, held) = (take(function), unit());
             let stage = match kind {
                 SeqKind::Map => Stage::Map(function),
                 SeqKind::Filter => Stage::Filter { function, held },
@@ -376,13 +383,14 @@ impl Pipeline {
     }
 
     /// Asks for the next element.
+    #[inline(always)]
     pub(crate) fn ask(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
-        let at = match std::mem::take(&mut self.root) {
+        let at = match take(&mut self.root) {
             Input::Open(at) => at,
             Input::Later(seq) => {
-                self.nodes = std::mem::take(&mut cx.nodes);
+                self.nodes = take(&mut cx.nodes);
                 self.debug = cx.world.debug.clone();
-                self.open(&seq, None)?
+                self.open(seq, None)?
             }
             Input::None => return Ok(Out::End(true)),
         };
@@ -391,6 +399,7 @@ impl Pipeline {
     }
 
     /// Goes on with the answer of what it called.
+    #[inline(always)]
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Out, Halt> {
         if let Some(turn) = self.resting.take() {
             return self.go(cx, turn);
@@ -484,7 +493,7 @@ impl Pipeline {
     }
 
     fn close_all(&mut self) {
-        if let Input::Open(root) = std::mem::take(&mut self.root) {
+        if let Input::Open(root) = take(&mut self.root) {
             self.close(root);
         }
     }
@@ -494,13 +503,10 @@ impl Pipeline {
         node.ok_or_else(|| wrong("stage that is over"))
     }
 
-    fn open(&mut self, seq: &Value, to: Option<Place>) -> Result<usize, Halt> {
-        let mut node = Node::new(seq, to)?;
-        if let Some(debug) = &self.debug {
-            node.tap = debug.tap(seq);
-            node.tap.iter().for_each(|tap| tap.starts());
-        }
-        let node = Some(node);
+    fn open(&mut self, seq: Value, to: Option<Place>) -> Result<usize, Halt> {
+        let tap = self.debug.as_ref().and_then(|debug| debug.tap(&seq));
+        tap.iter().for_each(|tap| tap.starts());
+        let node = Some(Node::new(seq, to, tap)?);
         Ok(match self.free.pop() {
             Some(at) => {
                 self.nodes[at] = node;
@@ -574,7 +580,7 @@ impl Pipeline {
         match self.ended.take() {
             Some((Some(place), done)) => self.input_ended(place, done).map(Settled::Turn),
             Some((None, done)) => {
-                let mut nodes = std::mem::take(&mut self.nodes);
+                let mut nodes = take(&mut self.nodes);
                 if nodes.capacity() <= KEPT {
                     nodes.clear();
                     cx.nodes = nodes;
@@ -595,7 +601,7 @@ impl Pipeline {
             self.turns += 1;
             if self.turns >= REST {
                 self.resting = Some(turn);
-                let rest = Request::Rest(std::mem::take(&mut self.turns));
+                let rest = Request::Rest(take(&mut self.turns));
                 cx.asks(Runs::Ask(Box::new(rest)).into(), Vec::new());
                 return Ok(Out::Call);
             }
@@ -627,9 +633,9 @@ impl Pipeline {
 
     /// Asks an input of a node for an element.
     fn input(&mut self, at: usize, which: usize) -> Result<Turn, Halt> {
-        let from = match std::mem::take(&mut self.node(at)?.inputs[which]) {
+        let from = match take(&mut self.node(at)?.inputs[which]) {
             Input::Open(from) => from,
-            Input::Later(seq) => self.open(&seq, Some((at, which)))?,
+            Input::Later(seq) => self.open(seq, Some((at, which)))?,
             Input::None => return Err(wrong("stage over nothing")),
         };
         self.node(at)?.inputs[which] = Input::Open(from);
@@ -807,24 +813,30 @@ impl Pipeline {
                 items.push(item);
                 match items.len() < *size {
                     true => Turn::Ask(at),
-                    false => Turn::Item(at, list(std::mem::take(items))),
+                    false => Turn::Item(at, list(items.drain(..))),
                 }
             }
-            Stage::Windows { size, items } => {
-                if items.len() == *size {
-                    items.pop_front();
+            Stage::Windows {
+                size,
+                items,
+                window,
+            } => {
+                if window.is_empty() {
+                    items.push(item);
+                    if items.len() < *size {
+                        return Ok(Turn::Ask(at));
+                    }
+                    *window = List::onto(take(items), List::EMPTY);
+                } else {
+                    window.slide(item);
                 }
-                items.push_back(item);
-                match items.len() < *size {
-                    true => Turn::Ask(at),
-                    false => Turn::Item(at, list(items.iter().cloned())),
-                }
+                Turn::Item(at, Value::List(window.clone()))
             }
             Stage::Zip { left } if which == 0 => {
                 *left = item;
                 self.input(at, 1)?
             }
-            Stage::Zip { left } => Turn::Item(at, tuple([std::mem::take(left), item])),
+            Stage::Zip { left } => Turn::Item(at, tuple([take(left), item])),
             _ => return Err(wrong("source over another")),
         })
     }
@@ -846,7 +858,7 @@ impl Pipeline {
                 if done && !items.is_empty() =>
             {
                 node.finished = true;
-                Turn::Item(at, list(std::mem::take(items)))
+                Turn::Item(at, list(items.drain(..)))
             }
             Stage::FlatMap { last, .. } if which == 1 && done && !*last => Turn::Ask(at),
             Stage::Zip { .. } if which == 1 => Turn::End(at, true),
@@ -878,7 +890,7 @@ impl Pipeline {
                 let (new, mut walk, answer) = match comparing.take() {
                     Some(half) => (half.0, half.1, Some(answer)),
                     None if run.is_empty() => {
-                        run.push(std::mem::take(held));
+                        run.push(take(held));
                         *key = answer;
                         return Ok(Turn::Ask(at));
                     }
@@ -887,7 +899,7 @@ impl Pipeline {
                         (answer, walk, None)
                     }
                 };
-                let item = std::mem::take(held);
+                let item = take(held);
                 return Ok(match walk.step(cx.program, answer)? {
                     Step::Call(func, args) => {
                         *held = item;
@@ -901,7 +913,9 @@ impl Pipeline {
                     }
                     Step::Done(false) => {
                         *key = new;
-                        Turn::Item(at, list(std::mem::replace(run, vec![item])))
+                        let given = list(run.drain(..));
+                        run.push(item);
+                        Turn::Item(at, given)
                     }
                 });
             }
@@ -914,16 +928,16 @@ impl Pipeline {
             Stage::Map(_) => outcome.value,
             Stage::Filter { held, .. } => {
                 let keep = outcome.decision()? == Some(true);
-                keep.then(|| std::mem::take(held))
+                keep.then(|| take(held))
             }
             Stage::TakeWhile { held, .. } => {
                 let keep = outcome.decision()?;
                 node.finished |= keep == Some(false);
-                (keep == Some(true)).then(|| std::mem::take(held))
+                (keep == Some(true)).then(|| take(held))
             }
             Stage::DropWhile { held, passed, .. } => {
                 *passed = outcome.decision()? == Some(false);
-                passed.then(|| std::mem::take(held))
+                passed.then(|| take(held))
             }
             Stage::Scan { state, .. } => {
                 if let Some(next) = &outcome.value {

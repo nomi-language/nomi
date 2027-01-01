@@ -7,6 +7,7 @@ use crate::Shared;
 #[derive(Clone, Default)]
 pub struct List(Option<Shared<Cell>>);
 
+#[derive(Clone)]
 struct Cell {
     head: Value,
     tail: List,
@@ -120,6 +121,28 @@ impl List {
         Some(first)
     }
 
+    /// Takes the first element off and puts `item` after the last, so a list
+    /// of no elements stays as it is. The cells that nothing else holds stay
+    /// where they are, and only the elements move.
+    pub fn slide(&mut self, item: Value) {
+        let Some(first) = &mut self.0 else {
+            return;
+        };
+        if Shared::strong_count(first) > 1 {
+            // Whoever holds the first cell holds all of them.
+            let rest = &first.tail;
+            *self = rest.copied(rest.len(), List::cons(item, List::EMPTY));
+            return;
+        }
+        let mut cell = Shared::make_mut(first);
+        while let Some(next) = &mut cell.tail.0 {
+            let next = Shared::make_mut(next);
+            std::mem::swap(&mut cell.head, &mut next.head);
+            cell = next;
+        }
+        cell.head = item;
+    }
+
     pub(crate) fn is_last_holder(&self) -> bool {
         self.0
             .as_ref()
@@ -188,6 +211,35 @@ mod tests {
             assert_eq!(all.slice(0, 2).as_ref().map(show), Some(show(&xs)));
         }
         assert!(List::EMPTY.first().is_none() && List::EMPTY.rest().is_none());
+    }
+
+    #[test]
+    fn a_list_slides_past_every_other_holder() {
+        let int = |n: i64| Value::Int(n.into());
+        let cells = |xs: &List| {
+            let cells = std::iter::successors(xs.0.as_ref(), |cell| cell.tail.0.as_ref());
+            cells.map(Shared::as_ptr).collect::<Vec<_>>()
+        };
+        let mut xs = list(&[1, 2, 3]);
+        let before = cells(&xs);
+        xs.slide(int(4));
+        assert_eq!(show(&xs), "[2, 3, 4]");
+        assert_eq!(cells(&xs), before);
+        let (all, last) = (xs.clone(), xs.skip(2).cloned());
+        xs.slide(int(5));
+        assert_eq!(show(&xs), "[3, 4, 5]");
+        assert_eq!(show(&all), "[2, 3, 4]");
+        drop(all);
+        xs.slide(int(6));
+        assert_eq!(show(&xs), "[4, 5, 6]");
+        assert_eq!(last.as_ref().map(show).as_deref(), Some("[4]"));
+        assert_eq!(xs.len(), 3);
+        let mut one = list(&[1]);
+        one.slide(int(2));
+        assert_eq!(show(&one), "[2]");
+        let mut none = List::EMPTY;
+        none.slide(int(1));
+        assert!(none.is_empty());
     }
 
     #[test]

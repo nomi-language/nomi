@@ -15,12 +15,12 @@ pub enum Elements {
 }
 
 impl Elements {
-    /// `None` for a value that is neither.
-    pub fn of(value: &Value) -> Option<Elements> {
+    /// A value that is neither comes back.
+    pub fn of(value: Value) -> Result<Elements, Value> {
         match value {
-            Value::List(xs) => Some(Elements::List(xs.clone())),
-            Value::Vector(xs) => Some(Elements::Vector(xs.clone(), 0)),
-            _ => None,
+            Value::List(xs) => Ok(Elements::List(xs)),
+            Value::Vector(xs) => Ok(Elements::Vector(xs, 0)),
+            other => Err(other),
         }
     }
 

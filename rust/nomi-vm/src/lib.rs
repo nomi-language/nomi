@@ -138,6 +138,11 @@
 //! the element it is given changes it in place. A callback says that it ended
 //! early with a control signal (`control.rs`).
 //!
+//! The memory that one element is done with serves the next. A window is the
+//! cells of the one before it, unless something holds that one
+//! ([`nomi_rt::List::slide`]). `Cx` has the list that a call's arguments stand
+//! in, the nodes of a short run and the text of a short join.
+//!
 //! A user type's `each_while?` pushes its elements into a `yield`, so it
 //! cannot be pulled as it is. Its frames are a segment of the stack of their
 //! own (`frame.rs`). A call of `yield` takes the segment off the stack and

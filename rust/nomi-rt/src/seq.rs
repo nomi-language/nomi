@@ -2,7 +2,7 @@
 //! made and makes none.
 
 use crate::value::release;
-use crate::{Value, Values};
+use crate::{Shared, Value, Values};
 
 /// A lazy sequence: a source, or a stage over other sequences, with the
 /// operands it was made from. Nothing in it changes when it is run, so it can
@@ -89,6 +89,14 @@ impl SeqKind {
 }
 
 impl Seq {
+    /// What it is and its operands, moved out of one that nothing else holds.
+    pub fn into_parts(seq: Shared<Seq>) -> (SeqKind, Values) {
+        match Shared::try_unwrap(seq) {
+            Ok(mut seq) => (seq.kind, std::mem::take(&mut seq.operands)),
+            Err(seq) => (seq.kind, seq.operands.clone()),
+        }
+    }
+
     /// The value this is a view of. A view renders as that value.
     pub fn source(&self) -> Option<&Value> {
         self.operands.first().filter(|_| self.kind.is_view())
@@ -106,7 +114,6 @@ impl Drop for Seq {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Shared;
 
     #[test]
     fn a_long_pipeline_is_freed_without_deep_calls() {
