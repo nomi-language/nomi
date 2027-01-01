@@ -1,6 +1,7 @@
 //! A process that a test talks to while it runs.
 
 use std::io::{BufRead, BufReader, Read, Write};
+#[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child as Process, Command, ExitStatus, Stdio};
@@ -8,6 +9,8 @@ use std::sync::mpsc::{channel, Receiver};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use nomi_project::files::real;
+#[cfg(unix)]
 use rustix::process::{kill_process, Pid, Signal};
 
 /// How long a test waits for what is to come.
@@ -42,7 +45,7 @@ pub fn directory(name: &str, files: &[(&str, &str)]) -> PathBuf {
     for (name, text) in files {
         std::fs::write(dir.join(name), text).unwrap();
     }
-    dir.canonicalize().unwrap()
+    real(&dir).unwrap()
 }
 
 /// `nomi-rs` with these words, in `dir`, with no setting of this process's.
@@ -62,7 +65,9 @@ pub fn settled(mut command: Command, dir: &Path) -> Command {
     for name in ["NO_COLOR", "CLICOLOR_FORCE"] {
         command.env_remove(name);
     }
-    for name in ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
+    let of_unix = ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"];
+    let of_windows = ["USERPROFILE", "APPDATA", "LOCALAPPDATA"];
+    for name in of_unix.into_iter().chain(of_windows) {
         command.env(name, dir);
     }
     command.env("NOMI_ARTIFACT_CACHE", "off");
@@ -128,11 +133,6 @@ impl Child {
         line.unwrap_or_else(|why| panic!("no line: {why}"))
     }
 
-    pub fn send(&self, signal: Signal) {
-        let id = Pid::from_child(&self.process);
-        kill_process(id, signal).unwrap();
-    }
-
     pub fn types(&mut self, text: &str) {
         let to = self.process.stdin.as_mut().unwrap();
         to.write_all(text.as_bytes()).unwrap();
@@ -141,11 +141,6 @@ impl Child {
     /// Ends its standard input.
     pub fn closes_input(&mut self) {
         self.process.stdin = None;
-    }
-
-    /// Closes the pipe of its output, once a line comes that nothing takes.
-    pub fn closes_output(&mut self) {
-        self.lines = channel().1;
     }
 
     pub fn is_over(&mut self) -> bool {
@@ -175,6 +170,20 @@ impl Child {
         let (status, rest, errors) = self.ended();
         assert_eq!((status.code(), &*errors), (Some(code), ""), "{status}");
         assert_eq!(rest, [""; 0]);
+    }
+}
+
+/// What only the modules of a Unix system do.
+#[cfg(unix)]
+impl Child {
+    pub fn send(&self, signal: Signal) {
+        let id = Pid::from_child(&self.process);
+        kill_process(id, signal).unwrap();
+    }
+
+    /// Closes the pipe of its output, once a line comes that nothing takes.
+    pub fn closes_output(&mut self) {
+        self.lines = channel().1;
     }
 
     /// Requires `signal` to end it as it ends what does not handle it.

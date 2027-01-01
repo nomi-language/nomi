@@ -362,8 +362,8 @@ runs programs that use sockets against a peer in the test, a raw socket where th
 property is of the octets: requests and answers, WebSockets, TLS, datagrams, and
 the order in which a program's scope ends. The tests of both wait for a line, for
 octets or for the end of the process, and never for a guessed time.
-`live` runs on a Unix system alone, and its documentation says what a test on
-Windows would need to stop a program.
+On Windows `live` runs the tests past their limit and those of standard input,
+and its documentation says what a test there would need to stop a program.
 
 ```sh
 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live
