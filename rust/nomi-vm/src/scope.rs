@@ -40,6 +40,13 @@ impl Scope {
         self.app.clone()
     }
 
+    /// Whether these app fields are in force, and not others like them.
+    #[inline(always)]
+    pub(crate) fn has(&self, app: &Shared<Value>) -> bool {
+        let own = self.app.as_ref();
+        own.is_some_and(|own| Shared::ptr_eq(own, app))
+    }
+
     /// The app fields a function value made here keeps.
     pub(crate) fn kept(&self) -> Option<Shared<Value>> {
         self.app.clone().filter(|_| self.keeps)

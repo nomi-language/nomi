@@ -159,6 +159,7 @@ impl Frames {
     #[inline(always)]
     fn end(&mut self) -> bool {
         let Some(Frame::Nomi(at)) = self.last_mut() else {
+            // An operation, which is freed here with all it still holds.
             self.used = self.used.saturating_sub(1);
             self.places.truncate(self.used);
             return false;
@@ -338,7 +339,7 @@ impl End {
 }
 
 /// A function of the program's that is called, and the app fields that the
-/// function value it was called by kept.
+/// function value it was called by kept, unless the call has those anyway.
 pub(crate) struct Function {
     pub(crate) func: FuncId,
     pub(crate) kept: Option<Shared<Value>>,
