@@ -813,10 +813,10 @@ impl Debug {
                 return true;
             };
             let (names, standing) = there.get_or_insert_with(|| match stack.seen().first() {
-                Some(Seen::Nomi(at, cells)) => {
+                Some(Seen::Nomi(_, cells, scope)) => {
                     let defined = self.defined(mark.func);
                     let names = variables(&self.program, &defined, mark.func, cells, point);
-                    (names, Standing::of(world, at))
+                    (names, Standing::of(world, *scope))
                 }
                 _ => (Vec::new(), Standing::default()),
             });
@@ -858,7 +858,7 @@ impl Debug {
     fn fails(&self, stop: Stop, thread: u32, stack: &Stack) -> bool {
         let seen = stack.seen();
         let at = seen.iter().find_map(|seen| match seen {
-            Seen::Nomi(at, _) => Some(*at),
+            Seen::Nomi(at, ..) => Some(*at),
             _ => None,
         });
         if let Some(at) = at {
@@ -896,7 +896,7 @@ impl Debug {
     fn reported(&self, stack: &Stack, fault: &Fault) -> String {
         let mut fault = fault.clone();
         for seen in stack.seen() {
-            if let Seen::Nomi(at, _) = seen {
+            if let Seen::Nomi(at, ..) = seen {
                 placed(&self.program, at, &mut fault);
             }
         }
@@ -915,7 +915,7 @@ impl Debug {
             return false;
         }
         let seen = stack.seen();
-        let Some(Seen::Nomi(at, _)) = seen.first() else {
+        let Some(Seen::Nomi(at, ..)) = seen.first() else {
             return false;
         };
         let point = Point::of(&self.program, at);
@@ -942,7 +942,7 @@ impl Debug {
             return false;
         }
         let seen = stack.seen();
-        let [Seen::Nomi(at, _)] = seen[..] else {
+        let [Seen::Nomi(at, ..)] = seen[..] else {
             return false;
         };
         let is_main = shown_name(&self.program, at.func) == "main"

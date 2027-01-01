@@ -17,12 +17,12 @@ use crate::link::{Code, Operand};
 use crate::machine::fails;
 use crate::make::wrong_kind;
 use crate::native::Native;
-use crate::scope::{Callee, Scope};
+use crate::scope::{Callee, Scope, Scopes};
 
 /// One frame of a stack that a debugger looks at.
 pub(crate) enum Seen<'a> {
-    /// A call and its cells.
-    Nomi(&'a Activation, &'a [Option<Value>]),
+    /// A call, its cells and its app fields.
+    Nomi(&'a Activation, &'a [Option<Value>], Option<&'a Scope>),
     Native(&'a dyn Native),
     /// The frames before this were a paused walk's, down to where the last
     /// operation started it.
@@ -58,6 +58,9 @@ struct Segment {
     /// wait for its `yield`.
     crossed: bool,
     frames: Vec<Frame>,
+    /// What its calls have of the app fields. The first call of a segment
+    /// has its own.
+    scopes: Scopes,
     /// Every Nomi frame's cells, the innermost frame's last. The arguments of
     /// a call that is to start stand after them, where its parameters' cells
     /// will be.
@@ -134,7 +137,11 @@ pub(crate) struct Activation {
     pub(crate) replaced: bool,
     /// It has come to its first statement, in a program that is debugged.
     pub(crate) begun: bool,
-    pub(crate) scope: Scope,
+    /// It has app fields of its own, not its caller's.
+    pub(crate) scoped: bool,
+    /// It is part of a deferred call, so the cancel of its task does not stop
+    /// it.
+    shield: bool,
     /// What few calls hold.
     rest: Option<Box<Rest>>,
     /// Where its cells start.
@@ -169,6 +176,7 @@ impl Activation {
             depth: self.depth,
             test: self.test,
             defers: self.defers(),
+            shielded: self.shielded(),
         }
     }
 
@@ -187,7 +195,7 @@ impl Activation {
 
     /// Whether the cancel of the task does not stop what it runs.
     pub(crate) fn shielded(&self) -> bool {
-        self.scope.shielded || self.rest.as_ref().is_some_and(|rest| rest.shielded)
+        self.shield || self.rest.as_ref().is_some_and(|rest| rest.shielded)
     }
 
     /// Ends the shield of the deferred call that ran last. Answers whether it
@@ -201,23 +209,12 @@ impl Activation {
         self.rest.as_ref()?.end.as_ref()
     }
 
-    /// The scope a call made from it is made from.
-    pub(crate) fn caller(&self) -> Scope {
-        self.scope.clone().shielded_when(self.shielded())
-    }
-
-    /// Turns into a call that it makes last. Its cells are the caller's to
-    /// change.
+    /// Turns into a call that it makes last. Its cells and its app fields are
+    /// the caller's to change.
     #[inline(always)]
-    pub(crate) fn become_call(
-        &mut self,
-        function: Function,
-        entered: Option<(FuncId, i32)>,
-        boot: bool,
-    ) {
-        self.scope.shielded = self.shielded();
-        self.scope.become_call(function.kept, boot);
-        self.func = function.func;
+    pub(crate) fn become_call(&mut self, func: FuncId, entered: Option<(FuncId, i32)>) {
+        self.shield = self.shielded();
+        self.func = func;
         self.block = 0;
         self.index = 0;
         self.entered = entered;
@@ -253,6 +250,7 @@ pub(crate) struct Caller {
     pub(crate) depth: u32,
     pub(crate) test: bool,
     pub(crate) defers: bool,
+    pub(crate) shielded: bool,
 }
 
 /// How a call ends.
@@ -298,6 +296,7 @@ pub(crate) struct Entry {
     pub(crate) base: usize,
     pub(crate) depth: u32,
     pub(crate) test: bool,
+    pub(crate) shielded: bool,
 }
 
 /// A call whose operands are read.
@@ -356,11 +355,15 @@ impl Stack {
         })
     }
 
-    /// The innermost frame, when it is a Nomi call's, and its cells.
+    /// The innermost frame, when it is a Nomi call's, its cells and the scopes
+    /// of which the last is its own or its caller's.
     #[inline(always)]
-    pub(crate) fn running(&mut self) -> Option<(&mut Activation, &mut [Option<Value>])> {
+    pub(crate) fn running(
+        &mut self,
+    ) -> Option<(&mut Activation, &mut [Option<Value>], &mut Scopes)> {
         let Segment {
             frames,
+            scopes,
             cells,
             used,
             ..
@@ -368,10 +371,22 @@ impl Stack {
         match frames.last_mut() {
             Some(Frame::Nomi(at)) => {
                 let cells = &mut cells[at.base..*used];
-                Some((at, cells))
+                Some((at, cells, scopes))
             }
             _ => None,
         }
+    }
+
+    /// What the innermost Nomi call has of the app fields.
+    pub(crate) fn scope(&self) -> Option<&Scope> {
+        self.segments().find_map(|s| s.scopes.innermost())
+    }
+
+    /// Whether a call that starts now may have its caller's app fields: the
+    /// caller stands in the same segment.
+    #[inline(always)]
+    pub(crate) fn has_scope(&self) -> bool {
+        self.top.scopes.innermost().is_some()
     }
 
     #[cfg(test)]
@@ -390,13 +405,14 @@ impl Stack {
             match next {
                 Looks::Segment(segment) => {
                     let mut end = segment.used;
+                    let mut scope = segment.scopes.by_call();
                     let mut frames = Vec::new();
                     for frame in segment.frames.iter().rev() {
                         frames.push(match frame {
                             Frame::Nomi(at) => {
                                 let cells = segment.cells.get(at.base..end).unwrap_or_default();
                                 end = at.base;
-                                Looks::Frame(Seen::Nomi(at, cells))
+                                Looks::Frame(Seen::Nomi(at, cells, scope(at.scoped)))
                             }
                             Frame::Native(op) => Looks::Op(&**op),
                         });
@@ -551,11 +567,18 @@ impl Stack {
         argument.unwrap_or_default()
     }
 
-    /// Starts a call whose arguments stand on the cells.
+    /// Starts a call whose arguments stand on the cells. It has its caller's
+    /// app fields without a scope of its own.
     #[inline(always)]
-    pub(crate) fn enter(&mut self, entry: Entry, code: &Code, scope: Scope) -> Result<(), Halt> {
+    pub(crate) fn enter(
+        &mut self,
+        entry: Entry,
+        code: &Code,
+        scope: Option<Scope>,
+    ) -> Result<(), Halt> {
         let base = entry.base;
         self.top.start(base, code)?;
+        let scoped = self.top.scopes.add(scope);
         self.top.frames.push(Frame::Nomi(Activation {
             func: entry.func,
             block: 0,
@@ -566,7 +589,8 @@ impl Stack {
             test: entry.test,
             replaced: false,
             begun: false,
-            scope,
+            scoped,
+            shield: entry.shielded,
             rest: None,
             base,
         }));
@@ -615,22 +639,25 @@ impl Stack {
         clear_at(cells, frees);
         debug_assert!(is_left(cells));
         self.top.used = base;
-        self.top.frames.pop();
-        self.uncover();
+        self.end();
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
     pub(crate) fn pop(&mut self) {
-        if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
+        if let Some(Frame::Nomi(at)) = self.top.frames.last() {
             clear(&mut self.top.cells[at.base..self.top.used]);
             self.top.used = at.base;
         }
-        self.uncover();
+        self.end();
     }
 
-    /// Goes back to the segment below once the innermost has no frame.
+    /// Takes away the innermost frame, whose cells are gone, and goes back to
+    /// the segment below once the innermost has no frame.
     #[inline(always)]
-    fn uncover(&mut self) {
+    fn end(&mut self) {
+        if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
+            self.top.scopes.end(at.scoped);
+        }
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
                 self.top = below;

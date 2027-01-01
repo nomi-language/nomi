@@ -20,6 +20,7 @@ use crate::frame::{Activation, Seen};
 use crate::output::Output;
 use crate::run::{run_whole_program, Outcome, Ran};
 use crate::schedule::{Clock, MainLine, Scheduler};
+use crate::scope::Scope;
 use crate::suite::{run_to_report, Reports};
 use crate::task::{Run, Wait};
 use crate::world::{locked, Host, World};
@@ -399,7 +400,7 @@ impl DebugSession {
         if !is_stopped || frame.at != 0 {
             return Vec::new();
         }
-        self.call(frame, |defined, at, cells, point| {
+        self.call(frame, |defined, (at, _), cells, point| {
             let looking = Looking {
                 program: &debug.program,
                 defined,
@@ -464,7 +465,7 @@ impl DebugSession {
     /// of a stop that is over has none.
     pub fn variables(&self, frame: FrameId) -> Vec<Variable> {
         let program = &self.debug().program;
-        self.call(frame, |defined, at, cells, point| {
+        self.call(frame, |defined, (at, _), cells, point| {
             variables(program, defined, at.func, cells, point)
         })
     }
@@ -473,7 +474,9 @@ impl DebugSession {
     /// frame. A frame that has no names has none.
     pub fn standing(&self, frame: FrameId) -> Option<Standing> {
         let world = self.drive.world();
-        let of = self.call(frame, |_, at, _, _| vec![Standing::of(world, at)]);
+        let of = self.call(frame, |_, (_, scope), _, _| {
+            vec![Standing::of(world, scope)]
+        });
         of.into_iter().next()
     }
 
@@ -481,12 +484,17 @@ impl DebugSession {
     fn call<T>(
         &self,
         frame: FrameId,
-        look: impl FnOnce(&Defined, &Activation, &[Option<Value>], Point) -> Vec<T>,
+        look: impl FnOnce(&Defined, (&Activation, Option<&Scope>), &[Option<Value>], Point) -> Vec<T>,
     ) -> Vec<T> {
         let debug = self.debug();
         let seen = self.frames(frame.thread, |_, shown, stops| match shown.get(frame.at) {
-            Some(Shown::Call { at, cells, point }) if stops == frame.stops => {
-                look(&debug.defined(at.func), at, cells, *point)
+            Some(Shown::Call {
+                at,
+                cells,
+                scope,
+                point,
+            }) if stops == frame.stops => {
+                look(&debug.defined(at.func), (at, *scope), cells, *point)
             }
             _ => Vec::new(),
         });
@@ -498,7 +506,7 @@ impl DebugSession {
     /// one has the elements it gave in its latest run.
     pub fn pipeline(&self, frame: FrameId) -> Vec<Variable> {
         let debug = self.debug();
-        self.call(frame, |defined, at, cells, point| {
+        self.call(frame, |defined, (at, _), cells, point| {
             debug.pipeline(defined, at, cells, point)
         })
     }
@@ -538,7 +546,7 @@ impl DebugSession {
                         }
                         // The library's own `capture` or `replay` is between.
                         let calls = seen[i..].iter().filter_map(|seen| match seen {
-                            Seen::Nomi(at, _) => Some(*at),
+                            Seen::Nomi(at, ..) => Some(*at),
                             _ => None,
                         });
                         let site = calls.map(|at| Point::of(program, at).pos).nth(1);

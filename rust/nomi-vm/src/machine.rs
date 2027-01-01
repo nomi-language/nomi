@@ -16,7 +16,7 @@ use crate::once::Read;
 use crate::profile::Standing;
 use crate::program::Program;
 use crate::schedule::place;
-use crate::scope::{Callee, Runs, Scope, Within};
+use crate::scope::{Callee, Runs, Scope};
 use crate::served::ConcurrentScope;
 use crate::task::{Due, Request, Run, Starts, Wait, Who};
 use crate::world::World;
@@ -287,8 +287,7 @@ impl<'a> Machine<'a> {
         at: Pos,
         kind: Starts,
     ) -> Result<Value, Halt> {
-        let mut within = self.scope();
-        within.shielded = false;
+        let within = self.scope();
         let world = self.cx.world;
         let program = scope.on.draining().is_some();
         let background = match self.cx.task.who {
@@ -311,9 +310,12 @@ impl<'a> Machine<'a> {
         let call = match ended {
             Some(ended) => concurrency::serve(body, ended, within, program),
             None => {
-                let within = Within::Scope(within);
-                let runs = function::runs(&body)?;
-                Ready::Nomi(Callee { runs, within }, Vec::new())
+                let callee = Callee {
+                    runs: function::runs(&body)?,
+                    scope: Some(within),
+                    shielded: false,
+                };
+                Ready::Nomi(callee, Vec::new())
             }
         };
         world.queue(Box::new(Run {
@@ -331,7 +333,11 @@ impl<'a> Machine<'a> {
     /// Starts a call from the innermost Nomi call in progress. Its arguments
     /// stand on the cells, from `base` on.
     fn enter(&mut self, callee: Callee, base: usize) -> Result<Entered, Halt> {
-        let Callee { runs, within } = callee;
+        let Callee {
+            runs,
+            scope,
+            shielded,
+        } = callee;
         let (function, walk, test) = match runs {
             Runs::Func(func) => (Function::of(func), None, false),
             Runs::Test(func) => (Function::of(func), None, true),
@@ -360,24 +366,25 @@ impl<'a> Machine<'a> {
                 return self.ask(*request);
             }
         };
-        if !within.shielded() {
+        if !shielded {
             self.safe_point()?;
         }
-        let (depth, caller) = match self.stack.caller() {
-            Some(at) => (at.depth, at.caller()),
-            None => (0, Scope::new(self.cx.world.app())),
+        let (depth, around) = match self.stack.caller() {
+            Some(at) => (at.depth, at.shielded()),
+            None => (0, false),
         };
         let mut entry = Entry {
             func: function.func,
             base,
             depth: deeper(depth)?,
             test,
+            shielded: shielded || around,
         };
         if let Some(walk) = walk {
             self.stack.walk(walk, base);
             entry.base = 0;
         }
-        self.activate(entry, caller.of_call(within, function.kept))?;
+        self.activate(entry, scope, function.kept)?;
         Ok(Entered::Runs)
     }
 
@@ -411,23 +418,37 @@ impl<'a> Machine<'a> {
         }))
     }
 
-    /// Starts a function, and answers its code.
+    /// Starts a function, and answers its code. It has the app fields that
+    /// its function value kept, or those of `scope`, or its caller's.
     #[inline(always)]
-    fn activate(&mut self, entry: Entry, mut scope: Scope) -> Result<&'a Code, Halt> {
+    fn activate(
+        &mut self,
+        entry: Entry,
+        scope: Option<Scope>,
+        kept: Option<Shared<Value>>,
+    ) -> Result<&'a Code, Halt> {
         let code = self.cx.program.code(entry.func)?;
-        if code.boot {
-            scope = scope.unkept();
-        }
+        let changes = scope.is_some() || kept.is_some() || code.boot;
+        let scope = match changes || !self.stack.has_scope() {
+            true => Some(self.scope_of(scope, kept, code.boot)),
+            false => None,
+        };
         self.stack.enter(entry, code, scope)?;
         Ok(code)
     }
 
+    /// The scope of a call that has its own.
+    #[inline(never)]
+    fn scope_of(&self, scope: Option<Scope>, kept: Option<Shared<Value>>, boot: bool) -> Scope {
+        let mut scope = scope.unwrap_or_else(|| self.scope());
+        scope.become_call(kept, boot);
+        scope
+    }
+
     /// The scope a call made now is made from.
-    fn scope(&mut self) -> Scope {
-        match self.stack.caller() {
-            Some(at) => at.caller(),
-            None => Scope::new(self.cx.world.app()),
-        }
+    fn scope(&self) -> Scope {
+        let scope = self.stack.scope().cloned();
+        scope.unwrap_or_else(|| Scope::new(self.cx.world.app()))
     }
 
     /// Makes a call from the innermost function, whose code and frame these
@@ -450,15 +471,14 @@ impl<'a> Machine<'a> {
             return replaced.map(Made::Runs);
         }
         self.safe_point()?;
-        let scope = self.stack.nomi().ok_or_else(nothing)?.caller();
         let entry = Entry {
             func: function.func,
             base,
             depth: deeper(from.depth)?,
             test: false,
+            shielded: from.shielded,
         };
-        let scope = scope.of_call(Within::Caller, function.kept);
-        self.activate(entry, scope).map(Made::Runs)
+        self.activate(entry, None, function.kept).map(Made::Runs)
     }
 
     /// Goes on with what native work of the innermost function's came to.
@@ -503,7 +523,7 @@ impl<'a> Machine<'a> {
         let call = &defer.calling.call;
         let call = match &defer.calling.target {
             Target::Native(native) => {
-                let (_, cells) = self.stack.running().ok_or_else(nothing)?;
+                let (_, cells, _) = self.stack.running().ok_or_else(nothing)?;
                 let args = Temps { cells, constants }.all(&call.args)?;
                 Ready::Native(native.clone(), call.pos, args)
             }
@@ -512,10 +532,12 @@ impl<'a> Machine<'a> {
                 let (called, base) = self.read(&defer.calling, constants, own)?;
                 let args = self.stack.take_arguments(base);
                 // It has the app fields in force here.
-                let scope = self.stack.nomi().map(|at| at.scope.clone());
-                let within = scope.map_or(Within::Caller, Within::Scope);
-                let runs = called.into();
-                Ready::Nomi(Callee { runs, within }, args)
+                let callee = Callee {
+                    runs: called.into(),
+                    scope: Some(self.scope()),
+                    shielded: false,
+                };
+                Ready::Nomi(callee, args)
             }
         };
         let deferred = Deferred {
@@ -770,7 +792,12 @@ impl<'a> Machine<'a> {
                 false => Some((at.func, site.line)),
             }
         };
-        at.become_call(function, entered, code.boot);
+        at.become_call(function.func, entered);
+        if function.kept.is_some() || code.boot {
+            let (at, _, scopes) = self.stack.running().ok_or_else(nothing)?;
+            let scope = scopes.own(&mut at.scoped)?;
+            scope.become_call(function.kept, code.boot);
+        }
         self.stack.vacate(base, frees, code)?;
         Ok(code)
     }
@@ -870,7 +897,7 @@ impl<'a> Machine<'a> {
                 ..
             } = self;
             let program = cx.program;
-            let Some((at, cells)) = stack.running() else {
+            let Some((at, cells, scopes)) = stack.running() else {
                 // An operation waits for the answer of the call that has
                 // returned, or the run is over.
                 let answer = answer.take().ok_or_else(nothing)?;
@@ -1039,12 +1066,12 @@ impl<'a> Machine<'a> {
                     Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
                     Link::Function(f) => {
                         let captures = temps.all(&f.captures)?;
-                        let scope = f.keeps.then(|| at.caller());
-                        function::value(program, f.body, f.self_capture, captures, scope.as_ref())?
+                        let scope = scopes.innermost().filter(|_| f.keeps);
+                        function::value(program, f.body, f.self_capture, captures, scope)?
                     }
                     Link::Keeping(body) => {
-                        let scope = at.caller();
-                        function::value(program, *body, false, Values::None, Some(&scope))?
+                        let scope = scopes.innermost();
+                        function::value(program, *body, false, Values::None, scope)?
                     }
                     Link::Concat(parts) => {
                         let mut out = String::new();
@@ -1065,14 +1092,15 @@ impl<'a> Machine<'a> {
                         at,
                         forces: None,
                     })),
-                    Link::AppField(name) => at.scope.field(name)?,
+                    Link::AppField(name) => scopes.innermost().ok_or_else(nothing)?.field(name)?,
                     Link::Replace(name, src) => {
-                        at.scope.replace(name, temps.take(*src)?)?;
+                        let value = temps.take(*src)?;
+                        scopes.own(&mut at.scoped)?.replace(name, value)?;
                         Value::Unit
                     }
-                    Link::Save => at.scope.save(),
+                    Link::Save => scopes.innermost().ok_or_else(nothing)?.save(),
                     Link::Restore(src) => {
-                        at.scope.restore(temps.get(*src)?)?;
+                        scopes.own(&mut at.scoped)?.restore(temps.get(*src)?)?;
                         Value::Unit
                     }
                     Link::Embedded(file) => {
@@ -1212,12 +1240,18 @@ impl Reached {
 }
 
 /// How many calls are in progress in one that a call at `depth` makes.
+#[inline(always)]
 fn deeper(depth: u32) -> Result<u32, Halt> {
-    if depth >= MAX_DEPTH {
-        let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
-        return Err(Halt::Fault(Fault::new(text)));
+    match depth < MAX_DEPTH {
+        true => Ok(depth + 1),
+        false => Err(too_deep()),
     }
-    Ok(depth + 1)
+}
+
+#[cold]
+fn too_deep() -> Halt {
+    let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
+    Halt::Fault(Fault::new(text))
 }
 
 /// The frame that something must stand on is not there.

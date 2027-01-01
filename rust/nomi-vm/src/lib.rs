@@ -23,27 +23,29 @@
 //! k, v)}` copies nothing either. A comparison or a match that only a branch
 //! reads is the branch's own question, and no step.
 //!
-//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
-//! the function on top of it, one instruction after another. A Nomi call is a
+//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps the
+//! function on top of it, one instruction after another. A Nomi call is a
 //! frame, never a Rust call: the same loop goes on with whichever function a
 //! call or a return leaves on top, and ends when the run waits, is over or has
-//! had its turn. The loop resolves a function's code and cells when it comes
-//! to it, and puts there the answer that the function waited for. A call's
-//! arguments go straight onto the stack's cells, where they are its
+//! had its turn. The loop resolves a function's code, frame and cells once,
+//! when it comes to it, and puts there the answer that the function waited for.
+//! A call's arguments go straight onto the stack's cells, where they are its
 //! parameters. A frame's other cells hold whatever the calls before it left
 //! there that needs no freeing, and `live.rs` says which functions could read
 //! one before writing it. A call that returns looks only at the cells that can
-//! hold something to free there (`ends.rs`). A call that nothing follows turns its caller's frame
-//! into its own (`tail.rs`). When it is the function's own call of itself,
-//! which is how Nomi loops, the frame stays and its parameters move
-//! (`again.rs`).
+//! hold something to free there (`ends.rs`). A call that nothing follows turns
+//! its caller's frame into its own (`tail.rs`). When it is the function's own
+//! call of itself, which is how Nomi loops, the frame stays and its parameters
+//! move (`again.rs`).
 //!
 //! # Functions as values, and app fields
 //!
 //! A function value (`function.rs`) is a function, the values it captured, and
 //! the app fields it keeps when it keeps them. App fields (`scope.rs`) are the
 //! fields of the struct the program's boot answered. A call has its caller's,
-//! or the ones the function value it calls kept.
+//! or the ones the function value it calls kept. Those of the calls in progress
+//! stand beside the frames, and a call that has its caller's adds none: it
+//! makes its own the first time it replaces a field.
 //!
 //! # Which impl answers for a value
 //!
