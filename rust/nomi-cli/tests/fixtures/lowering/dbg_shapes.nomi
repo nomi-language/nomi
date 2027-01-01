@@ -1,37 +1,20 @@
-// `dbg`'s THREE LAYOUT SHAPES, which are decided by the operand's SOURCE TEXT
-// and not by its value.
+// The layouts of `dbg`, which the source text of the operand decides and not its
+// value:
 //
-// This fixture exists because the corpus cannot produce it. `dbg` appears 72
-// times across the tour's runnable blocks and barely at all under `tests/`,
-// so the corpus leaves two of the three shapes unexecuted. This file covers
-// them.
+//     one line      dbg line N: 41 + 1 = 42
+//     many lines    dbg line N:
+//                     Rev{
+//                       zeta: 100000001,
+//                     }
+//                     = Rev{zeta: 100000001, alpha: 100000002}
 //
-//	single-line   dbg line 9: 41 + 1 = 42
-//	multi-line    dbg line N:
-//	                Rev{
-//	                  zeta: 100000001,
-//	                }
-//	                = Rev{zeta: 100000001, alpha: 100000002}
-//	empty         dbg line N: = 42        NOT reachable from source; see below
+// The operand is printed as the formatter writes it, so the layout depends on the
+// width of that text and not on how the source was typed. The two wide operands
+// below have literals that are long enough to wrap.
 //
-// The MULTI-LINE shape is reached by making the FORMATTER wrap, not by writing
-// a newline: `format.RenderNode` re-prints the operand from the AST, so the
-// shape depends on the rendered width rather than on how the source was typed.
-// The two wide operands below are wide on purpose and their literals must stay
-// long enough to wrap — `TestDbg_MultiLineShapeIsExercised` fails with a reason
-// if a later edit shortens them, because a fixture that silently stops
-// exercising a shape is worse than no fixture.
-//
-// The EMPTY shape is not here, and its absence is the measurement rather than a
-// gap: the pipe form renders `n.Left`, and `format.RenderNode` of a real node is
-// never empty, so no Nomi source produces it. It is pinned directly on rt.Dbg
-// in rt/dbg_test.go.
-//
-// The PIPE rows are the other half. `21 |> double() |> dbg` renders the LEFT
-// operand — the text of the thing piped IN — and `5 |> double() |> dbg` in a
-// binding's value is the SAME shape: a `dbg` in a pipeline is always a stage
-// of its own, so both are a `dbg` stage after `double()`, and both call one
-// function on one node.
+// In `21 |> double() |> dbg` the operand is what is piped in, `21 |> double()`.
+// A `dbg` in a pipeline is always a stage of its own, and so it is in the value
+// of a binding.
 import std::io
 
 struct Rev

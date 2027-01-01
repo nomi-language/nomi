@@ -1,50 +1,28 @@
-// `DateTime.in_zone` — the wall-reading-to-instant projection, and the only
-// stdlib function in the corpus whose lowering turns on a parameter DEFAULT.
+// `DateTime.in_zone`: from a wall reading to an instant, with each mode and with
+// the default one.
 //
-// # Why a fixture, when the corpus reaches this
+// # The default
 //
-// 05-calendar-and-time/dst_fall_back_test.nomi does exercise the fold. What it
-// cannot do is fail usefully: it is one corpus program among many, so a wrong
-// answer there shows up as one more failed case. This file names each answer.
+// `mode: Disambiguation = Disambiguation.Compatible`. Three lines hold it:
 //
-// It also covers what that program does not, and the gap is not decoration —
-// see the GAP section below for why a fold-only fixture cannot pin the default
-// at all.
+//   - `fold_default_is_compatible` and `fold_default_is_later` rule out `Later`
+//     and `Reject` in a fold;
+//   - `gap_default_is_earlier` rules out `Earlier`, which only a gap can do,
+//     because `Compatible` and `Earlier` agree in a fold.
 //
-// # The two discriminating families
+// # The instant is the identity
 //
-// **The DEFAULT.** `mode: Disambiguation = Disambiguation.Compatible` is
-// declared in std/calendar.nomi and filled by an arity-reduced wrapper built
-// in the stdlib's own lowering (internal/irbuild/stdlib.go's
-// emitStdDefaultWrappers). A wrong default value is not a refusal and not
-// a crash — it is a different instant. Three lines pin it, and it takes all
-// three:
-//
-//   - `fold_default_is_compatible` and `fold_default_is_later` together rule out
-//     `Later` and `Reject` in a FOLD;
-//   - `gap_default_is_earlier` rules out `Earlier`, which a fold CANNOT do,
-//     because `Compatible` and `Earlier` are documented to agree in a fold and
-//     measurably do. So mutating the lowered `rt.Disambiguation{Tag: 1}` to
-//     `Tag: 2` changes nothing observable in a fold and changes `gap_default`
-//     from 03:30 to 01:30.
-//
-// **Instant-only identity.** `tokyo_equals_later` is the same moment in two
-// zones and it is True. Go's `==` on `rt.DateTime` compares the Zone string too
-// and answers False, so a structural lowering of `==` on this type is a WRONG
-// answer rather than a slower right one. testdata/calendar_datetime.nomi pins
-// that for a parsed value; here the value comes out of `in_zone`.
-//
-// rt owns the projection (rt/calendar.go), so the pinned text in
-// stdfold_test.go is the guard for both properties.
+// `tokyo_equals_later` is one moment in two zones, and it is True.
+// calendar_datetime.nomi has that for a parsed value; here the value comes from
+// `in_zone`.
 import
     std::calendar.{DateTime, Disambiguation, Error, NaiveDateTime}
     std::instant.Instant
     std::io
 end
 
-// `?` inside `fn main()` is refused by the builder (`try boundary mismatch`:
-// a Unit-returning body cannot propagate), so the fallible half lives here and
-// main discharges it. A property of `main`, not of these types.
+// `main` answers Unit and cannot pass an error on with `try`, so the part that
+// can fail is a function with a Result.
 fn run() -> Result<Unit, Error>
     // 2026-11-01 01:30 in New York is the FOLD: clocks go back at 02:00 EDT, so
     // this wall reading happens twice, an hour apart.
@@ -66,9 +44,8 @@ fn run() -> Result<Unit, Error>
     io.print("fold_earlier = " + DateTime.to_string(fold_earlier))
     io.print("fold_later = " + DateTime.to_string(fold_later))
 
-    // The DEFAULTED call and the EXPLICIT `Compatible` call are one answer, and
-    // the defaulted call is not `Later`. Both go through the Equatable impl, so
-    // they compare INSTANTS.
+    // The call with the default and the call with `Compatible` are one answer,
+    // and the default is not `Later`.
     io.print("fold_default_is_compatible = " + Bool.to_string(fold_default == fold_compatible))
     io.print("fold_default_is_later = " + Bool.to_string(fold_default == fold_later))
 
@@ -77,18 +54,15 @@ fn run() -> Result<Unit, Error>
     earlier_seconds = Instant.to_seconds(DateTime.to_instant(fold_earlier))
     io.print("fold_gap_seconds = " + Int.to_string(later_seconds - earlier_seconds))
 
-    // `Reject` is the fourth mode and the only one that does not resolve. The
-    // VARIANT is matched rather than routed through `Display.to_string(e)`:
-    // rendering a std enum through its impl is a separate gap (`rendering a
-    // non-scalar value`), and the variant is the stronger claim anyway — it pins
-    // WHICH error where a rendered string could come from any of the five.
+    // `Reject` is the one mode that does not resolve. The variant is matched,
+    // which says which error it is.
     case DateTime.in_zone(fold, "America/New_York", Disambiguation.Reject)
         Ok(_d)                  -> io.print("fold_reject = unexpectedly ok")
         Err(Error.Ambiguous(m)) -> io.print("fold_reject = ambiguous: " + m)
         Err(_other)             -> io.print("fold_reject = wrong variant")
     end
 
-    // --- the gap, which is the only place the DEFAULT is distinguishable -----
+    // --- the gap, which is the only place where the default shows -------------
     gap_default = try DateTime.in_zone(gap, "America/New_York")
     gap_earlier = try DateTime.in_zone(gap, "America/New_York", Disambiguation.Earlier)
     gap_later = try DateTime.in_zone(gap, "America/New_York", Disambiguation.Later)
@@ -97,9 +71,8 @@ fn run() -> Result<Unit, Error>
     io.print("gap_earlier = " + DateTime.to_string(gap_earlier))
     io.print("gap_later = " + DateTime.to_string(gap_later))
 
-    // `Compatible` advances FORWARD through the gap (02:30 becomes 03:30), so it
-    // agrees with `Later` here and differs from `Earlier` — the exact opposite of
-    // the fold, and the reason both sections exist.
+    // `Compatible` goes forward through the gap (02:30 becomes 03:30), so it
+    // agrees with `Later` here and differs from `Earlier`, unlike in the fold.
     io.print("gap_default_is_earlier = " + Bool.to_string(gap_default == gap_earlier))
     io.print("gap_default_is_later = " + Bool.to_string(gap_default == gap_later))
 
@@ -110,8 +83,8 @@ fn run() -> Result<Unit, Error>
     end
 
     // --- two zones, one instant ---------------------------------------------
-    // Re-projecting the post-transition reading into Tokyo changes every
-    // rendered component and changes the value not at all.
+    // The reading after the change, shown in Tokyo: every part of the text
+    // differs and the value is the same.
     tokyo = try DateTime.with_zone(fold_later, "Asia/Tokyo")
     io.print("tokyo = " + DateTime.to_string(tokyo))
     io.print("tokyo_equals_later = " + Bool.to_string(tokyo == fold_later))

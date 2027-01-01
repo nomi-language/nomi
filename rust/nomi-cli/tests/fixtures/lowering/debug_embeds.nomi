@@ -1,24 +1,24 @@
 // An enum `embeds` variant's Debug is BARE DELEGATION, and the delegated call
 // has to pick the EMBEDDED type's impl out of a field of widening rivals.
 //
-// # What the gap was, in one line
+// # Which impl is called
 //
-// `analysis/derive_synthesis.go` synthesizes the `embeds` arm of a
-// universal `impl Debug` as `Debug.inspect(v0)` on the bound embedded value —
-// no `Variant(...)` wrapping, because "an embedded variant transparently
-// behaves as the embedded type at the value level". At that call site
-// `foreignIfaceCall` scored candidates with `argsFit`, which accepts an exact
-// kind match OR `g.widens`, and `widens` is TRUE for an `embeds` subtype (spec
-// §4 *Enums (Algebraic Data Types)*: `Worker ≤ Node`). So `Debug.inspect(w)` with `w: Worker` matched BOTH
-// `impl Debug for Worker` (exactly) and `impl Debug for Node` (by widening),
-// the arm refused `ambiguous interface call`, and `buildImpls`' `g.speculate`
-// DISCARDED that refusal — silently dropping the whole synthesized impl, so
-// only the downstream call site reported, as
-// `Debug on an unrepresented receiver | Node`.
+// The `embeds` arm of an enum's own `impl Debug` is `Debug.inspect(v0)` on the
+// embedded value. Nothing wraps it in `Variant(...)`, because an embedded
+// variant behaves as the embedded type at the value level.
 //
-// The fix is tiered selection: an exact fit beats a widened one, which is the
-// language's rule (dispatch is on the value's own type) and is also what
-// makes the delegation TERMINATE instead of recursing into the enum's own impl.
+// An embedded type is a subtype of the enum (spec §4 *Enums (Algebraic Data
+// Types)*: `Worker ≤ Node`). So for `Debug.inspect(w)` with `w: Worker` both
+// `impl Debug for Worker` and `impl Debug for Node` accept the argument:
+//
+//   - the first because `w` is a `Worker`;
+//   - the second because a `Worker` is also a `Node`.
+//
+// An exact fit comes before a widened one, because an interface's function is
+// called for the value's own type. So `Debug.inspect(w)` is the Worker's.
+//
+// With the other choice the enum's impl would call itself, with the same value
+// at the enum's type, and never end.
 //
 // # Why this file has THREE embedded shapes and not one
 //
@@ -29,44 +29,44 @@
 // delegated call has a NAMED argument the enum widens from, and each faces the
 // widening rivals below.
 //
-// # TWO widening rivals, not one, and that is the discrimination
+// # Two enums to widen to, and not one
 //
-// `Worker` is embedded in `Node` AND in `Other` — legal per §4 ("The embedded
+// `Worker` is embedded in `Node` and in `Other`, which §4 allows ("The embedded
 // type exists independently — it can appear in multiple enums"). So
-// `Debug.inspect(w)` has THREE candidates: one exact and TWO widened. A fix
-// that merely broke the tie by taking the first match would pass a
-// one-rival fixture and pick arbitrarily here; only tiering answers.
+// `Debug.inspect(w)` has three candidates: one that fits exactly and two that
+// it widens to. Taking the first of several would pass with one enum and is
+// wrong with two.
 //
-// # The `embeds` arms are LAST on purpose
+// # The `embeds` arms are last on purpose
 //
-// `Node` declares `Origin` and `Ready` above its embeds variants, so the
-// synthesized `case` traverses non-embed arms before reaching the ones under
-// test. A control whose first arm answers never reaches the clause it is
-// supposed to exercise.
+// `Node` declares `Origin` and `Ready` above its embeds variants. So the `case`
+// of its `impl Debug` passes other arms before it reaches the ones that are
+// tested here. If the first arm answered for every value, the ones below it
+// would not be reached.
 //
 // # Four renderings, kept apart
 //
-// Every struct here declares `zeta` BEFORE `alpha`, so declaration order and
-// alphabetical order DISAGREE and the four renderings cannot collapse:
+// Every struct here declares `zeta` before `alpha`, so the order of declaration
+// and the order by name differ, and so do the four renderings:
 //
 //	Debug.inspect(v)      declaration order, honors a hand-written impl
 //	assertion `values:`   structural walk, sorts the composed strings
 //	Display / "${v}"      the user's `impl Display`
 //	opaque under Debug    name only, strictly LESS than the structural walk
 //
-// `Custom` carries a hand-written `impl Debug` and is embedded in `Node`, so
-// the delegation is required to honor PRECEDENCE (explicit impl > derive >
-// auto-synthesized) one level down rather than only at the top level.
+// `Custom` has a hand-written `impl Debug` and is embedded in `Node`, so the
+// order of precedence (explicit impl, then derive, then the automatic one) has
+// to hold one level down too.
 //
-// # The `host type` row lives elsewhere
+// # The singletons of `Bool` are elsewhere
 //
-// A `Bool` embed has the same shape as `embeds Expired`: `Bool` is `pub enum
-// Bool { embeds False; embeds True }` over two zero-sized `pub host type`s, so
-// the zero-sized rows below are the representable half of it. The `Bool` rows
-// themselves are in `debug_display_surfaces.nomi`, because what they exercise
-// is the four surfaces over one value, including a `case` arm materializing
-// the singleton out of a tag, and not `embeds` delegation, which is this
-// file's subject.
+// A `Bool` embed has the same shape as `embeds Expired`: `Bool` is an enum
+// that embeds `False` and `True`, two types of one value each.
+//
+// The rows of `Bool` are in `debug_display_surfaces.nomi`. They hold the four
+// renderings of one value, with a `case` arm that binds the singleton.
+//
+// This file is about `embeds`.
 import std::io
 
 opaque type Meters Int end
@@ -98,13 +98,13 @@ impl Debug for Custom
     end
 end
 
-// Zero-sized distinct: the variant takes no arguments and the payload has no
-// storage, so the value is reconstructed from its type when the case binds it.
+// Zero-sized distinct: the variant takes no arguments, and a `case` binds the
+// one value of the type.
 // Renders as its bare name.
 type Expired end
 
-// Wrapping distinct: the payload is the INNER type, so the delegated call is on
-// a String. This is the shape that already lowered at the parent.
+// Wrapping distinct: the payload is the inner type, and the `case` binds the
+// distinct.
 type UserId String end
 
 enum Node
@@ -116,8 +116,8 @@ enum Node
     embeds UserId
 end
 
-// `Worker` embedded a SECOND time, so the delegated call has two widening
-// rivals rather than one.
+// `Worker` embedded a second time, so the delegated call has two enums to
+// widen to.
 enum Other
     embeds Worker
     Blank
@@ -144,9 +144,9 @@ test "an embeds variant's Debug delegates to the embedded value, unwrapped"
     n_userid = Node.UserId("ada")
     o_worker: Other = Worker{zeta: 1, alpha: 2}
 
-    // The delegation is BARE: no `Worker(...)` and no `Node.Worker(...)` wrapping
-    // appears in any of these. That is the assertion, and it is a wrong ANSWER
-    // rather than a build error if it regresses.
+    // The delegation is bare: no `Worker(...)` and no `Node.Worker(...)` is
+    // around any of these. A wrong choice here is a wrong answer and not an
+    // error of the build.
     io.print("1  Debug.inspect(w)         = " + Debug.inspect(w))
     io.print("2  Debug.inspect(n_worker)  = " + Debug.inspect(n_worker))
     io.print("3  Debug.inspect(n_qual)    = " + Debug.inspect(n_qual))

@@ -1,34 +1,16 @@
-// A TIME LIMIT MUST END WHAT ITS BODY WAITS ON.
+// A time limit ends what its body waits on.
 //
 // `Task.with_timeout(timeout, body)` runs the body as a task and cancels it
-// when the time runs out. A body blocked in a wait must wake then: a
-// `timer.sleep`, a `Task.await`, a `Task.outcome`, a `concurrent` scope's
-// wait and `ConcurrentScope.flush` all select on the task's Go context, and the
-// cancel ends it.
+// when the time runs out. A body that waits wakes then: in a `timer.sleep`, a
+// `Task.await`, a `Task.outcome`, the end of a `concurrent` block or a
+// `ConcurrentScope.flush`.
 //
-// Getting this wrong is invisible to most output comparisons, because a
-// limit that is only too LOOSE produces no wrong string: a blocking call that
-// ignored the cancel would simply wait too long. A run that ignores it prints
-// no wrong line here either. It hangs for the hour `slow` sleeps, and the
-// harness's timeout is what reports it; the output rows below then say which
-// wait was bounded and which was not.
+// A limit that is not kept prints no wrong line. The program hangs for the hour
+// that `slow` sleeps, and the time limit of the test run reports it.
 //
-// # THE REAL CLOCK, DELIBERATELY, AND NOT A COUNTER
-//
-// No `clock Clock.Virtual` and no `group` that would put this in a
-// `testing/synctest` bubble. Virtual time makes a sleep INSTANT, so this file
-// would pass under it whether the limit is observed or not — the bug
-// survives precisely where the sleep is real. The trade is that the file takes
-// real milliseconds; the sleeps are sized so a correct implementation finishes
-// in well under a second and a broken one takes an hour.
-//
-// It is also not a counter. Nothing here asserts "cancellation was polled N
-// times": the observable is that a bounded wait RESOLVES EARLY and reports
-// `TimedOut`, which no safe point can deliver, because a blocking sleep
-// reaches none.
-//
-// The unbounded control is what makes the bounded rows non-vacuous: without it
-// a build that timed out every body would pass.
+// The clock is the real one. Under virtual time a sleep takes no time, so the
+// program would end whether the limit is kept or not. The sleeps are short enough
+// for it to finish in well under a second.
 import
     std::duration.Duration
     std::io
@@ -63,15 +45,14 @@ fn describe_outcome(label: String, outcome: Outcome<Int>) -> Unit
 end
 
 fn main()
-    // BOUNDED AND EXCEEDED: the sleep must end early and the body unwind.
+    // Over the limit: the sleep ends early.
     describe("bounded", Task.with_timeout(Duration.milliseconds(20), fn -> slow()))
 
-    // BOUNDED AND MET: the same construct with room to finish. The control that
-    // stops the row above from passing for a build that times out everything.
+    // Within the limit: the same call with room to finish.
     describe("met", Task.with_timeout(Duration.seconds(30), fn -> quick()))
 
-    // A LIMIT AROUND A SCOPE: the body waits on a task of its own, and the
-    // cancel reaches that wait through the scope.
+    // A limit around a scope: the body waits on a task of its own, and the cancel
+    // reaches that wait through the scope.
     nested = Task.with_timeout(Duration.milliseconds(20), fn ->
         concurrent scope
             t = Task.spawn(scope, fn -> slow())
@@ -81,9 +62,7 @@ fn main()
 
     describe("nested", nested)
 
-    // AFTER the bounded calls have returned, in the SAME activation: the
-    // caller's own waits must not have inherited a limit. A build that leaked
-    // one would print `canceled` here.
+    // After the calls with a limit, the caller's own waits have none.
     after =
         concurrent scope
             t = Task.spawn(scope, fn -> quick())

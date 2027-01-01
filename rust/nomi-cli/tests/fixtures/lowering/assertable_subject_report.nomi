@@ -1,30 +1,30 @@
-// A test that FAILS on purpose over an ASSERTABLE subject, so the whole
-// rendered report and the non-zero exit are compared byte for byte.
+// A test that fails on purpose over an Assertable subject, so that the whole
+// report and the exit status are compared byte for byte. One case passes, so
+// the report counts both.
 //
-// # Why a deliberately red fixture exists at all
+// # Why it fails
 //
-// `tests/` contains no program that fails an assertion, so the corpus checks
-// only what a passing case prints. For an Assertable that is not a corner:
-// its entire contribution to a report is the `details:` block, which only a
-// failure prints. rt.WriteAssertionFailure once dropped that block, and the
-// corpus could not have shown it.
+// `tests/` has no program that fails an assertion, so the corpus holds only
+// what a passing case prints. An Assertable adds the `details:` block to a
+// report, and only a failure prints that block.
 //
-// This file is NOT in the corpus and is never run by `nomi test tests`.
-// It is run by TestIRAssertSubject_RepositoryFixturesRunWhole.
+// The records of `testdata/expectations/failure.expect` have what this file
+// prints, with the line of each assertion. So a comment here keeps its
+// number of lines.
 //
-// # What it compares that assertable_subject.nomi cannot
+// # What it holds that assertable_subject.nomi does not
 //
-// assertable_subject.nomi reads the failure's FIELDS through `testing.check`,
-// which pins each value but never renders a report to stdout. This one pins the
-// runner's own output: the `details:` rows in the order the Assertable answered
-// them, the `actual:` row the Assertable authored (which a Bool subject has none
-// of and a shape subject computes differently), the AUTHORED reason on the
-// header line in place of `assertion failed`, and the exit status.
+// assertable_subject.nomi reads the fields of a failure through
+// `testing.check` and never prints a report. This one holds the text:
 //
-// Both keywords appear, because `refute` over an Assertable is a different rule
-// and not the mirror of the same one: it fails exactly when the answer was
-// `None`, so its failure carries no details at all and says `refute failed` in
-// its own words.
+//   - the `details:` rows, in the order that the Assertable gave them;
+//   - the `actual:` row that the Assertable wrote;
+//   - the Assertable's own reason on the first line, in place of
+//     `assertion failed`;
+//   - the exit status.
+//
+// Both keywords are here. `refute` over an Assertable fails when the answer
+// was `None`, so its failure has no details, and it says `refute failed`.
 import
     std::assertions.Assertable
     std::assertions.AssertionDetail
@@ -72,15 +72,15 @@ test "a failing refutation of an Assertable says so in its own words"
     refute equals(9, 9)
 end
 
-// A BOUND subject at an `assert`, which is the position no other case here or in
-// assertable_subject.nomi reaches: that file's bound case goes through
-// `testing.check`, whose context is built at a DIFFERENT call site. Added
-// because a mutation that dropped the assert arm's binding context SURVIVED
-// every other guard in this slice — the two arms are two calls and only one of
-// them was covered.
+// A subject bound to a name, at an `assert`. The bound case of
+// assertable_subject.nomi goes through `testing.check`, which is another
+// call.
 //
-// APPENDED BELOW every pinned line above on purpose: the two cases before this
-// one carry absolute line numbers in assertable_test.go.
+// Its report has one more block than that of a subject that is not bound:
+// `defined as:`, with the expression that the name was bound to. The
+// `values:` and `details:` rows are as for the others.
+//
+// The case is the last one of the file.
 test "a failing Assertable assertion on a bound name shows where it came from"
     comparison = equals(5, 6)
     assert comparison

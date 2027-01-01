@@ -1,34 +1,17 @@
 import std::io
 
-// The VALUE side of a NAMESPACED (dotted) type name, which
-// testdata/namespaced_types.nomi deliberately left out: it declares and
-// consumes `Probe.Reading` through signatures and never CONSTRUCTS one, because
-// no construction form for a dotted enum lowered when it was written.
+// The values of an enum with a dotted name. namespaced_types.nomi has the same
+// names in signatures.
 //
-// This file is the other half, and it is observable rather than a signature
-// witness: every line below is printed, so a lowering that resolved the dotted
-// name and then picked the wrong variant, or picked the right variant and lost
-// its payload, fails HERE rather than in the corpus.
+// Each way to write one is a row, and each row is printed:
 //
-// # Every spelling, and why each is a separate row
+//	Signal.Level.Low        no payload, and `Signal` is not declared
+//	Probe.Reading.Steady    no payload, and `Probe` is a struct
+//	Probe.Reading.Spike(3)  a payload
 //
-// The refusals this file removes were THREE different tally keys over one gap,
-// selected by whether the leading segment resolved and whether the variant
-// carried data — see dottedqual.go for the measurement. So a fixture with one
-// spelling would not see a fix that composed for that spelling and not the
-// others, and the three are deliberately all here:
+// The variants with fields and each way to write a pattern are here too.
 //
-//	Signal.Level.Low        nullary, owner ABSENT     was `type-qualified reference`
-//	Probe.Reading.Steady    nullary, owner a STRUCT   was `type-qualified member`
-//	Probe.Reading.Spike(3)  positional, with payload  was `qualified call` (EMPTY detail)
-//
-// The struct-shaped variant literal and every pattern spelling already lowered
-// before this file existed, and they are here anyway: they are what a fix to the
-// reference and call arms could plausibly break, and a fixture that only covered
-// the newly-lowered spellings could not tell.
-// The namespace owner, a STRUCT — so `Probe.Reading` is also a legal
-// type-qualified MEMBER read and the ambiguity the value side has to resolve is
-// really present.
+// `Probe` is a struct, so `Probe.Reading` could also name a member of it.
 pub struct Probe
     id: Int
 end
@@ -39,10 +22,8 @@ pub enum Probe.Reading
     Blip {at: Int}
 end
 
-// A dotted enum whose OWNER IS NOT DECLARED AT ALL. This is the corpus's own
-// shape and it is the one a lookup keyed on the leading segment gets wrong:
-// `import telemetry.Probe.Reading` binds the dotted name and never binds
-// `Probe`, so nothing resolves `Signal` here either.
+// An enum whose owner is not declared at all. `import telemetry.Probe.Reading`
+// gives the same: it binds the dotted name and not `Probe`.
 pub enum Signal.Level
     Low
     High
@@ -56,8 +37,7 @@ fn severity(r: Probe.Reading) -> Int
     end
 end
 
-// The dotted qualifier in PATTERN position, spelled in full rather than through
-// the dot shorthand — the form the corpus file writes.
+// The dotted name in a pattern, written in full.
 fn severity_qualified(r: Probe.Reading) -> Int
     case r
         Probe.Reading.Steady    -> 0
@@ -73,8 +53,7 @@ fn level_name(l: Signal.Level) -> String
     end
 end
 
-// A dotted value NESTED inside a prelude variant, so the descent reaches it
-// rather than stopping at the `Option`.
+// A dotted value inside a prelude variant.
 fn inner_severity(m: Option<Probe.Reading>) -> Int
     case m
         Some(Probe.Reading.Steady)    -> 0
@@ -97,8 +76,7 @@ fn main()
     io.print("qualified spike = ${severity_qualified(spike)}")
     io.print("qualified blip = ${severity_qualified(blip)}")
 
-    // The dotted name as a payload, and inside a container, so the value is
-    // carried through positions a constructor-only fix would not reach.
+    // The dotted name as a payload and inside a container.
     io.print("inner = ${inner_severity(Some(Probe.Reading.Spike(7)))}")
     io.print("inner none = ${inner_severity(None)}")
     io.print("total = ${severity(steady) + severity(spike) + severity(blip)}")
@@ -107,9 +85,7 @@ fn main()
     io.print("low = ${level_name(Signal.Level.Low)}")
     io.print("high = ${level_name(Signal.Level.High)}")
 
-    // Equality over two dotted values, one built through each spelling, so the
-    // reference arm and the call arm are shown to produce the SAME value rather
-    // than two that merely print alike.
+    // Equality over two dotted values.
     io.print("same = ${Probe.Reading.Spike(3) == spike}")
     io.print("differ = ${Probe.Reading.Spike(4) == spike}")
     io.print("bare same = ${Probe.Reading.Steady == steady}")

@@ -1,41 +1,41 @@
-// Probe: THE `pipeline values:` BLOCK FOR A KEYWORD PIPE STAGE.
+// The `pipeline values:` block of a report, for a stage that is a keyword:
+// `|> if` and `|> case`.
 //
-// EVERY ASSERTION IN THIS FILE FAILS ON PURPOSE. The corpus runs only
-// passing assertions, so it never shows a failure report; that is the same
-// reason testdata/pipe_stages.nomi exists. What is checked here is the
-// REPORT TEXT.
+// Every assertion in this file fails on purpose. The corpus has only
+// assertions that pass, so it never shows a report; pipe_stages.nomi has the
+// other kinds of stage for the same reason.
 //
-// pipestage.go admits `|> if` and `|> case` among the recordable shapes.
+// What is held here is the text of the report.
 //
-// The rule: the run records a pipeline stage for EVERY stage
-// shape, so the stage list is a function of the spine here exactly as it is for
-// a call chain. Both spellings are below because they produce different chains:
-// the keyword form desugars to TWO pipe nodes and therefore THREE rows (the
-// leftmost value, the condition prefix, the whole chain), and the bare form to
-// ONE pipe node and therefore TWO. A fixture with only one spelling cannot see
-// a lowering that recorded the wrong number of rows.
+// The rule: every stage of a pipeline has a row, whatever its shape, as in a
+// pipeline of calls. The two ways to write a keyword stage give different
+// numbers of rows. The form with a call after the keyword is two stages, so it
+// has three rows (the first value, the condition, the whole pipeline). The bare
+// form is one stage, so it has two.
 //
-// The third case is the one that would be a WRONG report rather than an absent
-// one: a chain mixing an ordinary call stage with a keyword stage, where the
-// prefix texts must be the CUMULATIVE source of each prefix and not the stage's
-// own.
+// The third test has a call stage before a keyword stage. The text of each row
+// is the source of the pipeline up to that stage, and not that of the stage
+// alone.
 //
-// Note the rendered text of a keyword stage's last row is the KEYWORD spelling
-// (`|> if Int.equal?(12) { False } else { True }`), not the desugared double
-// pipe — the formatter renders the parser's two nodes back to the one the user
-// wrote, through format.RenderNode.
+// The text of a keyword stage's last row is as the source has it
+// (`|> if Int.equal?(12) then False else True`), although the stage is two
+// steps.
 //
-// THE LAST TWO TESTS ARE A DIFFERENT CONTRACT and they are the pair that makes
-// gen.pipedCase observable. A directly written `case` records its SCRUTINEE
-// as a `values:` row, and a BARE pipe stage's node has a nil Value, so the
-// piped spelling records no such row. A builder that spliced Value in
-// without exempting the node would record a row the piped spelling must
-// not have.
+// The row before it is the condition: `|> Int.equal?(12)`.
 //
-// The scrutinee is `wrap(3)` rather than `Some(3)` deliberately: the report
-// drops a row whose operand text reads exactly like its value, so
-// `Some(3) = Some(3)` would be suppressed in both spellings and they would
-// present identically. `wrap(3) = Some(3)` is the row that distinguishes them.
+// The last two tests hold another rule, and they are a pair. A `case` that is
+// written directly has its scrutinee as a `values:` row. A `case` that is a
+// stage has its scrutinee from the pipeline, so the report has no such row
+// for it.
+//
+// Here each of them is in brackets, as the left side of a comparison, so both
+// reports have a row for the whole of it, and no `pipeline values:` block.
+//
+// The scrutinee is `wrap(3)` and not `Some(3)`, because the report leaves out
+// a row whose text reads exactly like its value. `Some(3) = Some(3)` would be
+// left out in both tests, and the two reports would be the same.
+//
+// `wrap(3) = Some(3)` is the row that tells them apart.
 fn wrap(n: Int) -> Option<Int>
     Some(n)
 end

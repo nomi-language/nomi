@@ -1,27 +1,11 @@
-//# The leading-dot variant shorthand in every EXPRESSION position it has:
-//# `.V{...}`, bare `.V`, `.V(payload)`, and a parameter DEFAULT.
+//# The leading-dot variant shorthand in every expression position it has:
+//# `.V{...}`, bare `.V`, `.V(payload)`, and a parameter's default.
 //#
-//# The discriminator is the RESOLUTION. A dot variant carries only the
-//# variant's NAME; which ENUM it belongs to comes from the expected type at the
-//# position. So the two enums below have DISJOINT variant names and a shared
-//# field name with different defaults: resolving `.Go` against `Gear` finds no
-//# such variant and resolving `.Drive` against `Signal` finds none either, so a
-//# wrong pick cannot become a plausible answer.
+//# A dot variant has only the variant's name. The type expected at the position
+//# says which enum it belongs to. The enums below have no variant name in common,
+//# and two of them have a field of one name with different defaults.
 //#
-//# The sharper form lives in variant_name_collision.nomi: two enums each
-//# declaring a `Go` variant with different field defaults, so a name-keyed
-//# resolution answers a wrong number rather than failing. This file keeps
-//# its disjoint names because resolution is what it tests, not defaults.
-//#
-//#
-//#
-//#
-//#
-//#
-//#
-//#
-//# `Halt` and `Park` exist so neither enum is single-variant: a one-variant
-//# enum would make the expected type recoverable from the variant name alone.
+//# variant_name_collision.nomi has two enums that each declare a variant `Go`.
 
 import std::io
 

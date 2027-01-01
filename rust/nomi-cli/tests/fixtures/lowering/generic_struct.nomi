@@ -1,37 +1,37 @@
 import std::io
 
-// A USER generic struct, MONOMORPHIZED per instantiation.
+// A generic struct of the program, with several types for its parameters.
 //
-// Four things are pinned here and each one fails differently, which is why they
-// are one fixture rather than four assertions in a Go test:
+// Three rules are held here:
 //
-//  1. THE RENDERED NAME IS THE BARE DECLARATION NAME. Two instantiations of one
-//     template must BOTH render as `Box`. An instance def carrying `Box<Int>`
-//     as its Nomi name (which is what stdgenstruct.go's genStructNames chooses
-//     for the STD family) would render `Box<Int>.{item: 1}` instead.
+//  1. A value renders with the name of the declaration. `Box<Int>` and
+//     `Box<String>` both render as `Box`, and a nested one as its own
+//     declaration: `Crate{box: Box{…}}`.
 //
-//     Read from a FAILING assertion's `values:` row, the surface where the
-//     name is observable. A passing assertion renders nothing, which is why
-//     three of the six tests below fail on purpose.
+//     An assertion's `values:` row shows that name, and only a failing
+//     assertion prints the row. So five of the seven tests below fail on
+//     purpose.
 //
-//  2. THE TYPE ARGUMENT IS RECOVERED BY FIELD NAME, NOT BY POSITION. `Pair`'s
-//     literal below is written second-then-first, at two DIFFERENT argument
-//     types. Recovering positionally binds A to String and B to Int, the
-//     instance's field `first` has kind String, and the literal's `first: 7`
-//     then refuses — so the whole fixture stops lowering rather than answering
-//     wrongly. Written in declaration order the two recoveries coincide and the
-//     pin would be vacuous.
+//  2. The fields of a literal go by their names and not by their order. The
+//     literal of `Pair` below is written second, then first, and the two have
+//     different types, `String` and `Int`. Written in the order of the
+//     declaration, a wrong choice would show nothing.
 //
-//  3. THE ARGUMENT KEEPS ITS OWN DISPATCH THROUGH THE INSTANCE.
-//     `Display.to_string(b.item)` resolves `implsByIface["Display"]` at the kind
-//     of a field whose declared type is the type PARAMETER `T`. It resolves only
-//     if substitution produced exactly `Inner`'s kind; a near-miss is a refusal
-//     and a wrong hit would print the other impl's text.
+//  3. A field whose declared type is the parameter `T` has the type that the
+//     value was built with. `Display.to_string(b.item)` calls the impl of
+//     `Inner`, which writes `inner:7`.
 //
-//  4. A SAME-SHAPED MONOMORPHIC TWIN STAYS A DIFFERENT TYPE. `Twin` and
-//     `Box<Int>` both lower to a struct with one Int `item`. Two defs
-//     collapsed into one would still lower and run, and the two failing rows
-//     below then show the names apart.
+// `Twin` has the same shape as `Box<Int>`: a struct with one Int, `item`. They
+// are two types, since a type is the file that declares it with its name.
+//
+// The last two tests have the two values, and each row has its own name:
+// `Box{item: 1}` and `Twin{item: 1}`.
+//
+// The tests that pass print a line each. So the transcript has the order of
+// the output and the report too.
+//
+// The records of `testdata/expectations/failure.expect` have the line of each
+// assertion. So a comment here keeps its number of lines.
 pub struct Inner
     value: Int
 end

@@ -1,12 +1,11 @@
-// `defer`: the three rules. See internal/irbuild/appfield.go.
+// `defer`: the three rules.
 //
-//  1. A deferred call runs at the enclosing BLOCK's exit, not the function's —
-//     `cleanup inner-b` and `cleanup inner-a` both print before `block-left`.
-//     The lowering runs the deferred call at every exit of the block, behind
-//     a guard that makes the call exactly once.
-//  2. Reverse registration order.
-//  3. The arguments are captured when the `defer` STATEMENT executes, not when
-//     the call runs — `cleanup first`, not the shadowed value.
+//  1. A deferred call runs at the exit of the block around it, and not of the
+//     function: `cleanup inner-b` and `cleanup inner-a` both print before
+//     `block-left`.
+//  2. The last one registered runs first.
+//  3. The arguments are evaluated when the `defer` statement runs, and not when
+//     the call does: `cleanup first`, not the shadowed value.
 import std::io
 
 fn note(s: String) -> Unit

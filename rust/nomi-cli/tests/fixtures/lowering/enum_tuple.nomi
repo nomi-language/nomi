@@ -1,43 +1,17 @@
 import std::io
 
-// A TUPLE-PAYLOAD variant, in every position the corpus reaches it: constructed
-// FLAT and with an explicit tuple, pattern-matched both ways, rendered through
-// the synthesized universal Debug, and nested inside another tuple variant and
-// inside a prelude `Option`.
+// A variant whose payload is a tuple, in every position that the corpus has it:
+// constructed flat and with an explicit tuple, matched both ways, rendered through
+// the automatic Debug, and inside another tuple variant and a prelude `Option`.
 //
-// FOUR HAZARDS THIS FIXTURE IS SHAPED AROUND, each of which would let a real
-// defect survive:
+//  1. Swapping two components changes the output. A tuple is addressed by position
+//     alone. `Pos` is `(Int, Int)` and holds 10 and 20, so a swap prints
+//     `Pos(20, 10)`. `Span` has a String in the middle and an Int on each side.
 //
-//  1. THE TWO TAG ENCODINGS MUST NOT COINCIDE. `variantDef.tag` is 1-BASED
-//     (types.go, `tag: len(d.variants) + 1`) and derive Hashable's variant index
-//     is 0-BASED — two encodings of one concept, deliberately. `Pos` is the
-//     THIRD variant, so its tag is 3 and its index 2 and no off-by-one agrees.
+//  2. `Node` has a tuple whose components are the enum itself.
 //
-//  2. A POSITIONAL SWAP MUST CHANGE THE OUTPUT. A tuple is addressed only by
-//     position, so a fixture whose components are distinguishable ONLY by type
-//     lets a transposition fail to COMPILE instead of failing the assertion —
-//     which reads as coverage and is not. `Pos` is `(Int, Int)`, same type both
-//     sides, holding 10 and 20: an F0/F1 transposition compiles and prints
-//     `Pos(20, 10)`. `Span` adds a third position with a String in the middle,
-//     so a 0<->2 swap also compiles and also changes the text.
-//
-//  3. THE RECURSIVE TUPLE IS THE LAYOUT RISK, not a stress case. `Node`
-//     stores a tuple whose components ARE the enum, so the slot must be boxed
-//     or the type has infinite size. Struct FIELDS are boxed through
-//     appendInlineDefs (see anon_recursive.nomi); enum SLOTS read the
-//     payload's own `def`, which is nil for a structural kind, so a tuple
-//     reaches assignSlots with nothing for that rule to follow. The result is
-//     a layout defect rather than a refusal.
-//
-//  4. A CONTAINER PAYLOAD BESIDE THE TUPLE. `Bag` carries a `List<Int>`, which
-//     is what makes the synthesized `impl Debug` reach the builder's Debug
-//     container arm, so a synthesized body is shown to compose through it.
-//
-// NOTE ON COMMENT PLACEMENT, because it looks like an omission: no comment sits
-// immediately above a `.Variant` case arm anywhere in this file. A line comment
-// there is a FRONT-END parse error ("unexpected token ARROW"), reproduced at
-// this head and reported; the qualified `Point.Pos(...)` spelling and `_` are
-// unaffected. So the per-arm notes live above each `case` instead.
+//  3. `Bag` has a `List<Int>` beside the tuples, so the automatic `impl Debug`
+//     renders a container too.
 enum Point
     Origin
     One Int
@@ -46,15 +20,7 @@ enum Point
     Bag List<Int>
 end
 
-// The DERIVES sit on their own enum, and the reason is a measurement rather
-// than tidiness. `derive Equatable for Point` synthesizes
-// `Equatable.equal?(a0, b0)` per payload, which for `Bag List<Int>` is
-// `List.equal?` — a `qualified call` this builder does not lower, and nothing to
-// do with tuples. Measured both ways: the same derive over
-// `{Origin, One Int, Pos (Int, Int), Span (Int, String, Int)}` LOWERS, and over
-// `{Origin, Bag List<Int>}` alone it refuses. So `Key` carries the derives and
-// `Point` keeps the container payload, and each hazard is exercised by the
-// declaration that can hold it.
+// The enum with the derived impls. It has the tuples and no container.
 enum Key
     Nothing
     Single Int
@@ -64,15 +30,14 @@ end
 derive Equatable for Key
 derive Hashable for Key
 
-// Recursive through a TUPLE payload. No value is ever built deeper than one
-// level, and none needs to be: the failure this pins is in the DECLARATION.
+// Recursive through a tuple. No value here is deeper than one level.
 enum Node
     Leaf Int
     Branch (Node, Int, Node)
 end
 
-// Arms, in order: bare, single payload, FLAT tuple destructure, EXPLICIT tuple
-// destructure at arity 3 whose middle component is a String, container payload.
+// The arms, in order: bare, one payload, a tuple taken apart flat, an explicit
+// tuple of three with a String in the middle, a container.
 fn describe(p: Point) -> String
     case p
         .Origin                -> "origin"
@@ -83,9 +48,8 @@ fn describe(p: Point) -> String
     end
 end
 
-// The OTHER spelling of each of the two tuple patterns above — explicit at
-// arity 2, flat at arity 3 — so the file holds both forms of each rather than
-// one form of each.
+// The other way to write each of the two tuple patterns above: explicit for two
+// components, flat for three.
 fn describe_explicit(p: Point) -> String
     case p
         .Pos((x, y))         -> "pos ${x},${y}"
@@ -94,8 +58,7 @@ fn describe_explicit(p: Point) -> String
     end
 end
 
-// A flat destructure whose payload components are the enum itself, so the boxed
-// slot is dereferenced rather than merely declared.
+// A tuple taken apart flat, whose components are the enum itself.
 fn total(n: Node) -> Int
     case n
         .Leaf(v)         -> v
@@ -104,8 +67,8 @@ fn total(n: Node) -> Int
 end
 
 fn main()
-    // CONSTRUCTION, flat and explicit, at both arities. The two spellings build
-    // the same value, which is the property each pair exists to state.
+    // Construction, flat and explicit, of two and of three components. Both ways
+    // give the same value.
     flat = Point.Pos(10, 20)
     call = Point.Pos((10, 20))
     io.print(describe(flat))
@@ -119,17 +82,15 @@ fn main()
     io.print(describe_explicit(flat))
     io.print("${Equatable.equal?(Key.Single(1), Key.Pos(1, 1))}")
 
-    // RENDERING through the synthesized universal Debug. The tuple's own
-    // parentheses become the variant's, so this is `Pos(10, 20)` and NOT
-    // `Pos((10, 20))` — a rendering decision this builder must not reinvent.
+    // The automatic Debug. The tuple's own parentheses become the variant's, so
+    // this is `Pos(10, 20)` and not `Pos((10, 20))`.
     io.print(Debug.inspect(flat))
     io.print(Debug.inspect(flat3))
     io.print(Debug.inspect(Point.Origin))
     io.print(Debug.inspect(Point.One(7)))
     io.print(Debug.inspect(Point.Bag([1, 2, 3])))
 
-    // NESTED: a tuple variant inside a prelude Option, which is the shape that
-    // makes `Option<Point>` a solvable type argument at all.
+    // A tuple variant inside a prelude Option.
     wrapped = Some(Point.Pos(3, 4))
     io.print(Debug.inspect(wrapped))
 
@@ -141,15 +102,13 @@ fn main()
 
     io.print("${inner}")
 
-    // RECURSIVE, one level down each side.
+    // Recursive, one level down each side.
     tree = Node.Branch((Node.Leaf(1), 2, Node.Leaf(3)))
     io.print("${total(tree)}")
     io.print(Debug.inspect(tree))
 
-    // EQUALITY and HASH over a tuple payload, on the derive-carrying enum, so
-    // both tag encodings are exercised rather than only the tag. The transposed
-    // pair is the positional hazard stated as an assertion: it must not compare or
-    // hash equal. `Pos` is `Key`'s third variant too, so tag 3 against index 2.
+    // Equality and hash over a tuple payload. The swapped pair is not equal and
+    // has another hash.
     io.print("${Equatable.equal?(Key.Pos(10, 20), Key.Pos(20, 10))}")
     io.print("${Hashable.hash(Key.Pos(10, 20)) == Hashable.hash(Key.Pos(10, 20))}")
     io.print("${Hashable.hash(Key.Pos(10, 20)) == Hashable.hash(Key.Pos(20, 10))}")

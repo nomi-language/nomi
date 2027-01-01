@@ -1,52 +1,18 @@
-// A BLESSED stdlib primitive crossing the stdlib boundary, in both
-// directions.
+// `Byte` and `Bytes`, which std/bytes declares as `pub host type`, passed to
+// functions of std and of the program.
 //
-// `Byte` and `Bytes` look like a fourth anchor family — std/bytes declares them
-// `pub host type` — and they are not. `analysis/types.go` blesses them as
-// `*PrimitiveType` singletons in the same class as `Int` and `String`, so the
-// front end never builds a nominal declaration for either. See stdhost.go.
+//   - `Bytes.length` counts bytes. "hé" is two graphemes, two Unicode scalar
+//     values and three bytes.
+//   - `Bytes.slice` clamps bounds that are out of range. `1..99` is the row, and
+//     its content (195, 169) is checked too.
+//   - Bounds that are the wrong way round give nothing: `2..1`.
+//   - `Int.to_byte` takes 0 through 255, with both ends. Four rows.
+//   - `Bytes.concat` keeps the order of its arguments.
 //
-// # Which pairs of independently-derived facts this lets disagree
-//
-// Each row is chosen for a rule two implementations could answer differently
-// rather than for coverage:
-//
-//   - `Bytes.length` counts BYTES. "hé" is two graphemes, two Unicode scalar
-//     values and THREE bytes, so an implementation over `[]rune` prints 2 here
-//     and every other row still passes.
-//   - `Bytes.slice` CLAMPS out-of-range bounds rather than trapping or
-//     returning empty; std/bytes documents that as the definition. `1..99` is
-//     the row, and it is checked by its CONTENT (195, 169) rather than only its
-//     length, so a clamp that took the wrong end is visible.
-//   - INVERTED bounds are empty, not reversed and not a trap. `2..1`.
-//   - `Int.to_byte` is 0 through 255 INCLUSIVE at both ends. Four rows,
-//     because an off-by-one at either boundary is exactly the mistake two
-//     implementations make independently.
-//   - `Bytes.concat` is ORDERED, checked by content: swapping the arguments
-//     gives 98, 97 and a length-only assertion would pass under it.
-//
-// The `Option<Byte>` rows carry a second load: they are a prelude instance over
-// an anchored blessed primitive, which is the same package-neutrality question
-// `Option<Codepoint>` answers for the opaque family.
-//
-// # What is deliberately absent, and it is the best row this fixture could have
-//
-// `Bytes.to_string` — the UTF-8 DECODE, whose failure on a half-cut multi-byte
-// character is the sharpest rule in the module, because a plain byte-to-string
-// conversion never fails and silently substitutes U+FFFD. It cannot appear
-// here: std declares `Bytes.to_string` twice for one receiver — inherent,
-// returning `Result<String, String>`, and `impl Display`, returning `String` —
-// and Nomi has no return-type overloading, so `addOverload` correctly refuses
-// BOTH as `ambiguous stdlib method`. Including it would refuse the whole
-// fixture rather than one line. The rule is pinned ABSOLUTELY in
-// rt/bytes_test.go instead, at the representation level.
+// The rows with `Option<Byte>` have the type inside a prelude one.
 import std::io
 
-/// A USER function whose PARAMETER is the stdlib primitive, so `Bytes` is
-/// forced into a function signature rather than only into a local binding.
-/// That is the cross-gen match made explicit: this parameter's kind is built in
-/// the entry module's own gen and the argument's kind came out of the stdlib
-/// index's, and the two must be the same kind for the call to lower at all.
+/// A function of the program whose parameter is `Bytes`.
 fn dump(data: Bytes) -> String
     dump_from(data, 0)
 end
@@ -64,9 +30,7 @@ fn dump_from(data: Bytes, i: Int) -> String
     end
 end
 
-/// A USER function whose RESULT is the stdlib primitive — the other direction,
-/// and not redundant: a projection can be right in one position and wrong in
-/// the other, which is why hostFnFor checks parameters and results separately.
+/// A function of the program whose result is `Bytes`.
 fn head_two(data: Bytes) -> Bytes
     Bytes.slice(data, 0, 2)
 end
@@ -87,12 +51,11 @@ end
 
 fn main()
     data = String.to_bytes("hé")
-    // THREE, not two: the whole point of the type.
+    // Three, not two.
     io.print("length ${Bytes.length(data)}")
     io.print("all ${dump(data)}")
     io.print("at9 ${at_or(data, 9)}")
-    // Cuts the two-byte é in half. The decode that would reject it is absent for
-    // the reason in the header; what this row pins is that the CUT is exact.
+    // Cuts the two-byte é in half.
     io.print("head ${dump(head_two(data))}")
     // Out-of-range end clamps to the length; std/bytes documents the clamp.
     io.print("clamped ${dump(Bytes.slice(data, 1, 99))}")

@@ -1,21 +1,9 @@
-// `Iter.to_map` over a List of key-value pairs: the map built in the list's
-// order.
+// `Iter.to_map` over a List of pairs: the map built in the list's order.
 //
-// The rows that are load-bearing rather than decorative:
-//
-//   - `dup` pins BOTH of MapPut's rules at once, and they are separable: the
-//     later entry's VALUE wins, and it inherits the earlier entry's POSITION. A
-//     to_map that rebuilt the map in reverse would get the value right and
-//     the rendering wrong.
-//   - the tuple, Bool and List keys are hashed STRUCTURALLY, and there is no
-//     `K: Hashable` bound, so these keys are the point rather than an edge
-//     case: a key type with no special support must still hash and compare
-//     by value.
-//   - `order` pins that insertion order is the list's order, which is what makes
-//     the rendering deterministic.
-//
-// Every map is bound to a local first: a `\"` inside a `${...}` is not
-// expressible, so the literals live outside the interpolation.
+//   - `dup`: the later entry's value wins, and it has the earlier entry's place.
+//   - The tuple, Bool and List keys are hashed and compared by value.
+//   - `order`: the order of insertion is the list's order, which the rendering
+//     shows.
 import std::io
 
 fn main()
@@ -32,16 +20,12 @@ fn main()
     nankey = Iter.to_map([(0.0 / 0.0, "nan")])
     dupsize = Iter.to_map([("a", 1), ("b", 2), ("a", 3)])
     single = Iter.to_map([("a", 1)])
-    // `Map.get` returns an `Option`, and `==` on a prelude enum is a separate gap
-    // (prelude.go) rather than this fixture's subject, so the payload is read
-    // with `case`. Reading it is also the stronger assertion: it distinguishes
-    // Some("a") from Some("b"), which a bare `some?` would not.
+    // Reading the payload with `case` tells Some("a") from Some("b").
     nan_hit = found?(Map.get(nankey, 0.0 / 0.0), "nan")
     get_hit = found_int?(Map.get(single, "a"), 1)
     get_miss = found_int?(Map.get(single, "z"), 1)
-    // A List key is exercised through `get` rather than through the
-    // rendering, because retrieval is the property that matters: it is what
-    // proves the key was hashed and compared STRUCTURALLY.
+    // A List key is read back, which shows that it is hashed and compared by
+    // value.
     list_hit = found?(Map.get(listkey, [1, 2]), "a")
 
     io.print("pairs   ${pairs}")

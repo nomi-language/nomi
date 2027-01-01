@@ -1,34 +1,34 @@
-// How an EXISTENTIAL reads in an assertion's `values:` row when the ERASURE IS
-// NOT IN VIEW at the recording site.
+// How a value of an interface type reads in an assertion's `values:` row when
+// the assertion does not see where the value got that type.
 //
-// The assertions FAIL ON PURPOSE, because a passing one renders no operand.
-// A wrong rendering here runs: showing the box (`<Speech>`) instead of what
-// was erased into it is a plausible string, not an error, so only a failing
-// assertion's recorded output can see it.
+// The assertions fail on purpose, because a passing one renders no operand.
+// The row shows the value itself, `Dog{name: "Rex"}`, and not its interface.
+// Showing `<Speech>` would be no error, so only the recorded output of a
+// failing assertion holds this.
 //
-// # Three positions, and each one defeated a different shortcut
+// # Three positions
 //
-//	d: Speech = Dog{…}         a BINDING. The local holds an `rt.Dyn`; the
-//	                           erasure happened at the binding, so nothing at the
-//	                           read names Dog.
-//	a parameter typed Speech   the CALLER erased it; this body never saw a
-//	                           concrete value at all.
-//	Kennel{pet: Speech}        a FIELD. The box is inside a value that is itself
-//	                           the operand, so the operand's own kind is the
-//	                           struct and the existential is two levels down.
+//	d: Speech = Dog{…}         a binding. The interface type is given at the
+//	                           binding, so nothing at the read of `d` names
+//	                           Dog.
+//	a parameter typed Speech   the caller gave it the interface type, and the
+//	                           function never had a Dog by its own type.
+//	Kennel{pet: Speech}        a field. The value is inside another one that
+//	                           is the operand, so the type of the operand is
+//	                           the struct, and the interface type is two
+//	                           levels down.
 //
-// erasedop.go closes the fourth position — an ARGUMENT being widened at the call
-// site — with no machinery at all, because there the pre-erasure value is still
-// in hand. It is included below as the CONTROL: if the two routes ever disagree
-// about one value, this fixture says so rather than each being separately
-// plausible.
+// A fourth position, an argument that is widened at the call, is the first
+// test. There the operand still has its own type, and the row reads the same.
 //
-// # TWO implementors, deliberately
+// # Two implementors
 //
-// One implementor cannot distinguish "dispatches on the identity in the box" from
-// "hard-codes the only type it ever saw". Dog and Cat have DIFFERENT field names,
-// so a renderer that picked the wrong arm produces `Cat{name: …}` for a Dog and
-// the strings differ.
+// Dog and Cat have different field names, so a renderer that took one for the
+// other would print `Cat{name: …}` for a Dog. Both are in a binding and in a
+// field.
+//
+// The records of `testdata/expectations/failure.expect` have the line of each
+// assertion. So a comment here keeps its number of lines.
 import std::io
 
 interface Speech
@@ -73,7 +73,7 @@ fn no_kennel?(_k: Kennel) -> Bool
 end
 
 test "the erasure IS in view: an argument widened at the call site"
-    // erasedop.go's route, with no runtime lookup involved. The CONTROL.
+    // An argument that is widened at the call, so `d` has its own type here.
     d = Dog{name: "Rex"}
     assert announce(d) == "NOPE"
 end
@@ -99,8 +99,8 @@ test "the same field holding the other implementor"
 end
 
 test "a value crossing a function boundary as a parameter"
-    // The caller erased it, so `announce`'s own body never held a concrete value.
-    // Its operand row is the one this position exists to pin.
+    // The caller gave it the interface type, so `announce` never had the value by
+    // its own type.
     d: Speech = Dog{name: "Bo"}
     io.print(announce(d))
     assert no_speech?(d)

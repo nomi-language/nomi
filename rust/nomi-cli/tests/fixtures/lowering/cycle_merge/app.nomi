@@ -1,30 +1,18 @@
-// A REAL Nomi import cycle, and the shape both corpus witnesses have: an
-// app-root file declaring the config type plus a dispatching `load`, and one
-// deployment file per environment, each of which names the root's type. app
-// references prod and test; prod and test each reference app. Nomi permits
-// this deliberately: the analyzer resolves names whole-program, so import
-// order never matters and adding an import cannot produce a circular-dependency
-// error.
+// An import cycle: a file at the app's root that declares the config type and a
+// `load` that selects one, and a file for each environment, each of which names
+// the root's type. app imports prod and test, and each of them imports app. Nomi
+// permits this: the order of imports never matters, and an import cannot make an
+// error of a circular dependency.
 //
-// The three files are ONE strongly-connected component and therefore ONE
-// builder package (component.go). This fixture exists to force a collision
-// in every package-level namespace at once, with a DIFFERENT observable value
-// behind each colliding name, so that a name resolved to the wrong declaration
-// is a wrong ANSWER on stdout rather than a refusal. A refusal
-// would be caught by anything; a wrong answer is caught only by comparing
-// against the recorded output.
+// Names are declared more than once in the cycle, each with a value of its own, so
+// that taking one for another prints a wrong answer:
 //
-//	`label`  declared THREE times (app, prod, test), each called from OUTSIDE
-//	         the merged package by main
-//	`build`  declared TWICE (prod, test), each called from INSIDE the merged
-//	         package by `load` below
-//	`slot`   declared TWICE, returning each file's own `Slot`
-//	`tag`    a `once` declared THREE times, read from inside the package by
-//	         `origin` and from outside by main
-//	`Slot`   a type declared twice (prod, test), so its spelled type name
-//	         and its runtime type identity collide too
-//	`Show`   one interface declared here, impl'd for BOTH `Slot`s, so the two
-//	         impl functions and the dispatch-table binding collide
+//   - `label` in app, prod and test, each called by main
+//   - `build` in prod and test, each called by `load` below
+//   - `slot` in prod and test, each answering its file's own `Slot`
+//   - `tag`, a `once`, in app, prod and test, read by `origin` and by main
+//   - `Slot`, a type, in prod and test
+//   - `Show`, one interface declared here, with an impl for both `Slot`s
 import
     prod
     test as t
@@ -45,9 +33,7 @@ pub fn stamp(c: Config) -> String
     "${c.name}/${c.level}"
 end
 
-// Calls both `build`s, the two declarations that share one name,
-// from inside the package they share. A collapsed resolution prints prod's
-// Config where test's belongs.
+// Calls both `build`s, from a file of the cycle. prod's Config and test's differ.
 pub fn load(which: String) -> Config
     if which == "prod" then
         prod.build()
@@ -56,25 +42,14 @@ pub fn load(which: String) -> Config
     end
 end
 
-// Both `badge`s, each of which dispatches `Show.show` onto its OWN `Slot`. Two
-// declarations of `impl Show for Slot` share one name for their impl
-// function, and app's interface owns the dispatch table that both of them bind
-// into from other files. The table name must be spelled BARE from those files —
-// qualifying it with the merged package's own name from inside that package is wrong,
-// and a table reference that resolved while naming the wrong package would be a
-// silent wrong answer, since a table is only ever bound and compared.
-//
-// Dispatch is kept local to each deployment file on purpose: a type-qualified
-// call onto a CO-TENANT's type is still `call to an unlowered impl`, which is a
-// sibling-function plumbing gap this change does not touch and which would make
-// the fixture refuse for somebody else's reason.
+// Both `badge`s, each of which calls `Show.show` on its own `Slot`. There are two
+// `impl Show for Slot`, one for each file's type, and the interface is this
+// file's.
 pub fn badges() -> String
     "${prod.badge()}|${t.badge()}"
 end
 
-// This file's own `once` and then BOTH siblings' — three getters that all
-// wanted the identifier `NomiOnce_tag`, resolved from inside the one package
-// that holds all three.
+// This file's own `once` and then those of both other files: three with one name.
 pub fn origin() -> String
     "${tag}+${prod.tag}+${t.tag}"
 end

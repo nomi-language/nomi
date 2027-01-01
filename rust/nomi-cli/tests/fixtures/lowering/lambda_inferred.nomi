@@ -1,30 +1,12 @@
 import std::io
 
-// Probe: A LAMBDA PARAMETER WHOSE TYPE THE PROGRAMMER NEVER WROTE.
+// Lambdas whose parameters have no written type.
 //
-// Every lambda below omits its parameter annotation, and the builder still has
-// to give each parameter a concrete kind. The type comes from the
-// analyzer: `checkLambdaExpecting` solves each unannotated parameter from the
-// expected `FuncType` at the call site and `attachParamType` records the answer
-// on the parameter's own symbol, which is the fact LSP hover renders. See
-// internal/irbuild/inferred.go.
+// Each parameter gets its type from the function type that the call expects. There
+// is one for each kind of type: the five scalars, a struct, an enum, a distinct
+// type, `List<Int>`, a tuple and a function type. Each prints its answer.
 //
-// Why the fixture is wide rather than one case: the work is a PROJECTION from
-// `analysis.Type` into the builder's `kind`, and a projection is exactly the
-// kind of code that is right for the row it was written against and wrong for
-// the next one. So every kind the projection claims is exercised through a
-// lambda here — the five scalars, a declared struct, a declared enum, a
-// declared distinct, `List<Int>`, a tuple, and a function type — and each one
-// prints, because a projection that produced the wrong kind would either
-// fail to lower or print the wrong thing, and only the second failure mode is
-// quiet.
-//
-// The discard parameter is deliberate and is the case that nearly got missed:
-// `fn _ -> …` has a type the caller supplied, and `attachParamType` matches on the
-// parameter's NAME, so whether a discard is recorded at all is a fact about the
-// analyzer rather than a guess. It is (kind=param, name="_"), so it lowers —
-// and if that ever changes, this line stops compiling instead of silently
-// becoming a refusal.
+// A parameter `_` gets its type in the same way.
 struct Point
     x: Int
     y: Int
@@ -77,18 +59,13 @@ fn apply_pair(f: ((Int, String)) -> String, p: (Int, String)) -> String
     f(p)
 end
 
-// The higher-order case: `callf`'s own parameter is a function whose parameter
-// is a function, so the lambda passed to it has an inferred parameter of
-// FUNCTION type. A projection that flattened a func type into "some callable"
-// would compile here and lose the frame.
+// The parameter of `callf` is a function whose parameter is a function, so the
+// lambda that is passed to it has a parameter of a function type.
 fn callf(f: ((Int) -> Int) -> Int) -> Int
     f(fn n -> n + 1)
 end
 
-// A Unit VALUE, spelled as an `if` with no `else` because that is the one
-// spelling this builder lowers: a bare `Unit` is a type reference and is
-// refused, so writing it here would refuse the fixture for a reason that has
-// nothing to do with lambda parameters.
+// Answers Unit, as an `if` with no `else` does.
 fn unit_value() -> Unit
     if False then
     end
@@ -152,9 +129,7 @@ fn main()
 
     io.print("hof = ${callf(fn g -> g(10))}")
 
-    // A lambda whose inferred parameter is CAPTURED by a nested lambda. The
-    // inner lambda's parameter is inferred too, from the outer one's expected
-    // type — so both signatures come from the analyzer and the capture has to
-    // name the outer local rather than a copy.
+    // A lambda whose parameter is captured by a nested lambda. The type of the
+    // inner lambda's parameter is inferred too.
     io.print("nested = ${callf(fn g -> apply_int(fn k -> g(k) + 100, 1))}")
 end
