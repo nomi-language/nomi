@@ -17,7 +17,7 @@ use crate::{Source, Sources};
 
 /// The first lines of each file.
 const HEAD: &str = "\
-# Programs that tests of the Go compiler and engine ran, and what each prints.
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
 # rust/nomi-cli/tests/expect checks and writes this file.
 #
 # C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
