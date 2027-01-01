@@ -366,17 +366,27 @@ impl<'a> Machine<'a> {
                 return self.ask(*request);
             }
         };
-        if !shielded {
-            self.safe_point()?;
-        }
         let (depth, around) = match self.stack.caller() {
             Some(at) => (at.depth, at.shielded()),
             None => (0, false),
         };
+        let ready = match shielded {
+            true => Ok(()),
+            false => self.safe_point(),
+        };
+        let depth = match ready.and_then(|()| deeper(depth)) {
+            Ok(depth) => depth,
+            Err(halt) => {
+                // What made the call may go on, and its frame holds no more than
+                // its own cells when it ends.
+                self.stack.argument(base);
+                return Err(halt);
+            }
+        };
         let mut entry = Entry {
             func: function.func,
             base,
-            depth: deeper(depth)?,
+            depth,
             test,
             shielded: shielded || around,
         };
@@ -1539,6 +1549,44 @@ mod tests {
     fn a_tail_call_replaces_its_frame() {
         let (program, start) = counting(true, 2_000_000);
         assert_eq!(stepped(&program, start), ("2000000".to_owned(), 2));
+    }
+
+    /// An operation goes on after a call that is one too deep, and the
+    /// function that asked for it returns. The call's argument and its capture
+    /// are on no cell then, which the return looks at in a debug build.
+    #[test]
+    fn a_call_that_does_not_start_leaves_nothing_on_the_cells() {
+        let mut b = Build::new();
+        let [rule, count, start] = ["rule", "count", "start"].map(|n| b.symbol(n));
+        b.func(rule, 2, false, |f| {
+            let same = f.equal(ValShape::String, Temp(1), Temp(2));
+            f.ret(same);
+        });
+        b.func(count, 1, false, |f| {
+            let zero = f.int(0);
+            let done = f.equal(ValShape::Int, Temp(1), zero);
+            let more = f.branch(done);
+            let text = f.text("text");
+            let function = f.function(rule, false, &[text]);
+            let holds = f.intrinsic("vm.when_rule", &[function, text]);
+            f.ret(holds);
+            f.otherwise(more);
+            let one = f.int(1);
+            let left = f.arith(ArithOp::Sub, Temp(1), one);
+            let answer = f.call(count, &[left]);
+            f.ret(answer);
+        });
+        // `start` is one call and `count(n)` is n + 1 more.
+        let func = b.func(start, 1, false, |f| {
+            let answer = f.call(count, &[Temp(1)]);
+            f.ret(answer);
+        });
+        let program = b.program();
+        for (n, holds) in [(99_997_i64, true), (99_998, false)] {
+            let mut calls = Calls::new(&program, STEPS);
+            let answer = calls.call(func, vec![Value::Int(n.into())]);
+            assert!(matches!(answer, Ok(Value::Bool(b)) if b == holds), "{n}");
+        }
     }
 
     #[test]
