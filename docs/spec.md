@@ -2060,7 +2060,7 @@ earlier arms solve. A diverging arm (`todo`, `return`) gives nothing.
 | `c == .Red`, `size < .Large` | yes: the other operand |
 | `c = .Red` | no: no expected type |
 | `palette = [.Red, Color.Green]` | no: nothing before `.Red` names the enum |
-| `c = id(.Red); paint(c)` | no: that would need a later use |
+| `c = id(.Red)`, with `paint(c)` on the next line | no: that would need a later use |
 | `... \|> .Guess() \|> Ok()` | no: a bare pipe stage |
 | `.Red == .Blue` | no: neither operand names the enum |
 
