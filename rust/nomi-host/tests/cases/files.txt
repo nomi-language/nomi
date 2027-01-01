@@ -9037,7 +9037,7 @@
 {"name":"io.File.write","args":["@1","b'é漢'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.lock","args":["@1","i0","i18446744073709551616","i100","rduration.Duration(i1000000)"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.write","args":["@0","s'missing/b/b'","b'x'","i1"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/b'))"}
-{"name":"fs/host.copy","args":["@0","s'/work/a'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'/work/a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
 {"name":"io.file_read","args":["@3","i100"],"want":"rresults.Result#Ok(roption.Option#None())"}
 {"name":"io.File.size","args":["@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"fs/host.create","args":["@0","s'missing/b/b'","i3"],"want":"rresults.Result#Err(rio.Error#NotFound(s'missing/b'))"}
@@ -13109,7 +13109,7 @@
 {"name":"fs/host.metadata","args":["@3","s'/work/l/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/work/l/a',s'the path leads outside the directory it is confined to'))"}
 {"name":"io.Writer.write_text","args":["@1","s'text\n'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.read_up_to","args":["@2","i3"],"want":"rresults.Result#Err(rio.Error#Closed())"}
-{"name":"fs/host.copy","args":["@0","s'b'","s'b'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'b'","s'b'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'b',s'the source and the target are the same file'))"}
 {"name":"io.Reader.copy_to","args":["@2","@4"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Writer.write","args":["@1","b'one\r\ntwo\n\nthree'"],"want":"rresults.Result#Err(rio.Error#Closed())"}
 {"name":"io.Reader.copy_to","args":["@2","@1"],"want":"rresults.Result#Err(rio.Error#Closed())"}
@@ -21119,3 +21119,31 @@
 {"name":"fs/host.rename","args":["@1","s'e'","s'd'"],"want":"rresults.Result#Ok(u)"}
 {"name":"fs/host.list","args":["@1","s'd'"],"want":"rresults.Result#Ok([s'dd'])"}
 {"name":"fs/host.list","args":["@1","s'd/d'"],"want":"rresults.Result#Ok([s'fb'])"}
+{"script":"disk"}
+{"name":"fs/host.here","args":[],"want":"@0"}
+{"name":"fs/host.create_dir","args":["@0","s'd'","tfalse"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.write","args":["@0","s'a'","b'text'","i0"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_link","args":["@0","s'h'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_symlink","args":["@0","s'l'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.create_symlink","args":["@0","s'd/up'","s'../l'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'./a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'./a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'./a'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'd/../a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/../a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'/ROOT/a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'/ROOT/a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'h'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'h',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'h'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'l'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'l'","s'a'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'a',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'l'","s'l'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'l',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'h'","s'd/up'"],"want":"rresults.Result#Err(rio.Error#InvalidPath(s'd/up',s'the source and the target are the same file'))"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'a/'"],"want":"rresults.Result#Err(rio.Error#NotADirectory(s'a/'))"}
+{"name":"fs/host.rename","args":["@0","s'a'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.read","args":["@0","s'a'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'h'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'l'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.copy","args":["@0","s'a'","s'b'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.copy","args":["@0","s'b'","s'a'"],"want":"rresults.Result#Ok(u)"}
+{"name":"fs/host.read","args":["@0","s'a'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'b'"],"want":"rresults.Result#Ok(b'text')"}
+{"name":"fs/host.read","args":["@0","s'h'"],"want":"rresults.Result#Ok(b'text')"}

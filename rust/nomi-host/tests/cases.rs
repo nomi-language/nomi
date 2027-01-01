@@ -436,7 +436,7 @@ fn a_path_has_one_answer() {
         "/ROOT/new/../d",
     ];
     // `@` is the path, and the numbers are those of a mode of writing or of access.
-    const OPERATIONS: [&str; 24] = [
+    const OPERATIONS: [&str; 26] = [
         "create_dir @ false",
         "create_dir @ true",
         "remove @",
@@ -446,6 +446,8 @@ fn a_path_has_one_answer() {
         "rename ld @",
         "rename @ moved",
         "rename @ e",
+        "copy a @",
+        "copy @ a",
         "write @ 0",
         "write @ 1",
         "write @ 2",

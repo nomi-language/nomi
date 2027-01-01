@@ -132,6 +132,9 @@ trait Backend: Send + Sync {
     fn remove_all(&self, path: &str) -> Did<()>;
     fn rename(&self, from: &str, to: &str) -> Did<()>;
     fn info(&self, path: &str, follow: bool) -> Did<Info>;
+    /// Whether both paths lead to one file, whatever names it has. They do not
+    /// when one leads to nothing. A sandbox notes no operation for it.
+    fn is_same_file(&self, a: &str, b: &str) -> bool;
     fn symlink(&self, path: &str, target: &str) -> Did<()>;
     fn read_link(&self, path: &str) -> Did<String>;
     fn set_mode(&self, path: &str, mode: u32) -> Did<()>;
@@ -470,7 +473,15 @@ fn finish(mut sink: Box<dyn Sink>, written: Did<()>) -> Did<()> {
 
 fn copy(files: &dyn Backend, now: i64, from: &str, to: &str) -> Did<()> {
     let mut input = files.open(from)?;
-    let copied = files.create(to, WriteMode::Replace).and_then(|mut sink| {
+    // Opening the target empties it, and with it a source that is the same file.
+    let target = match files.is_same_file(from, to) {
+        true => Err(IoError::InvalidPath {
+            path: to.into(),
+            reason: "the source and the target are the same file",
+        }),
+        false => files.create(to, WriteMode::Replace),
+    };
+    let copied = target.and_then(|mut sink| {
         let mut chunk = vec![0; CHUNK];
         let written = loop {
             match input.read(&mut chunk) {

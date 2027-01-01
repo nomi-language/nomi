@@ -124,6 +124,12 @@ impl Disk {
         self.at(native, Slash::Directory, |place| place.stat(follow))
     }
 
+    /// Whether two native paths have the same device and the same number on it.
+    fn are_one(&self, a: &str, b: &str, follow: bool) -> bool {
+        let id = |native| system::id(&self.stat(native, follow).ok()?);
+        id(a).is_some_and(|a| id(b) == Some(a))
+    }
+
     fn open_as(&self, native: &str, how: How) -> Result<File, Fault> {
         self.at(native, Slash::Directory, |place| place.open(how))
     }
@@ -170,9 +176,8 @@ impl Disk {
     fn has_two_names(&self, from: &str, to: &str) -> bool {
         let [from, to] = [from, to].map(unslashed);
         let last = |path: &str| path.rfind('/').map_or(0, |at| at + 1);
-        let id = |path: &str| self.stat(path, false).ok().and_then(|x| system::id(&x));
         let is_named = !is_dot(from) && !is_dot(to) && from[last(from)..] != to[last(to)..];
-        is_named && id(from).is_some_and(|from| id(to) == Some(from))
+        is_named && self.are_one(from, to, false)
     }
 
     /// No rename goes over a directory, even an empty one.
@@ -543,6 +548,11 @@ impl Backend for Disk {
         let info = self.stat(&self.native(path)?, follow);
         let info = info.map_err(|fault| self.failure(word, path, &fault))?;
         Ok(system::info(info))
+    }
+
+    fn is_same_file(&self, a: &str, b: &str) -> bool {
+        let [a, b] = [a, b].map(|path| self.native(path).ok());
+        a.zip(b).is_some_and(|(a, b)| self.are_one(&a, &b, true))
     }
 
     fn symlink(&self, path: &str, target: &str) -> Did<()> {
