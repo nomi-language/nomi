@@ -17,3 +17,11 @@ nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }
 serde_json = "1"
+
+# The secret of a terminal's connection on Windows, which the tests of every
+# system make.
+[target.'cfg(windows)'.dependencies]
+getrandom = { version = "0.4", features = ["std"] }
+
+[dev-dependencies]
+getrandom = { version = "0.4", features = ["std"] }
