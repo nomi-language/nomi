@@ -476,7 +476,7 @@ mod tests {
 
     /// The hashes of some values with this seed, which a program can print.
     #[test]
-    fn a_value_of_every_kind_hashes_as_the_go_engine_hashes_it() {
+    fn a_value_of_every_kind_has_its_recorded_hash() {
         let structure = |name: &str, fields: Vec<(&str, Value)>| {
             let (names, values): (Vec<&str>, Vec<Value>) = fields.into_iter().unzip();
             let layout = Layout {

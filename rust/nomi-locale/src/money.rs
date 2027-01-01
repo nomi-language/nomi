@@ -12,7 +12,7 @@ use crate::number::{Digits, Numbers};
 use crate::pattern::{Part, Pattern};
 use crate::plural::Count;
 use crate::read::{
-    decimal_text, go_trim, items, join, without_marks, Item, NumberParseError, Parsed,
+    decimal_text, items, join, trim_white, without_marks, Item, NumberParseError, Parsed,
 };
 
 /// The places of `CurrencyDisplay`'s variants after the first, which writes
@@ -103,13 +103,13 @@ impl<'a> Currency<'a> {
         };
         let [mut before, number, mut after] = [before, number, after].map(join);
         for sign in self.signs() {
-            let (left, right) = (go_trim(&before), go_trim(&after));
-            if go_trim(&without_marks(&before)) == sign || left.ends_with(sign) {
-                before = go_trim(left.strip_suffix(sign).unwrap_or(left)).to_string();
+            let (left, right) = (trim_white(&before), trim_white(&after));
+            if trim_white(&without_marks(&before)) == sign || left.ends_with(sign) {
+                before = trim_white(left.strip_suffix(sign).unwrap_or(left)).to_string();
                 break;
             }
-            if go_trim(&without_marks(&after)) == sign || right.starts_with(sign) {
-                after = go_trim(right.strip_prefix(sign).unwrap_or(right)).to_string();
+            if trim_white(&without_marks(&after)) == sign || right.starts_with(sign) {
+                after = trim_white(right.strip_prefix(sign).unwrap_or(right)).to_string();
                 break;
             }
         }

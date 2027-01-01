@@ -81,7 +81,7 @@ pub fn sections(source: &str) -> Vec<Section<'_>> {
     out
 }
 
-/// `path` without what `.` and `..` take away (Go's `path.Clean`).
+/// `path` without what `.` and `..` take away.
 pub fn clean(path: &str) -> String {
     let is_absolute = path.starts_with('/');
     let mut parts: Vec<&str> = Vec::new();

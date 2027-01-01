@@ -413,7 +413,7 @@ mod tests {
         }
     }
 
-    /// uniseg's Unicode 15.0 rules end a cluster after a virama.
+    /// The rules of Unicode 15.0 end a cluster after a virama.
     #[test]
     fn an_indic_conjunct_is_two_clusters() {
         assert_eq!(length("क्ष".as_bytes()), 2);

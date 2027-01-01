@@ -1,9 +1,8 @@
 //! Unicode tables. The table is committed and nothing in the tree writes it
 //! (docs/contributing/harnesses.md, "Data that is generated").
 //!
-//! The categories are Go's unicode package's: go1.27.0, Unicode 17.0.0.
-//! The grapheme cluster properties are github.com/rivo/uniseg v0.4.7's,
-//! Unicode 15.0.0. The normalization data is golang.org/x/text's, Unicode 17.0.0.
+//! The categories and the normalization data are of Unicode 17.0.0, the
+//! grapheme cluster properties of Unicode 15.0.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 
@@ -719,8 +718,8 @@ pub(crate) static WHITE_SPACE: &[(u32, u32)] = &[
     (0x2028, 0x2029), (0x202f, 0x202f), (0x205f, 0x205f), (0x3000, 0x3000),
 ];
 
-/// What Go's unicode.IsPrint accepts: categories L, M, N, P and S, and the
-/// ASCII space.
+/// What is printed as it is in a quoted text: categories L, M, N, P and S, and
+/// the ASCII space.
 pub(crate) static PRINT: &[(u32, u32)] = &[
     (0x20, 0x7e), (0xa1, 0xac), (0xae, 0x377), (0x37a, 0x37f), (0x384, 0x38a), (0x38c, 0x38c),
     (0x38e, 0x3a1), (0x3a3, 0x52f), (0x531, 0x556), (0x559, 0x58a), (0x58d, 0x58f), (0x591, 0x5c7),

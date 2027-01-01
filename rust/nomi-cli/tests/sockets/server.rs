@@ -1,5 +1,5 @@
 //! `http.serve`: the octets of its answers, the requests it takes and refuses,
-//! and its connections. The expected answers are those of Go's `net/http`.
+//! and its connections.
 
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
@@ -388,7 +388,7 @@ fn a_client_that_is_slow_is_let_go() {
         ),
         ""
     );
-    // Go says so in the middle of a line.
+    // In the middle of a line it is told so.
     let all = ends("slow_line.nomi", "read_header_timeout", "GET / HT");
     assert!(all.starts_with("HTTP/1.1 400 Bad Request\r\n"), "{all}");
     assert_eq!(ends("slow_none.nomi", "read_timeout", ""), "");
@@ -522,7 +522,7 @@ fn the_functions_that_a_program_gives_are_called() {
     assert_eq!(text(&ran.stdout), want, "{}", text(&ran.stderr));
 }
 
-/// Go's own waits for no connection that was taken over.
+/// `shutdown` waits for a connection that was taken over too.
 #[test]
 fn a_shutdown_waits_for_the_handler_of_a_websocket() {
     let want = "the handler returns\nechoed True\n";

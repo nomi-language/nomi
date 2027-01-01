@@ -179,7 +179,7 @@ fn time_limit(text: &str) -> Result<Option<Duration>, String> {
     Ok(Some(Duration::from_nanos(limit)).filter(|x| !x.is_zero()))
 }
 
-/// The duration `text` as Go writes one: `1m30s`, `1.5h`, or `0`.
+/// The duration `text`, as `1m30s`, `1.5h` or `0`.
 fn nanoseconds(text: &str) -> Option<u64> {
     const UNITS: [(&str, u64); 8] = [
         ("ns", 1),
@@ -885,7 +885,7 @@ mod tests {
     }
 
     #[test]
-    fn a_time_limit_is_written_as_go_writes_a_duration() {
+    fn a_time_limit_is_numbers_with_units() {
         for (text, want) in [
             ("0", Some(0)),
             ("-0s", Some(0)),
