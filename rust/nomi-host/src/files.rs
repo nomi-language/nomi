@@ -17,6 +17,7 @@ mod memory;
 #[allow(unsafe_code)]
 mod ofd;
 
+use std::borrow::Cow;
 use std::sync::Mutex;
 
 use nomi_num::Int;
@@ -245,14 +246,15 @@ impl FileSystem {
 
     /// Where a program that is to run in `dir` runs, or `None` for where this
     /// one does. A sandbox is no place for one.
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     pub(crate) fn working_dir(&self, now: i64, dir: &str) -> Option<String> {
+        let dir = &*disk::system::slashed(dir);
         let asked = (!dir.is_empty()).then(|| dir.to_owned());
-        if dir.starts_with('/') || self.sandbox().is_ok() {
+        if disk::system::is_rooted(dir) || self.sandbox().is_ok() {
             return asked;
         }
         match self.reach(now, &[]).and_then(|files| files.current_dir()) {
-            Ok(here) => Some(crate::path::join(vec![&here, dir])),
+            Ok(here) => Some(disk::system::clean(&disk::system::join(&here, dir))),
             Err(_) => asked,
         }
     }
@@ -274,8 +276,8 @@ fn escapes(path: &str) -> IoError {
 /// The error of a temporary directory for what is confined to a directory,
 /// since the temporary one would not be in it.
 const NO_TEMP_DIR: IoError = IoError::Unsupported {
-    operation: "fs.make_temp_dir",
-    target: "fs.within",
+    operation: Cow::Borrowed("fs.make_temp_dir"),
+    target: Cow::Borrowed("fs.within"),
 };
 
 /// The directory a path is in, or `None` for one without a directory part.

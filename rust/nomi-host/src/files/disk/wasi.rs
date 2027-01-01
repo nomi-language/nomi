@@ -32,8 +32,8 @@ pub(super) fn builder(_: u32) -> DirBuilder {
 
 pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
     Err(IoError::Unsupported {
-        operation: "fs.disk_usage",
-        target: TARGET,
+        operation: "fs.disk_usage".into(),
+        target: TARGET.into(),
     })
 }
 
@@ -76,8 +76,9 @@ pub(super) fn reached(dir: String) -> Did<String> {
     let here = here.to_string_lossy().into_owned();
     let mut all = [dir, "/tmp".to_owned(), here].into_iter();
     all.find(is_reached).ok_or(IoError::Unsupported {
-        operation: "fs.make_temp_dir",
-        target: "wasip1/wasm with no preopened directory (TMPDIR, /tmp or the working directory)",
+        operation: "fs.make_temp_dir".into(),
+        target: "wasip1/wasm with no preopened directory (TMPDIR, /tmp or the working directory)"
+            .into(),
     })
 }
 

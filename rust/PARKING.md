@@ -212,6 +212,12 @@ number is its own for as long as a signal may be sent to it. On macOS `waitid`
 may answer for a process that is stopped (golang/go#19314), which `watch` looks
 at again every 10 ms.
 
+Windows has no `waitid`, and the standard library waits there only by holding the
+process, so that nothing could kill it meanwhile. `tokio::process` has the system
+call when the process ends (`RegisterWaitForSingleObject`), which wakes those who
+wait. Its pipes are given back to the standard library, whose threads move what
+goes through them as on Unix.
+
 A wait that is given up kills the process and waits until it is gone. The tests
 are in `nomi-host/src/processes.rs`, which count how often each wait looks, and
 in `nomi-cli/tests/processes.rs`.

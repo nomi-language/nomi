@@ -235,7 +235,8 @@ Not yet implemented:
   - The tests of `nomi` were run there by hand, on a debug build. The tests that need what this list says is missing are left out there.
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
   - `fs.lock` takes no lock on a part of a file, which the package `sql/sqlite` needs for a database on the disk, and `fs.disk_usage` is `Unsupported`.
-  - The engine starts no program, reads no key at a time from a console and does not know its size, and answers no `system.user`, `system.hostname` or `system.memory`. A program that reaches one stops as not supported yet.
+  - A kill reaches the program alone and not those that it started, since Windows sends no signal to a process group.
+  - The engine reads no key at a time from a console and does not know its size, and answers no `system.user`, `system.hostname` or `system.memory`. A program that reaches one stops as not supported yet.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
   - The editor extensions, the grammar and the site are not checked there.
 - [ ] A path, an environment variable or a header that is not UTF-8 stops the program that reads it.

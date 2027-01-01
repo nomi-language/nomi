@@ -2,12 +2,12 @@
 
 use std::path::PathBuf;
 
+use nomi_host::command_file;
 use nomi_project::files::{joined, slashed};
 
 use super::files::{below, GRAMMAR, NVIM};
 use super::places::{self, is_there, marker, Found};
 use super::plan::{Plan, Planned};
-use crate::system::command;
 
 pub fn find() -> Result<Found, String> {
     let dir = places::nvim()?;
@@ -53,7 +53,7 @@ fn compiler() -> Result<(PathBuf, Vec<String>), String> {
     let set = std::env::var("CC").unwrap_or_default();
     let mut words = set.split_whitespace();
     let name = words.next();
-    let found = command(name.unwrap_or("cc"));
+    let found = command_file(name.unwrap_or("cc"));
     let absent = || match name {
         Some(name) => format!("CC names {name}, which is not on PATH"),
         None => "CC is not set and cc is not on PATH".to_string(),

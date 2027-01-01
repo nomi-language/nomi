@@ -6,10 +6,10 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use nomi_cache::disk::Temporary;
+use nomi_host::command_file;
 
 use super::files::VSIX;
 use super::plan::{command, failed, Plan, Planned};
-use crate::system;
 
 /// The extension, as `code` lists it.
 const EXTENSION: &str = "nomi-language.nomi";
@@ -64,7 +64,7 @@ pub fn uninstall(plan: &mut Plan) -> Planned {
 
 /// The command that is on PATH.
 fn code() -> Option<PathBuf> {
-    system::command("code")
+    command_file("code")
 }
 
 /// Whether `code` lists the extension.
