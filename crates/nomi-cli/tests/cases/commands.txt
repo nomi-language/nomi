@@ -13653,7 +13653,7 @@ does
 |end
 |
 |
-== watch run --watch phrases/main.nomi ~ category ~ put notes.txt phrases/locales/pl/main.toml ~ running again ~ stop
+== watch run --watch phrases/main.nomi ~ category ~ put notes.txt phrases/locales/pl/main.toml ~ running again ~ partial_locales ~ partial_locales ~ stop
 does
 |
 |(stderr)
