@@ -137,8 +137,7 @@
 //! documentation lists its limits.
 //!
 //! What is refused or missing: the records of DNS on Windows, a socket that a
-//! service manager opened there, the memory of a process there, and Multipath
-//! TCP.
+//! service manager opened there, and Multipath TCP.
 //!
 //! An engine without the feature `net`, which is on by default, has no sockets, no
 //! TLS and no HTTP/2, and links none of the crates that are for them. It is as

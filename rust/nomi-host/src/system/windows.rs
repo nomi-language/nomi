@@ -1,4 +1,4 @@
-//! What Windows says of the machine and the user.
+//! What Windows says of the machine, the user and the memory of this process.
 
 use std::io::{Error, Result as Io};
 use std::os::windows::process::CommandExt;
@@ -8,6 +8,7 @@ use std::process::{Command, Stdio};
 use nomi_rt::Halt;
 use winapi_util::sysinfo::{get_computer_name, ComputerNameKind};
 use winsafe::co::ERROR;
+use winsafe::HPROCESS;
 
 use super::{account, variable, words, Place, Told};
 
@@ -52,4 +53,11 @@ fn whoami(root: &str) -> Io<Vec<u8>> {
         true => Ok(ran.stdout),
         false => Err(Error::other(ran.status.to_string())),
     }
+}
+
+/// The working set of this process in octets, or none when Windows does not
+/// say.
+pub(super) fn resident() -> Option<u64> {
+    let counts = HPROCESS::GetCurrentProcess().GetProcessMemoryInfo();
+    Some(counts.ok()?.WorkingSetSize as u64)
 }

@@ -197,7 +197,8 @@ here does not cover.
   network interfaces, the lock on a part of a file), and `listenfd` takes the
   sockets that a service manager opened.
 - On Windows, `winapi-util` and `winsafe` have what the standard library has no
-  call for (the machine's name, the number of a file, how full a disk is), and `file-guard` the lock on a part of a file.
+  call for (the machine's name, the number of a file, how full a disk is, the
+  memory of the process), and `file-guard` the lock on a part of a file.
 - `tree-sitter` parses with the grammar, and `cc` compiles it, in the tests of
   `nomi-repo` alone.
 
