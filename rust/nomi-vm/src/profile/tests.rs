@@ -50,7 +50,7 @@ fn program() -> Build {
     });
     b.func(naps, 0, false, |f| {
         sleep(f, 100);
-        let count = f.int(200_000);
+        let count = f.int(5_000_000);
         f.call(hot, &[count]);
         f.unit();
     });
