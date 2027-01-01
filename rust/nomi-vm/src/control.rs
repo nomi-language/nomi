@@ -43,6 +43,7 @@ pub(crate) struct Outcome {
 }
 
 impl Outcome {
+    #[inline(always)]
     pub(crate) fn of(answer: Value) -> Outcome {
         let (value, stop) = match answer {
             Value::Skip => (None, false),
