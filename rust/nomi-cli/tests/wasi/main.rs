@@ -233,11 +233,21 @@ fn reactor() -> Option<&'static Path> {
 
 const REACTOR: &str = "NOMI_ENGINE_REACTOR";
 
+/// Node with a script of this directory. V8 calls Node's WASI by a faster way
+/// from code that it has optimized, and Node 22 on Linux can collect garbage
+/// within such a call, which ends it with SIGSEGV (nodejs/node#46777). A module
+/// with much memory meets that, so V8 is told to call it as it calls the rest.
+fn node(script: &str) -> Command {
+    let mut node = Command::new("node");
+    node.args(["--no-warnings", "--no-turbo-fast-api-calls", script]);
+    node
+}
+
 /// The status of a module that is run as `asked`, and what it prints.
 fn ran(asked: Value, stdin: &str) -> (i32, String, String) {
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/wasi/run.mjs");
-    let mut node = Command::new("node")
-        .args(["--no-warnings", script, &asked.to_string()])
+    let mut node = node(script)
+        .arg(asked.to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -369,11 +379,7 @@ fn a_reactor_is_loaded_and_called_by_its_host() {
         return;
     }
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/wasi/reactor.mjs");
-    let ran = Command::new("node")
-        .args(["--no-warnings", script])
-        .arg(&dir.0)
-        .output()
-        .unwrap();
+    let ran = node(script).arg(&dir.0).output().unwrap();
     let said = String::from_utf8(ran.stdout).unwrap();
     let failed = String::from_utf8(ran.stderr).unwrap();
     assert!(ran.status.success(), "{said}{failed}");
